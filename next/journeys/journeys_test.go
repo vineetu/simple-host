@@ -45,7 +45,7 @@ import (
 )
 
 // every feature, as main mounts them
-var all = []func(*app.App){signin.Mount, keys.Mount, teams.Mount, connector.Mount, visitors.Mount, domains.Mount, locks.Mount,
+var all = []func(*app.App){signin.Mount, keys.Mount, teams.Mount, connector.Mount, connector.MountDisconnect, visitors.Mount, domains.Mount, locks.Mount,
 	publish.Mount, uploads.Mount, manage.Mount, serve.Mount, stats.Mount, publicpage.Mount, rows.Mount, values.Mount, files.Mount,
 	datasql.Mount, datarules.Mount, recipes.Mount, api.Mount, hostMCP, notify.Mount, export.Mount, erase.Mount, admin.Mount, holds.Mount, web.Mount}
 

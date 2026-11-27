@@ -98,7 +98,7 @@ func reachesOut(s seen) bool {
 // really replays (each case runs twice: a write that sends something
 // different the second time is not idempotent).
 func TestEveryToolsOutputAndHints(t *testing.T) {
-	k := testkit.Start(t, signin.Mount, keys.Mount, teams.Mount, connector.Mount, visitors.Mount, domains.Mount, locks.Mount,
+	k := testkit.Start(t, signin.Mount, keys.Mount, teams.Mount, connector.Mount, connector.MountDisconnect, visitors.Mount, domains.Mount, locks.Mount,
 		publish.Mount, uploads.Mount, manage.Mount, serve.Mount, stats.Mount, publicpage.Mount, rows.Mount, values.Mount, files.Mount,
 		datasql.Mount, datarules.Mount, recipes.Mount, api.Mount, hostMCP, notify.Mount, export.Mount, erase.Mount, admin.Mount, holds.Mount)
 	ann, ben, zed, op := k.Person(t, "ann"), k.Person(t, "ben"), k.Person(t, "zed"), k.Person(t, "boss")

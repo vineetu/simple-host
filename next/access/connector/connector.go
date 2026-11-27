@@ -46,7 +46,8 @@ type handler struct {
 	issuer string
 }
 
-// Mount adds routes 13 and 55 to 60, and registers Meta Muse.
+// Mount adds routes 55 to 60, and registers Meta Muse. Route 13 is
+// MountDisconnect.
 func Mount(a *app.App) {
 	h := &handler{a, "https://" + a.Config.AppDomain}
 	if _, err := a.DB.Exec(`INSERT INTO oauth_clients (id, name, redirect_uris) VALUES ($1, $2, $3)
@@ -63,7 +64,13 @@ func Mount(a *app.App) {
 	p.Handle("POST /oauth/authorize", web.Func(h.approve))
 	p.Handle("POST /oauth/token", web.Func(h.token))
 	p.Handle("GET /oauth/clients/meta-muse.json", web.Func(h.muse))
-	p.Handle("DELETE /v1/me/apps/{id}", web.Func(h.disconnect))
+}
+
+// MountDisconnect adds DELETE /v1/me/apps/{id}, the dashboard's disconnect.
+// A product with its own account screen calls Disconnect from its own route.
+func MountDisconnect(a *app.App) {
+	h := &handler{a, "https://" + a.Config.AppDomain}
+	a.Routes.Platform.Handle("DELETE /v1/me/apps/{id}", web.Func(h.disconnect))
 }
 
 // oauthError answers in OAuth's own error form, which apps read.
@@ -433,14 +440,23 @@ func (h *handler) disconnect(w http.ResponseWriter, r *http.Request) error {
 	if c.ID == "" {
 		return web.Refuse(http.StatusUnauthorized, "sign_in", "Sign in to the dashboard first.")
 	}
-	res, err := h.a.DB.ExecContext(r.Context(), `DELETE FROM oauth_grants WHERE id::text = $1 AND person_id = $2`, r.PathValue("id"), c.ID)
+	if err := Disconnect(r.Context(), h.a.DB, c.ID, r.PathValue("id")); err != nil {
+		return err
+	}
+	web.JSON(w, http.StatusOK, map[string]bool{"disconnected": true})
+	return nil
+}
+
+// Disconnect ends one of the person's app connections (an id from Apps):
+// web.NotFound when it is not theirs.
+func Disconnect(ctx context.Context, q db.Q, personID, id string) error {
+	res, err := q.ExecContext(ctx, `DELETE FROM oauth_grants WHERE id::text = $1 AND person_id = $2`, id, personID)
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return web.NotFound
 	}
-	web.JSON(w, http.StatusOK, map[string]bool{"disconnected": true})
 	return nil
 }
 

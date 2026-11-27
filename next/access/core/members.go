@@ -56,6 +56,15 @@ func RemoveMember(ctx context.Context, q db.Q, teamID, personID string) error {
 	return nil
 }
 
+// RemoveMemberAllowEmpty is RemoveMember for a product that keeps a team, and
+// its sites, after its last member leaves: it takes the last member too. The
+// team stays with nobody in it until the product adds someone (AddMember) or
+// removes it.
+func RemoveMemberAllowEmpty(ctx context.Context, q db.Q, teamID, personID string) error {
+	_, err := q.ExecContext(ctx, `DELETE FROM team_members WHERE team_id = $1 AND person_id = $2`, teamID, personID)
+	return err
+}
+
 // Members is the ids of a team's members, first joined first.
 func Members(ctx context.Context, q db.Q, teamID string) ([]string, error) {
 	return ids(ctx, q, `SELECT person_id FROM team_members WHERE team_id = $1 ORDER BY joined_at, person_id`, teamID)

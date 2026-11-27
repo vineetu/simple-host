@@ -10,7 +10,8 @@ import (
 )
 
 // Team membership for products: only a team takes members, and its last
-// member stays until the product removes the team.
+// member stays until the product removes the team, or empties it on purpose
+// and adds someone later.
 func TestMembers(t *testing.T) {
 	k := testkit.Start(t)
 	ctx, q := context.Background(), k.App.DB
@@ -35,5 +36,14 @@ func TestMembers(t *testing.T) {
 	}
 	if ms, _ := access.Members(ctx, q, team); len(ms) != 1 || ms[0] != ann.ID {
 		t.Fatalf("members %v", ms)
+	}
+	if err := access.RemoveMemberAllowEmpty(ctx, q, team, ann.ID); err != nil {
+		t.Fatal(err)
+	}
+	if ms, _ := access.Members(ctx, q, team); len(ms) != 0 {
+		t.Fatalf("members after the last left %v", ms)
+	}
+	if err := access.AddMember(ctx, q, team, bob.ID); err != nil {
+		t.Fatalf("an emptied team took no member: %v", err)
 	}
 }

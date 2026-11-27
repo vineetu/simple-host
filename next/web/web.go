@@ -34,6 +34,7 @@ type handler struct {
 	a        *app.App
 	skills   []byte
 	firstRun setupCode
+	under    string // where the owner app's files are served from ("": /app/, MountUploadPage)
 }
 
 // Mount adds the pages to the platform host and the page helper to every site address.
@@ -73,19 +74,41 @@ func MountSiteHelper(a *app.App) {
 
 // MountUploadPage adds only the photo and archive picker behind an upload
 // link (GET /upload/{token}, which create_upload_link answers with), with
-// the app files and the photo shrinker it loads.
+// the app files and the photo shrinker it loads under /_sh/upload/, so a
+// product keeps /app/ and /assets/ for its own. The owner app's wordmark
+// draws the brand's name.
 func MountUploadPage(a *app.App) {
-	h := &handler{a: a}
+	h := &handler{a: a, under: uploadFiles}
 	h.uploadPage()
 	p := a.Routes.Platform
-	p.Handle("GET /app/{file...}", cw.Func(h.appFile))
-	p.Handle("GET /assets/photo-process.js", cw.Func(func(w http.ResponseWriter, r *http.Request) error {
+	p.Handle("GET "+uploadFiles+"/app/{file...}", cw.Func(h.appFile))
+	p.Handle("GET "+uploadFiles+"/assets/photo-process.js", cw.Func(func(w http.ResponseWriter, r *http.Request) error {
 		return serve(w, r, "assets/photo-process.js", "public, max-age=3600")
 	}))
-	p.Handle("GET /assets/photo-codecs/{file...}", cw.Func(func(w http.ResponseWriter, r *http.Request) error {
+	p.Handle("GET "+uploadFiles+"/assets/photo-codecs/{file...}", cw.Func(func(w http.ResponseWriter, r *http.Request) error {
 		return serve(w, r, "assets/photo-codecs/"+r.PathValue("file"), "public, max-age=3600")
 	}))
 }
+
+// uploadFiles is where MountUploadPage serves the owner app's files.
+const uploadFiles = "/_sh/upload"
+
+// moved is an owner app file as MountUploadPage serves it: its addresses of
+// app files (/app/..., the build's "app/..." preload list, the photo
+// shrinker and its licences) under h.under, and the wordmark as the brand's
+// name. Simple Host's own pages (h.under "") are unchanged.
+func (h *handler) moved(b []byte) []byte {
+	if h.under == "" {
+		return b
+	}
+	return []byte(strings.NewReplacer(`"/app/`, `"`+h.under+`/app/`, `"app/`, `"`+h.under[1:]+`/app/`, `url(/app/`, `url(`+h.under+`/app/`,
+		`"/assets/photo-`, `"`+h.under+`/assets/photo-`, wordmark, `children:`+jsString(h.a.Config.Brand.Name)).Replace(string(b)))
+}
+
+// wordmark is the owner app's built "simple-host" wordmark (web/kit's Wordmark).
+const wordmark = `children:[r.jsx("span",{className:"text-coral",children:"simple"}),r.jsx("span",{className:"px-[.03em] text-ink-faint",children:"-"}),"host"]`
+
+func jsString(s string) string { b, _ := json.Marshal(s); return string(b) }
 
 func (h *handler) siteHelper() {
 	h.a.Routes.Platform.Handle("GET /auth.js", cw.Func(h.helper))
@@ -176,14 +199,14 @@ func (h *handler) app(w http.ResponseWriter, r *http.Request, cache string) erro
 		review = "1"
 	}
 	body = bytes.Replace(body, []byte("__SH_REVIEW__"), []byte(review), 1)
-	w.Write(h.branded(bytes.Replace(body, []byte("__SH_GOOGLE__"), []byte(google), 1)))
+	w.Write(h.branded(h.moved(bytes.Replace(body, []byte("__SH_GOOGLE__"), []byte(google), 1))))
 	return nil
 }
 
 // appFile is a file of the owner app's build. Names with a content hash
 // (app/index-<hash>.js) never change, so they are kept for a year.
 func (h *handler) appFile(w http.ResponseWriter, r *http.Request) error {
-	name := path.Clean(strings.TrimPrefix(r.URL.Path, "/"))
+	name := path.Clean(strings.TrimPrefix(strings.TrimPrefix(r.URL.Path, h.under), "/"))
 	body, err := fs.ReadFile(dist.Files, name)
 	if err != nil {
 		return cw.NotFound
@@ -199,7 +222,7 @@ func (h *handler) appFile(w http.ResponseWriter, r *http.Request) error {
 		w.Header().Set("Content-Type", "application/manifest+json")
 	}
 	if !strings.HasSuffix(name, ".png") && !strings.HasSuffix(name, ".woff2") {
-		body = h.branded(body)
+		body = h.branded(h.moved(body))
 	}
 	w.Header().Set("Cache-Control", cache)
 	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(body))

@@ -83,6 +83,7 @@ func mount(a *app.App) {
 	keys.Mount(a)
 	teams.Mount(a)
 	connector.Mount(a)
+	connector.MountDisconnect(a)
 	visitors.Mount(a)
 	domains.Mount(a)
 	locks.Mount(a)

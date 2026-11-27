@@ -48,7 +48,7 @@ func tokens(t *testing.T, app *http.Client, v url.Values) (access, refresh strin
 // SPEC test 32 (F23): an app registers, the person approves, and its calls
 // act as that person. Disconnect ends it.
 func TestConnectAnApp(t *testing.T) {
-	k := testkit.Start(t, signin.Mount, connector.Mount, whoami)
+	k := testkit.Start(t, signin.Mount, connector.Mount, connector.MountDisconnect, whoami)
 	nina := k.Person(t, "nina")
 	app := k.Browser() // the AI app's own calls
 	me := func(token string) testkit.Res {
