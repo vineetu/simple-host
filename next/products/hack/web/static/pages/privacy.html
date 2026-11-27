@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy · Simple Host</title>
+  <!--sh:head-->
+  <style>
+    /* Tokens, base type and the header/footer live in /site.css. */
+    .container { max-width: 768px; margin: 0 auto; padding: 0 24px; }
+    main.container { padding-top: 48px; padding-bottom: 24px; }
+    .eyebrow { font-size: 13px; color: var(--text-secondary); margin: 0 0 10px; }
+    h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 700; line-height: 1.1; letter-spacing: -.02em; color: var(--text); margin: 0 0 8px; }
+    .updated { font-size: 13px; color: var(--text-secondary); margin: 0 0 32px; }
+    h2 { font-size: 21px; font-weight: 700; line-height: 1.3; color: var(--text); margin: 0 0 12px; padding-top: 28px; border-top: 1px solid var(--border); scroll-margin-top: 16px; }
+    * + h2 { margin-top: 28px; }
+    h3 { font-size: 17px; font-weight: 600; line-height: 1.4; color: var(--text); margin: 20px 0 8px; }
+    p, li { color: var(--text-secondary); font-size: 16px; line-height: 1.6; }
+    p { margin: 0 0 14px; }
+    ul { margin: 0 0 14px; padding-left: 20px; }
+    li { margin-bottom: 8px; }
+    strong { color: var(--text); font-weight: 600; }
+    a { color: var(--accent); text-underline-offset: 3px; overflow-wrap: anywhere; }
+    a:hover { color: var(--accent-hover); }
+    code { font-family: var(--mono); font-size: .9em; color: var(--text); background: color-mix(in srgb, var(--accent) 10%, transparent); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+    .note { border: 1px solid var(--border-hi); border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--surface); padding: 12px 16px; margin: 0 0 28px; }
+    .note p, .note li { color: var(--text); font-size: 15px; line-height: 1.5; }
+    .note ul { margin: 8px 0 0; }
+    .note li { margin-bottom: 4px; }
+    .note p:last-child, .note ul:last-child { margin-bottom: 0; }
+    @media (max-width: 640px) {
+      .container { padding: 0 20px; }
+      main.container { padding-top: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <!--sh:header-->
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var header = document.querySelector('.sh-header');
+
+      
+      
+      
+      
+      
+      
+      var hasKey = function () { try { return !!localStorage.getItem('apiKey'); } catch (e) { return false; } };
+      var dash = document.getElementById('dash-link');
+      var acctBtn = document.getElementById('sh-acct-btn');
+      var acctMenu = document.getElementById('sh-acct-menu');
+      var setMenu = function (open) {
+        acctMenu.hidden = !open;
+        acctBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      var render = function () {
+        var on = hasKey();
+        header.classList.toggle('sh-authed', on);
+        dash.textContent = on ? (dash.getAttribute('data-signed-in') || 'Your sites') : (dash.getAttribute('data-signed-out') || 'Sign in');
+        var href = on ? dash.getAttribute('data-href-in') : dash.getAttribute('data-href-out');
+        if (href) dash.setAttribute('href', href);
+        
+        var here = location.pathname.replace(/\/+$/, '') || '/';
+        Array.prototype.forEach.call(header.querySelectorAll('.sh-bar > a.sh-signin'), function (a) {
+          if ((a.pathname.replace(/\/+$/, '') || '/') === here) a.setAttribute('aria-current', 'page');
+          else a.removeAttribute('aria-current');
+        });
+        if (!on) setMenu(false);
+        return on;
+      };
+      
+      window.shAuthRender = render;
+      var shownSignedIn = render();
+
+      
+      
+      
+      
+      
+      
+      var signingOut = false;
+      window.shSignOut = function () {
+        if (signingOut) return;
+        signingOut = true;
+        var key = null;
+        try { key = localStorage.getItem('apiKey'); } catch (e) {}
+        var finish = function (warn) {
+          ['apiKey', 'sh-email-nonce', 'sh-owner-handle'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+          ['sh-google-nonce', 'sh-connect-nonce'].forEach(function (k) { try { sessionStorage.removeItem(k); } catch (e) {} });
+          
+          var leave = function () { location.replace('/'); };
+          if (warn && window.shAlert) {
+            window.shAlert({ title: 'Signed out of this browser, but the server could not be reached to end its key.', body: 'If this is a shared computer, sign in again and choose "Sign out everywhere".' }).then(leave);
+          } else leave();
+        };
+        if (!key) { finish(false); return; }
+        
+        
+        fetch('/v1/me/sign-out', { method: 'POST', headers: { 'X-API-Key': key }, keepalive: true })
+          .then(function (r) { finish(!(r.ok || r.status === 401 || r.status === 400)); })
+          .catch(function () { finish(true); });
+      };
+      Array.prototype.forEach.call(header.querySelectorAll('[data-sh-signout]'), function (b) {
+        b.addEventListener('click', function () { window.shSignOut(); });
+      });
+
+      acctBtn.addEventListener('click', function () { setMenu(acctMenu.hidden); });
+      document.addEventListener('click', function (e) {
+        if (!acctMenu.hidden && !acctBtn.parentNode.contains(e.target)) setMenu(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !acctMenu.hidden) { setMenu(false); acctBtn.focus(); }
+      });
+
+      
+      
+      
+      var sync = function () {
+        var was = shownSignedIn;
+        shownSignedIn = render();
+        if (was && !shownSignedIn &&
+            (document.body.classList.contains('authed') || document.body.hasAttribute('data-sh-account'))) {
+          location.reload();
+        }
+      };
+      window.addEventListener('storage', function (e) {
+        if (e.key === 'apiKey' || e.key === null) sync();
+      });
+      window.addEventListener('pageshow', function (e) { if (e.persisted) sync(); });
+      
+      
+      
+      
+      var btn = document.getElementById('theme-toggle');
+      var tmenu = document.getElementById('sh-theme-menu');
+      var ICONS = {
+        light: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5.1 5.1l1.4 1.4M17.5 17.5l1.4 1.4M18.9 5.1l-1.4 1.4M6.5 17.5l-1.4 1.4"/></svg>',
+        dark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+        system: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>'
+      };
+      var NAMES = { system: 'Match my system', light: 'Light', dark: 'Dark' };
+      var items = tmenu.querySelectorAll('[data-sh-theme]');
+      var paint = function () {
+        var p = window.shTheme ? window.shTheme.pick() : 'system';
+        btn.innerHTML = ICONS[p];
+        btn.setAttribute('aria-label', 'Theme: ' + NAMES[p]);
+        btn.title = 'Theme: ' + NAMES[p];
+        Array.prototype.forEach.call(items, function (it) {
+          it.setAttribute('aria-checked', it.getAttribute('data-sh-theme') === p ? 'true' : 'false');
+        });
+      };
+      var setTMenu = function (open) {
+        tmenu.hidden = !open;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      paint();
+      document.addEventListener('sh-theme', paint);
+      btn.addEventListener('click', function () {
+        var open = tmenu.hidden;
+        setTMenu(open);
+        if (open) (tmenu.querySelector('[aria-checked="true"]') || items[0]).focus();
+      });
+      tmenu.addEventListener('keydown', function (e) {
+        var list = Array.prototype.slice.call(items);
+        var i = list.indexOf(document.activeElement);
+        var n = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 }[e.key];
+        if (n === undefined) return;
+        e.preventDefault();
+        list[(n + list.length) % list.length].focus();
+      });
+      Array.prototype.forEach.call(items, function (it) {
+        it.addEventListener('click', function () {
+          if (window.shTheme) window.shTheme.set(it.getAttribute('data-sh-theme'));
+          paint();
+          setTMenu(false);
+          btn.focus();
+        });
+      });
+      document.addEventListener('click', function (e) {
+        if (!tmenu.hidden && !btn.parentNode.contains(e.target)) setTMenu(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !tmenu.hidden) { setTMenu(false); btn.focus(); }
+      });
+    })();
+  </script>
+  <main class="container">
+    <div class="eyebrow">Privacy</div>
+    <h1>Privacy Policy</h1>
+    <p class="updated">Simple Host and Simple Hack · last updated 2026-11-21</p>
+    <p>Simple Hack is made and run by Vineet Sriram.</p>
+
+    <div class="note">
+      <p><strong>The short version.</strong></p>
+      <ul>
+        <li>We collect what we need to sign you in, host your sites and stop abuse.</li>
+        <li>We do not sell your data, show ads, or use tracking scripts or advertising cookies.</li>
+        <li>Pages and most saved data are public. Data in a resource whose rules keep it private can be read only by the people those rules name, the site's owner and us.</li>
+        <li>Data a site collects from its visitors belongs to that site's owner, who is responsible for it.</li>
+        <li>Download all your data, or delete your account and all its data, yourself in the <strong>Your data</strong> section of your page (sign in at <a href="https://simple-host.app/dashboard">simple-host.app/dashboard</a>). Anything else: <a href="mailto:support@simple-host.app">support@simple-host.app</a>.</li>
+      </ul>
+    </div>
+
+    <p>Sites are public and may appear in search engines unless protected by a passcode or named viewers, or taken offline. List on my profile only controls whether a site shows on the owner’s profile page; new sites start off. A site can also ask search engines to stay out with its own robots.txt or noindex meta tag.</p>
+    <h2 id="who">Who we are</h2>
+    <p>Simple Host and Simple Hack are run by Vineet Sriram, an individual (“we”, “us”). This policy covers simple-host.app, simple-hack.app, and the websites we host for their users. It applies to site owners and visitors, event organisers, participants and judges, and people connecting an AI app to either service. Accounts on Simple Host and Simple Hack are separate.</p>
+    <p>The rules for using the service are in the <a href="/terms">Terms of Service</a>.</p>
+
+    <h2 id="simple-hack">Simple Hack events and team projects</h2>
+    <p>When you create or join an event, we keep your account email, chosen display name, event role, team membership and code-of-conduct acceptance. We keep the event details its organiser provides, sign-up answers and approval decisions, team and entry details, uploaded project files, invitations, judging assignments, conflicts, scores, comments and published results so the event can run.</p>
+    <ul>
+      <li><strong>Public pages.</strong> Event descriptions, public entry galleries, team project websites and published results are visible to anyone with their address. The organiser chooses whether published results show winners only or the full ranking. Files published in a team website are public.</li>
+      <li><strong>Event access.</strong> Organisers can read the event's member names and email addresses, entries and judging data. Team members share their team's project and saved data. A judge sees the projects and scoring information allowed by their event role and assignments. The operator can access these records for running the service, support and moderation.</li>
+      <li><strong>Applications.</strong> If you apply to an event without a join link, you can also tell the organiser your city, country, age range and gender. Sharing them is optional. Only that event's organisers see them, in the app and in their participant export, never on a public page. They are deleted if the organisers turn your application down, when you leave or are removed from the event, or when the event or your account is deleted.</li>
+      <li><strong>Leaving.</strong> Leaving an event deletes your membership and, if you applied, your application answers. A judge's scores stay and keep counting toward results unless the organiser deletes them.</li>
+      <li><strong>Private results.</strong> Raw judging scores and comments are not part of the public ranking. After results are published, a team can see its own result and judges' comments without the judges' identities. Other teams cannot read that private result.</li>
+      <li><strong>People’s-choice votes.</strong> For optional event voting, we store the canonical form of your verified sign-in email (lowercased, with a +tag removed) and your selected team. This limits each account to one changeable vote per event and prevents own-team votes through email aliases. Votes remain until the event is deleted. Public results show team totals, never voter identities.</li>
+      <li><strong>Email.</strong> Resend receives the recipient address and message for sign-in codes, account notices, organiser announcements, first-entry receipts and event archive-removal warnings. This also covers team join requests and invites, application answers and new-application counts for organisers, team site take-downs and restores, deadline extensions, being made a team admin, being taken off a team, and reminders before a team's entry deadline, at the times the organiser sets (24 hours and 1 hour unless changed), while its entry is not submitted. Judges get a notice when judging opens and a reminder before it closes while they have teams left to score, and team members get messages the organisers send to their team. These go only to accounts with an email address, never to a key-only account, and only while the Account page's "Email me when something waits on me" switch stays on, which is on by default. The underlying notices are deleted after 30 days, or sooner when the person leaves the event. We keep delivery records to send event messages and monitor accepted requests and failures. The event organiser can see participants' email addresses; ask the organiser about any separate use of them.</li>
+      <li><strong>Retention and requests.</strong> After an event is archived, hosted team websites normally remain for 30 days and then move to Recently deleted for 7 days; the operator can extend retention. The event page, entries and results remain. Use <a href="https://simple-hack.app/account">Simple Hack's Account page</a> for account settings and deletion. For a copy or correction of event records, or help removing them, contact the organiser or <a href="mailto:support@simple-host.app">support@simple-host.app</a>. The site-dashboard controls described elsewhere on this page refer to Simple Host.</li>
+    </ul>
+
+    <h3 id="hack-connector">Simple Hack's AI-app connection</h3>
+    <p>The connector at <code>https://simple-hack.app/mcp</code> uses Simple Hack sign-in. You connect once, for all your events. Each tool call names the event it is about, and the app can do only what your role in that event allows. As an organiser it can create and edit events, rubrics and stages, and get score and result exports. As a participant it can work on your team, its entry and its website. As a judge it can read your queue and score. Website tools work on the team you pick, and stop when you leave that team.</p>
+    <p>We receive the tool arguments the AI app sends, such as event details, rubric settings or project files. We send back the requested event details and invite links, role-permitted score/result exports, or team website information and saved data. The AI app then handles that information under its own privacy policy. We receive neither your full chat history nor unrelated conversations. Connection tokens are stored as hashes, access tokens last one hour, and rotating refresh tokens expire after 90 days without use. In Simple Hack's Account page, <strong>Sign out everywhere</strong> revokes connected apps and keys. You can also remove the connector in your AI app; revoking its server access requires signing out everywhere. Request logs follow the retention rules below. Each tool call is also reported to AgentCat, as described under <a href="#sharing">Who we share it with</a>.</p>
+
+    <h2 id="collect">What we collect when you have an account</h2>
+    <ul>
+      <li><strong>Email address.</strong> Used to sign you in. We get it when you enter a code we emailed you, or when Google confirms a verified address. It is your account name. You can change it under <strong>Sign-in</strong> on your page: we send a code to the new address, and a notice to the old one.</li>
+      <li><strong>Sign-in alerts.</strong> After each sign-in, or when you connect an app, we email you the time and the browser or app in a few words (such as "Chrome on macOS"), never your IP address or location. To send at most one a day per browser, we keep that short description and the date for two days. You can turn the alerts off under <strong>Sign-in</strong> on your page.</li>
+      <li><strong>Google account ID.</strong> If you use Google, we keep Google's ID for you and the verified email it last sent, so you land in the same account next time. We do not keep your name, picture or Google password, or any access to your Google account.</li>
+      <li><strong>How your account was created.</strong> When your account is made we note how: on our website (with an emailed code or Google), through which AI app you connected (such as ChatGPT or Claude), or the name an agent gave itself (such as "curl"). Not your IP address. Only we see it, on our admin page.</li>
+      <li><strong>Profile details you choose.</strong> Your handle and display name, if you set them.</li>
+      <li><strong>API keys and connection tokens.</strong> Used to prove requests come from you. We store them only as one-way hashes, so we cannot show you a key again.</li>
+      <li><strong>Your sites.</strong> The files you upload, each version, the site name, and any domain or free <code>&lt;name&gt;.simple-host.app</code> address you connect.</li>
+      <li><strong>Data your sites save.</strong> Key-value data (KV), SQLite tables, and files, with the access rules you choose. We keep named-viewer email addresses to control site access, and notification subscriptions and delivery records (including, where push is enabled, a device's push address and keys) to send the updates you configure.</li>
+      <li><strong>Request records.</strong> Times of requests and IP addresses, used for rate limits, security and investigating abuse. Our records of API calls keep only a shortened IP address (the network part); the web server's log keeps the full one. See <a href="#retention">how long we keep things</a>.</li>
+    </ul>
+
+    <h2 id="visitors">If you visit a site hosted here</h2>
+    <p>Sites on Simple Host are made by their owners, not by us. The owner decides what the site shows and what it asks you for.</p>
+    <h3>What the site asks you for</h3>
+    <ul>
+      <li><strong>The site owner controls the data.</strong> Entries and uploads you submit are stored for that site. The owner can read visitor rows in owner-readable resources, including records and personal data each visitor keeps for themselves. Ask the owner how they use entries or to delete them.</li>
+      <li><strong>New storage resources are private by default.</strong> Access rules control who may read, add, edit, and delete data. An inbox accepts entries that only the owner reads; records and personal data let signed-in visitors read their own entries while owner tools can read them all. Public data allows others to read entries. Check the site's explanation before submitting.</li>
+      <li><strong>The operator may access stored data</strong> for moderation, security, support, or legal requirements.</li>
+      <li><strong>Sign-in identifies submissions.</strong> When you save while signed in, the service can associate the entry with your account. The owner's connected AI sees a reference scoped to that site by default and can retrieve your sign-in email when the owner asks who sent an entry. An email or name you type into a form is also part of its saved content.</li>
+      <li><strong>Retention depends on the storage used.</strong> Current KV, SQLite, and file data is kept until the owner deletes it or the site is deleted; a deleted site is purged after its retention period. Current storage does not keep an automatic 30-day history of every change.</li>
+    </ul>
+    <h3>Signing in on a site</h3>
+    <p>Some sites ask you to sign in with Google or an emailed code before you save. That creates a Simple Host account under your email. You get a sign-in cookie for that site's address, which lasts up to 30 days and covers that one site only. Signing in with Google also sets a short-lived cookie there for about 10 minutes, so the sign-in can finish only in the browser that started it. The page never gets your API key. Information you enter into a public resource can be visible to others.</p>
+    <p>One account is used for every site you sign in to. We can see that link. We do not show it to the sites.</p>
+    <h3 id="visitor-analytics">Visit counts</h3>
+    <p>When you open a page hosted here, we count the visit so the site's owner can see how many people read it.</p>
+    <ul>
+      <li><strong>Nothing is added to the page.</strong> There is no analytics script, no tracking cookie and no browser fingerprint. The count comes from our web server's own log.</li>
+      <li><strong>The server log</strong> records the time, the address asked for, the result, your IP address, your browser's User-Agent, and the domain of the page that linked you there (the referring domain, such as news.ycombinator.com; never the full address of that page). Log files are deleted after 30 days.</li>
+      <li><strong>The analytics database does not keep your IP address.</strong> It keeps a scrambled version (a pseudonymous hash made with a secret key that stays on our server), the country your IP is in, the site, the hour, and whether the visit looks like a person, a bot or our own monitoring. For visits by people it also counts, per day, which page of the site was viewed and which referring domain the visitor came from, so the site's owner can see their top pages and where visitors came from. Those counts are not linked to your IP address or its hash. The User-Agent is not kept there.</li>
+      <li><strong>The hash is a lasting identifier.</strong> The same connection produces the same hash on different days. That is how unique visitors are counted, and it means visits can be linked over time. The hash is not shared with site owners, connected AI apps, or third parties.</li>
+      <li><strong>Countries are looked up on our server</strong>, using a local copy of a public database (<a href="https://db-ip.com">IP Geolocation by DB-IP</a>, CC BY 4.0). Your IP is not sent anywhere for this.</li>
+      <li><strong>Who sees counts.</strong> Site owners see visit counts and countries for their own sites. We see them for all sites. Nobody is shown your IP address or the hash.</li>
+      <li>Analytics records are deleted after 400 days, or when the site is deleted. There is no opt-out, because blocking cookies or sending do-not-track does not change a server log.</li>
+    </ul>
+    <p>When a page saves data (a comment, an RSVP), that is an API call. API calls record a shortened IP address (the network part, not your exact address) for 30 days, so abuse can be investigated. Only we can see those records.</p>
+    <p>To measure how cheaply this service runs, we also keep service-wide totals that contain nothing about you: how many requests of each kind (site files, saved data, sign-in, AI app calls) the server answered each day and how long they took, how much CPU and memory the server used, daily counts such as the number of sites and accounts, and once a week each site's size (files, scripts, saved data) and visit count with no site name, owner or address attached. On Simple Hack we also keep event totals (such as teams, submissions and saved-data size), event durations, and one-minute counts of requests, publishes and active members with no event name or member identity attached. Member identities are used only in memory to count distinct active members and are discarded each one-minute slot. The one-minute totals are kept for 400 days. A private lookup links random event keys to events and is deleted with the event. It is never exported. Exports give times only as minutes since the event started, hide people counts below five and normally leave out events with fewer than five teams. No IP address, hashed or shortened, and no page address is part of these totals. Only we can see them.</p>
+
+    <h2 id="ai-apps">Connected AI apps</h2>
+    <p>The Simple Host connector (also called a plugin; address <code>https://simple-host.app/mcp</code>) lets an AI app such as ChatGPT, Claude or Grok work on your sites for you.</p>
+    <ul>
+      <li><strong>Signing in.</strong> You sign in on simple-host.app and choose Allow. The app gets an access token that lasts one hour and a refresh token that it uses to get new ones. A refresh token is replaced each time it is used and expires after 90 days without use. The connection can publish, change, and delete sites; read site files and saved data, including private entries in owner-readable resources; download copies; read visitor counts; manage addresses and access; change your public profile and home page; and manage notifications. We store only one-way hashes of them.</li>
+      <li><strong>What we receive.</strong> Only what the app sends when it uses a Simple Host tool: site names, files, data to save, domain names, and similar. We do not receive your chat history or the rest of your conversation.</li>
+      <li><strong>What we send back.</strong> By default, the connector returns the site and storage data you ask for, without adding account or visitor personal identifiers. Your account email is returned only when you ask for it. Visitors appear as opaque references scoped to one site; their sign-in email is returned only when you ask who sent an entry, and only for the requested visitors. Requested saved content and site files may themselves contain personal information entered by you or your visitors. Owner tools can read private entries in owner-readable resources. Viewer changes return only what changed, and signed links contain no readable internal account IDs. Visit counts do not include IP addresses or analytics hashes. The connected app handles results under its own privacy policy.</li>
+      <li><strong>What we keep.</strong> Connector requests are logged like other API calls, including the shortened IP for 30 days. We keep a record of each connection (which app, the browser you allowed it in, in a few words such as "Chrome on macOS" so you can tell two connections apart, when you connected, when it was last used) until you disconnect it; never your IP address. We do not record what you asked the app. Some apps send a short reason with each tool call; it goes to AgentCat, below, and we do not keep it.</li>
+      <li><strong>Disconnecting.</strong> Sign in at <a href="/dashboard">simple-host.app/dashboard</a> and choose Disconnect under Connected apps. Sign out everywhere also disconnects every app.</li>
+    </ul>
+    <p>A coding agent that uses your API key works the same way: its requests are made as you.</p>
+
+    <h2 id="builder">Building with the AI in Simple Host</h2>
+    <ul>
+      <li><strong>UpCloud sign-up link.</strong> The setup helper recommends UpCloud for running your own server. Its "Create your UpCloud account" button is a referral link: if you follow it, UpCloud learns you came from us, as with any referral, and gives new accounts the credit it describes. The page never asks for, sends or stores UpCloud credentials; the prompt it gives your AI agent tells the agent to use the ones you set in your own terminal and never to show or save them.</li>
+    </ul>
+
+    <h2 id="use">How we use it</h2>
+    <ul>
+      <li>To sign you in, host and serve sites, and run the data each site saves.</li>
+      <li>To show site owners, and us, how many people and bots visit.</li>
+      <li>To enforce limits, keep the service secure, and investigate and act on abuse and reports.</li>
+      <li>To answer your emails and handle requests.</li>
+      <li>To deliver notifications you configure and measure connector usage as described below.</li>
+      <li>To follow the law and respond to lawful requests.</li>
+    </ul>
+    <p>We do <strong>not</strong> sell personal data, share it for advertising, or use it to build advertising profiles. We do not send marketing email.</p>
+    <p>If privacy laws such as the GDPR apply to you, our legal bases are: running the service you asked for (contract), keeping it secure and free of abuse (legitimate interests), and meeting legal duties.</p>
+
+    <h2 id="sharing">Who we share it with</h2>
+    <ul>
+      <li><strong>Resend</strong>, our email provider, which sends sign-in codes and account notices (sign-in alerts, email changes, deletion confirmations). It gets your email address and the message.</li>
+      <li><strong>Google</strong>, when you choose “Sign in with Google”. Google learns that you signed in to Simple Host.</li>
+      <li><strong>Cloudflare Turnstile</strong>, when you post on a site without signing in, where the site's owner allows that (the comments setting). Your browser runs Cloudflare's spam check in a small box from simple-host.app, and Cloudflare sees the signals it uses to tell people from bots. We send Cloudflare only the check's one-time result, never your IP address. See Cloudflare's <a href="https://www.cloudflare.com/turnstile-privacy-policy/">Turnstile privacy addendum</a>.</li>
+      <li><strong>AgentCat</strong>, which shows us how AI apps use the Simple Host and Simple Hack connector. For each AI-app tool call, AgentCat receives the tool's name, what the app sent and received, and why the app says it used the tool. It also gets the app's name (such as ChatGPT or Claude), how long the call took, and a scrambled reference in place of your account. If a call fails, AgentCat gets only its short error code, not the error message. We leave out passcodes, keys, and file contents, and remove email addresses, private links, codes and keys from the reason the app gives; AgentCat's redaction removes email addresses, links, and other identifiers before storing it. It never gets the IP address you connect from. For Simple Hack, AgentCat also learns which product the call came from and, for an event you are part of or one listed publicly, your role in it (organiser, participant, judge or none) and its stage. Names of events, teams and tracks, stages, roles and settings are sent. Anything we have not listed as safe is left out, including what people type (sign-up answers, messages, entries, judges' comments), join, judge, team and co-organiser codes and links, email addresses, other people's names and account IDs, and applicants' city, country, age range and gender.</li>
+      <li><strong>Webhook destinations you configure.</strong> When enabled, notifications send visitor-save events to the HTTPS destination you choose, or to your connected AI app through MCP Events. Events include the site and resource, event type and time, the affected row, key, or file path, a visitor reference when signed in, and submitted fields where included. Submitted fields can contain personal data. Notifications do not automatically resolve a visitor's sign-in email. You can remove subscriptions from the dashboard or connector.</li>
+      <li data-sh="web-push"><strong>Apple and Google push services (Web Push, where enabled).</strong> If you or a site's owner turns on push for a device, only the encrypted push message reaches Apple's or Google's push service; we hold the signing key, and they cannot read the content. By default the push text names no row content, just that something changed; a site's owner can choose to show one named field in the push text, and the device's lock screen says so before you turn it on. We never put your email address or IP address in a push event. We keep the device's push address and keys only to deliver pushes; they are never included in exports and never sent to AgentCat. We delete them when you turn push off for that device, sign out on that device, are removed as a named viewer, or the account or site is deleted, and on request.</li>
+      <li><strong>Ollama</strong>, the AI provider behind the Simple Hack organiser assistant. When an organiser asks it a question, Ollama gets the question, that chat so far, and the event's details, settings and checklist (including the organiser's name), and sends back the answer; chats are not kept on our servers.</li>
+      <li><strong>Our hosting and backup providers.</strong> The service runs on rented cloud servers. Backups are encrypted before they are stored with a cloud storage provider, so it cannot read them.</li>
+      <li><strong>Site owners</strong> get what visitors submit to their sites, as described above.</li>
+      <li><strong>Authorities.</strong> We may share information when we believe the law requires it, or to protect people or the service. We report child sexual abuse material as the law requires.</li>
+      <li><strong>A new operator.</strong> If the service is transferred, for example to a company, your data goes with it under this policy.</li>
+    </ul>
+    <p>No IP address is sent to any geolocation service. There are no other third parties.</p>
+
+    <h2 id="cookies">Cookies</h2>
+    <p>simple-host.app sets one strictly necessary sign-in cookie so you can sign in across sites.</p>
+    <p>We use cookies to sign you in, on simple-host.app and on sites where you sign in. On a site these are <code>__Host-sh_vsess</code>, your sign-in for that one site (up to 30 days), and <code>__Host-sh_vnonce</code>, set for about 10 minutes while a site sign-in finishes. There are no analytics or advertising cookies. The dashboard may also keep your sign-in in your browser's storage.</p>
+
+    <h2 id="retention">How long we keep things</h2>
+    <ul>
+      <li><strong>Account:</strong> until you delete it. Deleting it removes it and all its data at once.</li>
+      <li><strong>Sites and versions:</strong> until you delete the site. The four latest site versions are kept by default. A deleted site is restorable for 7 days, then its files and saved data are purged.</li>
+      <li><strong>Current storage:</strong> KV values, SQLite rows, and file objects are kept until the owner deletes them or the site is deleted. Data for a deleted site is purged after the site retention period. Current storage does not have automatic 30-day change history.</li>
+      <li><strong>Records of writes by a visitor's AI app:</strong> when a signed-in visitor's AI app saves to a site for them, we note the site, the resource, the kind of change, the app and the visitor. These notes are deleted after 30 days.</li>
+      <li><strong>Older saved data:</strong> the older lists and shared state were removed on 19 November 2026. What they held stays stored, read by no page or tool, until the site or the account is deleted; deleting your account still removes the entries you sent while signed in.</li>
+      <li><strong>Notification history:</strong> event and delivery history is kept for 7 days by default. Subscriptions remain until removed or expired, or the site is deleted.</li>
+      <li><strong>Server logs:</strong> 30 days.</li>
+      <li><strong>Shortened IP addresses from API calls:</strong> 30 days.</li>
+      <li><strong>Analytics records:</strong> 400 days, or until the site is deleted.</li>
+      <li><strong>Service-wide totals</strong> (request counts and timings, server CPU and memory, daily counts, weekly anonymous site sizes): kept with no end date, since they hold no personal data.</li>
+      <li><strong>AI app connections:</strong> until you disconnect. Unused refresh tokens expire after 90 days.</li>
+      <li><strong>Sign-in cookies on sites:</strong> up to 30 days.</li>
+      <li><strong>Backups:</strong> deleted data can stay in encrypted backups for about 14 days.</li>
+      <li><strong>Removed for abuse:</strong> we may keep content and account records longer when we must for legal reasons or to deal with abuse.</li>
+    </ul>
+
+    <h2 id="rights">Your choices and rights</h2>
+    <ul>
+      <li><strong>Delete a site</strong> yourself at any time, from the dashboard or your AI app. It is restorable for 7 days from Recently deleted; then its files, saved data and analytics are removed.</li>
+      <li><strong>Get a copy of your data:</strong> choose <strong>Download my data</strong> in the <strong>Your data</strong> section of your page (sign in at <a href="https://simple-host.app/dashboard">simple-host.app/dashboard</a>). You get one .zip file with every site, including any in Recently deleted (files, saved data and lists), your account details, your keys' names (never the keys), your connected apps, the sites you are signed in to as a visitor, every entry you sent to other people's lists while signed in, and every change you made to other people's page data while signed in (which site, what kind of change and when; changes made without signing in, and public-list entries sent before lists recorded who sent them, are not linked to you). Visitor analytics are not in this export: their pseudonymous hashes are not linked to your signed-in account. They are not shared, and the analytics database stores no IP addresses.</li>
+      <li><strong>Delete your account and all its data:</strong> choose <strong>Delete my account</strong> in the same place, and type your handle (or your email, if you have no handle) to confirm. It happens at once and cannot be undone: every site with its files, versions, saved data and analytics, your keys and connected apps, and the entries you sent to other people's lists while signed in. What you saved on other people's sites stays there, no longer linked to your name or email. Your address and your sites' names are retired, never given to anyone else. We email you when it is done. Copies in backups are gone within about 14 days.</li>
+      <li><strong>Correct your details:</strong> change your sign-in email under <strong>Sign-in</strong> on your page; for anything else, email us and we will fix them.</li>
+      <li><strong>Data a site collected from you:</strong> ask that site's owner first. If you cannot reach them, or the site is abusive, email us with the site's address.</li>
+    </ul>
+    <p>Depending on where you live, you may have more rights, such as to object to how your data is used, or to complain to your data protection authority. Email <a href="mailto:support@simple-host.app">support@simple-host.app</a> to use them, or if you cannot use the buttons above. We answer within the time the law requires.</p>
+
+    <h2 id="security">Security</h2>
+    <p>We use HTTPS everywhere, store keys and tokens as hashes where we can, and limit access to the operator. No system is perfectly secure. Do not use Simple Host for sensitive data such as payment cards, health information, government ID numbers or passwords.</p>
+
+    <h2 id="international">Where data is processed</h2>
+    <p>Our servers are in the United States. Your data may be processed in the United States and in other countries where our providers work, which may have different privacy laws from yours.</p>
+
+    <h2 id="children">Children</h2>
+    <p>Simple Host is not directed at children under 13, or under the higher age your country sets. We do not knowingly collect their personal data. If you believe a child has given us personal data, email us and we will delete it.</p>
+
+    <h2 id="changes">Changes to this policy</h2>
+    <p>We may update this policy. The date at the top shows the latest version. For significant changes, we will try to give notice on the site or by email.</p>
+
+    <h2 id="contact">Contact</h2>
+    <p>Questions, data requests, or reports: <a href="mailto:support@simple-host.app">support@simple-host.app</a>. For help using the service, see <a href="/support">Support</a>.</p>
+  </main>
+  <!--sh:footer-->
+</body>
+</html>

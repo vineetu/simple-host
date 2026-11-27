@@ -32,7 +32,7 @@ const Instructions = "Simple Hack runs hackathons on simple-hack.app: organisers
 
 // Table is the AI connection's table.
 func Table(a *app.App) mcp.Table {
-	t := mcp.Table{Instructions: Instructions}
+	t := mcp.Table{Instructions: Instructions, Screens: Screens}
 	t.Rows = append(t.Rows, rows...)
 	for _, r := range mcp.Pick(mcp.HostTools, Platform...) {
 		t.Rows = append(t.Rows, branded(a, r))

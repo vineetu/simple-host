@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Self-host Simple Hack</title>
+  <meta name="description" content="Run the full Simple Hack event platform on your own domain, with your own accounts, database and team sites.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Simple Hack">
+  <meta property="og:url" content="https://simple-hack.app/hackathons">
+  <meta property="og:title" content="Hackathons, now for everyone.">
+  <meta property="og:description" content="Run the full Simple Hack event platform on your own server: registration, teams, team sites, judging and results.">
+  <meta property="og:image" content="https://simple-hack.app/og-hack.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg?v=c" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=c">
+  <link rel="icon" href="/favicon.ico?v=c" sizes="any">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=c">
+  <!--sh:head-->
+  <style>
+    /* Tokens, base type and the header/footer live in /site.css. */
+    .wrap { max-width: 768px; margin: 0 auto; padding: 0 24px; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    a:hover { color: var(--accent-hover); }
+    section { padding: 28px 0; border-bottom: 1px solid var(--border); }
+    section:first-child { padding-top: 48px; }
+    section:last-child { border-bottom: 0; }
+    section > div { min-width: 0; }
+    h1.title { font-size: clamp(30px, 5vw, 44px); font-weight: 700; line-height: 1.1; letter-spacing: -.02em; color: var(--text); margin: 0 0 18px; }
+    h2 { font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; color: var(--text); margin: 0 0 12px; }
+    h3 { font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--text); margin: 18px 0 6px; }
+    .lede { font-size: 17px; color: var(--text); margin: 0 0 14px; }
+    p { margin: 0 0 14px; color: var(--text-secondary); }
+    p strong, li strong { color: var(--text); font-weight: 600; }
+    .kicker { font-size: 13px; color: var(--text-secondary); margin: 0 0 10px; }
+    .fine { font-size: 13px; color: var(--text-secondary); margin-top: 18px; }
+    code { font-family: var(--mono); font-size: .9em; background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text); padding: 1px 5px; border-radius: 5px; }
+    /* Key / value rows separated by hairlines, no box. */
+    .facts { margin: 18px 0; border-top: 1px solid var(--border); }
+    .facts .row { display: grid; grid-template-columns: 180px 1fr; gap: 4px 20px; padding: 14px 0; border-bottom: 1px solid var(--border); align-items: start; }
+    .facts .row:last-child { border-bottom: 0; }
+    .facts .k { font-size: 15px; font-weight: 600; line-height: 1.5; color: var(--text); }
+    .facts .v { margin: 0; font-size: 15px; line-height: 1.6; color: var(--text-secondary); }
+    .facts .v strong { color: var(--text); }
+    .cta { display: inline-block; font-family: var(--font); font-size: 15px; font-weight: 600; line-height: 1.2; text-decoration: none; padding: 11px 18px; border-radius: 8px; border: 1px solid var(--border-hi); background: transparent; color: var(--text); margin: 6px 8px 6px 0; }
+    .cta:hover { border-color: var(--accent); color: var(--accent); }
+    .cta.solid { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .cta.solid:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+    /* The organiser and participant prompts: the one boxed thing on the page,
+       because it is the thing people copy. The prompt itself is real code. */
+    .prompt-card { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 18px 20px; margin: 18px 0; }
+    .prompt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .prompt-head h3 { margin: 0; }
+    .copy-prompt { font-family: var(--font); font-size: 15px; font-weight: 600; line-height: 1.2; padding: 9px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+    .copy-prompt:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .copy-prompt:focus-visible, .prompt-text:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .peek { margin: 8px 0 0; }
+    .peek summary { font-size: 13px; color: var(--text-secondary); cursor: pointer; list-style: none; padding: 4px 0; }
+    .peek summary::-webkit-details-marker { display: none; }
+    .peek summary::before { content: "+ "; color: var(--accent); }
+    .peek[open] summary::before { content: "\2212  "; }
+    .peek summary:hover { color: var(--text); }
+    .prompt-text { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 13px; line-height: 1.7; color: var(--text); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 12px 0 14px; padding: 12px 0; user-select: text; }
+    .prompt-text mark { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    .prompt-card p { font-size: 15px; }
+    .prompt-card p:last-child { margin-bottom: 0; }
+    @media (max-width: 640px) {
+      .wrap { padding: 0 20px; }
+      section:first-child { padding-top: 36px; }
+      .facts .row { grid-template-columns: 1fr; gap: 2px; }
+    }
+  </style>
+</head>
+<body>
+  <!--sh:header-->
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var header = document.querySelector('.sh-header');
+
+      
+      
+      
+      
+      
+      
+      var hasKey = function () { try { return !!localStorage.getItem('apiKey'); } catch (e) { return false; } };
+      var dash = document.getElementById('dash-link');
+      var acctBtn = document.getElementById('sh-acct-btn');
+      var acctMenu = document.getElementById('sh-acct-menu');
+      var setMenu = function (open) {
+        acctMenu.hidden = !open;
+        acctBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      var render = function () {
+        var on = hasKey();
+        header.classList.toggle('sh-authed', on);
+        dash.textContent = on ? (dash.getAttribute('data-signed-in') || 'Your sites') : (dash.getAttribute('data-signed-out') || 'Sign in');
+        var href = on ? dash.getAttribute('data-href-in') : dash.getAttribute('data-href-out');
+        if (href) dash.setAttribute('href', href);
+        
+        var here = location.pathname.replace(/\/+$/, '') || '/';
+        Array.prototype.forEach.call(header.querySelectorAll('.sh-bar > a.sh-signin'), function (a) {
+          if ((a.pathname.replace(/\/+$/, '') || '/') === here) a.setAttribute('aria-current', 'page');
+          else a.removeAttribute('aria-current');
+        });
+        if (!on) setMenu(false);
+        return on;
+      };
+      
+      window.shAuthRender = render;
+      var shownSignedIn = render();
+
+      
+      
+      
+      
+      
+      
+      var signingOut = false;
+      window.shSignOut = function () {
+        if (signingOut) return;
+        signingOut = true;
+        var key = null;
+        try { key = localStorage.getItem('apiKey'); } catch (e) {}
+        var finish = function (warn) {
+          ['apiKey', 'sh-email-nonce', 'sh-owner-handle'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+          ['sh-google-nonce', 'sh-connect-nonce'].forEach(function (k) { try { sessionStorage.removeItem(k); } catch (e) {} });
+          
+          var leave = function () { location.replace('/'); };
+          if (warn && window.shAlert) {
+            window.shAlert({ title: 'Signed out of this browser, but the server could not be reached to end its key.', body: 'If this is a shared computer, sign in again and choose "Sign out everywhere".' }).then(leave);
+          } else leave();
+        };
+        if (!key) { finish(false); return; }
+        
+        
+        fetch('/v1/me/sign-out', { method: 'POST', headers: { 'X-API-Key': key }, keepalive: true })
+          .then(function (r) { finish(!(r.ok || r.status === 401 || r.status === 400)); })
+          .catch(function () { finish(true); });
+      };
+      Array.prototype.forEach.call(header.querySelectorAll('[data-sh-signout]'), function (b) {
+        b.addEventListener('click', function () { window.shSignOut(); });
+      });
+
+      acctBtn.addEventListener('click', function () { setMenu(acctMenu.hidden); });
+      document.addEventListener('click', function (e) {
+        if (!acctMenu.hidden && !acctBtn.parentNode.contains(e.target)) setMenu(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !acctMenu.hidden) { setMenu(false); acctBtn.focus(); }
+      });
+
+      
+      
+      
+      var sync = function () {
+        var was = shownSignedIn;
+        shownSignedIn = render();
+        if (was && !shownSignedIn &&
+            (document.body.classList.contains('authed') || document.body.hasAttribute('data-sh-account'))) {
+          location.reload();
+        }
+      };
+      window.addEventListener('storage', function (e) {
+        if (e.key === 'apiKey' || e.key === null) sync();
+      });
+      window.addEventListener('pageshow', function (e) { if (e.persisted) sync(); });
+      
+      
+      
+      
+      var btn = document.getElementById('theme-toggle');
+      var tmenu = document.getElementById('sh-theme-menu');
+      var ICONS = {
+        light: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5.1 5.1l1.4 1.4M17.5 17.5l1.4 1.4M18.9 5.1l-1.4 1.4M6.5 17.5l-1.4 1.4"/></svg>',
+        dark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+        system: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>'
+      };
+      var NAMES = { system: 'Match my system', light: 'Light', dark: 'Dark' };
+      var items = tmenu.querySelectorAll('[data-sh-theme]');
+      var paint = function () {
+        var p = window.shTheme ? window.shTheme.pick() : 'system';
+        btn.innerHTML = ICONS[p];
+        btn.setAttribute('aria-label', 'Theme: ' + NAMES[p]);
+        btn.title = 'Theme: ' + NAMES[p];
+        Array.prototype.forEach.call(items, function (it) {
+          it.setAttribute('aria-checked', it.getAttribute('data-sh-theme') === p ? 'true' : 'false');
+        });
+      };
+      var setTMenu = function (open) {
+        tmenu.hidden = !open;
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      paint();
+      document.addEventListener('sh-theme', paint);
+      btn.addEventListener('click', function () {
+        var open = tmenu.hidden;
+        setTMenu(open);
+        if (open) (tmenu.querySelector('[aria-checked="true"]') || items[0]).focus();
+      });
+      tmenu.addEventListener('keydown', function (e) {
+        var list = Array.prototype.slice.call(items);
+        var i = list.indexOf(document.activeElement);
+        var n = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 }[e.key];
+        if (n === undefined) return;
+        e.preventDefault();
+        list[(n + list.length) % list.length].focus();
+      });
+      Array.prototype.forEach.call(items, function (it) {
+        it.addEventListener('click', function () {
+          if (window.shTheme) window.shTheme.set(it.getAttribute('data-sh-theme'));
+          paint();
+          setTMenu(false);
+          btn.focus();
+        });
+      });
+      document.addEventListener('click', function (e) {
+        if (!tmenu.hidden && !btn.parentNode.contains(e.target)) setTMenu(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !tmenu.hidden) { setTMenu(false); btn.focus(); }
+      });
+    })();
+  </script>
+
+  <div class="wrap">
+    <section>
+      <div class="kicker">Simple Hack on your own server</div>
+      <h1 class="title">Hackathons, now for everyone.</h1>
+      <p class="lede">No coding needed. Participants describe their ideas and their AI builds their team sites. Run the same Simple Hack platform on your own domain: event pages, registration, teams, team sites, judging and results.</p>
+      <p>The best idea wins, not the best coder. The landing page opens with the hand-drawn story film. Every event uses the ink theme and its own crayon colour. Organisers, participants and judges can work from a phone or connect the AI they already use.</p>
+      <p><a class="cta solid" href="https://simple-hack.app/">Use the hosted version</a><a class="cta" href="https://github.com/vineetu/simple-host/releases?q=hack-v">Download Simple Hack</a></p>
+    </section>
+    <section id="get-started">
+      <h2>Choose your installation</h2>
+      <p>Download the standalone ZIP or tar.gz package for Docker Compose or install on DigitalOcean. These run the event platform.</p>
+      <p><a class="cta" href="https://github.com/vineetu/simple-host/blob/main/docs/platforms/simple-hack-standalone.md">Standalone guide</a><a class="cta" href="https://github.com/vineetu/simple-host/blob/main/docs/platforms/simple-hack-digitalocean.md">DigitalOcean guide</a></p>
+      <p>You need a server, your own domain with apex and wildcard DNS, and a verified email sender for sign-in. Google sign-in is optional. The guides explain certificate capacity and backups.</p>
+    </section>
+    <section id="participants">
+      <h2>One join link, one judge link</h2>
+      <p>Sign in and create an event. Share its join link with participants and its judge link privately with judges. Participants accept the code of conduct, form teams, publish a team site and complete their entry. Judges open team sites and score against your rubric; you publish the results when ready.</p>
+      <p>Your instance’s <code>/get-started</code> begins with “Pick your AI”, then “Try one of these” and the FAQ. Skill downloads are under “Other ways to install”. Its connector and downloaded skills point at your domain’s <code>/mcp</code>, so event work stays on your instance.</p>
+      <p><img src="/hack-get-started-preview.png" alt="Simple Hack Get started in the ink theme, with Pick your AI and connector setup" width="720" style="max-width:100%;height:auto" loading="lazy"></p>
+    </section>
+    <section id="yours">
+      <h2>Your accounts and your data</h2>
+      <p>Event pages use <code>event.your-domain</code>; team sites use <code>team.event.your-domain</code>. Fonts and artwork are bundled locally. Team sites allow 25 MB of deployed assets with two versions kept by default. KV, SQLite and files share a separate 1,000,000-byte allowance per website.</p>
+      <p>Back up both the database and site files before upgrades. The installation guides describe retention, downloads and the upgrade script. Hosting costs are your provider’s bill; the hosted Simple Hack service is free.</p>
+    </section>
+  </div>
+
+  <!--sh:footer-->
+
+</body>
+</html>
