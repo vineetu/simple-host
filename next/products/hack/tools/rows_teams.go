@@ -1,0 +1,53 @@
+package tools
+
+import "simplehost/mcp"
+
+// teams' rows (SPEC b1 teams: 14 tools). Phase 2A fills the schemas.
+func init() {
+	team := str("The team's name in its address.")
+	handle("hack_get_teams", Read, "List teams", "Organisers: every team and member. Participants: open teams, people looking, and your own team with teammates' emails.",
+		in("slug!", slug), out("teams", list("Teams.", object("A team.")), "looking", list("People looking for a team.", object("A person.")),
+			"my_team", object("Your team, when you have one.")), at("GET", E+"/teams"))
+	handle("hack_create_team", Change, "Start a team", "Start a team; you are its first member.",
+		in("slug!", slug, "name!", str("The team's name."), "note", str("What the team is looking for.")), out("team", object("The team.")),
+		at("POST", E+"/teams", "name", "note"))
+	handle("hack_join_team", Change, "Join a team", "Join a team by its link's code. Preview it first with hack_preview_link.",
+		in("slug!", slug, "code!", str("The team link's code.")), out("team", object("The team you joined.")), at("POST", E+"/teams/join", "code"))
+	handle("hack_update_team", Change, "Change a team", "Change a team's name, note, track or lock. Any teammate, or an organiser.",
+		in("slug!", slug, "team!", team, "name", str("New name."), "note", str("What it is looking for."), "track", str("The track's id."), "locked", boolean("Locked: nobody joins.")),
+		out("team", object("The team after.")), at("PATCH", E+"/teams/{team}", "name", "note", "track", "locked"))
+	handle("hack_remove_from_team", Destructive, "Take someone off a team", "Take a member off a team. A teammate, or an organiser. Ask first.",
+		in("slug!", slug, "team!", team, "user!", str("The member's id.")), out("removed", boolean("Done.")), at("DELETE", E+"/teams/{team}/members/{user}"))
+	handle("hack_leave_team", Destructive, "Leave my team", "Leave your team. A team emptied before its deadline is deleted with its site. Ask first.",
+		in("slug!", slug), out("left", boolean("Done."), "team_deleted", boolean("The team was deleted.")), at("POST", E+"/teams/leave"))
+	handle("hack_new_team_link", Change, "Make a new team link", "Make a new link for a team; the old one stops working.",
+		in("slug!", slug, "team!", team), out("url", str("The new link.")), at("POST", E+"/teams/{team}/link"))
+	handle("hack_move_member", Change, "Place a person on a team", "Organisers: put a participant on a team, or move them from theirs.",
+		in("slug!", slug, "team!", team, "user!", str("The person's id.")), out("team", object("The team after.")), at("POST", E+"/teams/{team}/members", "user"))
+	handle("hack_delete_team", Destructive, "Delete a team", "Organisers: delete a team with its entry and site. Ask first.",
+		in("slug!", slug, "team!", team), out("deleted", boolean("Done.")), at("DELETE", E+"/teams/{team}"))
+	handle("hack_set_looking", Change, "Look for a team", "Mark yourself as looking for a team, with a one-line intro, or stop.",
+		in("slug!", slug, "looking!", boolean("Looking or not."), "intro", str("One line about you.")), out("looking", boolean("After.")),
+		at("PUT", E+"/me/looking", "looking", "intro"))
+	handle("hack_ask_to_join", Change, "Ask to join a team", "Ask an open team to let you in. They see it on their home; no email is sent.",
+		in("slug!", slug, "team!", team), out("request", object("The request.")), at("POST", E+"/teams/{team}/requests"))
+	handle("hack_invite_to_team", Change, "Invite someone to a team", "Invite a person who is looking for a team.",
+		in("slug!", slug, "team!", team, "user!", str("The person's id.")), out("request", object("The invite.")), at("POST", E+"/teams/{team}/invites", "user"))
+	handle("hack_answer_request", Change, "Answer a request", "Accept or decline a request or invite, or withdraw your own.",
+		in("slug!", slug, "id!", str("The request's id."), "answer!", enum("What to do.", "accept", "decline", "withdraw")),
+		out("request", object("The request after.")), answer)
+	handle("hack_fill_teams", Change, "Fill teams", "Place people looking for a team onto teams. Previews unless apply is true; ask before applying.",
+		in("slug!", slug, "apply", boolean("Apply the plan (default: preview).")), out("placements", list("Who goes where.", object("A placement.")), "applied", boolean("Applied.")),
+		at("POST", E+"/teams/fill", "apply"))
+}
+
+// answer accepts, declines or withdraws a team request (today's paths).
+func answer(c *mcp.Call) (string, string, any, error) {
+	switch c.Str("answer") {
+	case "withdraw":
+		return "DELETE", fill(c, E+"/requests/{id}"), nil, nil
+	case "decline":
+		return "POST", fill(c, E+"/requests/{id}/decline"), nil, nil
+	}
+	return "POST", fill(c, E+"/requests/{id}/accept"), nil, nil
+}
