@@ -159,3 +159,34 @@ func TestDraftEventSitesArePrivate(t *testing.T) {
 	})
 	want(t, "public again once Open", visit(), 200, "live")
 }
+
+// A teammate's webhooks go when they leave the team (security M4); the
+// others' stay.
+func TestLeavingTeammatesWebhooksGo(t *testing.T) {
+	k := hacktest.Start(t)
+	ctx := context.Background()
+	f := k.Event(t, "eve", core.Building)
+	ben := k.Person(t, "ben")
+	k.Tx(t, func(tx *sql.Tx) error {
+		err := core.AddMember(ctx, tx, f.Event, ben.ID, core.Participant, core.StatusIn)
+		if err == nil {
+			err = core.JoinTeam(ctx, k.App, tx, f.Team, ben.ID, false)
+		}
+		return err
+	})
+	site := "/v1/sites/" + f.Team.Slug
+	want(t, "publish", k.Call(t, f.Participant, "PUT", site+"?owner=eve", page("<h1>v1</h1>")), 200, `"version":1`)
+	hooks := site + "/notifications?event=eve"
+	for who, p := range map[string]hacktest.Person{"ann": f.Participant, "ben": ben} {
+		r := k.Call(t, p, "POST", hooks, map[string]any{"url": "https://" + who + ".example.com/in", "events": []string{"record.added"}})
+		want(t, who+"'s webhook", r, 201, `"secret":"whsec_`)
+	}
+	k.Tx(t, func(tx *sql.Tx) error {
+		_, err := core.LeaveTeam(ctx, k.App, tx, f.Team, ben.ID)
+		return err
+	})
+	r := k.Call(t, f.Participant, "GET", hooks, nil)
+	if !strings.Contains(r.Body, "ann.example.com") || strings.Contains(r.Body, "ben.example.com") {
+		t.Fatalf("after ben left: %d %.400s", r.Status, r.Body)
+	}
+}

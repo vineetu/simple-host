@@ -13,6 +13,7 @@ CREATE TABLE hack_site_hooks (
   events            TEXT[] NOT NULL,
   storage           TEXT NOT NULL DEFAULT '', -- one saved-data namespace, or '' for all
   label             TEXT NOT NULL DEFAULT '',
+  created_by        UUID REFERENCES people(id) ON DELETE CASCADE, -- the teammate who added it; it goes when they leave the team
   secret            BYTEA NOT NULL,
   prev_secret       BYTEA,                    -- still signs beside the new one until prev_secret_until
   prev_secret_until TIMESTAMPTZ,

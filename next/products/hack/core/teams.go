@@ -290,6 +290,9 @@ func LeaveTeam(ctx context.Context, a *app.App, tx *sql.Tx, t Team, personID str
 	if err := access.RemoveMemberAllowEmpty(ctx, tx, t.ID, personID); err != nil {
 		return false, err
 	}
+	if err := TeamLeft.Emit(ctx, a, tx, TeamPerson{Event: ev, Team: t, PersonID: personID}); err != nil {
+		return false, err
+	}
 	if len(members) > 1 || t.PastDeadline(ev, Now()) {
 		return false, nil
 	}

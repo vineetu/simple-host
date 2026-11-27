@@ -230,8 +230,8 @@ func (h *handler) createHook(w http.ResponseWriter, r *http.Request, s subject) 
 		if n >= hooksPerSite {
 			return errTooMany
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO hack_site_hooks (id, site_id, url, events, storage, label, secret)
-			VALUES ($1, $2, $3, $4, $5, $6, $7)`, id, s.site.ID, in.URL, pq.Array(in.Events), in.Storage, strings.TrimSpace(in.Label), sealed); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO hack_site_hooks (id, site_id, url, events, storage, label, secret, created_by)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, id, s.site.ID, in.URL, pq.Array(in.Events), in.Storage, strings.TrimSpace(in.Label), sealed, web.CallerOf(r).ID); err != nil {
 			return err
 		}
 		return watch(ctx, tx, s.site.ID)
