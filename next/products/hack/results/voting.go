@@ -158,7 +158,7 @@ func (h *handler) ballot(w http.ResponseWriter, r *http.Request) error {
 			if site.Exists && site.LiveVersion > 0 && !site.TakenDown {
 				url = site.Address
 			}
-			options = append(options, map[string]string{"team": t.Slug, "team_name": t.Name, "url": url})
+			options = append(options, map[string]string{"team": t.Slug, "title": t.Name, "team_name": t.Name, "url": url}) // R4: names and site links only (the screen heads each with title)
 		}
 		out["options"] = nonNil(options)
 	}

@@ -187,6 +187,15 @@ func (h *handler) replaceGrid(w http.ResponseWriter, r *http.Request, x core.Acc
 // and panels, the grid, each team's and each judge's progress, the
 // conflicts, and the former judges whose scores still count. No totals:
 // there is no live leaderboard.
+// teamCount is one team's line of the dashboard.
+type teamCount struct {
+	TeamID         string `json:"team_id"`
+	TeamName       string `json:"team_name"`
+	Judgeable      bool   `json:"judgeable"`
+	JudgesScored   int    `json:"judges_scored"`
+	JudgesEligible int    `json:"judges_eligible"`
+}
+
 func (h *handler) dashboard(w http.ResponseWriter, r *http.Request) error {
 	x, err := h.organiser(r, false, false)
 	if err != nil {
@@ -195,13 +204,6 @@ func (h *handler) dashboard(w http.ResponseWriter, r *http.Request) error {
 	wd, err := load(r.Context(), h.a, h.a.DB, x.Event)
 	if err != nil {
 		return err
-	}
-	type team struct {
-		TeamID         string `json:"team_id"`
-		TeamName       string `json:"team_name"`
-		Judgeable      bool   `json:"judgeable"`
-		JudgesScored   int    `json:"judges_scored"`
-		JudgesEligible int    `json:"judges_eligible"`
 	}
 	type judge struct {
 		JudgeID       string `json:"judge_id"`
@@ -216,7 +218,7 @@ func (h *handler) dashboard(w http.ResponseWriter, r *http.Request) error {
 		AssignedCount int    `json:"assigned_count"`
 	}
 	p := wd.progress()
-	teams := []team{}
+	teams := []teamCount{}
 	for _, t := range wd.teams {
 		n := 0
 		for _, j := range wd.judges {
@@ -224,7 +226,7 @@ func (h *handler) dashboard(w http.ResponseWriter, r *http.Request) error {
 				n++
 			}
 		}
-		teams = append(teams, team{t.ID, t.Name, wd.judgeable[t.ID], p.ByTeam[t.ID], n})
+		teams = append(teams, teamCount{t.ID, t.Name, wd.judgeable[t.ID], p.ByTeam[t.ID], n})
 	}
 	judges := []judge{}
 	for _, j := range wd.judges {
@@ -253,8 +255,31 @@ func (h *handler) dashboard(w http.ResponseWriter, r *http.Request) error {
 	}
 	web.JSON(w, http.StatusOK, map[string]any{"settings": wd.settingsView(), "assignments": wd.gridRows(wd.grid), "teams": teams,
 		"judges": judges, "former_judges": formers, "conflicts": wd.conflictRows(nil),
-		"progress": map[string]int{"done": p.Done, "expected": p.Expected}})
+		"progress": map[string]int{"done": p.Done, "expected": p.Expected}, "coverage": wd.coverage(teams)})
 	return nil
+}
+
+// coverage is how many judges can score each team against the target
+// (judges per team when assigned, every judge when every judge sees every
+// team), and the teams short of it: the judging setup Start judging shows
+// (card 10, "each team's scores done").
+func (w *world) coverage(teams []teamCount) map[string]any {
+	target := len(w.judges)
+	if w.set.Mode == "assigned" {
+		target = w.set.JudgesPerTeam
+	}
+	lo, hi := 0, 0
+	short := []map[string]any{}
+	for i, t := range teams {
+		if i == 0 || t.JudgesEligible < lo {
+			lo = t.JudgesEligible
+		}
+		hi = max(hi, t.JudgesEligible)
+		if t.JudgesEligible < target {
+			short = append(short, map[string]any{"name": t.TeamName, "have": t.JudgesEligible})
+		}
+	}
+	return map[string]any{"target": target, "min": lo, "max": hi, "short": short}
 }
 
 // work is a judge's work now: the teams they may score (judgeable, given

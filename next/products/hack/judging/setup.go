@@ -138,11 +138,23 @@ type settingsView struct {
 	OrganiserJudges []string   `json:"organiser_judges"`
 	ClosesAt        *time.Time `json:"judging_ends_at"`
 	Panels          []panelRow `json:"panels"`
+	// Judges is who judges now, by name, organisers who judge marked: the
+	// judging setup's "Who judges" line (Start judging) reads it.
+	Judges []judgeName `json:"judges"`
+}
+
+type judgeName struct {
+	ID        string `json:"user_id"`
+	Name      string `json:"name"`
+	Organiser bool   `json:"organiser"`
 }
 
 func (w *world) settingsView() settingsView {
 	v := settingsView{Mode: w.set.Mode, JudgesPerTeam: w.set.JudgesPerTeam, ScoreMode: w.set.ScoreMode, TieCriterionID: w.set.TieCriterionID,
-		OrganiserJudges: w.set.OrganiserJudges, Panels: w.panelRows()}
+		OrganiserJudges: w.set.OrganiserJudges, Panels: w.panelRows(), Judges: []judgeName{}}
+	for _, j := range w.judges {
+		v.Judges = append(v.Judges, judgeName{ID: j.ID, Name: j.Name, Organiser: j.Role == core.Organiser})
+	}
 	if w.set.ClosesAt.Valid {
 		v.ClosesAt = &w.set.ClosesAt.Time
 	}
