@@ -14,7 +14,6 @@ package core
 //	teams    (2A): TeamRules, OpenTeams, Looking; team_size_max, team_finding; TeamJoined, MemberLeft
 //	sites    (2B): TeamSiteState; TeamDeleted
 //	entries  (2B): EntryOf, EntryStatuses, Judgeable, Cards
-//	judging  (3A): Rubric, Standings, JudgeWorkOf, JudgingProgress, JudgingClosesAt, JudgingReady; judging_ends_at; StageChanged
 //	messages (3B): Announcements, Unread; StageChanged, ApplicationDecided
 //	results  (4A): PublishedOf, ResultsShown; submissions_public, gallery_open
 //	account  (4C): EmailUpdates
@@ -24,7 +23,6 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
-	"time"
 
 	"simplehost/app"
 	"simplehost/core/db"
@@ -73,13 +71,6 @@ func init() {
 	none(Judgeable)
 	none(Cards)
 
-	none(Rubric)
-	none(Standings)
-	none(JudgeWorkOf)
-	none(JudgingProgress)
-	none(JudgingClosesAt)
-	none(JudgingReady)
-
 	none(PublishedOf)
 	none(ResultsShown)
 
@@ -97,11 +88,10 @@ func init() {
 	unbuilt(Listed, false)
 	unbuilt(MaxTeamSize, 20)
 	unbuilt(TeamFinding, true)
-	unbuilt[*time.Time](JudgingCloses, nil)
 	unbuilt(SubmissionsPublic, false)
 	unbuilt(GalleryOpen, false)
 
-	StageChanged.waitFor("judging", "messages")
+	StageChanged.waitFor("messages")
 	TeamJoined.waitFor("teams")
 	TeamDeleted.waitFor("sites")
 	MemberLeft.waitFor("teams")
