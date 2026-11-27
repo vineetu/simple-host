@@ -79,12 +79,10 @@ export function Look(p: TabProps) {
   const refresh = () => qc.invalidateQueries({ queryKey: ["event", slug] });
   const [theme, setTheme] = useState(String(ev.theme || ""));
   const [colour, setColour] = useState(String(ev.accent_color || ""));
-  const [gallery, setGallery] = useState(!!ev.gallery_open);
   const [subs, setSubs] = useState(!!ev.submissions_public);
   const [busyIcon, setBusyIcon] = useState(false);
   const [themeTick, flashTheme] = useSavedTick();
   const [colourTick, flashColour] = useSavedTick();
-  const [galleryTick, flashGallery] = useSavedTick();
   const [subsTick, flashSubs] = useSavedTick();
   // Picks are written one after another, so a quick second pick lands after the first; only the latest pick repaints.
   const chain = useRef(Promise.resolve());
@@ -129,7 +127,7 @@ export function Look(p: TabProps) {
       }
     });
   };
-  const toggle = async (field: "gallery_open" | "submissions_public", want: boolean, set: (v: boolean) => void, flash: () => void) => {
+  const toggle = async (field: "submissions_public", want: boolean, set: (v: boolean) => void, flash: () => void) => {
     set(want);
     try {
       await api.event.update(slug, { [field]: want });
@@ -242,16 +240,6 @@ export function Look(p: TabProps) {
       <section aria-label="What shows on the page" className={box}>
         <SettingHead title="What shows on the page">Entries and submissions on your public page.</SettingHead>
         <div className="mt-2 flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <Check checked={gallery} disabled={admin} onChange={(v) => toggle("gallery_open", v, setGallery, flashGallery)} hint="Lists every team whose website is live. People's choice voting needs this on.">
-              Show entries on the event page
-            </Check>
-          </div>
-          <span className="pt-2.5">
-            <SavedTick on={galleryTick} />
-          </span>
-        </div>
-        <div className="flex items-start gap-3 border-t border-rule">
           <div className="min-w-0 flex-1">
             <Check checked={subs} disabled={admin} onChange={(v) => toggle("submissions_public", v, setSubs, flashSubs)} hint="From Judging on, anyone can see each submitted entry.">
               Show submissions on the event page

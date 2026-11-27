@@ -165,7 +165,7 @@
       "effects": [
         "At least one approved participant must exist; delete an unused event instead.",
         "The public record and results remain. Team sites are removed after the number of days in CURRENT SETTINGS (30 by default); events can be exempted by the platform. Entry edits and scoring stop; nobody can leave an Ended event.",
-        "After End, title, tagline, About, Rules, Prizes, conduct, time zone, dates, page style, colour, organiser details, gallery and directory listing remain editable. An AI app connected to Simple Hack can still change team finding, team size and Judging closes, even though the screens disable them. Entry exclusion remains possible; scoring stays closed. Results can be republished from Home."
+        "After End, title, tagline, About, Rules, Prizes, conduct, time zone, dates, page style, colour, organiser details, and directory listing remain editable. An AI app connected to Simple Hack can still change team finding, team size and Judging closes, even though the screens disable them. Entry exclusion remains possible; scoring stays closed. Results can be republished from Home."
       ],
       "keywords": [
         "archive",
@@ -431,8 +431,7 @@
       "related": [
         "look.style",
         "look.colour",
-        "look.icon",
-        "gallery"
+        "look.icon"
       ]
     },
     {
@@ -538,24 +537,6 @@
       ],
       "limits": [
         "PNG, JPEG or WebP; upload size is limited by the server’s event icon allowance."
-      ]
-    },
-    {
-      "id": "gallery",
-      "target": "o.gallery",
-      "label": "Show entries on the event page",
-      "sources": [
-        "screens/organiser-setup/eventpage-look.tsx"
-      ],
-      "explains": "Control whether visitors can browse the public entry gallery.",
-      "when": "Share entries, including after End.",
-      "effects": [
-        "People’s choice requires the gallery to be open. This does not exclude entries from judging.",
-        "The public gallery lists live team websites. The switch stays editable after End."
-      ],
-      "related": [
-        "voting",
-        "exclusion"
       ]
     },
     {
@@ -1443,7 +1424,6 @@
         "audience award"
       ],
       "related": [
-        "gallery",
         "directory"
       ]
     },

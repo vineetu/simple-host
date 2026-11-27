@@ -41,7 +41,6 @@ export function orgEvent(ev: Record<string, unknown> = {}, o: Partial<EventDetai
       taken_down: false,
       results_visibility: "ranked",
       entry_required: ["title", "tagline", "problem"],
-      gallery_open: true,
       submissions_public: false,
       team_sites_ready: true,
       stages_offered: ["draft", "open", "building", "judging", "results", "archived"],

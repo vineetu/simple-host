@@ -32,6 +32,7 @@ type (
 		Theme, AccentColor string // as chosen ("" for automatic and classic)
 		Color              string // the accent as a colour
 		HasIcon            bool
+		IconType           string // the icon's media type ("" for none): the Look screen offers Remove by it
 		IconVersion        string // changes when the icon does (for ?v=)
 	}
 	// PageFilled is which optional parts of the event page are filled (the

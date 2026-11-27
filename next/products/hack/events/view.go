@@ -55,7 +55,7 @@ func (h *handler) view(ctx context.Context, x core.Access) (map[string]any, erro
 		"slug": ev.Slug, "title": ev.Name, "stage": ev.Stage, "time_zone": ev.TimeZone,
 		"starts_at": stamp(ev.StartsAt), "ends_at": stamp(ev.EndsAt), "submission_deadline": stamp(ev.Deadline),
 		"stage_changed_at": ev.StageChangedAt.UTC().Format(time.RFC3339),
-		"url":              core.EventURL(a, ev.Slug), "icon_url": iconURL(a, ev.Slug, l), "has_icon": l.HasIcon, "color": l.Color,
+		"url":              core.EventURL(a, ev.Slug), "icon_url": iconURL(a, ev.Slug, l), "has_icon": l.HasIcon, "icon_media_type": l.IconType, "color": l.Color,
 		"taken_down": ev.TakenDown(), "results_published": pub.Done, "results_published_at": published,
 		"scoring_open": ev.Stage == core.Judging && !ev.TakenDown(), "judging_locked_at": locked,
 		"announcement_times": times, "tracks": ts, "stages_offered": offered(ev),

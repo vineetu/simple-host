@@ -824,21 +824,6 @@ export const navigation = {
       "action_label": "Edit"
     },
     {
-      "id": "o.gallery",
-      "kind": "setting",
-      "label": "Gallery",
-      "role": "organiser",
-      "screen": "organiser-event-page",
-      "section": "event-page",
-      "tab": "look",
-      "anchor": "gallery",
-      "href_pattern": "/e/{slug}/manage?s=event-page&tab=look#gallery",
-      "nav": false,
-      "order": 340,
-      "group": "Set up",
-      "action_label": "Edit"
-    },
-    {
       "id": "o.website",
       "kind": "setting",
       "label": "Website",

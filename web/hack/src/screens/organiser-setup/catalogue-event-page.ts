@@ -95,7 +95,7 @@ const v: Variant[] = [
   ["faq-ended", "FAQ: after the event ended, read only", "faq", svc({}, ended)],
   // Look
   ["look", "Look: style, icon, colour and what shows", "look", svc()],
-  ["look-icon", "Look: with an icon, a colour and a style", "look", svc({}, { icon_media_type: "image/png", icon_url: PNG, accent_color: "indigo", theme: "garden", gallery_open: false })],
+  ["look-icon", "Look: with an icon, a colour and a style", "look", svc({}, { icon_media_type: "image/png", icon_url: PNG, accent_color: "indigo", theme: "garden" })],
   ["look-ended", "Look: after the event ended, icon locked", "look", svc({}, { ...ended, icon_media_type: "image/png", icon_url: PNG })],
   ["look-admin", "Look: platform admin, read only", "look", svc({}, {}, adminView)],
   // Website

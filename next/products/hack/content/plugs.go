@@ -104,7 +104,7 @@ func choice(s *core.Setting[string], col string, names []string, fix string, get
 
 // look is how the event shows itself.
 func look(ev core.Event, p Page) core.Look {
-	l := core.Look{Theme: p.Theme, AccentColor: p.AccentColor, Color: Color(ev.Slug, p.AccentColor), HasIcon: p.IconMediaType != ""}
+	l := core.Look{Theme: p.Theme, AccentColor: p.AccentColor, Color: Color(ev.Slug, p.AccentColor), HasIcon: p.IconMediaType != "", IconType: p.IconMediaType}
 	if p.IconChangedAt.Valid {
 		l.IconVersion = strconv.FormatInt(p.IconChangedAt.Time.UnixMilli(), 36)
 	}
