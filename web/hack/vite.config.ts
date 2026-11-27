@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 // Two builds from one source:
-//   vite build -c hack/vite.config.ts                   the Simple Hack app into products/hack/web/dist/files (embedded by Go)
+//   vite build -c hack/vite.config.ts                   the Simple Hack app into next/products/hack/web/dist/files (embedded by the new program)
 //   vite build -c hack/vite.config.ts --mode catalogue  the screen catalogue into hack/.catalogue (for the visual checks)
 // Paths are from this folder (web/hack), whatever the working directory.
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -35,7 +35,7 @@ export default defineConfig(({ mode }) => {
         }
       : {
           // SH_WEB_OUT: build elsewhere (the stale-build check compares the two).
-          outDir: process.env.SH_WEB_OUT || "../../products/hack/web/dist/files",
+          outDir: process.env.SH_WEB_OUT || "../../next/products/hack/web/dist/files",
           emptyOutDir: true,
           assetsDir: "hack/app",
           reportCompressedSize: true,

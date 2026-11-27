@@ -25,7 +25,7 @@ import { href } from "@/routes/resolve";
 import { useEventDetail, useMe } from "@/app/data";
 import { AppLink } from "@/app/nav";
 import type { ScreenProps } from "@/routes/registry";
-import connectSteps from "../../../../../products/hack/webassets/static/hack-connect-steps.json";
+import connectSteps from "../../../../../next/products/hack/web/static/files/hack-connect-steps.json";
 import type { EntryData } from "../entry/data";
 import { evOf, teamOf, type MyTeam } from "../team/data";
 import { signedOut } from "../team/words";

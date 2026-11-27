@@ -4,7 +4,7 @@
 // server refuses PUT/DELETE E/icon once archived). An inspection is read-only.
 import { useEffect, useRef, useState } from "react";
 // The public page's own Look stylesheet (every rule is scoped under .pub-event[data-theme], so it touches nothing else).
-import themesCss from "../../../../../products/hack/webassets/static/hack/themes.css?inline";
+import themesCss from "../../../../../next/products/hack/content/page/themes.css?inline";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@kit/components/ui/button";
 import { Check, RadioCards } from "@kit/components/ui/choice";

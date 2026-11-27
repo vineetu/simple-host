@@ -31,6 +31,7 @@ var Files = []struct{ Path, File, Type string }{
 	{"/hack-pages.css", "dist:hack-pages.css", "text/css; charset=utf-8"},
 	{"/hack-event.css", "dist:hack-event.css", "text/css; charset=utf-8"},
 	{"/arrival.js", "arrival.js", "text/javascript; charset=utf-8"},
+	{"/hack-connect-steps.json", "hack-connect-steps.json", "application/json"},
 	{"/llms.txt", "llms.txt", "text/plain; charset=utf-8"},
 	{"/robots.txt", "robots.txt", "text/plain; charset=utf-8"},
 }

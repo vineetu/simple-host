@@ -1,0 +1,234 @@
+{
+  "v": 3,
+  "_about": "One source for the per-app connect steps: /get-started renders each app's list from here (hack_connect_steps.go), and the Website screen (participant-website.js) and the Account screen (account.js) show the tab apps with the publish/connect steps below. html is our own trusted markup. The address-by-URL method (\"connect\") works on every instance, hosted or self-hosted. An app that also has a hosted-only directory/browse path (Claude's connector directory) carries it separately as \"connect_hosted\", shown instead of \"connect\" only on the canonical hosted instance (location.origin === 'https://simple-hack.app'; get-started.html picks the same way, server-side, via its own <!--sh:hosted-->/<!--sh:self--> markers), with \"fallback\" appended after it as the by-URL escape hatch. A step with \"command\" is a copy box built from a command template, {address} replaced with mcp_address (or, client-side, the viewer's own origin + mcp_path).",
+  "mcp_path": "/mcp",
+  "mcp_address": "https://simple-hack.app/mcp",
+  "signin_hint_username": "Sign in with {username}, your username here, so {app} can see your team.",
+  "signin_hint": "Sign in with {email}, the email you use here, so {app} can see your team.",
+  "publish": [
+    {
+      "html": "Paste this into a new chat. {app} builds the page and publishes it to your team site.",
+      "prompt": true
+    },
+    {
+      "html": "Watch this page. It says Published when the site is live."
+    }
+  ],
+  "apps": [
+    {
+      "id": "claude",
+      "label": "Claude",
+      "tab": true,
+      "connect": [
+        {
+          "html": "Open Claude, then <b>Settings</b>, then <b>Connectors</b>, then <b>Add custom connector</b>."
+        },
+        {
+          "html": "Name it <b>Simple Hack</b>, paste this address, and choose <b>Add</b>:",
+          "address": true
+        },
+        {
+          "html": "Choose <b>Connect</b>, sign in, then choose <b>Allow</b>."
+        }
+      ],
+      "connect_hosted": [
+        {
+          "html": "Open Claude, then <b>Settings</b>, then <b>Connectors</b>, then <b>Browse connectors</b>."
+        },
+        {
+          "html": "Search for <b>Simple Hack</b>, choose <b>Connect</b>, sign in, then choose <b>Allow</b>."
+        }
+      ],
+      "fallback": "On a network that blocks the directory, add it as a custom connector instead: name it Simple Hack, paste this address:"
+    },
+    {
+      "id": "chatgpt",
+      "label": "ChatGPT",
+      "tab": true,
+      "connect": [
+        {
+          "html": "Open <b>Settings</b>, then <b>Apps &amp; Connectors</b>, then <b>Advanced settings</b>, and turn on <b>Developer mode</b>."
+        },
+        {
+          "html": "Back in <b>Apps &amp; Connectors</b>, choose <b>Create</b>."
+        },
+        {
+          "html": "Name it <b>Simple Hack</b>, and paste this address as the <b>MCP server URL</b>:",
+          "address": true
+        },
+        {
+          "html": "Choose <b>OAuth</b> for authentication, then <b>Create</b>."
+        },
+        {
+          "html": "Sign in with Google or an email code, then choose <b>Allow</b>."
+        }
+      ]
+    },
+    {
+      "id": "claude-code",
+      "label": "Claude Code",
+      "tab": true,
+      "connect": [
+        {
+          "html": "Run this in your terminal:",
+          "command": "claude mcp add --transport http simple-hack {address}"
+        },
+        {
+          "html": "In Claude Code, type <b>/mcp</b>, choose <b>simple-hack</b>, then <b>Authenticate</b>."
+        },
+        {
+          "html": "Sign in with Google or an email code, then choose <b>Allow</b>."
+        }
+      ]
+    },
+    {
+      "id": "grok",
+      "label": "Grok",
+      "connect": [
+        {
+          "html": "Open <a href=\"https://grok.com/connectors\">grok.com/connectors</a>, then <b>New Connector → Custom</b>."
+        },
+        {
+          "html": "Name it <b>Simple Hack</b>, paste this address into Server URL, and click <b>Add Connector</b>:",
+          "address": true
+        },
+        {
+          "html": "Sign in once in the Simple Hack window that opens, with Google or an email code, then choose <b>Allow</b>."
+        }
+      ]
+    },
+    {
+      "id": "copilot",
+      "label": "GitHub Copilot",
+      "connect": [
+        {
+          "html": "Open the Command Palette, run <b>MCP: Add Server</b> and choose <b>HTTP</b>."
+        },
+        {
+          "html": "Paste this address, name it <b>simple-hack</b>, save and start the server. Accept the trust prompt.",
+          "address": true
+        },
+        {
+          "html": "Sign in once in the Simple Hack window that opens, with Google or an email code, then choose <b>Allow</b>. Use Copilot Chat’s agent mode."
+        }
+      ]
+    },
+    {
+      "id": "muse",
+      "label": "Meta Muse",
+      "connect": [
+        {
+          "html": "In Muse, open <b>Settings</b>, then <b>Connectors</b>, then <b>Add custom connector</b>."
+        },
+        {
+          "html": "Paste this address as the MCP URL:",
+          "address": true
+        },
+        {
+          "html": "Muse asks for a Client ID. Type this, not your email:",
+          "copy": {
+            "id": "muse-client-id",
+            "value": "meta-muse",
+            "label": "Copy Meta Muse Client ID"
+          }
+        },
+        {
+          "html": "Sign in once in the Simple Hack window that opens, with Google or an email code, then choose <b>Allow</b>."
+        }
+      ]
+    },
+    {
+      "id": "gemini",
+      "label": "Gemini",
+      "connect": [
+        {
+          "html": "On a computer, open <a href=\"https://gemini.google.com\">gemini.google.com</a>, then <b>Settings</b>, then <b>Connected Apps</b>."
+        },
+        {
+          "html": "Under <b>Custom apps</b>, choose <b>Add a custom app</b>, paste this address, and choose <b>Next</b>:",
+          "address": true
+        },
+        {
+          "html": "Sign in once in the Simple Hack window that opens, with Google or an email code, then choose <b>Allow</b>."
+        }
+      ]
+    },
+    {
+      "id": "mistral",
+      "label": "Mistral Vibe",
+      "connect": [
+        {
+          "html": "Open <b>Connectors</b>, choose <b>Add Connector</b>, then the <b>Custom MCP Connector</b> tab."
+        },
+        {
+          "html": "Name it <b>simplehack</b>, paste this address as the Server URL, and choose <b>Connect</b>:",
+          "address": true
+        },
+        {
+          "html": "Sign in once in the Simple Hack window that opens, with Google or an email code, then choose <b>Allow</b>."
+        }
+      ]
+    },
+    {
+      "id": "lovable",
+      "label": "Lovable",
+      "connect": [
+        {
+          "html": "In Lovable, open <b>Connectors</b>, choose <b>Add custom</b>, then <b>MCP server</b>."
+        },
+        {
+          "html": "Name it <b>Simple Hack</b>, leave <b>Connection</b> on <b>Direct connection</b>, and paste this address as the <b>Server URL</b>:",
+          "address": true
+        },
+        {
+          "html": "Keep <b>OAuth</b>, choose <b>Add &amp; authorize</b>, sign in once in the Simple Hack window that opens, then choose <b>Allow</b>."
+        }
+      ]
+    },
+    {
+      "id": "bolt",
+      "label": "Bolt",
+      "connect": [
+        {
+          "html": "In Bolt, click <b>+</b> in the chat box, then <b>Connectors</b>, then <b>Manage connectors</b>, then <b>Custom MCP server</b>."
+        },
+        {
+          "html": "Name it <b>Simple Hack</b>, paste this address as the <b>URL</b>, and keep the <b>HTTP</b> transport:",
+          "address": true
+        },
+        {
+          "html": "Under <b>Authentication</b>, choose <b>MCP OAuth</b>, then <b>Connect</b>. Sign in once in the Simple Hack window that opens, then choose <b>Allow</b>."
+        },
+        {
+          "html": "In your project, click <b>+</b>, then <b>Connectors</b>, and turn on <b>Simple Hack</b>."
+        }
+      ]
+    },
+    {
+      "id": "cursor",
+      "label": "Cursor",
+      "connect": [
+        {
+          "html": "Add this to <b>~/.cursor/mcp.json</b> (or <b>.cursor/mcp.json</b> in your project):",
+          "command": "{\"mcpServers\":{\"simple-hack\":{\"url\":\"{address}\"}}}"
+        },
+        {
+          "html": "When Cursor asks, sign in once in the Simple Hack window that opens, with Google or an email code, then choose <b>Allow</b>."
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "label": "Any other AI app",
+      "connect": [
+        {
+          "html": "Add this address as a custom MCP connector (sometimes called an MCP server) in your app's settings, for example in Codex, Replit, v0 or Windsurf. If it asks how to sign in, choose <b>OAuth</b>:",
+          "address": true
+        },
+        {
+          "html": "Sign in once in the Simple Hack window that opens, with Google or an email code, then choose <b>Allow</b>."
+        }
+      ]
+    }
+  ]
+}

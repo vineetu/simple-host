@@ -29,7 +29,7 @@
       "sources": [
         "screens/organiser-run/Overview.tsx"
       ],
-      "explains": "Stage-based guidance derived from the event; it changes no setting and enforces no prerequisite.",
+      "explains": "Stage-based guidance and optional checklist acknowledgements; marking an item not needed neither changes its setting nor enforces a prerequisite.",
       "keywords": [
         "checklist",
         "needs attention",
@@ -42,8 +42,8 @@
         "publish"
       ],
       "effects": [
-        "Rows tick themselves when their setting is done.",
-        "In Building, Home offers Start judging; starting it closes every team. There is no organiser rubric confirmation."
+        "Not needed dismisses an optional item; Use this item restores it. Neither changes the underlying setting.",
+        "After Entries closed, Home offers Start judging when required work is done. There is no organiser rubric confirmation. A judge’s Read the rubric is personal guidance, never a scoring or stage prerequisite, and is done once they have scored all their teams."
       ]
     },
     {
@@ -108,8 +108,8 @@
         "lib/labels.ts",
         "screens/organiser-run/Moves.tsx"
       ],
-      "explains": "Move stages from Home only, including backwards before Ended. Dates and prompts never move stages automatically. Start building needs no deadline; Close entries now on Home moves the deadline to now.",
-      "when": "Open joining, start work, start judging or correct a premature stage change.",
+      "explains": "Move stages from Home only, including backwards before Ended. Dates and prompts never move stages automatically. Start building and Close entries need no deadline.",
+      "when": "Open joining, start work, close entries or correct a premature stage change.",
       "options": [
         {
           "label": "Not open yet",
@@ -121,11 +121,15 @@
         },
         {
           "label": "Building",
-          "means": "Participants build and can join or change teams until the deadline."
+          "means": "Participants build and can join or change teams."
+        },
+        {
+          "label": "Entries closed",
+          "means": "General entries close; future team extensions survive. Set up judging now; judges can't score yet."
         },
         {
           "label": "Judging",
-          "means": "Every team stops editing, including teams given extra time. Judges can score. Mode, judges per team, rubric and assignments lock. Back to Building pauses scoring and unlocks setup."
+          "means": "All teams stop editing, including extended teams. Judges can score. Mode, judges per team, rubric and assignments lock; Automatic assigns judges now. Back to Entries closed pauses scoring and unlocks setup."
         },
         {
           "label": "Results",
@@ -137,14 +141,14 @@
         }
       ],
       "effects": [
-        "Moving back never deletes scores or entries. Moving into Judging closes every team, including teams given extra time.",
+        "Entering Sign-up open/Building from outside those stages clears passed deadlines and reopens unsubmitted drafts closed when entries closed or their deadline passed; submitted entries stay submitted. Moving between Sign-up open and Building does neither.",
         "Returning from Results to Judging reopens scoring. Publish again from Home afterwards."
       ],
       "keywords": [
         "reopen",
         "backwards",
         "start building",
-        "close entries now",
+        "close entries",
         "finish judging"
       ],
       "related": [
@@ -322,6 +326,10 @@
         {
           "label": "Start building",
           "means": "Ask to begin Building."
+        },
+        {
+          "label": "Close entries",
+          "means": "Ask to close entries."
         },
         {
           "label": "Start judging",
@@ -622,7 +630,7 @@
       "explains": "Ask Required or optional registration questions; required answers must be supplied to register.",
       "when": "Collect details from new sign-ups.",
       "effects": [
-        "Save questions applies the edited list. Name and email come from sign-in."
+        "Save questions applies the edited list. Location, age range and gender are separate optional profile fields."
       ],
       "limits": [
         "Up to 8 questions. Question: 1–160 characters. Answer: up to 500."
@@ -715,12 +723,12 @@
       "explains": "Set when entries and team website changes close in the event time zone.",
       "when": "Choose when teams must finish.",
       "effects": [
-        "At a team's deadline its entry is whatever is there; one missing something Required is judged, marked Incomplete, unless excluded.",
-        "Close entries now on Home moves the deadline to now. Moving it later reopens entries until then, before Judging. Ended blocks deadline changes.",
-        "With Send reminders on, teams still missing something are emailed 24 hours and 1 hour before their deadline."
+        "At the effective deadline, complete drafts auto-submit. Incomplete entries become available for judging once entries close or their deadline passes, unless excluded.",
+        "Clearing or moving the general deadline into the future cannot reopen Entries closed, Judging or Results. Return to Building, or grant an individual extension where applicable. Ended blocks deadline changes.",
+        "Entry reminders apply only in Sign-up open, Building or Entries closed, to teams without submitted entries; taken-down teams and events are excluded."
       ],
       "keywords": [
-        "entry deadline",
+        "submission deadline",
         "closing time",
         "late entries"
       ],
@@ -738,20 +746,34 @@
         "screens/organiser-setup/settings-entries.tsx",
         "screens/organiser-setup/settings.ts"
       ],
-      "explains": "Set each summary and evidence line as Required, Optional or Off (evidence can also be One of) before the deadline.",
+      "explains": "Choose a preset and adjust summary and evidence requirements in Not open yet, Sign-up open or Building.",
       "when": "Set hand-in rules in Draft, Open or Building.",
+      "options": [
+        {
+          "label": "Video or website",
+          "means": "Require video or a published team website, at least one. Code is Off; video is first after the summary."
+        },
+        {
+          "label": "Video, website and code link",
+          "means": "Require all three; website is first after the summary."
+        }
+      ],
       "effects": [
-        "Track is ignored without tracks. An entry missing something Required at the deadline is still judged, marked Incomplete.",
-        "A stricter rule names the teams it leaves short before it saves."
+        "Presets require the summary except audience. Track is ignored without tracks. Description and screenshot are optional.",
+        "Editing lines may show Custom. Older presets are read-only.",
+        "Stricter rules keep submitted entries submitted; drafts may become blocked. Review the impact before confirming."
       ],
       "keywords": [
+        "preset",
         "hand-in",
-        "entry rules",
+        "submission rules",
+        "custom",
         "requirements"
       ],
       "related": [
         "entry.summary",
-        "entry.evidence"
+        "entry.evidence",
+        "entry.first"
       ]
     },
     {
@@ -1052,7 +1074,8 @@
         "entry.video",
         "entry.site",
         "entry.code",
-        "entry.screenshot"
+        "entry.screenshot",
+        "entry.first"
       ]
     },
     {
@@ -1192,16 +1215,58 @@
       ]
     },
     {
-      "id": "reminders",
-      "target": "o.reminders",
-      "label": "Send reminders",
+      "id": "entry.first",
+      "target": "o.entry-rules",
+      "label": "After the card, first",
       "sources": [
         "screens/organiser-setup/settings-entries.tsx"
       ],
-      "explains": "Email teams still missing something 24 hours and 1 hour before their deadline, and judges with work left 24 hours before Judging closes.",
-      "when": "Turn deadline nudges on or off before End.",
+      "explains": "Choose which evidence view opens after the summary card. The summary always comes first.",
+      "when": "Set the opening view before entries close.",
+      "options": [
+        {
+          "label": "Video",
+          "means": "Open video evidence first."
+        },
+        {
+          "label": "Website",
+          "means": "Open website evidence first."
+        }
+      ],
+      "related": [
+        "entry.rules",
+        "rubric"
+      ]
+    },
+    {
+      "id": "reminders",
+      "target": "o.reminders",
+      "label": "Reminder times",
+      "sources": [
+        "screens/organiser-setup/settings-entries.tsx"
+      ],
+      "explains": "Email teams without submitted entries before their deadline, and judges with work left before Judging closes.",
+      "when": "Arrange deadline nudges before End.",
+      "options": [
+        {
+          "label": "days before",
+          "means": "Offset in days."
+        },
+        {
+          "label": "hours before",
+          "means": "Offset in hours."
+        },
+        {
+          "label": "minutes before",
+          "means": "Offset in minutes."
+        }
+      ],
       "effects": [
-        "Judges also need Judging closes set. Only people with email updates on are emailed."
+        "The same offsets serve both audiences. Judges also need Judging closes set. An empty list disables reminders. Changes stop after End.",
+        "Entry reminders: Sign-up open/Building/Entries closed only; no taken-down teams/events. Judge reminders: Judging, unlocked, future Judging closes, dedicated judge membership and work left; organiser judges are excluded."
+      ],
+      "limits": [
+        "Up to 5 distinct offsets, each 15 minutes–14 days before. Defaults: 1 day and 1 hour."
       ],
       "keywords": [
         "deadline email",
@@ -1240,7 +1305,7 @@
       "explains": "Set event-wide criteria, readable by approved participants; tracks share the rubric.",
       "when": "Set or revise criteria before Judging starts.",
       "effects": [
-        "Criteria have Name, Description, Weight % and Max points. Defaults: Idea, Execution, Design, Demo, each 25% and 5 points. Move back to Building to edit; keep the fixed tie criterion."
+        "Criteria have Name, Description, Weight % and Max points. Defaults: Idea, Execution, Design, Demo, each 25% and 5 points. Move back to Entries closed to edit; keep the fixed tie criterion."
       ],
       "keywords": [
         "criteria",
@@ -1294,7 +1359,7 @@
       "explains": "Choose an existing rubric criterion to break equal totals. Pick a criterion leaves no first criterion.",
       "when": "Choose the first tie rule before the Judging stage.",
       "effects": [
-        "While the current stage is Judging, Results or Ended, the tie criterion cannot change or leave the rubric. Returning to Building permits changes. Equal totals use the optional criterion; a tie still equal shares the place unless the organiser orders it at publication."
+        "While the current stage is Judging, Results or Ended, the tie criterion cannot change or leave the rubric. Returning to Entries closed or Building permits changes. Equal totals use the optional criterion, then judges’ pairwise preferences; organisers order remaining ties at publication."
       ],
       "keywords": [
         "tie-break",
@@ -1322,17 +1387,25 @@
       "when": "Allocate judging work before Judging starts.",
       "options": [
         {
-          "label": "Every judge sees every team",
+          "label": "Open",
           "means": "Judges choose any eligible team."
         },
         {
-          "label": "Assigned",
-          "means": "Press Assign on the grid to share teams out evenly, then edit by hand; a track's panel is the pool for its teams."
+          "label": "Automatic",
+          "means": "Assigns balanced pairs when Judging starts; judges score assigned teams only."
+        },
+        {
+          "label": "Manual",
+          "means": "Choose pairs in the grid; judges score assigned teams only."
+        },
+        {
+          "label": "Panel",
+          "means": "Choose judges per track; conflicted teams remain excluded."
         }
       ],
       "effects": [
-        "Removing an assignment stops its scores counting without deleting them. A former judge's scores keep counting; an organiser can delete them.",
-        "Assign again replaces the grid, never scores. Conflicts and entry eligibility still apply."
+        "In Automatic and Manual, a current judge’s scores count only for teams still assigned to them; removing an assignment stops its scores counting without deleting them. Former judges use the teams counted when they left.",
+        "Generating again replaces assignments, never scores. Conflicts and entry eligibility still apply. Lock blocks access changes; End blocks mode changes."
       ],
       "limits": [
         "Judges per team: 1–20."
@@ -1433,14 +1506,33 @@
       "sources": [
         "screens/organiser-setup/settings-results.tsx"
       ],
-      "explains": "One switch: when on, anyone signed in can vote during Judging, one vote each and never for their own team.",
-      "when": "Turn people's choice on or off before End.",
+      "explains": "Let signed-in visitors vote during a chosen window. Starts and Ends use the event time zone.",
+      "when": "Arrange a public vote before End.",
+      "options": [
+        {
+          "label": "Anyone signed in",
+          "means": "Any signed-in eligible visitor."
+        },
+        {
+          "label": "Approved event members",
+          "means": "Approved members, including organisers and judges."
+        },
+        {
+          "label": "Approved participants only",
+          "means": "Only approved participant members."
+        }
+      ],
       "effects": [
-        "The counts stay hidden until results are published. Turning it off keeps the votes."
+        "Gallery must be open. Voting is unavailable in Not open yet and Ended. People cannot vote for their own team and can change their chosen team.",
+        "Restricting eligibility asks to permanently remove newly ineligible votes. Turning voting off or changing the window does not itself delete all votes."
+      ],
+      "limits": [
+        "Both opening and closing times are required when enabled; closing must follow opening."
       ],
       "keywords": [
         "public vote",
-        "audience award"
+        "audience award",
+        "eligibility"
       ],
       "related": [
         "gallery",
@@ -1491,6 +1583,7 @@
       ],
       "related": [
         "leave",
+        "handover",
         "delete"
       ]
     },
@@ -1603,6 +1696,25 @@
         "last organiser"
       ],
       "related": [
+        "handover",
+        "end",
+        "delete"
+      ]
+    },
+    {
+      "id": "handover",
+      "target": "o.handover",
+      "label": "Hand over and leave",
+      "sources": [
+        "app/Leave.tsx"
+      ],
+      "explains": "Choose another organiser as successor when the creator leaves. Handover transfers creator responsibility.",
+      "when": "Pass ownership on when leaving before End.",
+      "effects": [
+        "With no successor, the last organiser must choose End event and leave or permanent deletion."
+      ],
+      "related": [
+        "leave",
         "end",
         "delete"
       ]
@@ -1653,6 +1765,10 @@
         {
           "label": "Judges",
           "means": "Show judges."
+        },
+        {
+          "label": "Co-organisers",
+          "means": "Show co-organisers."
         }
       ],
       "related": [
@@ -1683,6 +1799,10 @@
           "means": "Pending shared-link sign-ups."
         },
         {
+          "label": "Any",
+          "means": "Do not filter this profile field."
+        },
+        {
           "label": "Oldest first",
           "means": "Oldest registrations first."
         },
@@ -1692,7 +1812,8 @@
         }
       ],
       "effects": [
-        "Decisions send app and email notices. Rejection cannot be edited; the applicant can leave and apply again while applications are open."
+        "Decisions send app and email notices. Rejection cannot be edited; the applicant can leave and apply again while applications are open.",
+        "Age range and Country filter optional profile data."
       ],
       "keywords": [
         "approve",
@@ -1701,7 +1822,40 @@
         "application filters"
       ],
       "related": [
+        "applications.age",
         "signup"
+      ]
+    },
+    {
+      "id": "applications.age",
+      "target": "o.applications",
+      "label": "Age range",
+      "sources": [
+        "screens/organiser-run/data-people.ts",
+        "screens/organiser-run/People.tsx"
+      ],
+      "explains": "Filter pending applications by their optional reported age range.",
+      "when": "Find applicants in an age range.",
+      "options": [
+        {
+          "label": "Under 18",
+          "means": "Filter by this age range."
+        },
+        {
+          "label": "18-24",
+          "means": "Filter by this age range."
+        },
+        {
+          "label": "25-34",
+          "means": "Filter by this age range."
+        },
+        {
+          "label": "35+",
+          "means": "Filter by this age range."
+        }
+      ],
+      "related": [
+        "applications"
       ]
     },
     {
@@ -1818,14 +1972,16 @@
       "sources": [
         "screens/organiser-run/TeamDetail.tsx"
       ],
-      "explains": "Add someone, move a participant or take them off the team. All teammates are equal.",
-      "when": "Adjust membership before End.",
+      "explains": "Add someone, move a participant, take them off the team or choose team admins.",
+      "when": "Adjust membership or admins before End.",
       "effects": [
         "Placement needs approval and capacity. Organisers can bypass ordinary admission locks, but cannot refill kept empty teams.",
         "Organiser changes stop after End; participant stage and deadline limits are separate.",
-        "Every member can Leave team from their own member menu while teams can change. Teammates see each other's sign-in email."
+        "Every member can Leave team from their own member menu while teams can change; being an admin is not required."
       ],
       "keywords": [
+        "make admin",
+        "remove as admin",
         "move to another team",
         "take off team",
         "put on a team"
@@ -1929,13 +2085,13 @@
       "sources": [
         "screens/organiser-run/Entries.tsx"
       ],
-      "explains": "Review hand-ins: each entry is Ready, Missing, Incomplete (missing something at its deadline) or Excluded. Incomplete entries are judged too unless excluded.",
+      "explains": "Review hand-ins and missing fields; submitted entries, and incomplete entries once entries close or their deadline passes, are available for judging unless excluded.",
       "when": "Check hand-ins and missing items.",
       "keywords": [
         "incomplete",
-        "missing",
-        "ready",
-        "excluded"
+        "not submitted",
+        "entry export",
+        "usage"
       ],
       "related": [
         "entry.detail",
@@ -1994,7 +2150,7 @@
       "when": "Give a team extra time or clear an unused extension.",
       "effects": [
         "An extension extends an existing general deadline; it does not shorten it or create a standalone deadline. Clearing it restores the general deadline, which may have passed.",
-        "Judging, Results and Ended stop entry edits even with a future extension.",
+        "Judging, Results and Ended stop entry edits even with a future extension. An unsubmitted draft reopened after entries closed or its deadline passed can be checked again at its later deadline.",
         "Organisers cannot grant or clear extensions after End."
       ],
       "keywords": [
@@ -2120,12 +2276,12 @@
       "sources": [
         "screens/organiser-run/routes.ts"
       ],
-      "explains": "In Assigned mode, press Assign to share the teams out evenly, then edit the grid by hand. A track's panel is the pool Assign uses for that track's teams.",
-      "when": "Set up before Judging; locked during Judging.",
+      "explains": "Assign the shared judge list to teams in Manual mode. Automatic coverage accounts for conflicts. Panel mode assigns judges by track; teams need a track.",
+      "when": "Set up during Entries closed; locked during Judging.",
       "effects": [
-        "Assign replaces the grid, never deletes scores and respects conflicts.",
-        "A current judge's scores for a team stop counting when their assignment is removed. Reassigning restores otherwise eligible scores; published snapshots need republishing.",
-        "Judging, Results and End block changes; the grid is read-only then."
+        "Automatic mode generates assignments at the move to Judging (joined judges plus organisers ticked under Organisers who also judge). It replaces assignments, never deletes scores and respects conflicts.",
+        "In Automatic and Manual, a current judge’s scores for a team stop counting when their assignment is removed. Reassigning restores otherwise eligible scores; published snapshots need republishing.",
+        "Manual assignments require Manual mode; track panels use Panel mode. Judging, Results and End block changes; the grid is read-only then."
       ],
       "keywords": [
         "assignment grid",
@@ -2217,14 +2373,14 @@
     {
       "id": "ties",
       "target": "o.ties",
-      "label": "Some teams tie. They share the place unless you give each one its own place:",
+      "label": "Some teams tie. Give each one a final place:",
       "sources": [
         "screens/organiser-run/Moves.tsx"
       ],
-      "explains": "A tie may stand as a shared place. To order a tied group, give each of its teams its own place, then publish.",
+      "explains": "Resolve tied places by giving a complete order for each tied group, then publish that order.",
       "when": "Set the final order when teams share a place.",
       "effects": [
-        "Only the groups you order change; every other tie keeps its shared place."
+        "Overrides apply to whole tied groups; they cannot move arbitrary untied teams."
       ],
       "keywords": [
         "tied ranks",
@@ -2246,8 +2402,8 @@
       "explains": "Publish a results snapshot, replacing any previous one. There is no unpublish action.",
       "when": "Release or update official standings.",
       "effects": [
-        "Publish from Home in Results, ordering only the tie groups you choose; every other tie shares its place.",
-        "Republish from Home without reopening. Score or setting changes never update a published snapshot automatically."
+        "Publish from Home, including tie ordering and preview. Publishing from Entries closed or Judging moves to Results and locks judging; Not open yet, Sign-up open and Building are rejected.",
+        "Republish from Home after End without reopening. Score or setting changes never update a published snapshot automatically."
       ],
       "keywords": [
         "republish",
@@ -2392,6 +2548,27 @@
       ],
       "related": [
         "signup.questions"
+      ]
+    },
+    {
+      "id": "team.admin",
+      "target": "o.teams",
+      "label": "Make admin",
+      "sources": [
+        "screens/organiser-run/TeamDetail.tsx"
+      ],
+      "explains": "Give a team member admin authority. Remove as admin takes that authority away if another admin remains.",
+      "when": "Share or change team admin duties before End.",
+      "effects": [
+        "Team admins manage joining requests and team administration. They are not event organisers."
+      ],
+      "keywords": [
+        "remove as admin",
+        "team admin"
+      ],
+      "related": [
+        "team.members",
+        "organisers"
       ]
     },
     {
@@ -2634,7 +2811,7 @@
       "target": "o.judging-mode",
       "label": "Judges per team",
       "sources": [
-        "screens/organiser-setup/settings-judging.tsx"
+        "screens/organiser-run/data-overview.ts"
       ],
       "explains": "Target number of judges for allocation.",
       "limits": [
@@ -2766,6 +2943,37 @@
       ]
     },
     {
+      "id": "notify.header",
+      "target": "o.notifications",
+      "label": "Header name (optional)",
+      "sources": [
+        "screens/organiser-setup/settings-notifications.tsx"
+      ],
+      "explains": "Optional receiver authentication header name.",
+      "limits": [
+        "Authorization, or X- plus 1–62 letters, digits or hyphens. Forwarding, client-IP and platform-reserved headers are refused."
+      ],
+      "related": [
+        "notifications"
+      ]
+    },
+    {
+      "id": "notify.value",
+      "target": "o.notifications",
+      "label": "Header value",
+      "sources": [
+        "screens/organiser-setup/settings-notifications.tsx"
+      ],
+      "explains": "The value sent in the optional receiver authentication header.",
+      "limits": [
+        "Printable ASCII, up to 1,024 bytes."
+      ],
+      "related": [
+        "notify.header",
+        "notifications"
+      ]
+    },
+    {
       "id": "site.reason",
       "target": "o.entries",
       "label": "Reason shown to the team (optional)",
@@ -2819,6 +3027,7 @@
       "when": "Leave organising or erase the event.",
       "related": [
         "leave",
+        "handover",
         "delete",
         "end"
       ]
@@ -2861,8 +3070,8 @@
       "sources": [
         "screens/organiser-run/routes.ts"
       ],
-      "explains": "Track panels name the judges Assign uses for each track's teams; a team with no track can go to any judge. Judging, Results and End make the grid read-only.",
-      "when": "Set up before Judging; locked during Judging.",
+      "explains": "Panel mode assigns judges by track; teams need a track. Judging, Results and End make the grid read-only.",
+      "when": "Set up during Entries closed; locked during Judging.",
       "keywords": [
         "assignment grid",
         "generate assignments",
@@ -2909,7 +3118,7 @@
       "sources": [
         "screens/organiser-setup/eventpage-look.tsx"
       ],
-      "explains": "Off by default. From Judging, participants see other teams' entries in Submissions; on, visitors do too."
+      "explains": "Off by default. From Judging, participants see other teams' submitted entries in Submissions; on, visitors do too."
     }
   ]
 }

@@ -136,11 +136,13 @@ boundary-report:
 	bash scripts/check-public-text.sh
 
 # Simple Hack's new web app (web/hack, on the kit in web/kit). The Go build
-# needs none of this: it embeds the committed build in products/hack/web/dist/files.
+# needs none of this: the new program (next/cmd/simple-hack) embeds the
+# committed build in next/products/hack/web/dist/files. The root module's
+# products/hack/web/dist is the old live server's build and is not rebuilt.
 HACK_WEB := web
 HACK_NPM := cd $(HACK_WEB) && npm
 HACK_STALE := $(HACK_WEB)/hack/.stale-check
-HACK_DIST := products/hack/web/dist/files
+HACK_DIST := next/products/hack/web/dist/files
 
 .PHONY: hack-web hack-web-deps hack-web-pages hack-web-stale hack-web-check hack-web-accept hack-web-real
 
@@ -155,11 +157,11 @@ hack-web-pages:
 hack-web-deps:
 	@[ -d $(HACK_WEB)/node_modules ] || ($(HACK_NPM) ci --no-audit --no-fund)
 
-# Rebuild the app into products/hack/web/dist/files (commit the result).
+# Rebuild the app into next/products/hack/web/dist/files (commit the result).
 hack-web: hack-web-deps
 	$(HACK_NPM) run hack:build
 
-# Fails when products/hack/web/dist/files is not what the source builds to.
+# Fails when next/products/hack/web/dist/files is not what the source builds to.
 hack-web-stale: hack-web-deps
 	cd $(HACK_WEB) && SH_WEB_OUT=.stale-check npx vite build -c hack/vite.config.ts --logLevel error
 	@diff -r $(HACK_STALE) $(HACK_DIST) >/dev/null || (echo "$(HACK_DIST) is stale: run make hack-web and commit it"; exit 1)

@@ -214,6 +214,13 @@ export const navigation = {
       "section": null
     },
     {
+      "id": "public-organiser-invite",
+      "role": "visitor",
+      "ability": null,
+      "path": "/organiser/{code}",
+      "section": null
+    },
+    {
       "id": "public-vote",
       "role": "visitor",
       "ability": null,
@@ -514,7 +521,7 @@ export const navigation = {
       "short": "Entry",
       "phone_tab": true,
       "badge": null,
-      "stage_rule": "Disabled with 'Join or start a team first' until on a team. Editable from Sign-up open until the team's deadline; read-only with a banner after it.",
+      "stage_rule": "Disabled with 'Join or start a team first' until on a team. Editable Open through Closed (per-team deadline); read-only with a banner from Judging on.",
       "order": 50,
       "group": null
     },
@@ -952,13 +959,13 @@ export const navigation = {
     {
       "id": "o.reminders",
       "kind": "setting",
-      "label": "Send reminders",
+      "label": "Set reminder times",
       "role": "organiser",
       "screen": "organiser-settings",
       "section": "settings",
-      "tab": "entries",
-      "anchor": "reminders",
-      "href_pattern": "/e/{slug}/manage?s=settings&tab=entries#reminders",
+      "tab": "reminders",
+      "anchor": null,
+      "href_pattern": "/e/{slug}/manage?s=settings&tab=reminders",
       "nav": false,
       "order": 420,
       "group": "Set up",
@@ -1153,6 +1160,22 @@ export const navigation = {
       "href_pattern": "/e/{slug}/manage?s=settings&tab=danger#leave",
       "nav": false,
       "order": 550,
+      "group": "Set up",
+      "settings_group": "event",
+      "action_label": "Edit"
+    },
+    {
+      "id": "o.handover",
+      "kind": "setting",
+      "label": "Hand over event",
+      "role": "organiser",
+      "screen": "organiser-settings",
+      "section": "settings",
+      "tab": "danger",
+      "anchor": "leave",
+      "href_pattern": "/e/{slug}/manage?s=settings&tab=danger#leave",
+      "nav": false,
+      "order": 560,
       "group": "Set up",
       "settings_group": "event",
       "action_label": "Edit"
@@ -1628,7 +1651,7 @@ export const navigation = {
       "short": "Entry",
       "phone_tab": true,
       "badge": null,
-      "stage_rule": "Disabled with 'Join or start a team first' until on a team. Editable from Sign-up open until the team's deadline; read-only with a banner after it.",
+      "stage_rule": "Disabled with 'Join or start a team first' until on a team. Editable Open through Closed (per-team deadline); read-only with a banner from Judging on.",
       "order": 987,
       "group": null,
       "action_label": "Add video"
@@ -1648,7 +1671,7 @@ export const navigation = {
       "short": "Entry",
       "phone_tab": true,
       "badge": null,
-      "stage_rule": "Disabled with 'Join or start a team first' until on a team. Editable from Sign-up open until the team's deadline; read-only with a banner after it.",
+      "stage_rule": "Disabled with 'Join or start a team first' until on a team. Editable Open through Closed (per-team deadline); read-only with a banner from Judging on.",
       "order": 988,
       "group": null,
       "action_label": "Add code"
@@ -1668,7 +1691,7 @@ export const navigation = {
       "short": "Entry",
       "phone_tab": true,
       "badge": null,
-      "stage_rule": "Disabled with 'Join or start a team first' until on a team. Editable from Sign-up open until the team's deadline; read-only with a banner after it.",
+      "stage_rule": "Disabled with 'Join or start a team first' until on a team. Editable Open through Closed (per-team deadline); read-only with a banner from Judging on.",
       "order": 989,
       "group": null,
       "action_label": "Add screenshot"
@@ -1860,7 +1883,7 @@ export const navigation = {
           "short": "Entry",
           "phone_tab": true,
           "badge": null,
-          "stage_rule": "Disabled with 'Join or start a team first' until on a team. Editable from Sign-up open until the team's deadline; read-only with a banner after it.",
+          "stage_rule": "Disabled with 'Join or start a team first' until on a team. Editable Open through Closed (per-team deadline); read-only with a banner from Judging on.",
           "order": 50,
           "group": null,
           "target_id": "p.entry"
@@ -2018,6 +2041,10 @@ export const navigation = {
       {
         "id": "entries",
         "label": "Entries"
+      },
+      {
+        "id": "reminders",
+        "label": "Reminders"
       },
       {
         "id": "judging",
