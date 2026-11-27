@@ -15,6 +15,7 @@ package sharedcopy
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/url"
 	"slices"
@@ -217,6 +218,7 @@ func (r *Run) Copy(ctx context.Context, tables []Table, finish func(*sql.Tx) err
 		return err
 	}
 	defer tx.Rollback()
+	var refused []error // every guarded table is named, not only the first
 	for i := len(tables) - 1; i >= 0; i-- {
 		t, wanted := tables[i], map[string]bool{}
 		for _, x := range want[i] {
@@ -237,7 +239,8 @@ func (r *Run) Copy(ctx context.Context, tables []Table, finish func(*sql.Tx) err
 			}
 		}
 		if err := r.guard(t.Name, doomed); err != nil {
-			return err
+			refused = append(refused, err)
+			continue
 		}
 		for _, x := range have {
 			if !wanted[Key(x, t.Keys)] {
@@ -247,6 +250,9 @@ func (r *Run) Copy(ctx context.Context, tables []Table, finish func(*sql.Tx) err
 				r.Changes++
 			}
 		}
+	}
+	if len(refused) > 0 {
+		return errors.Join(refused...)
 	}
 	for i, t := range tables {
 		types := map[string]string{}

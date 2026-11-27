@@ -59,7 +59,7 @@ func (h *handler) redeem(w http.ResponseWriter, r *http.Request, c client) error
 	err = tx.QueryRowContext(ctx, `UPDATE oauth_codes SET used_at = now() WHERE code_hash = $1 AND client_id = $2 AND used_at IS NULL AND expires_at > now()
 		RETURNING person_id, redirect_uri, code_challenge, scope`, hash, c.id).Scan(&personID, &redirect, &challenge, &sc)
 	if err == sql.ErrNoRows {
-		if err := h.reused(tx, r, `SELECT grant_id FROM oauth_codes WHERE code_hash = $1 AND client_id = $2 AND used_at IS NOT NULL`, hash, c.id, "authorization code"); err != nil {
+		if err := h.reused(tx, r, `SELECT grant_id FROM oauth_codes WHERE code_hash = $1 AND client_id = $2 AND used_at IS NOT NULL`, hash, c, "authorization code"); err != nil {
 			return err
 		}
 		return oauthError(w, http.StatusBadRequest, "invalid_grant", "unknown, used or expired code")
@@ -112,7 +112,7 @@ func (h *handler) refresh(w http.ResponseWriter, r *http.Request, c client) erro
 		RETURNING t.grant_id, t.person_id, g.scope`, hash, c.id).Scan(&grant, &personID, &sc)
 	if err == sql.ErrNoRows {
 		if err := h.reused(tx, r, `SELECT t.grant_id FROM oauth_tokens t JOIN oauth_grants g ON g.id = t.grant_id
-			WHERE t.hash = $1 AND t.kind = 'refresh' AND g.client_id = $2 AND t.used_at IS NOT NULL`, hash, c.id, "refresh token"); err != nil {
+			WHERE t.hash = $1 AND t.kind = 'refresh' AND g.client_id = $2 AND t.used_at IS NOT NULL`, hash, c, "refresh token"); err != nil {
 			return err
 		}
 		return oauthError(w, http.StatusBadRequest, "invalid_grant", "unknown or expired refresh token; connect the app again")
@@ -125,22 +125,22 @@ func (h *handler) refresh(w http.ResponseWriter, r *http.Request, c client) erro
 
 // reused ends the grant that query (hash, client) finds, when it finds one:
 // a spent code or refresh token came back from its own app.
-func (h *handler) reused(tx *sql.Tx, r *http.Request, query, hash, clientID, what string) error {
+func (h *handler) reused(tx *sql.Tx, r *http.Request, query, hash string, c client, what string) error {
 	var grant sql.NullString
-	err := tx.QueryRowContext(r.Context(), query, hash, clientID).Scan(&grant)
+	err := tx.QueryRowContext(r.Context(), query, hash, c.id).Scan(&grant)
 	if err == sql.ErrNoRows || err == nil && !grant.Valid {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(r.Context(), `DELETE FROM oauth_grants WHERE id = $1 AND client_id = $2`, grant.String, clientID); err != nil {
+	if _, err := tx.ExecContext(r.Context(), `DELETE FROM oauth_grants WHERE id = $1 AND client_id = $2`, grant.String, c.id); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {
 		return err
 	}
-	log.Printf("connector: %s reused client_id=%s; connection revoked", what, clientID)
+	log.Printf("connector: %s reused client_id=%s app=%q grant=%s; connection revoked", what, c.id, c.name, grant.String)
 	return nil
 }
 

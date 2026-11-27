@@ -132,7 +132,11 @@ func run(ctx context.Context, cfg config, cmd string, out io.Writer) (int, error
 	defer a.Close()
 	r := &runner{cfg: cfg, a: a, seal: seal, Run: &sharedcopy.Run{Old: tx, New: newDB, Sites: a.Sites, OldDir: cfg.OldDir, DataDir: nc.DataDir,
 		App: nc.AppDomain, Frags: frags(append(slices.Clone(owners), cfg.Also...)), Keep: map[string]bool{}, Tmp: filepath.Join(nc.DataDir, ".hack-copy"),
-		Guard: []string{"people", "hack_events"}, ReplaceNew: cfg.ReplaceNew}}
+		ReplaceNew: cfg.ReplaceNew}}
+	// Every table the copy may delete from is guarded: its own list is the only one.
+	for _, t := range r.tables() {
+		r.Guard = append(r.Guard, t.Name)
+	}
 	if err := r.unique(ctx); err != nil {
 		return 0, err
 	}

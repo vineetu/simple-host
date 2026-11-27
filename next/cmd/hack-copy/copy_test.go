@@ -169,6 +169,13 @@ func TestCopyCheckAndServe(t *testing.T) {
 	if _, err := k.App.People.Get(ctx, newbie.ID); err != nil {
 		t.Errorf("the refused copy removed the new account: %v", err)
 	}
+	// Any table the copy deletes from is guarded, not only people and events.
+	if _, err := newDB.Exec(`INSERT INTO keys (hash, person_id) VALUES ('new-program-key', $1)`, org.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(ctx, cfg, "copy", io.Discard); err == nil || !strings.Contains(err.Error(), " keys rows the old one does not name") {
+		t.Errorf("a copy over a new key: %v", err)
+	}
 	t.Logf("fixture copy, check, re-copy, report and the new program's answers: %v", time.Since(start).Round(time.Millisecond))
 }
 
