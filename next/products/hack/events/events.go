@@ -112,7 +112,7 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return errZone
 	}
-	n := core.NewEvent{Slug: in.Slug, Name: in.Title, TimeZone: in.TimeZone, CreatorID: c.ID}
+	n := core.NewEvent{Slug: in.Slug, Name: in.Title, TimeZone: in.TimeZone, CreatorID: c.ID, Operator: c.Operator}
 	if n.StartsAt, err = optTime(in.StartsAt, loc); err != nil {
 		return err
 	}

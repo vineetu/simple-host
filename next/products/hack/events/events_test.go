@@ -178,10 +178,16 @@ func TestDemoReset(t *testing.T) {
 	if _, ok, err := k.App.People.FirstOperator(ctx, op.Email); err != nil || !ok {
 		t.Fatalf("operator: %v %v", ok, err)
 	}
+	// Only the operator may make the demo names (security L5).
+	for _, slug := range []string{"demo", "demo-judging"} {
+		if r := k.Call(t, s1, "POST", "/v1/hack/events", map[string]string{"slug": slug, "title": "Mine"}); r.Status != 409 {
+			t.Fatalf("someone else made %s: %d %s", slug, r.Status, r.Body)
+		}
+	}
 	srv := httptest.NewServer(k.App)
 	defer srv.Close()
 	reset := func() (join, judge string) {
-		cmd := exec.Command("bash", "../../../scripts/hack-demo-reset")
+		cmd := exec.Command("bash", "../scripts/hack-demo-reset")
 		cmd.Env = append(os.Environ(), "HACK_OPERATOR_KEY="+op.Key, "HACK_SAMPLE_KEYS="+s1.Key+" "+s2.Key, "HACK_URL=http://"+hacktest.Domain,
 			"HACK_CURL_OPTS=--connect-to "+hacktest.Domain+":80:"+strings.TrimPrefix(srv.URL, "http://")+" -H X-Forwarded-Proto:https")
 		out, err := cmd.CombinedOutput()

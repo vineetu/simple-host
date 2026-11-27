@@ -40,11 +40,20 @@ var (
 	errNoStage   = web.Refuse(http.StatusBadRequest, "bad_stage", "Use one of draft, open, building, judging, results or archived.")
 )
 
-// NameFree: the slug is a valid event name nobody has used.
+// NameFree: the slug is a valid event name nobody has used. The operator's
+// demo names count as taken (only the operator makes them, CreateEvent).
 func NameFree(ctx context.Context, q db.Q, slug string) error {
 	if !hackteams.ValidSlug(slug, MaxSlug) || access.Reserved(slug) || hackevents.ReservedEvent(slug) {
 		return errSlug
 	}
+	if hackevents.OperatorEvent(slug) {
+		return errNameTaken
+	}
+	return unused(ctx, q, slug)
+}
+
+// unused: no event has had the name.
+func unused(ctx context.Context, q db.Q, slug string) error {
 	var used bool
 	if err := q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM hack_used_names WHERE slug = $1)`, slug).Scan(&used); err != nil {
 		return err
@@ -60,6 +69,7 @@ type NewEvent struct {
 	Slug, Name, TimeZone string
 	StartsAt, EndsAt     sql.NullTime
 	CreatorID            string
+	Operator             bool // the creator is the operator, who may take the demo names
 }
 
 // CreateEvent makes the event in tx: its platform team with the creator as
@@ -67,7 +77,11 @@ type NewEvent struct {
 // Every package's settings start at their defaults.
 func CreateEvent(ctx context.Context, a *app.App, tx *sql.Tx, n NewEvent) (Event, error) {
 	n.Slug = strings.ToLower(strings.TrimSpace(n.Slug))
-	if err := NameFree(ctx, tx, n.Slug); err != nil {
+	free := NameFree
+	if n.Operator && hackevents.OperatorEvent(n.Slug) {
+		free = unused
+	}
+	if err := free(ctx, tx, n.Slug); err != nil {
 		return Event{}, err
 	}
 	name, err := eventTitle(n.Name)

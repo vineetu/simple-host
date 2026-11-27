@@ -29,14 +29,16 @@ read -r -a curlopts <<<"${HACK_CURL_OPTS:-}"
 demo=demo
 judging=demo-judging
 
-# tool KEY NAME ARGS-JSON: one AI tool call; prints its answer, stops on a refusal.
+# tool KEY NAME ARGS-JSON: one AI tool call; prints its answer, stops on a
+# refusal. The key goes to curl as a header file (printf is a shell builtin),
+# never on a command line that ps shows.
 n=0
 tool() {
   n=$((n + 1))
   local body out
   body=$(jq -nc --arg name "$2" --argjson args "$3" --argjson id "$n" \
     '{jsonrpc: "2.0", id: $id, method: "tools/call", params: {name: $name, arguments: $args}}')
-  out=$(curl -sS --fail-with-body "${curlopts[@]}" -X POST "$URL/mcp" -H "X-API-Key: $1" \
+  out=$(curl -sS --fail-with-body "${curlopts[@]}" -X POST "$URL/mcp" -H @<(printf 'X-API-Key: %s\n' "$1") \
     -H 'Content-Type: application/json' --data "$body")
   if [ "$(jq -r '.result.isError // false' <<<"$out")" = true ] || [ "$(jq -r 'has("error")' <<<"$out")" = true ]; then
     echo "hack-demo-reset: $2 failed: $(jq -c '.error // .result.content' <<<"$out")" >&2

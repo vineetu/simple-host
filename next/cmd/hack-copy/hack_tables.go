@@ -15,7 +15,7 @@ func (r *runner) hackTables() []sharedcopy.Table {
 				e.taken_down_at, COALESCE(e.taken_down_reason, ''), COALESCE(e.created_at, {never}) FROM events e WHERE e.id IN {events}`),
 		sharedcopy.T("hack_teams", 1, "id event_id slug name note track locked deadline link_code site_taken_down_at site_taken_down_reason created_at", `
 			SELECT t.id, t.event_id, `+slug+`, t.name, COALESCE(t.looking_for, ''), COALESCE(tr.slug, ''), t.locked_at IS NOT NULL, `+own+`,
-				COALESCE(t.code, substr(md5(t.id::text), 1, 10)), t.site_taken_down_at, COALESCE(t.site_taken_down_reason, ''), COALESCE(t.created_at, {never})
+				t.code, t.site_taken_down_at, COALESCE(t.site_taken_down_reason, ''), COALESCE(t.created_at, {never})
 			FROM event_teams t JOIN events e ON e.id = t.event_id LEFT JOIN event_tracks tr ON tr.id = t.track_id WHERE t.event_id IN {events}`),
 		sharedcopy.T("hack_members", 2, "event_id person_id role status joined_at", `
 			SELECT event_id, user_id, role, `+status+`, COALESCE(joined_at, {never}) FROM `+members),

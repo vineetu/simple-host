@@ -22,6 +22,13 @@ func init() {
 	}
 }
 
+// operatorEvents are the operator's two demo events (card 23): only the
+// operator may make them, so nobody squats the demo links.
+var operatorEvents = map[string]bool{"demo": true, "demo-judging": true}
+
+// OperatorEvent: only the operator may make an event named name.
+func OperatorEvent(name string) bool { return operatorEvents[name] }
+
 // ReservedTeam: no team may be named name.
 func ReservedTeam(name string) bool { return reservedTeam[name] }
 
