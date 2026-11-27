@@ -1,6 +1,6 @@
 // Event: the event record, stage, link codes, leaving, checklist, badges, reminders.
 import type { Call } from "@kit/api/call";
-import { E, seg, type Untyped } from "./_e";
+import { E, type Untyped } from "./_e";
 import type { Need, Role, Stage } from "./hack";
 
 /** GET E: the event as the signed-in member sees it. */
@@ -55,10 +55,6 @@ export const setStage = (call: Call, slug: string, stage: string, body: Untyped 
 export const newCode = (call: Call, slug: string, kind: "join" | "judge") => call<Untyped>("POST", E(slug, "codes", kind));
 export const leavePreview = (call: Call, slug: string) => call<LeavePreview>("GET", E(slug, "leave"));
 export const leave = (call: Call, slug: string, body: Untyped) => call<LeaveDone>("POST", E(slug, "leave"), body);
-export const checklist = (call: Call, slug: string, role?: string) => call<Untyped>("GET", E(slug, "checklist") + (role ? "?role=" + seg(role) : ""));
-export const checklistNotNeeded = (call: Call, slug: string, id: string) => call<Untyped>("POST", E(slug, "checklist", "not-needed", seg(id)));
-export const checklistNeeded = (call: Call, slug: string, id: string) => call<Untyped>("DELETE", E(slug, "checklist", "not-needed", seg(id)));
-export const acknowledge = (call: Call, slug: string, id: string) => call<Untyped>("POST", E(slug, "checklist", "acknowledgements", seg(id)));
 export const noticesSeen = (call: Call, slug: string, ids: string[]) => call<Untyped>("POST", E(slug, "notices", "seen"), { ids });
 export const reminders = (call: Call, slug: string) => call<Untyped>("GET", E(slug, "reminders"));
 export const setReminders = (call: Call, slug: string, body: Untyped) => call<Untyped>("PUT", E(slug, "reminders"), body);

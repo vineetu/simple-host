@@ -1,15 +1,20 @@
-// Settings in every state: each of the eleven tabs, their empty states and dialogs, setup locked at judging, an ended event and an admin's inspection.
+// Settings in every state: each of the ten tabs, their empty states and dialogs, setup locked at judging, an ended event and an admin's inspection.
 import { refuse, type Answer, type Entry, type Route } from "@kit/catalogue/harness";
-import { E, manage, orgApi } from "./fixtures";
+import { E, SLUG, manage, orgApi } from "./fixtures";
 
 const url = (tab: string, rest = "") => manage("settings", "&tab=" + tab + rest);
 
-const people = [
-  { user_id: "u-siti", display_name: "Siti Rahma", email: "siti@example.com", role: "organiser", primary_organiser: true },
-  { user_id: "u-rina", display_name: "Rina Hartono", email: "rina@example.com", role: "organiser" },
-  { user_id: "u-budi", display_name: "Pak Budi", role: "judge" },
-  { user_id: "u-ayu", display_name: "Ayu", role: "participant" },
+const organisers = [
+  { user_id: "u-siti", name: "Siti Rahma", email: "siti@example.com" },
+  { user_id: "u-rina", name: "Rina Hartono", email: "rina@example.com" },
 ];
+const people = {
+  organisers,
+  people: [
+    { user_id: "u-budi", name: "Pak Budi", role: "judge", status: "in" },
+    { user_id: "u-ayu", name: "Ayu", role: "participant", status: "in" },
+  ],
+};
 const rubric = {
   criteria: [
     { id: "c1", name: "Impact", description: "Does it cut waste on campus?", weight: 50, max_points: 5 },
@@ -18,12 +23,12 @@ const rubric = {
   ],
 };
 const rules = {
-  preset: "video_or_website",
-  fields: { title: "required", problem: "required", tagline: "required", audience: "optional", track: "required", tools: "required", maturity: "required", description: "optional", video_url: "one_of", site: "one_of", code_url: "off", screenshot: "optional" },
-  judge_first: "video",
+  rules: {
+    fields: { title: "required", problem: "required", tagline: "required", audience: "optional", track: "required", tools: "required", maturity: "required", description: "optional", video_url: "one_of", site: "one_of", code_url: "off", screenshot: "optional" },
+    has_tracks: true,
+    summary: "a video link or a website",
+  },
   editable: true,
-  has_tracks: true,
-  summary: "a video link or a website",
 };
 const hooks = {
   notifications: [
@@ -32,7 +37,7 @@ const hooks = {
   ],
   limits: { can_create: true, can_manage: true, history_days: 7 },
 };
-const voting = { enabled: true, opens_at: "2026-11-29T08:00:00Z", closes_at: "2026-11-29T10:00:00Z", eligibility: "all_signed_in", status: "upcoming", directory_listed: true };
+const voting = { enabled: true, status: "upcoming" };
 
 const base: Record<string, Answer> = {
   ["GET " + E + "/registration"]: {
@@ -43,30 +48,31 @@ const base: Record<string, Answer> = {
     approval_required: true,
     applications_open: true,
   },
-  ["GET " + E + "/applications"]: [
-    { user_id: "u-x", status: "pending", joined_via: "link" },
-    { user_id: "u-y", status: "pending", joined_via: "link" },
-    { user_id: "u-z", status: "pending", joined_via: "application" },
-  ],
+  ["GET " + E + "/applications"]: {
+    applications: [
+      { user_id: "u-x", status: "waiting" },
+      { user_id: "u-y", status: "waiting" },
+    ],
+  },
   ["GET " + E + "/voting"]: voting,
   ["GET " + E + "/entry-rules"]: rules,
-  ["GET " + E + "/reminders"]: { offsets_minutes: [1440, 120], min_minutes: 30, max_minutes: 20160, max_count: 5, judging_ends_at: null },
+  ["GET " + E + "/reminders"]: { on: true },
   ["GET " + E + "/rubric"]: rubric,
-  ["GET " + E + "/judging/settings"]: { assignment_mode: "automatic", judges_per_team: 2, score_mode: "normalised", tie_criterion_id: "c1", public_scores: false, public_ranks: true, organiser_judges: ["u-rina"] },
+  ["GET " + E + "/judging/settings"]: { assignment_mode: "assigned", judges_per_team: 2, score_mode: "normalised", tie_criterion_id: "c1", public_scores: false, public_ranks: true, organiser_judges: ["u-rina"] },
   ["GET " + E + "/people"]: people,
   ["GET " + E + "/results"]: { results: null, full_ranking: false },
-  ["GET " + E + "/website/notifications"]: hooks,
-  ["GET " + E + "/website/notifications/h1/deliveries"]: {
+  ["GET /v1/sites/" + SLUG + "/notifications?event=" + SLUG]: hooks,
+  ["GET /v1/sites/" + SLUG + "/notifications/h1/deliveries?event=" + SLUG]: {
     deliveries: [
       { id: "d1", name: "record.added", state: "delivered", result: "ok", last_http: 200, created_at: "2026-11-20T08:12:00Z" },
       { id: "d2", name: "file.uploaded", state: "failed", result: "http_5xx", last_http: 502, created_at: "2026-11-20T07:40:00Z" },
     ],
   },
-  ["GET " + E + "/leave"]: { case: "creator", slug: "green-campus", successors: [{ user_id: "u-rina", display_name: "Rina Hartono", email: "rina@example.com" }] },
+  ["GET " + E + "/leave"]: { case: "co_organiser", slug: "green-campus" },
 };
 
 /** svc is the service for Settings: the base answers, over on top, and the event's own fields. */
-const svc = (over: Record<string, Answer> = {}, ev: Record<string, unknown> = {}, o: Record<string, unknown> = {}): Route => orgApi({ ...base, ...over }, ev, o);
+const svc = (over: Record<string, Answer> = {}, ev: Record<string, unknown> = {}, o: Record<string, unknown> = {}): Route => orgApi({ ...base, ...over }, { listed: true, ...ev }, o);
 
 /** withBody answers one call by what was sent (the dry run, a confirm), the rest from svc. */
 const withBody =
@@ -84,7 +90,7 @@ export const entries: Entry[] = [
     id: "organiser-settings.signup-empty",
     title: "Settings → Sign-up: no questions, applications off, not listed",
     url: url("signup"),
-    api: svc({ ["GET " + E + "/registration"]: { questions: [], approval_required: false, applications_open: false }, ["GET " + E + "/voting"]: { directory_listed: false } }, { applications_open: false }),
+    api: svc({ ["GET " + E + "/registration"]: { questions: [], approval_required: false, applications_open: false } }, { applications_open: false, listed: false }),
   },
   {
     id: "organiser-settings.signup-load-failed",
@@ -100,41 +106,28 @@ export const entries: Entry[] = [
     steps: [{ click: "input[type=checkbox]" }],
   },
   { id: "organiser-settings.teams", title: "Settings → Teams", url: url("teams"), api: svc() },
-  { id: "organiser-settings.entries", title: "Settings → Entries: deadline and what teams hand in", url: url("entries"), api: svc() },
+  { id: "organiser-settings.entries", title: "Settings → Entries: deadline, what teams hand in, reminders", url: url("entries"), api: svc() },
   {
     id: "organiser-settings.entries-closed",
-    title: "Settings → Entries: entries closed, rules can’t change",
+    title: "Settings → Entries: past the deadline, rules can’t change",
     url: url("entries"),
-    api: svc({ ["GET " + E + "/entry-rules"]: { ...rules, editable: false } }, { stage: "closed" }),
+    api: svc({ ["GET " + E + "/entry-rules"]: { ...rules, editable: false } }, { submission_deadline: "2026-11-19T10:00:00Z" }),
   },
   {
     id: "organiser-settings.entries-impact",
     title: "Settings → Entries: a rule change that affects entries already made",
     url: url("entries"),
-    api: withBody(svc(), "PUT", E + "/entry-rules", (b) => (b.dry_run ? { impact: { submitted_missing: 2, drafts_newly_blocked: 3 } } : rules)),
+    api: withBody(svc(), "PUT", E + "/entry-rules?dry_run=1", () => ({ ...rules, affected: ["Akar", "Sungai"], saved: false })),
     steps: [{ select: ["#rule-code_url", "required"] }, { click: "text=Save" }],
   },
-  { id: "organiser-settings.reminders", title: "Settings → Reminders", url: url("reminders"), api: svc() },
-  {
-    id: "organiser-settings.reminders-empty",
-    title: "Settings → Reminders: none set",
-    url: url("reminders"),
-    api: svc({ ["GET " + E + "/reminders"]: { offsets_minutes: [], min_minutes: 30, max_minutes: 20160, max_count: 5, judging_ends_at: "2026-11-30T10:00:00Z" } }),
-  },
-  {
-    id: "organiser-settings.reminders-invalid",
-    title: "Settings → Reminders: a reminder outside the limits",
-    url: url("reminders"),
-    api: svc(),
-    steps: [{ fill: ["#rem-n", "20"] }, { click: "text=Add" }],
-  },
+  { id: "organiser-settings.reminders", title: "Settings → Entries: reminders off", url: url("entries", "#reminders"), api: svc({ ["GET " + E + "/reminders"]: { on: false } }) },
   { id: "organiser-settings.judging", title: "Settings → Judging: rubric, tie-break, closes, assignment", url: url("judging"), api: svc() },
   { id: "organiser-settings.judging-locked", title: "Settings → Judging: locked while judging", url: url("judging"), api: svc({}, { stage: "judging", scoring_open: true }) },
   {
     id: "organiser-settings.judging-deletes-scores",
     title: "Settings → Judging: a rubric change that would delete scores",
     url: url("judging"),
-    api: withBody(svc({}, { stage: "closed" }), "PUT", E + "/rubric", (b) =>
+    api: withBody(svc({}, { stage: "building" }), "PUT", E + "/rubric", (b) =>
       b.confirm_score_deletion ? rubric : refuse(409, "score_deletion_confirmation", "Lowering Craft to 3 points deletes 14 scores above 3. This cannot be undone."),
     ),
     steps: [{ fill: ["#crit-1-p", "3"] }, { click: "text=Save rubric" }],
@@ -143,17 +136,10 @@ export const entries: Entry[] = [
     id: "organiser-settings.judging-weights",
     title: "Settings → Judging: weights that don’t add up",
     url: url("judging"),
-    api: svc({}, { stage: "closed" }),
+    api: svc({}, { stage: "building" }),
     steps: [{ fill: ["#crit-0-w", "40"] }, { click: "text=Save rubric" }],
   },
   { id: "organiser-settings.results", title: "Settings → Results: ranking, visibility, people’s choice", url: url("results"), api: svc() },
-  {
-    id: "organiser-settings.results-remove-votes",
-    title: "Settings → Results: narrowing who can vote removes votes",
-    url: url("results"),
-    api: withBody(svc(), "PUT", E + "/voting", (b) => (b.confirm_vote_removal ? { ...voting, votes_removed: 4 } : refuse(409, "vote_removal_confirmation", "Confirm removal of earlier votes.", { votes_to_remove: 4 }))),
-    steps: [{ select: ["#res-vote-eligibility", "participants"] }, { click: "text=Save@2" }],
-  },
   { id: "organiser-settings.details", title: "Settings → Organiser details", url: url("details"), api: svc() },
   {
     id: "organiser-settings.details-invalid",
@@ -163,14 +149,14 @@ export const entries: Entry[] = [
     steps: [{ fill: ["#set-n", "0"] }, { click: "text=Save" }],
   },
   { id: "organiser-settings.organisers", title: "Settings → Organisers", url: url("organisers"), api: svc() },
-  { id: "organiser-settings.organisers-empty", title: "Settings → Organisers: no co-organisers", url: url("organisers"), api: svc({ ["GET " + E + "/people"]: people.filter((p) => p.user_id !== "u-rina") }) },
-  { id: "organiser-settings.organisers-remove", title: "Settings → Organisers: removing a co-organiser", url: url("organisers"), api: svc(), steps: [{ click: "text=Remove co-organiser" }] },
+  { id: "organiser-settings.organisers-empty", title: "Settings → Organisers: no co-organisers", url: url("organisers"), api: svc({ ["GET " + E + "/people"]: { ...people, organisers: organisers.slice(0, 1) } }) },
+  { id: "organiser-settings.organisers-remove", title: "Settings → Organisers: removing an organiser", url: url("organisers"), api: svc(), steps: [{ click: "text=Remove organiser@1" }] },
   {
     id: "organiser-settings.organisers-invited",
-    title: "Settings → Organisers: an invitation just made",
+    title: "Settings → Organisers: an invitation sent by email",
     url: url("organisers"),
-    api: svc({ ["POST " + E + "/organiser-invite"]: { url: "https://simple-hack.app/organiser/ORG-55k2", expires_at: "2026-11-27T10:00:00Z" } }),
-    steps: [{ click: "text=Create invitation" }, { click: "text=Create invitation@1" }],
+    api: svc({ ["POST " + E + "/organisers"]: { invited: "dewi@example.com", id: "inv-1" } }),
+    steps: [{ fill: ["#coorg-email", "dewi@example.com"] }, { click: "text=Send invitation" }],
   },
   { id: "organiser-settings.links", title: "Settings → Links", url: url("links"), api: svc() },
   { id: "organiser-settings.links-new", title: "Settings → Links: making a new join link", url: url("links"), api: svc(), steps: [{ click: "text=New link" }] },
@@ -180,7 +166,7 @@ export const entries: Entry[] = [
     id: "organiser-settings.notifications-empty",
     title: "Settings → Notifications: own website, none set up",
     url: url("notifications"),
-    api: svc({ ["GET " + E + "/website/notifications"]: { notifications: [], limits: { can_create: true, can_manage: true } } }, custom),
+    api: svc({ ["GET /v1/sites/" + SLUG + "/notifications?event=" + SLUG]: { notifications: [], limits: { can_create: true, can_manage: true } } }, custom),
   },
   { id: "organiser-settings.notifications-add", title: "Settings → Notifications: adding one", url: url("notifications"), api: svc({}, custom), steps: [{ click: "text=Add notification" }] },
   { id: "organiser-settings.notifications-deliveries", title: "Settings → Notifications: a webhook’s deliveries", url: url("notifications"), api: svc({}, custom), steps: [{ click: "text=Deliveries" }] },

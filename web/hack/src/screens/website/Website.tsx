@@ -1,11 +1,11 @@
 // Website (/e/{slug}/team?s=website): getting the team site published.
-// A two-part state strip (AI app, Website), the team site once it is live,
+// The website's state, the team site once it is live,
 // then "Publish from your AI app" (a tab per app with the numbered connect
 // steps, the connector address, and a ready prompt), "Or upload a zip", and
 // the command line behind Advanced. Once published the guide folds away and
 // Notifications and Keep a copy appear. While nothing is published the page
-// checks again every 5 seconds for 10 minutes. After the deadline, or once
-// the site is taken down, publishing is closed.
+// checks again every 5 seconds for 10 minutes. At the team's deadline, or
+// once the site is taken down, publishing is closed.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@kit/components/ui/badge";
@@ -24,15 +24,14 @@ import { safeHref } from "@/lib/labels";
 import { href } from "@/routes/resolve";
 import { useEventDetail, useMe } from "@/app/data";
 import { AppLink } from "@/app/nav";
-import { useBytes } from "@/app/Providers";
 import type { ScreenProps } from "@/routes/registry";
 import connectSteps from "../../../../../products/hack/webassets/static/hack-connect-steps.json";
 import type { EntryData } from "../entry/data";
 import { evOf, teamOf, type MyTeam } from "../team/data";
-import { say, signedOut } from "../team/words";
-import { POLL_LIMIT_MS, POLL_MS, archiveError, connectedTo, fill, hostOnly, joinedApps, prompt, siteLine, strip, type Cell, type SiteStatus, type Steps } from "./data";
+import { signedOut } from "../team/words";
+import { POLL_LIMIT_MS, POLL_MS, archiveError, fill, hostOnly, lockLine, prompt, siteLine, strip, type Cell, type SiteStatus, type Steps } from "./data";
 import { Hooks } from "./Hooks";
-import { putBytes, save } from "./upload";
+import { putBytes } from "./upload";
 import { CopyRow } from "@/shared/CopyRow";
 import { Box } from "@/shared/Box";
 
@@ -68,7 +67,7 @@ function Publish({ slug, team }: { slug: string; team: MyTeam }) {
   const toast = useToast();
   const d = useEventDetail(slug).data!;
   const ev = evOf(d);
-  const frozen = typeof team.frozen === "boolean" ? team.frozen : ev.stage === "closed";
+  const frozen = !!team.frozen;
   const ended = ev.stage === "archived";
   // Polling: from the first answer, for 10 minutes, only while the tab is visible (TanStack pauses in the background).
   const started = useRef(0);
@@ -78,7 +77,7 @@ function Publish({ slug, team }: { slug: string; team: MyTeam }) {
     queryFn: () => api.team.site(slug) as Promise<SiteStatus>,
     refetchInterval: (query) => {
       const s = query.state.data?.site || {};
-      const closed = !!(s.taken_down || frozen || ended);
+      const closed = !!(s.taken_down || s.frozen || frozen || ended);
       if (!query.state.data || s.exists || closed || expired) return false;
       started.current = started.current || Date.now();
       if (Date.now() - started.current > POLL_LIMIT_MS) {
@@ -92,16 +91,14 @@ function Publish({ slug, team }: { slug: string; team: MyTeam }) {
   const entry = useQuery({ queryKey: ["entry", slug], queryFn: () => api.entries.get(slug) as Promise<EntryData>, retry: false });
 
   // A change this page saw itself (by polling, or after an action) is said once; the first answer never is.
-  const before = useRef<{ conn: string; published: boolean } | null>(null);
+  const before = useRef<{ published: boolean } | null>(null);
   const data = q.data;
   useEffect(() => {
     if (!data) return;
-    const conn = data.connection || { state: "none" };
     const s = data.site || {};
     const was = before.current;
-    if (was && was.conn !== "connected" && conn.state === "connected") toast("Connected in " + joinedApps(conn) + ".");
     if (was && !was.published && s.exists) toast("Published" + (typeof s.live_version === "number" ? " · version " + s.live_version : "") + ".");
-    before.current = { conn: conn.state, published: !!s.exists };
+    before.current = { published: !!s.exists };
   }, [data, toast]);
 
   if (q.isPending)
@@ -122,17 +119,15 @@ function Publish({ slug, team }: { slug: string; team: MyTeam }) {
       </>
     );
   const site = data!.site || {};
-  const conn = data!.connection || { state: "none", teammates_connected: [] };
-  const closed = !!(site.taken_down || frozen || ended);
-  const s = strip(site, conn, closed);
+  const closed = !!(site.taken_down || site.frozen || frozen || ended);
+  const s = strip(site, closed);
   const polling = !site.exists && !closed;
   const link = safeHref(site.url);
 
   return (
     <>
       <Title />
-      <div className="mt-5 grid gap-3 md:grid-cols-2" aria-label="Where things stand" role="group">
-        <StripCell k="AI app" c={s.app} />
+      <div className="mt-5 grid gap-3" aria-label="Where things stand" role="group">
         <StripCell
           k="Website"
           c={s.web}
@@ -184,18 +179,19 @@ function Publish({ slug, team }: { slug: string; team: MyTeam }) {
       ) : null}
 
       {closed ? (
-        <Notice title={"Publishing is closed." + (site.exists ? " Your site stays live as submitted." : "")} />
+        <Notice title={lockLine(site, closed, ev)} />
       ) : (
         <>
-          <Guide conn={conn} published={!!site.exists} mcp={data!.mcp_url || location.origin + "/mcp"} promptText={prompt(ev.title, team.name, entry.data?.entry)} />
-          <Zip slug={slug} team={team} limits={data!.upload_limits || ""} onDone={() => qc.invalidateQueries({ queryKey: ["team-site", slug] })} />
+          {site.deadline && <p className="mt-4 text-sm text-ink-soft">{lockLine(site, closed, ev)}</p>}
+          <Guide published={!!site.exists} mcp={location.origin + "/mcp"} promptText={prompt(ev.title, team.name, entry.data?.entry)} />
+          <Zip slug={slug} team={team} limits="" onDone={() => qc.invalidateQueries({ queryKey: ["team-site", slug] })} />
           <details className="mt-5 rounded-wobble border border-rule bg-card px-4 py-1 md:px-5">
             <summary className="flex min-h-11 cursor-pointer items-center type-section">Advanced: command line and API key</summary>
             <div className="pt-1 pb-4">
               <p>Publish from your command line with your own key (the Keys panel on your account page makes one).</p>
               <p className="mt-2 font-mono text-sm break-all">
                 {'curl -X PUT "' +
-                  (data!.api_base || location.origin) +
+                  location.origin +
                   paths.siteUpload(team.slug, slug) +
                   '" -H "X-API-Key: YOUR_KEY" -H "Content-Type: application/zip" --data-binary @site.zip'}
               </p>
@@ -205,7 +201,7 @@ function Publish({ slug, team }: { slug: string; team: MyTeam }) {
       )}
 
       {site.exists && <Hooks slug={slug} team={team.slug} />}
-      {site.exists && <KeepCopy slug={slug} team={team.slug} />}
+      {site.exists && <KeepCopy />}
       <div className="pb-14" />
     </>
   );
@@ -235,15 +231,14 @@ function StripCell({ k, c, extra }: { k: string; c: Cell; extra?: ReactNode }) {
   );
 }
 
-function Guide({ conn, published, mcp, promptText }: { conn: NonNullable<SiteStatus["connection"]>; published: boolean; mcp: string; promptText: string }) {
+function Guide({ published, mcp, promptText }: { published: boolean; mcp: string; promptText: string }) {
   const me = useMe().data;
   const email = String(me?.login || me?.email || me?.username || "");
   const all = STEPS.apps || [];
   const list = all.filter((a) => a.tab);
   const others = all.filter((a) => !a.tab);
   const ids = [...list.map((a) => a.id), "other"];
-  const wanted = (conn.app || "").toLowerCase();
-  const [tab, setTab] = useState(ids.includes(wanted) ? wanted : DEFAULT_APP);
+  const [tab, setTab] = useState(ids.includes(DEFAULT_APP) ? DEFAULT_APP : ids[0]);
   const app = list.find((a) => a.id === tab);
   const hosted = location.origin === "https://simple-hack.app";
 
@@ -289,7 +284,6 @@ function Guide({ conn, published, mcp, promptText }: { conn: NonNullable<SiteSta
     );
   else if (published) body = <p className="mt-3 text-sm text-ink-soft">Ask {app.label} to change the site and publish again. Each publish makes a new version; the newest is live.</p>;
   else {
-    const done = connectedTo(conn, app.label);
     const connect = (hosted && app.connect_hosted) || app.connect || [];
     let addressUsed = false; // one address row on the screen
     const address = () => {
@@ -300,7 +294,7 @@ function Guide({ conn, published, mcp, promptText }: { conn: NonNullable<SiteSta
     const hint = email && !email.includes("@") ? STEPS.signin_hint_username : STEPS.signin_hint;
     const items: { html: string; done: boolean; extra: ReactNode }[] = connect.map((step, n) => ({
       html: step.html + (step.after || ""),
-      done,
+      done: false,
       extra: (
         <>
           {step.address && address()}
@@ -364,9 +358,7 @@ function Guide({ conn, published, mcp, promptText }: { conn: NonNullable<SiteSta
     <Box
       title="Publish from your AI app"
       sub={
-        tab !== "other" && app && conn.state === "connected"
-          ? "You're connected. Paste the prompt into " + app.label + " and it publishes here."
-          : tab !== "other" && app
+        tab !== "other" && app
             ? "Describe your idea in " + app.label + ". It builds the page and publishes it here. No key, no code."
             : "Describe your idea in the AI app you already use. It builds the page and publishes it here. No key, no code."
       }
@@ -423,27 +415,12 @@ function Zip({ slug, team, limits, onDone }: { slug: string; team: MyTeam; limit
   );
 }
 
-function KeepCopy({ slug, team }: { slug: string; team: string }) {
-  const bytes = useBytes();
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
+function KeepCopy() {
   return (
-    <Box title="Keep a copy" sub="Download your published files.">
+    <Box title="Keep a copy" sub="Your team site’s files come with Download my data on your account page.">
       <div className="mt-3">
-        <Button
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              save(await bytes(paths.teamExport(slug)), slug + "-" + team + "-site.tar.gz");
-            } catch (err) {
-              if (!signedOut(err)) toast(say(err, "Could not download the file."), { bad: true });
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          Download our team site
+        <Button asChild>
+          <AppLink to="/account">Go to Account</AppLink>
         </Button>
       </div>
     </Box>

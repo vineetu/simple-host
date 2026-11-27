@@ -9,20 +9,19 @@ import { href } from "@/routes/resolve";
 // ---- Payloads these screens read (GET E's extra fields, and the area calls that are still Untyped) ----
 
 export type Step = {
-  id: "team" | "summary" | "evidence" | "submit";
+  id: "team" | "summary" | "evidence";
   done?: boolean;
   detail?: string;
   filled?: number;
   of?: number;
   missing?: string[];
   summary?: string;
-  status?: "draft" | "submitted" | "not_submitted" | string;
-  submitted_at?: string | null;
-  auto?: boolean;
 };
 export type Progress = {
   steps: Step[];
-  next: "" | "team" | "summary" | "evidence" | "submit" | string;
+  next: "" | "team" | "summary" | "evidence" | string;
+  /** The entry as it stands: ready, missing (before the deadline), incomplete (at it) or excluded. */
+  status?: "ready" | "missing" | "incomplete" | "excluded" | string;
   title?: string;
   deadline?: string | null;
   deadline_is_extension?: boolean;
@@ -33,7 +32,6 @@ export type ChecklistItem = { id: string; label?: string; state?: string; link?:
 export type HomeTeam = {
   slug: string;
   name?: string;
-  admin?: boolean;
   pending_requests?: number;
   deadline?: string | null;
   frozen?: boolean;
@@ -47,6 +45,10 @@ export type HomeDetail = EventDetail & {
   checklist?: { items?: ChecklistItem[] } | null;
 };
 export type OpenTeams = { enabled?: boolean; teams?: unknown[]; pending?: { kind?: string; team_name?: string }[] };
+/** GET E/teams, the parts Home reads. */
+export type TeamsAnswer = { team_finding?: boolean; teams?: unknown[]; requests?: { kind?: string; team_name?: string }[] };
+/** openTeams is team finding as Home reads it, or null when it is off. */
+export const openTeams = (a: TeamsAnswer): OpenTeams | null => (a.team_finding ? { enabled: true, teams: a.teams || [], pending: a.requests || [] } : null);
 export type Announcement = { id: string; title: string; body_html?: string; created_at: string; pinned?: boolean };
 export type ScheduleRow = { key?: string; title: string; description?: string; start_at: string; end_at?: string | null; all_day?: boolean; fixed?: boolean };
 export type Content = { schedule?: ScheduleRow[]; fixed_schedule?: ScheduleRow[] };
@@ -178,7 +180,7 @@ export function hero(d: HomeDetail, finding: OpenTeams | null, now = Date.now())
   if (ev.stage === "judging" || ev.stage === "results")
     return { title: ev.stage === "results" ? "Judging is done. Results are coming soon" : "Judges are scoring now. Results come next", ...yourSite() };
   if (teamFrozen) return { title: "Entries are closed. Judging starts soon", ...yourSite() };
-  if (team.admin && (team.pending_requests || 0) > 0) {
+  if ((team.pending_requests || 0) > 0) {
     const n = team.pending_requests!;
     return {
       kind: "join_request",
@@ -190,7 +192,7 @@ export function hero(d: HomeDetail, finding: OpenTeams | null, now = Date.now())
   }
   const p = d.progress;
   if (!p) return { title: teamDeadline ? "Keep building. Entries close " + teamDeadline : "You are on " + team.name + ". Keep building", label: "Go to your entry", href: entryHref };
-  if (stepOf(p, "submit").status === "not_submitted")
+  if (p.status === "incomplete")
     return { title: team.name + " is not complete", note: "Not complete. It will still be judged, marked incomplete.", label: "Go to your entry", href: entryHref };
   if (p.next === "summary") {
     const words = (stepOf(p, "summary").missing || []).map(plain);
@@ -204,10 +206,9 @@ export function hero(d: HomeDetail, finding: OpenTeams | null, now = Date.now())
     const s = stepOf(p, "evidence").summary;
     return { title: s ? "Add " + s : "Show your work", label: "Publish your website", href: href("participant", slug, "website") };
   }
-  if (p.next === "submit") return { title: (p.title || team.name) + " is ready. Submit it so judges can see it.", label: "Go to your entry", href: entryHref };
   return {
-    title: (p.title || team.name) + " is submitted",
-    note: teamDeadline ? "You can still change it until " + teamDeadline + ". It stays submitted." : "It stays submitted.",
+    title: (p.title || team.name) + " is ready",
+    note: teamDeadline ? "Judges see it as it is at the deadline. You can still change it until " + teamDeadline + "." : "Judges see it as it is at the deadline.",
     label: "View your entry",
     href: entryHref,
   };
@@ -220,19 +221,17 @@ export type EntryRow = {
   label: string;
   detail: string;
   done: boolean;
-  /** Settled without being done (not submitted at the deadline): shown quiet. */
-  settled: boolean;
   current: boolean;
-  action?: { label: string; href: string } | "submit";
+  action?: { label: string; href: string };
 };
-export type EntrySection = { rows: EntryRow[]; deadline: string; countdown: { to: string; left: string; quiet: boolean } | null; serverNow?: string | null };
+export type EntrySection = { rows: EntryRow[]; status: string; deadline: string; countdown: { to: string; left: string; quiet: boolean } | null; serverNow?: string | null };
 
 /** noTeamProgress: before a team there is no server progress, but the whole path shows from minute one. */
 export function noTeamProgress(d: HomeDetail): Progress | null {
   const ev = d.event;
   if (d.me?.team || !["open", "building"].includes(ev.stage) || ev.taken_down) return null;
   return {
-    steps: [{ id: "team" }, { id: "summary" }, { id: "evidence" }, { id: "submit", status: "draft" }],
+    steps: [{ id: "team" }, { id: "summary" }, { id: "evidence" }],
     next: "team",
     deadline: ev.submission_deadline || null,
     server_now: null,
@@ -251,12 +250,11 @@ export function entrySection(d: HomeDetail): EntrySection | null {
   const open = entriesOpen(ev.stage, p);
   const team = stepOf(p, "team"),
     summary = stepOf(p, "summary"),
-    evidence = stepOf(p, "evidence"),
-    submit = stepOf(p, "submit");
-  const nowId = p.next === "submit" ? "" : "p." + p.next;
-  const row = (id: string, step: { done?: boolean; opt?: boolean }, label: string, detail: string, action?: EntryRow["action"]): EntryRow => {
+    evidence = stepOf(p, "evidence");
+  const nowId = p.next ? "p." + p.next : "";
+  const row = (id: string, step: { done?: boolean }, label: string, detail: string, action?: EntryRow["action"]): EntryRow => {
     const done = item(id)?.state ? item(id)!.state === "done" : !!step.done;
-    return { id, label, detail, done, settled: !!step.opt, current: !done && nowId === id, action };
+    return { id, label, detail, done, current: !done && nowId === id, action };
   };
   const entryHref = href("participant", slug, "entry");
   const summarySub = !team.done
@@ -272,18 +270,15 @@ export function entrySection(d: HomeDetail): EntrySection | null {
       : evidence.summary && evidence.summary.includes(" or ") && !evidence.summary.includes(", and ")
         ? "Nothing yet. One of these is enough."
         : "Nothing yet.";
-  let submitSub: string;
-  let submitAction: EntryRow["action"];
-  if (submit.status === "not_submitted") submitSub = "Not complete. It will still be judged, marked incomplete.";
-  else if (submit.status === "submitted") submitSub = submit.auto ? "Submitted automatically at the deadline." : "Submitted" + (submit.submitted_at ? " " + dateTime(submit.submitted_at, ev) : "") + ".";
-  else if (!team.done) submitSub = "Then the judges can see it. You can still change it after.";
-  else if (!open)
-    submitSub = p.next === "submit" ? "Entries are closed. It is being submitted for you automatically." : "Entries are closed. Not complete. It will still be judged, marked incomplete.";
-  else if (p.next === "submit") {
-    submitSub = "Ready. Then the judges can see it. You can still change it after.";
-    submitAction = "submit";
-  } else submitSub = "Then the judges can see it. You can still change it after.";
-  const settled = submit.status === "submitted" || submit.status === "not_submitted";
+  const missing = [summary, evidence].flatMap((x) => x.missing || []);
+  const status =
+    p.status === "incomplete"
+      ? "Not complete. It will still be judged, marked incomplete."
+      : !team.done
+        ? ""
+        : p.status === "ready" || (summary.done && evidence.done)
+          ? "Ready. Judges see your entry as it is at the deadline."
+          : "Missing: " + (missing.length ? joinAnd(missing.map(plain)) : "the steps above") + ".";
   const rows = [
     row("p.team", team, "Join or start a team", team.detail || "You're not on a team yet.", team.done ? undefined : { label: "Find a team", href: href("participant", slug, "team") }),
     row("p.summary", summary, "Fill in the summary card", summarySub, !summary.done && team.done && open ? { label: "Edit", href: entryHref } : undefined),
@@ -294,10 +289,10 @@ export function entrySection(d: HomeDetail): EntrySection | null {
       evidenceSub,
       !evidence.done && team.done && open ? { label: evItem?.target_id === "p.website" ? "Publish website" : "Open Entry", href: evItem?.link?.href || entryHref } : undefined,
     ),
-    row("p.submit", { done: submit.status === "submitted", opt: submit.status === "not_submitted" }, "Submit before the deadline", submitSub, submitAction),
   ];
-  const countdown = open && p.deadline && (!settled || submit.status === "submitted") ? { to: p.deadline, left: submit.status === "submitted" ? "left to make changes" : "left", quiet: submit.status === "submitted" } : null;
-  return { rows, deadline: deadlineText(ev, p), countdown, serverNow: p.server_now };
+  const ready = status.startsWith("Ready");
+  const countdown = open && p.deadline ? { to: p.deadline, left: ready ? "left to make changes" : "left", quiet: ready } : null;
+  return { rows, status, deadline: deadlineText(ev, p), countdown, serverNow: p.server_now };
 }
 
 /** needsFor is the Needs you list without what the next-step card already leads with. */

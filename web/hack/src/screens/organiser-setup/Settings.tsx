@@ -1,5 +1,5 @@
 // Settings (/e/{slug}/manage?s=settings&tab=…): the event's rules and
-// administration, one section at a time in eleven tabs (navigation.json's
+// administration, one section at a time in ten tabs (navigation.json's
 // settings_tabs). Public page content is on Event page. Each tab loads what
 // it needs; an old #anchor link opens the tab that holds that section.
 import type { ComponentType } from "react";
@@ -13,7 +13,7 @@ import { useTab } from "./common";
 import { HASH_TAB, SETTINGS_TABS, TAB_LABEL, type SettingsTab } from "./settings";
 import { DetailsTab, LinksTab, OrganisersTab } from "./settings-admin";
 import { DangerTab } from "./settings-danger";
-import { EntriesTab, RemindersTab } from "./settings-entries";
+import { EntriesTab } from "./settings-entries";
 import { JudgingTab } from "./settings-judging";
 import { NotificationsTab } from "./settings-notifications";
 import { ResultsTab } from "./settings-results";
@@ -25,7 +25,6 @@ const BODY: Record<SettingsTab, ComponentType<TabProps>> = {
   signup: SignupTab,
   teams: TeamsTab,
   entries: EntriesTab,
-  reminders: RemindersTab,
   judging: JudgingTab,
   results: ResultsTab,
   details: DetailsTab,

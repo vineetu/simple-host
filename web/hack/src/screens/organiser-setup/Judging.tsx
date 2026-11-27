@@ -23,7 +23,7 @@ import { useEventDetail } from "@/app/data";
 import { AppLink } from "@/app/nav";
 import { Failed } from "@/app/states";
 import { errorText } from "./common";
-import { formerMeta, noTrackNote, teamProgress, type TeamRow } from "./judging-data";
+import { formerMeta, teamProgress, type TeamRow } from "./judging-data";
 import { TypedConfirm } from "./settings-ui";
 import { LockNote, writeLock } from "@/shared/locks";
 
@@ -42,13 +42,12 @@ function useJudgingData(slug: string) {
 
 type Common = { slug: string; settings: JudgingSettings; teams: TeamRow[]; conflicts: Conflict[]; frozen: boolean; lock: string; ended: boolean };
 
-function Progress({ slug, settings, teams, conflicts, frozen, lock, ended, assignmentsCount, dashboard }: Common & { assignmentsCount: number; dashboard: ReturnType<typeof useJudgingData>["dashboard"] }) {
+function Progress({ slug, settings, conflicts, frozen, lock, ended, assignmentsCount, dashboard }: Common & { assignmentsCount: number; dashboard: ReturnType<typeof useJudgingData>["dashboard"] }) {
   const api = useHack();
   const qc = useQueryClient();
   const toast = useToast();
   const [deleting, setDeleting] = useState<Former | null>(null);
-  const mode = settings.assignment_mode || "open";
-  const untracked = mode === "panel" ? noTrackNote(teams) : "";
+  const mode = settings.assignment_mode || "every";
 
   if (dashboard.isPending)
     return (
@@ -105,17 +104,10 @@ function Progress({ slug, settings, teams, conflicts, frozen, lock, ended, assig
           </Button>
         )}
       </div>
-      {mode === "automatic" && assignmentsCount === 0 && <Notice title="Assignments not generated yet">Automatic mode assigns judges when you start judging.</Notice>}
-      {untracked && (
-        <Notice
-          tone="bad"
-          title={untracked}
-          action={
-            <Button asChild>
-              <AppLink to={href("organiser", slug, "teams")}>Go to Teams</AppLink>
-            </Button>
-          }
-        />
+      {mode === "assigned" && assignmentsCount === 0 && (
+        <Notice title="No judges assigned yet">
+          Press Assign on the <AppLink to={href("organiser", slug, "assignments")}>assignment grid</AppLink>.
+        </Notice>
       )}
       <h3 className="mt-4 mb-1 type-label text-ink-soft">Teams</h3>
       <DataTable label="Teams’ scoring progress" data={teamRows} columns={teamCols} getRowId={(t) => t.id} paged={false} sortable={false} empty={<p className="py-3 text-ink-soft">No teams yet.</p>} />

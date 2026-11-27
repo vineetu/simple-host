@@ -1,16 +1,16 @@
 // Apply (/e/{slug}/apply), signed in or out: the event's header, then what
 // applying asks (signed out: nothing the organisers wrote is shown before
-// sign-in), the form (name when the account has none, where you're based,
-// age range, gender, the organisers' questions, the code of conduct), or the
+// sign-in), the form (name when the account has none, the organisers'
+// questions, the code of conduct), or the
 // person's own state (waiting, in, not accepted, another role), or why the
 // event takes no applications. Sending reloads the page, which then shows
 // the server's answer (public-apply.js).
 import { useState } from "react";
 import { Button } from "@kit/components/ui/button";
 import { Card } from "@kit/components/ui/card";
-import { Check, RadioCards } from "@kit/components/ui/choice";
+import { Check } from "@kit/components/ui/choice";
 import { Dialog, DialogActions } from "@kit/components/ui/dialog";
-import { Field, FieldMessage, Input, NativeSelect, Textarea } from "@kit/components/ui/input";
+import { Field, FieldMessage, Textarea } from "@kit/components/ui/input";
 import { Notice } from "@kit/components/ui/notice";
 import type { ApiError } from "@kit/api/call";
 import { clearUnsaved, confirmLeave, useUnsaved } from "@kit/guard/unsaved";
@@ -19,15 +19,12 @@ import { zoneAbbr } from "@/lib/time";
 import { forget } from "@/lib/session";
 import type { ScreenProps } from "@/routes/registry";
 import {
-  AGE_RANGES,
   APPLY_ERRORS,
-  GENDERS,
   OFFLINE_LOAD,
   accountName,
   applyDates,
   applyField,
   article,
-  countries,
   errText,
   isGone,
   isOffline,
@@ -42,9 +39,7 @@ function Form({ slug, info, name, email }: { slug: string; info: ApplyInfo; name
   const api = useHack();
   const title = info.title || "this event";
   const questions = info.signup_questions || [];
-  const ages = info.fields?.age_range?.length ? info.fields.age_range : AGE_RANGES;
-  const genders = info.fields?.gender?.length ? info.fields.gender : GENDERS;
-  const [v, setV] = useState({ name: "", city: "", country: "", age: "", gender: "" });
+  const [v, setV] = useState({ name: "" });
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [coc, setCoc] = useState(false);
   const [errs, setErrs] = useState<Errs>({});
@@ -77,7 +72,7 @@ function Form({ slug, info, name, email }: { slug: string; info: ApplyInfo; name
     setErrs(found);
     setQErrs(missing);
     if (Object.keys(found).length || Object.keys(missing).length) return;
-    const body: Record<string, unknown> = { accept_coc: true, city: v.city.trim(), country: v.country, age_range: v.age, gender: v.gender, answers };
+    const body: Record<string, unknown> = { accept_coc: true, answers };
     if (!name) body.display_name = v.name.trim();
     setBusy(true);
     try {
@@ -103,59 +98,6 @@ function Form({ slug, info, name, email }: { slug: string; info: ApplyInfo; name
           </Button>
         </p>
         <NameLine name={name} id="ap-name" value={v.name} onChange={set("name")} error={errs.name} />
-
-        <fieldset className="mt-2 mb-4 border-0 p-0">
-          <legend className="mb-2 type-section text-base">Where you're based (optional)</legend>
-          <div className="grid gap-x-4 md:grid-cols-2">
-            <Field id="ap-city" label="City" error={errs.city}>
-              <Input id="ap-city" maxLength={80} autoComplete="address-level2" value={v.city} aria-invalid={!!errs.city} onChange={(e) => set("city")(e.target.value)} />
-            </Field>
-            <Field id="ap-country" label="Country" error={errs.country}>
-              <NativeSelect id="ap-country" className="h-12 w-full" autoComplete="country" value={v.country} aria-invalid={!!errs.country} onChange={(e) => set("country")(e.target.value)}>
-                <option value="">Choose a country</option>
-                {countries().map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-          </div>
-        </fieldset>
-
-        <div className="mb-4">
-          <p className="mb-2 type-section text-base" aria-hidden="true">
-            Age range (optional)
-          </p>
-          <RadioCards
-            label="Age range (optional)"
-            value={v.age}
-            onChange={set("age")}
-            options={ages.map((o) => ({
-              value: o.value,
-              title: o.label,
-              hint: "",
-              more:
-                o.value === "under_18" ? (
-                  <p className="text-sm">
-                    If you're under 18, a parent or guardian needs to agree to Simple Hack's <a href="/terms">Terms</a> for you.
-                  </p>
-                ) : undefined,
-            }))}
-          />
-          {errs.age && <FieldMessage tone="bad">{errs.age}</FieldMessage>}
-        </div>
-
-        <Field id="ap-gender" label="Gender (optional)" error={errs.gender}>
-          <NativeSelect id="ap-gender" className="h-12 w-full" value={v.gender} aria-invalid={!!errs.gender} onChange={(e) => set("gender")(e.target.value)}>
-            <option value="">Choose</option>
-            {genders.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </NativeSelect>
-        </Field>
 
         {questions.length > 0 && (
           <div className="mt-6">

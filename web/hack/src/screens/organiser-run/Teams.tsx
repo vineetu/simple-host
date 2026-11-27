@@ -26,7 +26,6 @@ import { href } from "@/routes/resolve";
 import type { ScreenProps } from "@/routes/registry";
 import { errText, useRefreshEvent } from "./common";
 import {
-  adminsLine,
   fillLabel,
   fillSize,
   MAX_SELECTED,
@@ -35,7 +34,6 @@ import {
   roomFor,
   teamsSubtitle,
   type FillAnswer,
-  type OpenTeams,
   type PlanRow,
   type Solo,
   type Team,
@@ -256,7 +254,6 @@ export default function Teams({ match }: ScreenProps) {
   const lock = writeLock(d) && (d.admin_view ? "Viewing as platform admin. Everything here is read only." : ev.stage === "archived" ? "This event has ended. Teams can't change any more." : writeLock(d));
   const finding = !!ev.team_finding;
   const q = useQuery({ queryKey: ["org", slug, "teams"], queryFn: () => api.teams.list(slug) as Promise<TeamList> });
-  const openQ = useQuery({ queryKey: ["org", slug, "teams-open"], queryFn: () => api.teams.open(slug) as Promise<OpenTeams>, enabled: finding });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [messaging, setMessaging] = useState(false);
   const [fill, setFill] = useState<FillAnswer | null>(null);
@@ -297,10 +294,10 @@ export default function Teams({ match }: ScreenProps) {
   const teams = q.data.teams || [];
   const max = q.data.team_size_max || Number(ev.team_size_max) || 1;
   const solo = q.data.on_no_team || [];
-  const looking = new Map((openQ.data?.solo || []).map((p) => [p.user_id, p.intro || ""]));
+  const looking = new Map((finding ? q.data.looking || [] : []).map((p) => [p.user_id, p.intro || ""]));
   const canMessage = teams.length > 0 && ev.stage !== "archived";
   const fillable = ["open", "building"].includes(ev.stage);
-  const reload = () => Promise.all([q.refetch(), openQ.refetch(), refresh()]);
+  const reload = () => Promise.all([q.refetch(), refresh()]);
 
   const choose = (id: string, on: boolean) => {
     const next = new Set(selected);
@@ -367,7 +364,6 @@ export default function Teams({ match }: ScreenProps) {
       ),
     },
     { id: "track", header: "Track", meta: { phone: "meta" }, cell: ({ row }) => row.original.track?.name || "No track" },
-    { id: "admins", header: "Admins", meta: { phone: "meta", wrap: true }, cell: ({ row }) => adminsLine(row.original).replace(/^Admins?: /, "") || "None" },
     {
       id: "size",
       header: "People",

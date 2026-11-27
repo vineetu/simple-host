@@ -24,8 +24,6 @@ export type Submission = EntryCard & { team: string; team_name: string; screensh
 
 export const get = (call: Call, slug: string) => call<Untyped>("GET", E(slug, "entry"));
 export const save = (call: Call, slug: string, body: Untyped) => call<Untyped>("PUT", E(slug, "entry"), body);
-export const submit = (call: Call, slug: string) => call<Untyped>("POST", E(slug, "entry", "submit"));
-export const unsubmit = (call: Call, slug: string) => call<Untyped>("POST", E(slug, "entry", "unsubmit"));
 /** The screenshot's bytes: GET/PUT/DELETE at this path (bytes, not JSON). */
 export const screenshotPath = (slug: string) => E(slug, "entry", "screenshot");
 export const removeScreenshot = (call: Call, slug: string) => call<Untyped>("DELETE", E(slug, "entry", "screenshot"));
@@ -36,4 +34,3 @@ export const exclude = (call: Call, slug: string, team: string, on: boolean) => 
 export const teamScreenshotPath = (slug: string, team: string) => E(slug, "teams", seg(team), "screenshot");
 export const submissions = async (call: Call, slug: string) => (await call<{ submissions?: Submission[] }>("GET", E(slug, "submissions"))).submissions || [];
 export const submissionScreenshotPath = (slug: string, team: string) => E(slug, "submissions", seg(team), "screenshot");
-export const usage = (call: Call, slug: string) => call<Untyped>("GET", E(slug, "usage"));

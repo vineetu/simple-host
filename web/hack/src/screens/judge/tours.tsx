@@ -1,13 +1,11 @@
 // The judge's two walkthroughs (the old tours.js judge and judgeScoring, same
-// words): Overview's, seen-state on the server (judge_walkthrough_done), and
-// the scoring page's, seen-state in this browser per person (the server has
-// no field for it; same key as before, so nobody sees it twice).
+// words). Seen is kept in this browser per person for both (the scoring
+// page's key as before, so nobody sees it twice).
 // Each opens once by itself, and again from Help's ?walkthrough=1.
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Walkthrough, markSeenHere, seenHere, type WalkStep as TourStep } from "@kit/walkthrough/walkthrough";
-import { useHack, type EventDetail } from "@/lib/client";
+import type { EventDetail } from "@/lib/client";
 import { useMe } from "@/app/data";
 
 const navLink = (s: string) => `aside nav a[href*="s=${s}"]`;
@@ -33,7 +31,7 @@ export function homeSteps(ev: EventDetail["event"], hero: "next" | "done" | "oth
 export const scoringSteps: TourStep[] = [
   { target: '[data-tour="card"]', title: "Start with the card", body: "The team’s problem, solution, who it is for and what works today. A 20-second read." },
   { target: '[data-tour="video"]', title: "Watch the demo", body: "Press play to watch it here. Nothing loads until you do." },
-  { target: '[data-tour="site"]', title: "See what they built", body: "The team’s website as they submitted it. Use Open for a new tab." },
+  { target: '[data-tour="site"]', title: "See what they built", body: "The team’s website as it was at the deadline. Use Open for a new tab." },
   { target: '[data-tour="score"]', title: "Score each criterion", body: "Tap a score. It saves straight away." },
   { target: '[data-tour="comment"]', title: "Add a comment", body: "Write feedback any time. It saves once you tap a score, and the team sees it without your name." },
   {
@@ -52,7 +50,7 @@ export const scoringSteps: TourStep[] = [
 // Once per page load per tour, so a refresh of the same screen (or the next team) does not pop it open again.
 const tried: Record<string, boolean> = {};
 
-const LOCAL = "sh-judge-scoring-tour-done";
+const LOCAL = { judge: "sh-judge-tour-done", judgeScoring: "sh-judge-scoring-tour-done" };
 
 /**
  * useTour returns the walkthrough for this screen, open once by itself when
@@ -60,15 +58,12 @@ const LOCAL = "sh-judge-scoring-tour-done";
  * `ready` is when the screen's targets are drawn.
  */
 export function useTour(kind: "judge" | "judgeScoring", steps: TourStep[], ready: boolean, auto: boolean) {
-  const api = useHack();
-  const qc = useQueryClient();
   const uid = useMe().data;
   const { search, pathname } = useLocation();
   const navigate = useNavigate();
   const forced = new URLSearchParams(search).get("walkthrough") === "1";
-  const prefs = useQuery({ queryKey: ["preferences"], queryFn: () => api.hack.preferences(), enabled: kind === "judge" && auto && !forced });
   const [open, setOpen] = useState(false);
-  const localKey = LOCAL + "-" + (uid?.id || uid?.username || "anon");
+  const localKey = LOCAL[kind] + "-" + (uid?.id || uid?.username || "anon");
 
   useEffect(() => {
     if (!ready || open) return;
@@ -80,27 +75,15 @@ export function useTour(kind: "judge" | "judgeScoring", steps: TourStep[], ready
       setOpen(true);
       return;
     }
-    if (!auto || tried[kind]) return;
-    if (kind === "judge") {
-      if (!prefs.isSuccess) return;
-      tried[kind] = true;
-      if (!prefs.data?.judge_walkthrough_done) setOpen(true);
-    } else {
-      if (!uid) return;
-      tried[kind] = true;
-      if (!seenHere(localKey)) setOpen(true);
-    }
-  }, [ready, open, forced, auto, kind, prefs.isSuccess, prefs.data, uid, localKey, search, pathname, navigate]);
+    if (!auto || tried[kind] || !uid) return;
+    tried[kind] = true;
+    if (!seenHere(localKey)) setOpen(true);
+  }, [ready, open, forced, auto, kind, uid, localKey, search, pathname, navigate]);
 
   const done = useCallback(() => {
     setOpen(false);
-    if (kind === "judge") {
-      api.hack.setPreferences({ judge_walkthrough_done: true }).then(
-        () => qc.setQueryData(["preferences"], (p: Record<string, unknown> | undefined) => ({ ...p, judge_walkthrough_done: true })),
-        () => {},
-      );
-    } else markSeenHere(localKey);
-  }, [api, qc, kind, localKey]);
+    markSeenHere(localKey);
+  }, [localKey]);
   const close = useCallback(() => setOpen(false), []);
 
   return <Walkthrough steps={steps} open={open} onFinish={done} onClose={close} />;

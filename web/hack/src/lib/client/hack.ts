@@ -1,9 +1,9 @@
-// Hack, account level: my events, create, name check, to-dos, preferences.
+// Hack, account level: my events, create, name check, preferences.
 import type { Call } from "@kit/api/call";
 import { seg, type Untyped } from "./_e";
 
 export type Role = "organiser" | "participant" | "judge";
-export type Stage = "draft" | "open" | "building" | "closed" | "judging" | "results" | "archived";
+export type Stage = "draft" | "open" | "building" | "judging" | "results" | "archived";
 
 /** One row of GET /v1/hack/events. */
 export type EventRow = {
@@ -23,22 +23,28 @@ export type EventRow = {
   time_zone?: string;
   /** Participants only: their sign-up's state. */
   approval_status?: "approved" | "pending" | "rejected";
+  /** What waits on the person in this event. */
+  needs_you?: Need[];
 };
+/** A co-organiser invitation waiting for the signed-in person (GET /v1/hack/events). */
+export type Invitation = { id: string; event?: string; title?: string; invited_by?: string };
 
-/** A thing waiting on the person (GET /v1/hack/todos, and an event's needs_you). */
+/** A thing waiting on the person (an event row's and an event's needs_you). */
 export type Need = { id?: string; kind: string; text: string; section?: string; team?: string; count?: number; dismissable?: boolean };
-export type Todos = { events: { slug: string; title: string; role: Role; items: Need[] }[] };
 
 export const events = async (call: Call) => {
   const r = await call<EventRow[] | { events: EventRow[] }>("GET", "/v1/hack/events");
   return Array.isArray(r) ? r : r.events || [];
 };
+/** invitations are the co-organiser invitations that come with the event list. */
+export const invitations = async (call: Call) => {
+  const r = await call<EventRow[] | { invitations?: Invitation[] }>("GET", "/v1/hack/events");
+  return Array.isArray(r) ? [] : r.invitations || [];
+};
 export const create = (call: Call, body: Untyped) => call<Untyped>("POST", "/v1/hack/events", body);
 export const nameCheck = (call: Call, slug: string) => call<Untyped>("GET", "/v1/hack/names/" + seg(slug));
-export const todos = (call: Call) => call<Todos>("GET", "/v1/hack/todos");
 export const preferences = (call: Call) => call<Untyped>("GET", "/v1/hack/preferences");
 export const setPreferences = (call: Call, body: Untyped) => call<Untyped>("PATCH", "/v1/hack/preferences", body);
-export const myTeams = (call: Call) => call<Untyped>("GET", "/v1/hack/my-teams");
 
 
 // Account and Create event (screens/account).

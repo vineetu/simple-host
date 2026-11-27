@@ -30,7 +30,7 @@ const rows: QueueRow[] = [
     maturity: "working",
     track: { name: "Payments" },
     description: "We started from interviews with twelve sellers at Pasar Santa.\n\nThe ledger runs on a shared sheet.",
-    submitted_at: "2026-11-19T09:12:00Z",
+    updated_at: "2026-11-19T09:12:00Z",
     done: false,
     has_screenshot: true,
     video: { url: "https://youtu.be/abc123", host: "youtu.be", embed_url: "https://www.youtube-nocookie.com/embed/abc123" },
@@ -50,7 +50,7 @@ const rows: QueueRow[] = [
     audience: "",
     tools: ["ChatGPT"],
     maturity: "partial",
-    submitted_at: "2026-11-19T10:40:00Z",
+    updated_at: "2026-11-19T10:40:00Z",
     done: true,
     has_screenshot: true,
     video: { url: "https://www.dropbox.com/s/demo.mp4", host: "www.dropbox.com", embed_url: null },
@@ -78,28 +78,17 @@ const rows: QueueRow[] = [
 const checklist = (o: Partial<Checklist> = {}): Checklist => ({
   items: [
     { id: "j.invite", label: "Accept the judge invite", state: "done" },
-    { id: "j.rubric", label: "Read the rubric", state: "done", version: "v1" },
-    { id: "j.conflicts", label: "Check who you know", state: "done" },
     { id: "j.scores", label: "Score each team", detail: "1 of 3 scored", actionable: true, link: { href: scoring() } },
     { id: "j.closes", label: "Judging closes", detail: "Sun 22 Nov, 7:00 pm", optional: true },
   ],
   next: { kind: "link", item_id: "j.scores", label: "Score each team", link: { href: scoring() } },
   ...o,
 });
-const setupChecklist = checklist({
-  items: [
-    { id: "j.invite", label: "Accept the judge invite", state: "done" },
-    { id: "j.rubric", label: "Read the rubric", detail: "3 criteria, 30 points", actionable: true, link: { href: rubricURL }, version: "v1" },
-    { id: "j.conflicts", label: "Check who you know", actionable: true, link: { href: queueURL + "&tab=conflicts" } },
-    { id: "j.scores", label: "Score each team", detail: "1 of 3 scored", actionable: true, link: { href: scoring() } },
-  ],
-  next: { kind: "link", item_id: "j.rubric", label: "Read the rubric", link: { href: rubricURL } },
-});
 
 type Ev = Partial<EventDetail["event"]>;
 const judge = (ev: Ev = {}, o: Partial<EventDetail> = {}) => {
   const d = detail(SLUG, { me: {}, needs_you: [], ...o });
-  return { ...d, event: { ...d.event, about: "Build money tools for people banks leave out.\n\nOne weekend, in person in Jakarta.", rules: "Teams of up to four. Build during the event.", prizes: "Rp 20 juta for the winner.", ...ev } };
+  return { ...d, checklist: checklist(), event: { ...d.event, about: "Build money tools for people banks leave out.\n\nOne weekend, in person in Jakarta.", rules: "Teams of up to four. Build during the event.", prizes: "Rp 20 juta for the winner.", ...ev } };
 };
 
 /** j is the judge's world; over wins for any path it names. Walkthroughs are seen unless an entry says otherwise. */
@@ -108,14 +97,12 @@ function j(over: Record<string, Answer> = {}, ev: Ev = {}, o: Partial<EventDetai
     [E]: judge(ev, o),
     [E + "/judge/queue"]: { queue: rows, candidates: rows.map((r) => ({ team_id: r.team_id, team_name: r.team.name })), judge_first: "video", assignment_mode: "open" },
     [E + "/conflicts?mine=1"]: { conflicts: [] },
-    [E + "/checklist?role=judge"]: { checklist: checklist() },
     [E + "/announcements"]: { announcements: [{ id: "a1", title: "Judges: start with the Payments track", body_html: "<p>Coffee is in room 2. Ask Dewi if a site will not load.</p>", pinned: true }] },
     [E + "/leave"]: { case: "judge", slug: SLUG, scored_teams: 1 },
     [E + "/rubric"]: { criteria, version: "v1" },
     [E + "/judge/scores/t-arisan"]: { scores: criteria.map((c, i) => ({ criterion_id: c.id, points: 6 + i })), comment: "Clear pitch. Show the log on a phone next time." },
     [E + "/judge/scores/t-pasar"]: { scores: [], comment: "" },
     [E + "/judge/scores/t-kopi"]: { scores: [], comment: "" },
-    "/v1/hack/preferences": { judge_walkthrough_done: true },
     ...over,
   });
 }
@@ -136,7 +123,16 @@ const scoringSeen = (seen: boolean) => () => {
 };
 const s = (e: Omit<Entry, "before"> & { tour?: boolean }): Entry => ({ ...e, before: scoringSeen(!e.tour) });
 
-export const entries: Entry[] = [
+// Overview's walkthrough's seen-state lives in this browser too.
+const homeSeen = () => {
+  try {
+    localStorage.setItem("sh-judge-tour-done-u-siti", "1");
+  } catch {
+    /* storage blocked */
+  }
+};
+
+const list: Entry[] = [
   // ---- Overview ----
   { id: "judge-home.loading", title: "Judge Overview: loading", url: home, api: j({ [E + "/judge/queue"]: "pending" }) },
   { id: "judge-home.error", title: "Judge Overview: the queue did not load", url: home, api: j({ [E + "/judge/queue"]: fail }) },
@@ -146,9 +142,8 @@ export const entries: Entry[] = [
     url: home,
     api: j({}, {}, { needs_you: [{ id: "n1", kind: "judging_open", text: "Judging is open. Score your teams by Sunday.", section: "queue", dismissable: true }] }),
   },
-  { id: "judge-home.setup-step", title: "Judge Overview: read the rubric first", url: home, api: j({ [E + "/checklist?role=judge"]: { checklist: setupChecklist } }) },
   { id: "judge-home.all-scored", title: "Judge Overview: all scored, still open", url: home, api: j(queueOf(allDone)) },
-  { id: "judge-home.before-judging", title: "Judge Overview: scoring not open yet", url: home, api: j({}, { stage: "closed", scoring_open: false }) },
+  { id: "judge-home.before-judging", title: "Judge Overview: scoring not open yet", url: home, api: j({}, { stage: "building", scoring_open: false }) },
   { id: "judge-home.locked-done", title: "Judge Overview: locked, fully done", url: home, api: j(queueOf(allDone), LOCKED) },
   { id: "judge-home.locked-partial", title: "Judge Overview: locked before finishing", url: home, api: j({}, LOCKED) },
   { id: "judge-home.results", title: "Judge Overview: results are out", url: home, api: j({}, { stage: "results", scoring_open: false, results_published: true, judging_locked_at: "2026-11-21T12:00:00Z" }) },
@@ -166,29 +161,28 @@ export const entries: Entry[] = [
     api: j({ [E + "/leave"]: { case: "judge", blocked: { code: "event_closed", message: "This event has ended." } } }, { stage: "archived", scoring_open: false, results_published: true }),
   },
   { id: "judge-home.leave", title: "Judge Overview: leave this event", url: home, api: j(), steps: [{ click: "text=Leave event" }] },
-  { id: "judge-home.walkthrough", title: "Judge Overview: the walkthrough, first step", url: home, api: j({ "/v1/hack/preferences": { judge_walkthrough_done: false } }) },
+  { id: "judge-home.walkthrough", title: "Judge Overview: the walkthrough, first step", url: home, api: j() },
   {
     id: "judge-home.walkthrough-next",
     title: "Judge Overview: the walkthrough, on Start here",
     url: home,
-    api: j({ "/v1/hack/preferences": { judge_walkthrough_done: false } }),
+    api: j(),
     steps: [{ click: "text=Next" }, { click: "text=Next" }],
   },
 
   // ---- My teams ----
   { id: "judge-queue.loading", title: "My teams: loading", url: queueURL, api: j({ [E + "/judge/queue"]: "pending" }) },
   { id: "judge-queue.error", title: "My teams: did not load", url: queueURL, api: j({ [E + "/conflicts?mine=1"]: fail }) },
-  { id: "judge-queue.before-judging", title: "My teams: scoring not open", url: queueURL, api: j({}, { stage: "closed", scoring_open: false }) },
+  { id: "judge-queue.before-judging", title: "My teams: scoring not open", url: queueURL, api: j({}, { stage: "building", scoring_open: false }) },
   { id: "judge-queue.mixed", title: "My teams: some scored, some left", url: queueURL, api: j() },
   { id: "judge-queue.scored", title: "My teams: the Scored tab", url: queueURL + "&tab=scored", api: j() },
   { id: "judge-queue.screenshot", title: "My teams: a screenshot open", url: queueURL, api: j(), steps: [{ click: "text=View screenshot" }] },
   {
     id: "judge-queue.conflicts",
-    title: "My teams: Teams I know, one declared, not yet said none",
+    title: "My teams: Teams I know, one declared",
     url: queueURL + "&tab=conflicts",
     api: j({
       [E + "/conflicts?mine=1"]: { conflicts: [{ team_id: "t-kopi", team_name: "Kopi Ledger", had_score: false }] },
-      [E + "/checklist?role=judge"]: { checklist: setupChecklist },
     }),
   },
 
@@ -211,7 +205,7 @@ export const entries: Entry[] = [
   s({ id: "judge-scoring.error", title: "Scoring: the queue did not load", url: scoring("t-pasar"), api: j({ [E + "/judge/queue"]: fail }) }),
   s({ id: "judge-scoring.nothing", title: "Scoring: nothing assigned", url: scoring(), api: j(queueOf([])) }),
   s({ id: "judge-scoring.no-rubric", title: "Scoring: no rubric yet", url: scoring("t-pasar"), api: j({ [E + "/rubric"]: { criteria: [] } }) }),
-  s({ id: "judge-scoring.before-judging", title: "Scoring: not open yet", url: scoring("t-pasar"), api: j({}, { stage: "closed", scoring_open: false }) }),
+  s({ id: "judge-scoring.before-judging", title: "Scoring: not open yet", url: scoring("t-pasar"), api: j({}, { stage: "building", scoring_open: false }) }),
   s({ id: "judge-scoring.default", title: "Scoring: video plays here, site framed", url: scoring("t-pasar"), api: j() }),
   s({ id: "judge-scoring.playing", title: "Scoring: the video, after Play", url: scoring("t-pasar"), api: j(), steps: [{ click: "[data-play]" }] }),
   s({ id: "judge-scoring.elsewhere", title: "Scoring: video elsewhere, site behind a passcode; already scored", url: scoring("t-arisan"), api: j() }),
@@ -226,13 +220,7 @@ export const entries: Entry[] = [
   { id: "judge-rubric.loading", title: "Rubric: loading", url: rubricURL, api: j({ [E + "/rubric"]: "pending" }) },
   { id: "judge-rubric.error", title: "Rubric: did not load", url: rubricURL, api: j({ [E + "/rubric"]: fail }) },
   { id: "judge-rubric.no-rubric", title: "Rubric: none yet", url: rubricURL, api: j({ [E + "/rubric"]: { criteria: [] } }, { about: "", rules: "", prizes: "" }) },
-  { id: "judge-rubric.default", title: "Rubric: saved, not read yet", url: rubricURL, api: j({ [E + "/checklist?role=judge"]: { checklist: setupChecklist } }) },
-  { id: "judge-rubric.read", title: "Rubric: already read", url: rubricURL, api: j() },
-  {
-    id: "judge-rubric.acknowledged",
-    title: "Rubric: I've read it, pressed",
-    url: rubricURL,
-    api: j({ [E + "/checklist?role=judge"]: { checklist: setupChecklist }, ["POST " + E + "/checklist/acknowledgements/j.rubric"]: { checklist: checklist() } }),
-    steps: [{ click: "text=I've read it" }],
-  },
+  { id: "judge-rubric.read", title: "Rubric: loaded", url: rubricURL, api: j() },
 ];
+
+export const entries: Entry[] = list.map((e) => (e.id.startsWith("judge-home.walkthrough") ? e : { ...e, before: () => (homeSeen(), e.before?.()) }));

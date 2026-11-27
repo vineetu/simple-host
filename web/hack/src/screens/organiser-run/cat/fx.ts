@@ -25,7 +25,7 @@ export function org(o: Partial<Org> = {}, ev: Record<string, unknown> = {}): Org
       submission_deadline: "2026-11-22T10:00:00Z",
       team_size_max: 4,
       team_finding: true,
-      stages_offered: ["draft", "open", "building", "closed", "judging", "results", "archived"],
+      stages_offered: ["draft", "open", "building", "judging", "results", "archived"],
       ...ev,
     } as Org["event"],
     role: "organiser",
@@ -36,7 +36,7 @@ export function org(o: Partial<Org> = {}, ev: Record<string, unknown> = {}): Org
       judge_url: "https://simple-hack.app/judge/JDG-7713",
       counts: { participants: 23, teams: 6, judges: 3, on_no_team: 2, emailable_participants: 21 } as Record<string, number>,
     },
-    next_step: { kind: "stage", stage: "closed", label: "Close entries" },
+    next_step: { kind: "stage", stage: "judging", label: "Start judging" },
     ...o,
   };
 }

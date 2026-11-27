@@ -1,22 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@kit/api/call";
-import { archiveError, fill, hookLine, prompt, siteLine, strip, testLine } from "./data";
+import { archiveError, fill, hookLine, lockLine, prompt, siteLine, strip, testLine } from "./data";
 
 const NOW = Date.parse("2026-11-20T10:00:00Z");
 
 describe("Website strip", () => {
-  it("names every connected app and teammates", () => {
-    const s = strip({ ready: true, exists: false, url: "https://t.e.simple-hack.app/" }, { state: "connected", apps: ["Claude", "Bolt"], last_used_at: "2026-11-20T09:56:00Z", teammates_connected: ["Dian"] }, false, NOW);
-    expect(s.app).toMatchObject({ on: "on", label: "Connected in Claude and Bolt", sub: "Last used 4 minutes ago · Dian is connected too" });
-    expect(s.web).toMatchObject({ on: "wait", label: "Not published yet", sub: "Your address is ready: t.e.simple-hack.app/" });
+  it("shows waiting, setting up, taken down, published and closed", () => {
+    expect(strip({ ready: true, exists: false, url: "https://t--e.simple-hack.app/" }, false, NOW).web).toMatchObject({ on: "wait", label: "Not published yet", sub: "Your address is ready: t--e.simple-hack.app/" });
+    expect(strip({ ready: false }, false, NOW).web.label).toBe("Setting up");
+    expect(strip({ ready: true, taken_down: true }, false, NOW).web.sub).toBe("Taken down by Simple Hack.");
+    expect(strip({ ready: true, exists: true, live_version: 3, published_at: "2026-11-20T09:48:00Z" }, false, NOW).web).toMatchObject({ label: "Published · version 3", sub: "12 minutes ago" });
+    expect(strip({ ready: true }, true, NOW).web.label).toBe("Not published");
   });
-  it("shows setting up, taken down, published and the pinned version after the deadline", () => {
-    const none = { state: "none" };
-    expect(strip({ ready: false }, none, false, NOW).web.label).toBe("Setting up");
-    expect(strip({ ready: true, taken_down: true }, none, false, NOW).web.sub).toBe("Taken down by Simple Host.");
-    expect(strip({ ready: true, exists: true, live_version: 3, published_at: "2026-11-20T09:48:00Z" }, none, false, NOW).web).toMatchObject({ label: "Published · version 3", sub: "12 minutes ago" });
-    expect(strip({ ready: true, pinned_version: 2 }, none, true, NOW).web.label).toBe("Submitted version 2");
-    expect(strip({ ready: true }, none, true, NOW).app.sub).toBe("Publishing is closed.");
+  it("says when the site stops taking changes", () => {
+    expect(lockLine({ deadline: "2026-11-22T10:00:00Z" }, false, { time_zone: "UTC" })).toMatch(/^Your site takes changes until your team’s deadline, /);
+    expect(lockLine({ exists: true }, true)).toBe("Publishing is closed. Your site took its last change at your team’s deadline and stays live as it is.");
   });
   it("says who published and how", () => {
     expect(siteLine({ live_version: 3, published_via: "Claude", published_at: "2026-11-20T08:00:00Z" }, NOW)).toBe("Version 3, published via Claude, 2 hours ago. Judges see the version that is live at your deadline.");

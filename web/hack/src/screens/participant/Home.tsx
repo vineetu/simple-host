@@ -1,21 +1,17 @@
 // Overview (/e/{slug}/team?s=home): the participant's event home. What waits
 // on them (Needs you, each news line with Dismiss), a schedule row starting
 // soon, "Your next step" (one plain line for where they and the event are),
-// the four steps of "Your entry" with a live countdown and Submit, the way to
+// the three steps of "Your entry" with a live countdown and its status, the way to
 // the rubric, the latest announcements, and Leave this event at the foot.
 // The walkthrough opens itself here once.
 import { useState } from "react";
-import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import { Button } from "@kit/components/ui/button";
-import { AskDialog } from "@kit/components/ui/dialog";
 import { Notice } from "@kit/components/ui/notice";
 import { PageTitle } from "@kit/components/ui/page-shell";
 import { Skeleton } from "@kit/components/ui/skeleton";
-import { useToast } from "@kit/components/ui/toast";
 import { cn } from "@kit/lib/utils";
-import type { ApiError } from "@kit/api/call";
 import { useHack, type LeavePreview } from "@/lib/client";
-import { dateTime } from "@/lib/time";
 import { href } from "@/routes/resolve";
 import { useEventDetail, useMe } from "@/app/data";
 import { participantWarning, useLeave } from "@/app/Leave";
@@ -28,6 +24,7 @@ import {
   justPlaced,
   merge,
   needsFor,
+  openTeams,
   type Announcement,
   type Content,
   type EntryRow,
@@ -35,6 +32,7 @@ import {
   type Hero,
   type HomeDetail,
   type OpenTeams,
+  type TeamsAnswer,
 } from "./data";
 import { AnnouncementBody, Countdown, Nudge, urgentLeft, useLeft } from "./parts";
 import { useWalkthrough } from "./walkthrough";
@@ -93,7 +91,7 @@ function Tick({ row, n }: { row: EntryRow; n: number }) {
   );
 }
 
-function YourEntry({ s, onSubmit }: { s: EntrySection; onSubmit: () => void }) {
+function YourEntry({ s }: { s: EntrySection }) {
   return (
     <section data-tour="entry-checklist" aria-labelledby="entry-h" className={box}>
       <h2 id="entry-h" className="type-section">
@@ -105,7 +103,7 @@ function YourEntry({ s, onSubmit }: { s: EntrySection; onSubmit: () => void }) {
           {s.deadline && <span className="text-sm text-ink-soft">{s.deadline}</span>}
         </p>
       )}
-      <ol aria-label="Steps to a submitted entry" className="m-0 mt-3 list-none p-0">
+      <ol aria-label="Steps to a ready entry" className="m-0 mt-3 list-none p-0">
         {s.rows.map((r, i) => (
           <li key={r.id} className={cn("flex flex-wrap items-center gap-3 border-b border-rule py-3 last:border-b-0")} aria-current={r.current ? "step" : undefined}>
             <Tick row={r} n={i + 1} />
@@ -116,14 +114,11 @@ function YourEntry({ s, onSubmit }: { s: EntrySection; onSubmit: () => void }) {
               </span>
               <span className="block text-sm text-ink-soft">{r.detail}</span>
             </span>
-            {r.action === "submit" ? (
-              <Button onClick={onSubmit}>Submit</Button>
-            ) : (
-              r.action && <Go to={r.action.href}>{r.action.label}</Go>
-            )}
+            {r.action && <Go to={r.action.href}>{r.action.label}</Go>}
           </li>
         ))}
       </ol>
+      {s.status && <p className="mt-2 text-ink-soft">{s.status}</p>}
     </section>
   );
 }
@@ -170,8 +165,6 @@ const safe = <T,>(p: Promise<T>) => p.catch(() => null);
 export default function Home({ match }: ScreenProps) {
   const slug = match.slug!;
   const api = useHack();
-  const qc = useQueryClient();
-  const toast = useToast();
   const me = useMe().data;
   const d = useEventDetail(slug).data as HomeDetail;
   const ev = d.event;
@@ -185,7 +178,7 @@ export default function Home({ match }: ScreenProps) {
       {
         queryKey: ["teams-open", slug],
         enabled: wantFinding,
-        queryFn: () => safe(api.teams.open(slug).then((r) => ((r as OpenTeams).enabled ? (r as OpenTeams) : null))),
+        queryFn: () => safe(api.teams.list(slug).then((r) => openTeams(r as TeamsAnswer))),
       },
       { queryKey: ["announcements", slug, "home"], queryFn: () => safe(api.messages.announcements(slug).then((r) => ((r.announcements as Announcement[]) || []) as Announcement[])) },
       { queryKey: ["leave-preview", slug], queryFn: () => safe(api.event.leavePreview(slug)) },
@@ -197,7 +190,6 @@ export default function Home({ match }: ScreenProps) {
   // Read once per visit, as soon as the person is known (it updates this browser's baseline).
   const [placed] = useState(() => new Map<string, boolean>());
   if (uid && !placed.has(uid)) placed.set(uid, justPlaced(uid, slug, team?.slug || ""));
-  const [asking, setAsking] = useState(false);
   const section = entrySection(d);
   const urgent = useUrgent(section);
   const tour = useWalkthrough(me?.id || me?.username, !loading);
@@ -220,16 +212,6 @@ export default function Home({ match }: ScreenProps) {
   const latest = ((news.data as Announcement[] | null) || []).slice(0, 2);
   const entryHref = href("participant", slug, "entry");
 
-  const submit = async () => {
-    try {
-      await api.entries.submit(slug);
-      toast("Submitted");
-      await qc.invalidateQueries({ queryKey: ["event", slug] });
-    } catch (e) {
-      if ((e as ApiError).status !== 401) toast((e as Error).message || "Could not submit.", { bad: true });
-    }
-  };
-  const until = section?.countdown?.to || (d.progress?.deadline ?? null);
 
   return (
     <>
@@ -240,7 +222,7 @@ export default function Home({ match }: ScreenProps) {
         <Notice title={`You are on ${team.name} now.`} action={<Go to={href("participant", slug, "team")}>Meet your team</Go>} />
       )}
       <NextStep h={h} urgent={urgent} />
-      {section && <YourEntry s={section} onSubmit={() => setAsking(true)} />}
+      {section && <YourEntry s={section} />}
       <section aria-labelledby="rubric-h" className={box}>
         <h2 id="rubric-h" className="type-section">
           How you're judged
@@ -267,14 +249,6 @@ export default function Home({ match }: ScreenProps) {
         </section>
       )}
       <Leave ev={ev} preview={leave.data as LeavePreview | null} />
-      <AskDialog
-        open={asking}
-        onOpenChange={setAsking}
-        title="Submit your entry"
-        body={"Judges will see it. You can still change it until " + (until ? dateTime(until, ev) : "the deadline") + ". It stays submitted."}
-        confirmLabel="Submit entry"
-        onConfirm={submit}
-      />
       {tour}
     </>
   );

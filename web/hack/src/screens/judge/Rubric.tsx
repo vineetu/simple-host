@@ -1,7 +1,6 @@
 // Rubric & brief (/e/{slug}/judge?s=rubric): what each score means, read any
 // time, even before judging opens. The criteria and their points, then the
-// event's About, Rules and Prizes, and "I've read it", which records the
-// rubric version on screen (an edit to the rubric asks again).
+// event's About, Rules and Prizes.
 import { Badge } from "@kit/components/ui/badge";
 import { EmptyState } from "@kit/components/ui/empty-state";
 import { PageTitle, Section } from "@kit/components/ui/page-shell";
@@ -10,7 +9,6 @@ import { useEventDetail } from "@/app/data";
 import { Failed } from "@/app/states";
 import type { ScreenProps } from "@/routes/registry";
 import { paragraphs, rubricMax } from "./data";
-import { Acknowledge } from "./Checklist";
 import { useRubric } from "./queries";
 
 export default function Rubric({ match }: ScreenProps) {
@@ -60,7 +58,6 @@ export default function Rubric({ match }: ScreenProps) {
               </li>
             ))}
           </ul>
-          <Acknowledge d={d} id="j.rubric" label="I've read it" version={q.data.version} onStale={() => void q.refetch()} />
         </Section>
       ) : (
         <EmptyState title="No rubric yet">The organiser hasn’t published a rubric yet. Check back closer to judging.</EmptyState>

@@ -4,7 +4,7 @@
 // way's panel; invites for the person above it. On a team: Members (the team
 // link, requests, the members and their menus, the thread with the
 // organisers), Find people (team finding on) and Settings (name, looking
-// for, track, lock, new link, leave). Team admins get the admin functions.
+// for, track, lock, new link, leave). Every teammate can do all of it.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +29,7 @@ import {
   NO_FINDING,
   WAYS,
   evOf,
+  findingOf,
   firstWay,
   inviteLine,
   justPlaced,
@@ -45,6 +46,7 @@ import {
   type Message,
   type MyTeam,
   type Rules,
+  type TeamsAnswer,
   type Way,
 } from "./data";
 import { Thread } from "./Thread";
@@ -55,7 +57,7 @@ import { Box } from "@/shared/Box";
 
 const TOUR: WalkStep[] = [
   { target: '[data-tour="team-ways"]', title: "Three ways onto a team", body: "Ask a team that’s looking, join with a link or code a teammate sent you, or start your own." },
-  { target: '[data-tour="open-teams"]', title: "Ask to join", body: "Teams looking for people. Ask one, or several. Their admins say yes or no." },
+  { target: '[data-tour="open-teams"]', title: "Ask to join", body: "Teams looking for people. Ask one, or several. Their members say yes or no." },
   { target: '[data-tour="be-found"]', title: "Let teams find you", body: "List yourself with a one-line intro. Teams can invite you, and you choose." },
 ];
 const TOUR_KEY = "sh-participant-team-tour-done";
@@ -134,21 +136,23 @@ export default function Team({ match }: ScreenProps) {
   const slug = match.slug!;
   const api = useHack();
   const d = useEventDetail(slug).data!;
-  const team = teamOf(d);
+  const uid = String(d.me?.user_id || "anon");
   const [params, setParams] = useSearchParams();
   const finding = useQuery({
     queryKey: ["teams-open", slug],
     // Left at "team finding off" when it does not load, as the old screen.
-    queryFn: () => api.teams.open(slug).then((r) => ({ ...NO_FINDING, ...(r as Partial<Finding>) }) as Finding, () => NO_FINDING),
+    queryFn: () => api.teams.list(slug).then((r) => findingOf(r as TeamsAnswer, uid, evOf(d).tracks || []), () => NO_FINDING),
   });
+  const fromList = finding.data?.mine;
+  const team = teamOf(d) && fromList ? { ...teamOf(d)!, ...fromList } : teamOf(d);
   const thread = useQuery({
     queryKey: ["team-thread", slug],
     queryFn: () => api.messages.myThread(slug).then((r) => ((r as { messages?: Message[] }).messages || []) as Message[], () => [] as Message[]),
     enabled: !!team,
   });
   const r = rules(d);
-  const uid = String(d.me?.user_id || "anon");
   const f = finding.data;
+  const hasTeam = !!team;
   const noWay = !team && f && !r.canJoinByCode && !r.canStart && !(f.enabled && r.canDiscover);
 
   // The walkthrough: from Help (?walkthrough=1), or once for someone with no team while teams are open.
@@ -161,11 +165,11 @@ export default function Team({ match }: ScreenProps) {
       next.delete("walkthrough");
       setParams(next, { replace: true });
       setTour(true);
-    } else if (!team && r.teamsOpen && !autoTourTried) {
+    } else if (!hasTeam && r.teamsOpen && !autoTourTried) {
       autoTourTried = true;
       if (!seenHere(key)) setTour(true);
     }
-  }, [f, noWay, params, setParams, team, r.teamsOpen, key]);
+  }, [f, noWay, params, setParams, hasTeam, r.teamsOpen, key]);
   const seeTour = useCallback(() => markSeenHere(key), [key]);
   const endTour = useCallback(() => setTour(false), []);
 
@@ -316,7 +320,7 @@ function NoTeam({ slug, r, f, removal }: { slug: string; r: Rules; f: Finding; r
               start();
             }}
           >
-            <Field id="start-name" label="Team name" error={nameErr} hint="You’ll be its admin. You can rename it later.">
+            <Field id="start-name" label="Team name" error={nameErr} hint="You can rename it later.">
               <Input id="start-name" maxLength={80} autoComplete="off" value={name} aria-invalid={!!nameErr || undefined} aria-describedby="start-name-msg" onChange={(e) => setName(e.target.value)} />
             </Field>
             <div className="flex justify-end">
@@ -389,7 +393,7 @@ function OnTeam({ slug, team, r, f, messages, uid }: { slug: string; team: MyTea
   };
   return (
     <>
-      <PageTitle sub={(team.track ? team.track.name : "No track") + " · " + members.length + " of " + r.size + " people" + (r.isAdmin ? " · You’re an admin" : "")}>
+      <PageTitle sub={(team.track ? team.track.name : "No track") + " · " + members.length + " of " + r.size + " people"}>
         <span className="inline-flex flex-wrap items-center gap-2">
           {team.name}
           {team.locked && <Badge>Locked</Badge>}
@@ -411,7 +415,7 @@ function OnTeam({ slug, team, r, f, messages, uid }: { slug: string; team: MyTea
         </TabsList>
         <TabsContent value={tab} className="pt-0">
           {tab === "members" && <Members slug={slug} team={team} r={r} f={f} messages={messages} placed={placedNote(placed, team.name)} />}
-          {tab === "people" && <People slug={slug} r={r} f={f} />}
+          {tab === "people" && <People slug={slug} team={team} r={r} f={f} />}
           {tab === "settings" && <Settings slug={slug} team={team} r={r} />}
         </TabsContent>
       </Tabs>
@@ -436,22 +440,18 @@ function LinkCard({ slug, team, r }: { slug: string; team: MyTeam; r: Rules }) {
       <Notice
         title={team.name + " is locked. No more people can join, by link, code, request or invite."}
         action={
-          r.isAdmin ? (
-            <Button
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                await act(() => api.team.lock(slug, { locked: false }), { saved: team.name + " is unlocked." });
-                setBusy(false);
-              }}
-            >
-              Unlock team
-            </Button>
-          ) : undefined
+          <Button
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await act(() => api.teams.update(slug, team.slug, { locked: false }), { saved: team.name + " is unlocked." });
+              setBusy(false);
+            }}
+          >
+            Unlock team
+          </Button>
         }
-      >
-        {r.isAdmin ? undefined : "Ask an admin to unlock it."}
-      </Notice>
+      />
     );
   return (
     <Box title="Team link" sub={r.full ? team.name + " is full, " + n + " of " + r.size + ". Nobody else can join until someone leaves." : "Anyone in this event who opens it joins " + team.name + " straight away."}>
@@ -475,40 +475,11 @@ function Members({ slug, team, r, f, messages, placed }: { slug: string; team: M
   const [ask, setAsk] = useState<null | "leave" | Member>(null);
   const members = team.members || [];
   const requests = f.pending.filter((p) => p.kind === "request");
-  const intro = r.frozen || team.locked ? "" : r.full ? team.name + " is full." : "Anyone with the team link joins straight away. Admins approve requests to join.";
+  const intro = r.frozen || team.locked ? "" : r.full ? team.name + " is full." : "Anyone with the team link joins straight away. Anyone on the team can accept a request to join.";
   const memberItems = (m: Member): MenuItem[] | null => {
     if (!r.canAct) return null;
-    const name = m.display_name || "this person";
-    if (r.isAdmin && m.you)
-      return [
-        { label: "Step down as admin", onSelect: () => void act(() => api.team.setAdmin(slug, m.user_id, { admin: false }), { saved: "You’re not an admin now." }) },
-        { separator: true },
-        { label: "Leave team", onSelect: () => setAsk("leave"), danger: true },
-      ];
-    if (r.isAdmin)
-      return [
-        m.admin
-          ? {
-              label: "Remove as admin",
-              onSelect: () =>
-                void act(() => api.team.setAdmin(slug, m.user_id, { admin: false }), {
-                  saved: name + " is not an admin now.",
-                  undo: { label: "Undo", run: () => api.team.setAdmin(slug, m.user_id, { admin: true }) },
-                }),
-            }
-          : {
-              label: "Make admin",
-              onSelect: () =>
-                void act(() => api.team.setAdmin(slug, m.user_id, { admin: true }), {
-                  saved: name + " is an admin now.",
-                  undo: { label: "Undo", run: () => api.team.setAdmin(slug, m.user_id, { admin: false }) },
-                }),
-            },
-        { separator: true },
-        { label: "Remove from team", onSelect: () => setAsk(m), danger: true },
-      ];
     if (m.you) return [{ label: "Leave team", onSelect: () => setAsk("leave"), danger: true }];
-    return null;
+    return [{ label: "Remove from team", onSelect: () => setAsk(m), danger: true }];
   };
   return (
     <>
@@ -520,22 +491,16 @@ function Members({ slug, team, r, f, messages, placed }: { slug: string; team: M
           <List label="Asked to join" head={"Asked to join · " + requests.length}>
             {requests.map((p) => (
               <Row key={p.id} name={p.display_name} sub="Asked to join">
-                {r.isAdmin ? (
-                  <>
-                    {r.full ? (
-                      <Button disabled>Full</Button>
-                    ) : (
-                      <Button variant="primary" disabled={!!busy} onClick={() => run("a" + p.id, () => act(() => api.team.answerRequest(slug, p.id, "accept")))}>
-                        Accept
-                      </Button>
-                    )}
-                    <Button disabled={!!busy} onClick={() => run("d" + p.id, () => act(() => api.team.answerRequest(slug, p.id, "decline")))}>
-                      Decline
-                    </Button>
-                  </>
+                {r.full ? (
+                  <Button disabled>Full</Button>
                 ) : (
-                  <span className="text-sm text-ink-soft">Waiting for an admin</span>
+                  <Button variant="primary" disabled={!!busy} onClick={() => run("a" + p.id, () => act(() => api.team.answerRequest(slug, p.id, "accept")))}>
+                    Accept
+                  </Button>
                 )}
+                <Button disabled={!!busy} onClick={() => run("d" + p.id, () => act(() => api.team.answerRequest(slug, p.id, "decline")))}>
+                  Decline
+                </Button>
               </Row>
             ))}
           </List>
@@ -544,15 +509,14 @@ function Members({ slug, team, r, f, messages, placed }: { slug: string; team: M
           {members.map((m) => {
             const items = memberItems(m);
             return (
-              <Row key={m.user_id} name={m.display_name || "Someone"} sub={m.you ? "You" : undefined}>
-                {m.admin && <Badge tone="accent">Admin</Badge>}
+              <Row key={m.user_id} name={m.display_name || "Someone"} sub={[m.you ? "You" : "", m.email || ""].filter(Boolean).join(" · ") || undefined}>
                 {items && <Menu label={"More for " + (m.you ? "yourself" : m.display_name || "this person")} items={items} />}
               </Row>
             );
           })}
         </List>
         <p className="mt-2 text-sm text-ink-soft">
-          {members.length} of {r.size} people.{r.isAdmin && r.canAct && !team.locked ? " Lock the team in Settings when it’s complete." : ""}
+          {members.length} of {r.size} people.{r.canAct && !team.locked ? " Lock the team in Settings when it’s complete." : ""}
         </p>
       </Section>
       <Thread slug={slug} ended={r.ended} messages={messages} />
@@ -564,13 +528,13 @@ function Members({ slug, team, r, f, messages, placed }: { slug: string; team: M
         body={((ask as Member)?.display_name || "This person") + " loses access to " + possessive(team.name) + " entry and website. The team link changes, so the old one stops working."}
         confirmLabel="Remove from team"
         danger
-        onConfirm={() => act(() => api.team.removeMember(slug, (ask as Member).user_id), { saved: ((ask as Member).display_name || "They") + " left " + team.name + "." })}
+        onConfirm={() => act(() => api.teams.removeMember(slug, team.slug, (ask as Member).user_id), { saved: ((ask as Member).display_name || "They") + " left " + team.name + "." })}
       />
     </>
   );
 }
 
-function People({ slug, r, f }: { slug: string; r: Rules; f: Finding }) {
+function People({ slug, team, r, f }: { slug: string; team: MyTeam; r: Rules; f: Finding }) {
   const api = useHack();
   const [act] = useAct(slug, true);
   const [busy, run] = useBusy();
@@ -588,7 +552,7 @@ function People({ slug, r, f }: { slug: string; r: Rules; f: Finding }) {
                     Cancel invite
                   </Button>
                 ) : (
-                  <Button disabled={!!busy || !r.canInvite || r.full} onClick={() => run("i" + p.user_id, () => act(() => api.team.invite(slug, { user_id: p.user_id }), { saved: "Invited " + p.display_name }))}>
+                  <Button disabled={!!busy || !r.canInvite || r.full} onClick={() => run("i" + p.user_id, () => act(() => api.teams.invite(slug, team.slug, { user_id: p.user_id }), { saved: "Invited " + p.display_name }))}>
                     {r.full ? "Full" : "Invite"}
                   </Button>
                 )}
@@ -617,22 +581,20 @@ function Settings({ slug, team, r }: { slug: string; team: MyTeam; r: Rules }) {
   const dirty = name !== team.name || looking !== (team.looking_for || "");
   useUnsaved(dirty);
   const members = team.members || [];
-  const admins = members.filter((m) => m.admin).map((m) => m.display_name || "Someone");
   const pending = team.pending_requests || 0;
   const lock = async (locked: boolean) => {
     setBusy("lock");
-    await act(() => api.team.lock(slug, { locked }), {
+    await act(() => api.teams.update(slug, team.slug, { locked }), {
       saved: locked ? team.name + " is locked." : team.name + " is unlocked.",
       // Unlocking brings nothing back that locking cleared, so only a lock with nothing pending is undone this way.
-      undo: locked && !pending ? { label: "Undo", run: () => api.team.lock(slug, { locked: false }) } : undefined,
+      undo: locked && !pending ? { label: "Undo", run: () => api.teams.update(slug, team.slug, { locked: false }) } : undefined,
     });
     setBusy("");
   };
   return (
     <>
-      <Section title="Settings" note={r.isAdmin ? "Admins change the team’s name, what it’s looking for, the lock and its link." : "Settings for " + team.name + "."}>
-        {r.isAdmin ? (
-          <Box title="Team">
+      <Section title="Settings" note="Anyone on the team changes its name, what it’s looking for, the lock and its link.">
+        <Box title="Team">
             <form
               className="mt-3"
               onSubmit={async (e) => {
@@ -641,7 +603,7 @@ function Settings({ slug, team, r }: { slug: string; team: MyTeam; r: Rules }) {
                 if (!n) return setNameErr("Enter a team name.");
                 setNameErr("");
                 setBusy("save");
-                await act(() => api.team.update(slug, { name: n, looking_for: looking }), { saved: "Saved", onError: setNameErr });
+                await act(() => api.teams.update(slug, team.slug, { name: n, note: looking }), { saved: "Saved", onError: setNameErr });
                 setBusy("");
               }}
             >
@@ -668,21 +630,8 @@ function Settings({ slug, team, r }: { slug: string; team: MyTeam; r: Rules }) {
                 </Button>
               </div>
             </form>
-          </Box>
-        ) : (
-          <Box title="Team">
-            <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 md:grid-cols-[8rem_minmax(0,1fr)]">
-              <dt className="text-sm text-ink-soft">Team name</dt>
-              <dd className="m-0">{team.name}</dd>
-              <dt className="text-sm text-ink-soft">Looking for</dt>
-              <dd className="m-0">{team.looking_for || "Not looking"}</dd>
-            </dl>
-            <p className="mt-2 text-sm text-ink-soft">
-              Only admins change these.{admins.length ? " Admins: " + admins.join(", ") + "." : ""}
-            </p>
-          </Box>
-        )}
-        {r.isAdmin && !r.frozen && (
+        </Box>
+        {!r.frozen && (
           <Box title="Joining">
             <div className="mt-3 flex flex-wrap items-center gap-3 border-b border-rule pb-3">
               <div className="min-w-0 flex-[1_1_16rem]">
@@ -711,7 +660,7 @@ function Settings({ slug, team, r }: { slug: string; team: MyTeam; r: Rules }) {
               value={team.track?.slug || ""}
               onChange={(e) => {
                 const v = e.target.value;
-                void act(() => api.content.setTeamTrack(slug, { track: v }), { saved: "Saved" });
+                void act(() => api.teams.update(slug, team.slug, { track: v }), { saved: "Saved" });
               }}
             >
               <option value="">No track</option>
@@ -730,7 +679,7 @@ function Settings({ slug, team, r }: { slug: string; team: MyTeam; r: Rules }) {
               <p className="min-w-0 flex-[1_1_16rem] text-sm text-ink-soft">
                 {members.length === 1
                   ? "You’re the only member, so " + team.name + ", its entry and its website are deleted when you leave."
-                  : "You’ll lose access to " + possessive(team.name) + " entry and website." + (team.admin_successor ? " " + team.admin_successor + " becomes admin when you leave." : "")}
+                  : "You’ll lose access to " + possessive(team.name) + " entry and website."}
               </p>
               <Button variant="danger" onClick={() => setAsk("leave")}>
                 {members.length === 1 ? "Delete team and leave" : "Leave team"}
@@ -755,7 +704,7 @@ function Settings({ slug, team, r }: { slug: string; team: MyTeam; r: Rules }) {
         body="The old link and code stop working. People already on the team stay."
         confirmLabel="New link"
         danger
-        onConfirm={() => act(() => api.team.newLink(slug), { saved: "New link made" })}
+        onConfirm={() => act(() => api.teams.newLink(slug, team.slug), { saved: "New link made" })}
       />
       <LeaveDialog slug={slug} team={team} open={ask === "leave"} onOpenChange={(o) => !o && setAsk("")} />
     </>
@@ -774,7 +723,7 @@ function LeaveDialog({ slug, team, open, onOpenChange }: { slug: string; team: M
       body={
         only
           ? "You’re the only member, so " + team.name + ", its entry and its website are deleted for good."
-          : "You’ll lose access to its entry and website." + (team.admin_successor ? " " + team.admin_successor + " becomes admin." : "") + " You can join or start another team while teams are open."
+          : "You’ll lose access to its entry and website. You can join or start another team while teams are open."
       }
       confirmLabel={only ? "Delete team and leave" : "Leave team"}
       danger

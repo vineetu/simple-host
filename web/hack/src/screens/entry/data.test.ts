@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addTool, conflicts, diff, fieldOf, marks, mode, need, valuesOf, type EntryData } from "./data";
+import { addTool, diff, fieldOf, missingNames, mode, need, valuesOf, type EntryData } from "./data";
 
 describe("Entry rules", () => {
   it("reads a missing rule as Optional, the name as always Required, and Track as Off with no tracks", () => {
@@ -15,8 +15,8 @@ describe("Entry rules", () => {
     ]);
     expect(need({ missing: [], rules: {} })).toEqual([{ text: "Summary card", ok: true }]);
   });
-  it("puts a refused submit's lines under each field, the group's on show-your-work", () => {
-    expect(marks(["tools", "one_of"], { summary: "a video" })).toEqual({ tools: "Add at least one tool.", one_of: "Add a video." });
+  it("names what is missing for the status block, and which line a refused save belongs to", () => {
+    expect(missingNames(["tools", "one_of"], "a video")).toEqual(["tools and AI", "a video"]);
     expect(fieldOf("invalid_url", { video_url: "x" })).toEqual(["video_url"]);
     expect(fieldOf("invalid_title", {})).toEqual(["title"]);
   });
@@ -33,8 +33,5 @@ describe("Entry edits", () => {
     expect(addTool(["Claude"], " claude ")).toEqual(["Claude"]);
     expect(addTool([], "x".repeat(40))[0]).toHaveLength(30);
     expect(addTool(Array.from({ length: 10 }, (_, i) => "t" + i), "more")).toHaveLength(10);
-  });
-  it("lists only the lines a teammate's save differs on", () => {
-    expect(conflicts({ title: "Mine" }, { title: "Old", problem: "P" }, { title: "Theirs", problem: "P" })).toEqual([{ label: "title", mine: "Mine", theirs: "Theirs" }]);
   });
 });

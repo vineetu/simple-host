@@ -15,7 +15,7 @@ const ALIAS: Record<string, string> = {
   "organiser-entry": "organiser-entry-detail",
   "organiser-assignments": "organiser-judging-assignments",
 };
-const INVITE: Record<string, string> = { join: "public-join", judge: "public-judge", organiser: "public-organiser-invite", team: "public-team-link" };
+const INVITE: Record<string, string> = { join: "public-join", judge: "public-judge", team: "public-team-link" };
 
 /** sections are an area's ?s= values, its default first. */
 export function sections(role: Role): string[] {
@@ -31,7 +31,7 @@ export function resolveScreen(pathname: string, search = ""): Match {
   if (vote) return { id: "public-vote", slug: decodeURIComponent(vote[1]) };
   if (path === "/events/new") return { id: "organiser-create-event" };
   if (path === "/account") return { id: "account" };
-  const invite = path.match(/^\/(join|judge|organiser|team)\/([^/]+)$/);
+  const invite = path.match(/^\/(join|judge|team)\/([^/]+)$/);
   if (invite) return { id: INVITE[invite[1]], code: decodeURIComponent(invite[2]) };
   const apply = path.match(/^\/e\/([^/]+)\/apply$/);
   if (apply) return { id: "public-apply", slug: decodeURIComponent(apply[1]) };

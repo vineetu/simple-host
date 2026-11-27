@@ -1,5 +1,5 @@
-// Settings → Organiser details, Organisers (co-organiser invitations and
-// removal) and Links (the join and judge links).
+// Settings → Organiser details, Organisers (co-organisers invited by email,
+// and removal) and Links (the join and judge links).
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AskDialog } from "@kit/components/ui/dialog";
@@ -7,10 +7,8 @@ import { Button } from "@kit/components/ui/button";
 import { CopyButton } from "@kit/components/ui/copy";
 import { EmptyState } from "@kit/components/ui/empty-state";
 import { Field, Input, Textarea } from "@kit/components/ui/input";
-import { Badge } from "@kit/components/ui/badge";
 import { useToast } from "@kit/components/ui/toast";
 import { useHack } from "@/lib/client";
-import { dateTime } from "@/lib/time";
 import { useMe } from "@/app/data";
 import { Failed } from "@/app/states";
 import type { TabProps } from "./Settings";
@@ -99,8 +97,8 @@ export function DetailsTab({ d }: TabProps) {
   );
 }
 
-type Person = { user_id: string; display_name: string; role?: string; primary_organiser?: boolean; email?: string };
-type Ask = "create" | "revoke" | { remove: Person } | null;
+type Person = { user_id: string; name?: string; email?: string };
+type Ask = { remove: Person } | null;
 
 export function OrganisersTab({ d }: TabProps) {
   const api = useHack();
@@ -109,40 +107,46 @@ export function OrganisersTab({ d }: TabProps) {
   const slug = d.event.slug;
   const lock = locks(d).settings;
   const me = useMe().data;
-  const people = useQuery({ queryKey: ["people", slug], queryFn: async () => ((await api.people.list(slug)) as unknown as Person[]) || [] });
-  const [invite, setInvite] = useState<{ url: string; expires_at?: string } | null>(null);
+  const people = useQuery({ queryKey: ["people", slug], queryFn: async () => ((await api.people.list(slug)) as { organisers?: Person[] }).organisers || [] });
+  const [email, setEmail] = useState("");
+  const [emailErr, setEmailErr] = useState("");
+  const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState<Ask>(null);
   useAnchor(!people.isPending);
   if (people.isPending) return <TabLoading />;
   if (people.isError) return <Failed error={people.error} retry={() => people.refetch()} />;
-  const organisers = people.data.filter((p) => p.role === "organiser");
-  const label = (p: Person) => {
-    const you = !!me?.id && me.id === p.user_id;
-    return p.display_name + (p.primary_organiser ? (you ? " (you, creator)" : " (creator)") : you ? " (you)" : "");
+  const organisers = people.data;
+  const name = (p: Person) => p.name || p.email || "Someone";
+  const label = (p: Person) => name(p) + (!!me?.id && me.id === p.user_id ? " (you)" : "");
+  const invite = async () => {
+    const to = email.trim();
+    if (!/^[^\s@]+@[^\s@]+$/.test(to)) return setEmailErr("Enter an email address.");
+    setEmailErr("");
+    setBusy(true);
+    try {
+      await api.people.inviteOrganiser(slug, to);
+      setEmail("");
+      toast("Invitation sent to " + to + ". They accept it in Your events.");
+    } catch (e) {
+      setEmailErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
   };
-  const fail = (e: unknown) => {
-    toast(errorText(e), { bad: true });
-    throw e;
-  };
-  const confirm = async () => {
-    if (ask === "create") {
-      const r = (await api.people.createOrganiserInvite(slug).catch(fail)) as { url: string; expires_at?: string };
-      setInvite({ url: r.url, expires_at: r.expires_at });
-    } else if (ask === "revoke") {
-      await api.people.revokeOrganiserInvite(slug).catch(fail);
-      setInvite(null);
-      toast("Invitation revoked.");
-    } else if (ask && "remove" in ask) {
-      await api.people.removeOrganiser(slug, ask.remove.user_id).catch(fail);
-      setInvite(null);
+  const remove = async () => {
+    if (!ask) return;
+    try {
+      await api.people.removeOrganiser(slug, ask.remove.user_id);
       await qc.invalidateQueries({ queryKey: ["people", slug] });
-      toast(ask.remove.display_name + " is no longer an organiser.");
+      toast(name(ask.remove) + " is no longer an organiser.");
+    } catch (e) {
+      toast(errorText(e), { bad: true });
     }
   };
   return (
     <>
       <LockNote reason={lock} />
-      <Panel id="coorg" title="Organisers" sub="A co-organiser can do everything you can on this event, including Delete this event. Only the creator can’t be removed.">
+      <Panel id="coorg" title="Organisers" sub="Every organiser can do everything on this event, including Delete this event. The last organiser can’t be removed.">
         <ul className="m-0 list-none rounded-field border border-rule px-3 py-1" aria-label="Organisers">
           {organisers.map((p) => (
             <li key={p.user_id} className="flex min-h-14 flex-wrap items-center gap-3 border-b border-rule py-2 last:border-b-0">
@@ -150,67 +154,40 @@ export function OrganisersTab({ d }: TabProps) {
                 <span className="block text-ink">{label(p)}</span>
                 {p.email && <span className="block text-sm text-ink-soft">{p.email}</span>}
               </span>
-              {p.primary_organiser ? (
-                <Badge>Event creator</Badge>
-              ) : (
+              {organisers.length > 1 && (
                 <Button variant="danger" disabled={!!lock} onClick={() => setAsk({ remove: p })}>
-                  Remove co-organiser
+                  Remove organiser
                 </Button>
               )}
             </li>
           ))}
         </ul>
-        {organisers.length <= 1 && <EmptyState title="No co-organisers yet">Create an invitation below and send it to someone you trust to run this event with you.</EmptyState>}
+        {organisers.length <= 1 && <EmptyState title="No co-organisers yet">Invite someone you trust to run this event with you.</EmptyState>}
       </Panel>
-      <Panel title="Invite a co-organiser" sub="Anyone with this link can become an organiser until you revoke it or it expires in 7 days. Creating a new link stops the old one.">
-        {invite ? (
-          <div>
-            <label htmlFor="coorg-url" className="mb-1.5 block text-sm text-ink-soft">
-              Invitation
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <Input id="coorg-url" readOnly value={invite.url} className="min-w-0 flex-[1_1_16rem] font-mono" />
-              <CopyButton text={invite.url} label="Copy invitation" />
-            </div>
-            <p className="mt-1.5 text-sm text-ink-soft">{invite.expires_at ? "Expires " + dateTime(invite.expires_at, d.event) + ". " : ""}The link shows only here, right after you create it.</p>
-          </div>
-        ) : (
-          <p className="text-sm text-ink-soft">An invitation link shows only once, right after you create it. One you made earlier keeps working until it is used, expires or you revoke it.</p>
-        )}
-        <div className="mt-3 flex flex-wrap gap-2.5">
-          <Button disabled={!!lock} onClick={() => setAsk("create")}>
-            Create invitation
+      <Panel title="Invite a co-organiser" sub="We email them an invitation. It works only for that email address, and they accept it in Your events.">
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void invite();
+          }}
+        >
+          <Field id="coorg-email" label="Their email" error={emailErr}>
+            <Input id="coorg-email" type="email" autoComplete="off" value={email} disabled={!!lock} aria-invalid={!!emailErr || undefined} aria-describedby="coorg-email-msg" onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+          <Button type="submit" disabled={!!lock || busy}>
+            Send invitation
           </Button>
-          <Button variant="danger" disabled={!!lock} onClick={() => setAsk("revoke")}>
-            Revoke invitation
-          </Button>
-        </div>
+        </form>
       </Panel>
       <AskDialog
-        open={ask === "create"}
+        open={!!ask}
         onOpenChange={(o) => !o && setAsk(null)}
-        title="Create co-organiser invitation?"
-        body="Anyone with this link gets full control of this event, including deleting it, until you revoke it or it expires in 7 days."
-        confirmLabel="Create invitation"
-        onConfirm={confirm}
-      />
-      <AskDialog
-        open={ask === "revoke"}
-        onOpenChange={(o) => !o && setAsk(null)}
-        title="Revoke this invitation?"
-        body="The link stops working for anyone who hasn’t accepted yet. People who already accepted stay organisers."
-        confirmLabel="Revoke"
+        title={"Remove " + (ask ? name(ask.remove) : "") + " as organiser?"}
+        body="They lose manage access to this event right away."
+        confirmLabel="Remove organiser"
         danger
-        onConfirm={confirm}
-      />
-      <AskDialog
-        open={!!ask && typeof ask === "object"}
-        onOpenChange={(o) => !o && setAsk(null)}
-        title={"Remove " + (ask && typeof ask === "object" ? ask.remove.display_name : "") + " as co-organiser?"}
-        body="They lose manage access to this event right away. (The event’s original creator can’t be removed.) This also revokes the current invitation link."
-        confirmLabel="Remove co-organiser"
-        danger
-        onConfirm={confirm}
+        onConfirm={remove}
       />
     </>
   );

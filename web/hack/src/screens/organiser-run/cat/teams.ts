@@ -4,18 +4,17 @@ import { refuse, type Entry } from "@kit/catalogue/harness";
 import type { Team } from "../data-teams";
 import { E, org, orgApi, url } from "./fx";
 
-const m = (user_id: string, display_name: string, admin = false) => ({ user_id, display_name, admin, email: user_id + "@example.com" });
+const m = (user_id: string, display_name: string) => ({ user_id, display_name, email: user_id + "@example.com" });
 export const teams: Team[] = [
-  { id: "t1", slug: "lumbung", name: "Lumbung", code: "LMB-221", link: "https://simple-hack.app/team/LMB-221", locked: false, track: { slug: "food", name: "Food" }, members: [m("u-siti", "Siti Rahma", true), m("u-ayu", "Ayu"), m("u-nadia", "Nadia")] },
-  { id: "t2", slug: "kopi-kode", name: "Kopi Kode", code: "KPK-118", link: "https://simple-hack.app/team/KPK-118", locked: true, track: { slug: "climate", name: "Climate" }, members: [m("u-budi", "Budi", true), m("u-rina", "Rina", true), m("u-tono", "Tono"), m("u-wati", "Wati")] },
+  { id: "t1", slug: "lumbung", name: "Lumbung", code: "LMB-221", link: "https://simple-hack.app/team/LMB-221", locked: false, track: { slug: "food", name: "Food" }, members: [m("u-siti", "Siti Rahma"), m("u-ayu", "Ayu"), m("u-nadia", "Nadia")] },
+  { id: "t2", slug: "kopi-kode", name: "Kopi Kode", code: "KPK-118", link: "https://simple-hack.app/team/KPK-118", locked: true, track: { slug: "climate", name: "Climate" }, members: [m("u-budi", "Budi"), m("u-rina", "Rina"), m("u-tono", "Tono"), m("u-wati", "Wati")] },
   { id: "t3", slug: "ojek-ai", name: "Ojek AI", code: "OJK-903", link: "https://simple-hack.app/team/OJK-903", track: null, members: [m("u-dewi", "Dewi")] },
 ];
 export const solo = [
   { user_id: "u-agus", display_name: "Agus Santoso", email: "agus@example.com" },
   { user_id: "u-lina", display_name: "Lina", email: "lina@example.com" },
 ];
-export const list = { teams, team_size_max: 4, on_no_team: solo };
-const open = { solo: [{ user_id: "u-agus", intro: "Front-end, some Figma" }] };
+export const list = { teams, team_size_max: 4, on_no_team: solo, looking: [{ user_id: "u-agus", intro: "Front-end, some Figma" }] };
 const plan = {
   plan: [
     { team: "ojek-ai", name: "Ojek AI", members: [{ user_id: "u-agus", display_name: "Agus Santoso" }] },
@@ -27,7 +26,7 @@ const plan = {
 };
 
 const T = E("teams");
-const ok = (o: Record<string, unknown> = {}, ev?: ReturnType<typeof org>) => orgApi({ ["GET " + T]: list, ["GET " + E("teams/open")]: open, ["POST " + E("teams/fill")]: plan, ...o }, ev);
+const ok = (o: Record<string, unknown> = {}, ev?: ReturnType<typeof org>) => orgApi({ ["GET " + T]: list, ["POST " + E("teams/fill")]: plan, ...o }, ev);
 const teamsTab = url("teams", "&tab=teams");
 const soloTab = url("teams", "&tab=solo");
 

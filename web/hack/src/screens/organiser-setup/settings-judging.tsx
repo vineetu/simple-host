@@ -25,17 +25,15 @@ import { useUnsaved } from "@kit/guard/unsaved";
 import { LockNote, writeLock } from "@/shared/locks";
 
 type JudgingSettings = { assignment_mode?: string; judges_per_team?: number; tie_criterion_id?: string | null; organiser_judges?: string[] | null };
-type Person = { user_id: string; display_name?: string; email?: string; role?: string };
+type Person = { user_id: string; name?: string; email?: string };
 
 const MODES = [
-  { value: "open", title: "Open", hint: "Judges pick any team from the full list." },
-  { value: "automatic", title: "Automatic", hint: "Simple Hack assigns judges to teams evenly." },
-  { value: "manual", title: "Manual", hint: "You assign each judge to specific teams." },
-  { value: "panel", title: "Panel", hint: "Judges are grouped by track, one panel per track." },
+  { value: "every", title: "Every judge sees every team", hint: "Judges pick any team from the full list." },
+  { value: "assigned", title: "Assigned", hint: "Press Assign on the assignment grid to share the teams out evenly, then change any of it by hand. A track can have its own panel of judges." },
 ];
 
 const NONE: Criterion[] = [];
-const codes = { judging_setup_locked: "Judging has started. Move the event back to Entries closed to change this." };
+const codes = { judging_setup_locked: "Judging has started. Move the event back to Building to change this." };
 
 function Rubric({ slug, saved, off }: { slug: string; saved: Criterion[]; off: boolean }) {
   const api = useHack();
@@ -187,7 +185,7 @@ function Closes({ d }: TabProps) {
           label={"Judging closes · " + (ev.time_zone || "UTC")}
           hint={
             <>
-              Judges with teams left to score get a reminder before this time, at the times set in <AppLink to={href("organiser", slug, "settings") + "&tab=reminders"}>Reminders</AppLink>. Leave it empty for no judge reminder.
+              Judges with teams left to score get a reminder 24 hours before this time, when <AppLink to={href("organiser", slug, "settings") + "&tab=entries#reminders"}>Reminders</AppLink> are on. Leave it empty for no judge reminder.
             </>
           }
         >
@@ -214,10 +212,10 @@ export function JudgingTab({ d }: TabProps) {
   const off = setupLocked || !!lock;
   const rubric = useQuery({ queryKey: ["rubric", slug], queryFn: () => api.judging.rubric(slug) as Promise<{ criteria?: Criterion[] }> });
   const settings = useQuery({ queryKey: ["judging-settings", slug], queryFn: () => api.judging.settings(slug) as Promise<JudgingSettings> });
-  const people = useQuery({ queryKey: ["people", slug], queryFn: async () => ((await api.people.list(slug)) as unknown as Person[]) || [] });
+  const people = useQuery({ queryKey: ["people", slug, "organisers"], queryFn: async () => ((await api.people.list(slug)) as { organisers?: Person[] }).organisers || [] });
   const s = settings.data;
   const [tie, setTie] = useState("");
-  const [mode, setMode] = useState("open");
+  const [mode, setMode] = useState("every");
   const [perTeam, setPerTeam] = useState("2");
   const [orgJudges, setOrgJudges] = useState<string[]>([]);
   const [busy, setBusy] = useState<"" | "tie" | "mode">("");
@@ -226,18 +224,18 @@ export function JudgingTab({ d }: TabProps) {
   useEffect(() => {
     if (!s) return;
     setTie(s.tie_criterion_id || "");
-    setMode(s.assignment_mode || "open");
+    setMode(s.assignment_mode || "every");
     setPerTeam(String(s.judges_per_team || 2));
     setOrgJudges(s.organiser_judges || []);
   }, [s]);
-  const modeDirty = !!s && (mode !== (s.assignment_mode || "open") || Number(perTeam) !== (s.judges_per_team || 2) || JSON.stringify([...orgJudges].sort()) !== JSON.stringify([...(s.organiser_judges || [])].sort()));
+  const modeDirty = !!s && (mode !== (s.assignment_mode || "every") || Number(perTeam) !== (s.judges_per_team || 2) || JSON.stringify([...orgJudges].sort()) !== JSON.stringify([...(s.organiser_judges || [])].sort()));
   useUnsaved(modeDirty || (!!s && tie !== (s.tie_criterion_id || "")));
   const ready = !rubric.isPending && !settings.isPending && !people.isPending;
   useAnchor(ready);
   if (!ready) return <TabLoading />;
   if (rubric.isError || settings.isError) return <Failed error={rubric.error || settings.error} retry={() => void Promise.all([rubric.refetch(), settings.refetch()])} />;
   const criteria = rubric.data?.criteria || NONE;
-  const organisers = (people.data || []).filter((p) => p.role === "organiser");
+  const organisers = people.data || [];
   const patch = async (which: "tie" | "mode", body: Record<string, unknown>, setErr: (e: string) => void) => {
     setBusy(which);
     setErr("");
@@ -253,14 +251,14 @@ export function JudgingTab({ d }: TabProps) {
   };
   const saveMode = () => {
     const n = Number(perTeam);
-    if (mode === "automatic" && (!Number.isInteger(n) || n < 1 || n > 20)) return setModeErr("Judges per team must be between 1 and 20.");
-    void patch("mode", { assignment_mode: mode, judges_per_team: mode === "automatic" ? n : s?.judges_per_team || 2, ...(people.isSuccess ? { organiser_judges: orgJudges } : {}) }, setModeErr);
+    if (mode === "assigned" && (!Number.isInteger(n) || n < 1 || n > 20)) return setModeErr("Judges per team must be between 1 and 20.");
+    void patch("mode", { assignment_mode: mode, judges_per_team: mode === "assigned" ? n : s?.judges_per_team || 2, ...(people.isSuccess ? { organiser_judges: orgJudges } : {}) }, setModeErr);
   };
   const judgeLink = (d.organiser as { judge_url?: string } | undefined)?.judge_url || "";
   return (
     <>
       <LockNote reason={lock} />
-      {ev.stage === "judging" && !lock && <Notice title="Locked while judging.">Move the event back to Entries closed to change the rubric, tie-break and how judges are assigned.</Notice>}
+      {ev.stage === "judging" && !lock && <Notice title="Locked while judging.">Move the event back to Building to change the rubric, tie-break and how judges are assigned.</Notice>}
       <Rubric slug={slug} saved={criteria} off={off} />
       <Panel id="tie-break" title="Tie-break" sub={off ? undefined : "You can change this until judging starts."}>
         <form onSubmit={submit(() => void patch("tie", { tie_criterion_id: tie }, setTieErr))}>
@@ -282,14 +280,19 @@ export function JudgingTab({ d }: TabProps) {
           <fieldset disabled={off} className="m-0 min-w-0 border-0 p-0">
             <RadioCards label="How judges are assigned" value={mode} onChange={setMode} options={MODES} />
           </fieldset>
-          {mode === "automatic" && (
+          {mode === "assigned" && (
             <div className="mt-4">
               <Field id="jg-per" label="Judges per team">
                 <Input id="jg-per" type="number" min={1} max={20} value={perTeam} disabled={off} onChange={(e) => setPerTeam(e.target.value)} className="w-28" />
               </Field>
+              <p className="text-sm">
+                <AppLink to={href("organiser", slug, "assignments")} className="inline-flex min-h-11 items-center">
+                  Open the assignment grid
+                </AppLink>
+              </p>
             </div>
           )}
-          {!["closed", "judging", "results", "archived"].includes(ev.stage) && <Notice title="You can set this before entries close, but teams may still be forming." />}
+          {!["judging", "results", "archived"].includes(ev.stage) && <Notice title="You can set this before entries close, but teams may still be forming." />}
           <section id="organiser-judges" aria-label="Organisers who also judge" className="mt-4">
             <h3 className="type-label text-ink-soft">Organisers who also judge</h3>
             {people.isError ? (
@@ -297,7 +300,7 @@ export function JudgingTab({ d }: TabProps) {
             ) : (
               organisers.map((p) => (
                 <Check key={p.user_id} checked={orgJudges.includes(p.user_id)} disabled={off} onChange={(on) => setOrgJudges(on ? [...orgJudges, p.user_id] : orgJudges.filter((x) => x !== p.user_id))}>
-                  {p.display_name || p.email}
+                  {p.name || p.email}
                 </Check>
               ))
             )}

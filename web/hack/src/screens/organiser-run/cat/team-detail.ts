@@ -67,7 +67,6 @@ export const entries: Entry[] = [
     steps: [{ click: menu }, { click: "text=Move to another team…" }],
   },
   { id: "organiser-team-detail.remove", title: "Team detail: take someone off, the confirm", url: lumbung, api: ok(), steps: [{ click: menu }, { click: "text=Take off team" }] },
-  { id: "organiser-team-detail.made-admin", title: "Team detail: made admin, with Undo", url: lumbung, api: ok(), steps: [{ click: menu }, { click: "text=Make admin" }] },
   { id: "organiser-team-detail.rename-empty", title: "Team detail: rename with no name", url: lumbung, api: ok(), steps: [{ fill: ["#rename-name", " "] }, { click: "form:has(#rename-name) button[type=submit]" }] },
   { id: "organiser-team-detail.new-link", title: "Team detail: a new team link, the confirm", url: lumbung, api: ok(), steps: [{ click: "text=New link" }] },
   { id: "organiser-team-detail.delete", title: "Team detail: delete the team, the confirm", url: lumbung, api: ok(), steps: [{ click: "text=Delete team" }] },

@@ -7,7 +7,6 @@ export const setRubric = (call: Call, slug: string, body: Untyped) => call<Untyp
 export const settings = (call: Call, slug: string) => call<Untyped>("GET", E(slug, "judging", "settings"));
 export const setSettings = (call: Call, slug: string, body: Untyped) => call<Untyped>("PATCH", E(slug, "judging", "settings"), body);
 export const dashboard = (call: Call, slug: string) => call<Untyped>("GET", E(slug, "judging", "dashboard"));
-export const preview = (call: Call, slug: string) => call<Untyped>("GET", E(slug, "judging", "preview"));
 export const panels = (call: Call, slug: string) => call<Untyped>("GET", E(slug, "judging", "panels"));
 export const setPanels = (call: Call, slug: string, body: Untyped) => call<Untyped>("PUT", E(slug, "judging", "panels"), body);
 export const assignments = (call: Call, slug: string) => call<Untyped>("GET", E(slug, "assignments"));
@@ -20,14 +19,12 @@ export const removeFormerJudge = (call: Call, slug: string, user: string) => cal
 export const queue = (call: Call, slug: string) => call<Untyped>("GET", E(slug, "judge", "queue"));
 export const scores = (call: Call, slug: string, team: string) => call<Untyped>("GET", E(slug, "judge", "scores", seg(team)));
 export const score = (call: Call, slug: string, team: string, body: Untyped) => call<Untyped>("PUT", E(slug, "judge", "scores", seg(team)), body);
-/** The judge's own acknowledgements (rubric read, no known teams): the rubric's carries the version shown. */
-export const acknowledge = (call: Call, slug: string, id: string, version?: string) =>
-  call<Untyped>("POST", E(slug, "checklist", "acknowledgements", seg(id)), version ? { version } : {});
 
 // Organiser setup (Judging, Assignment grid): the shapes they read, and the two
 // calls that carry more than the plain routes above.
 export type JudgeRow = { user_id: string; name?: string; email?: string };
-export type JudgingSettings = { assignment_mode?: "open" | "automatic" | "manual" | "panel"; judges_per_team?: number; judges?: JudgeRow[] } & Untyped;
+/** Two modes: every judge sees every team, or assigned (Assign, then edits by hand). */
+export type JudgingSettings = { assignment_mode?: "every" | "assigned"; judges_per_team?: number; judges?: JudgeRow[] } & Untyped;
 export type Conflict = { team_id: string; judge_id: string; team_name?: string; judge_name?: string };
 export type Dashboard = {
   teams?: { team_id?: string; team_name?: string; judges_scored: number; judges_eligible: number }[];

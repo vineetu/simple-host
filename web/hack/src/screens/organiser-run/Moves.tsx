@@ -24,6 +24,7 @@ import {
   stageChoices,
   stageEffect,
   suggestedAnnouncement,
+  tieOverrides,
   ties,
   type Coverage,
   type JudgingSettings,
@@ -36,6 +37,7 @@ type Open =
   | { kind: "confirm"; title: string; body: ReactNode; confirm: string; stage: string }
   | { kind: "picker" }
   | { kind: "end" }
+  | { kind: "close-entries" }
   | { kind: "publish"; text?: string }
   | { kind: "announce"; move: string; then?: () => Promise<void> };
 
@@ -191,8 +193,8 @@ function Publish({ d, text, onClose, onPublished }: { d: OrgView; text?: string;
   const q = useQuery({
     queryKey: ["standings", slug],
     queryFn: async () => {
-      const [pub, prev] = await Promise.all([api.voting.results(slug), api.judging.preview(slug)]);
-      return { results: publishedRows(pub), rows: ((prev as { results?: Standing[] }).results || []) as Standing[] };
+      const pub = await api.voting.results(slug);
+      return { results: publishedRows(pub), rows: ((pub as { standings?: Standing[] }).standings || []) as Standing[] };
     },
   });
   const [places, setPlaces] = useState<Record<string, string>>({});
@@ -217,7 +219,7 @@ function Publish({ d, text, onClose, onPublished }: { d: OrgView; text?: string;
   const go = async () => {
     setBusy(true);
     try {
-      await api.voting.publish(slug, { rank_overrides: groups.flatMap(([, g]) => g.map((r) => ({ team_id: r.team_id, rank: Number(place(r, g)) }))) });
+      await api.voting.publish(slug, { rank_overrides: tieOverrides(groups, places, results) });
       await onPublished();
     } catch (e) {
       toast(errText(e), { bad: true });
@@ -248,7 +250,7 @@ function Publish({ d, text, onClose, onPublished }: { d: OrgView; text?: string;
           ))}
         </tbody>
       </table>
-      {groups.length > 0 && <p className="mt-4">Some teams tie. Give each one a final place:</p>}
+      {groups.length > 0 && <p className="mt-4">Some teams tie. They share the place unless you give each one its own place:</p>}
       {groups.map(([rank, g]) => (
         <fieldset key={rank} className="mt-2 border-0 p-0">
           <legend className="text-sm text-ink-soft">Tied for #{rank}:</legend>
@@ -300,6 +302,17 @@ export function useMoves(d: OrgView) {
     }
     await after(target, isBack(d.event.stage, target));
   };
+  // "Close entries now" moves the deadline to now; teams given extra time keep it.
+  const closeEntries = async () => {
+    try {
+      await api.event.update(slug, { submission_deadline: new Date().toISOString() });
+      toast("Entries are closed");
+    } catch (e) {
+      toast(errText(e), { bad: true });
+    }
+    setOpen(null);
+    await refresh();
+  };
   const archive = async () => {
     try {
       await api.event.setStage(slug, "archived");
@@ -335,6 +348,17 @@ export function useMoves(d: OrgView) {
         }}
       />
     );
+  else if (open?.kind === "close-entries")
+    dialog = (
+      <AskDialog
+        open
+        onOpenChange={(o) => !o && close()}
+        title="Close entries now?"
+        body="The deadline moves to now. Entries and team sites stop taking changes, except for teams you gave extra time."
+        confirmLabel="Close entries"
+        onConfirm={closeEntries}
+      />
+    );
   else if (open?.kind === "publish")
     dialog = <Publish d={d} text={open.text} onClose={close} onPublished={() => (d.event.stage !== "archived" ? after("publish_results", false) : refresh().then(close))} />;
   else if (open?.kind === "announce") {
@@ -347,6 +371,7 @@ export function useMoves(d: OrgView) {
     confirm: (o: { title: string; body: ReactNode; confirm: string; stage: string }) => setOpen({ kind: "confirm", ...o }),
     picker: () => setOpen({ kind: "picker" }),
     end: () => setOpen({ kind: "end" }),
+    closeEntries: () => setOpen({ kind: "close-entries" }),
     publish: (text?: string) => setOpen({ kind: "publish", text }),
   };
 }

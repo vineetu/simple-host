@@ -105,7 +105,8 @@ export class Chat {
       return;
     }
     if (!res.ok) {
-      const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string; remaining_today?: number };
+      // Refusals are the platform's {code, fix}.
+      const data = (await res.json().catch(() => ({}))) as { fix?: string; code?: string; remaining_today?: number };
       if (this.turn !== mine) return;
       let messages = this.view.messages;
       let popped = "";
@@ -115,7 +116,7 @@ export class Chat {
         messages = this.save(messages.slice(0, -1));
       }
       const msg =
-        res.status === 400 && cpLen(popped) > MAX_MSG_CHARS ? "That question is too long. Shorten it and try again." : (typeof data.error === "string" && data.error) || THROTTLED;
+        res.status === 400 && cpLen(popped) > MAX_MSG_CHARS ? "That question is too long. Shorten it and try again." : (typeof data.fix === "string" && data.fix) || THROTTLED;
       const limited = data.code === "daily_limit" || data.code === "monthly_budget";
       this.set({
         messages,

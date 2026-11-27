@@ -6,6 +6,7 @@ import {
   judgingPoolLine,
   nextStepContent,
   savedPlace,
+  tieOverrides,
   scoresChangedSincePublish,
   setupLines,
   stageChoices,
@@ -32,13 +33,13 @@ describe("the next step", () => {
   });
   it("asks from the schedule", () => {
     expect(cueHeading({ time_zone: "UTC" }, { kind: "stage", stage: "building", cue: { key: "row", title: "Kickoff", now: true } })).toBe("Kickoff is now. Start building?");
-    expect(cueHeading({ time_zone: "UTC" }, { kind: "stage", stage: "closed", cue: { key: "entry_deadline", now: true } })).toBe("Entries are due now. Close entries?");
+    expect(cueHeading({ time_zone: "UTC" }, { kind: "stage", stage: "judging", cue: { key: "entry_deadline", now: true } })).toBe("Entries are due now. Start judging?");
   });
   it("gives one heads-up", () => {
     const s = { kind: "stage", stage: "judging" };
-    expect(headsUp(s, { pending: 0, onNoTeam: 0, judges: 0, noTrack: 2 })).toBe("No judges have joined yet. Share the judge link first.");
-    expect(headsUp(s, { pending: 0, onNoTeam: 0, judges: 2, noTrack: 1 })).toBe("1 team with no track won't be judged until it picks one, or you assign one.");
-    expect(headsUp({ kind: "stage", stage: "building" }, { pending: 1, onNoTeam: 0, judges: 0, noTrack: 0 })).toMatch(/^1 person is still waiting/);
+    expect(headsUp(s, { pending: 0, onNoTeam: 0, judges: 0 })).toBe("No judges have joined yet. Share the judge link first.");
+    expect(headsUp(s, { pending: 0, onNoTeam: 2, judges: 2 })).toBe("2 people are not on a team yet.");
+    expect(headsUp({ kind: "stage", stage: "building" }, { pending: 1, onNoTeam: 0, judges: 0 })).toMatch(/^1 person is still waiting/);
   });
   it("counts the judging pool", () => {
     expect(judgingPoolLine({ judged: 3, no_entry: 1 })).toBe("3 teams will be judged. 1 team has no entry, so it won't be.");
@@ -48,7 +49,7 @@ describe("the next step", () => {
 
 describe("change stage", () => {
   it("offers every other stage but archived, the next one first", () => {
-    expect(stageChoices("building", undefined)).toEqual({ choices: ["draft", "open", "closed", "judging", "results"], initial: "closed" });
+    expect(stageChoices("building", undefined)).toEqual({ choices: ["draft", "open", "judging", "results"], initial: "judging" });
     expect(stageChoices("results", undefined).initial).toBe("judging");
   });
   it("says what a move back does", () => {
@@ -56,8 +57,8 @@ describe("change stage", () => {
     expect(stageEffect("draft", "open")).toMatch(/^Sign-up opens/);
   });
   it("summarises the judging setup and says when it is short", () => {
-    const r = setupLines("g", { assignment_mode: "automatic", judges_per_team: 2, judges: [{ name: "A" }] }, { target: 2, min: 1, max: 2, short: [{ name: "T", have: 1 }] });
-    expect(r.lines.map((l) => l[0])).toEqual(["Mode: Automatic", "Judges per team: 2", "Who judges: A", "Short: T (1 of 2)"]);
+    const r = setupLines("g", { assignment_mode: "assigned", judges_per_team: 2, judges: [{ name: "A" }] }, { target: 2, min: 1, max: 2, short: [{ name: "T", have: 1 }] });
+    expect(r.lines.map((l) => l[0])).toEqual(["Mode: Assigned", "1–2 per team", "Who judges: A", "Short: T (1 of 2)"]);
     expect(r.short).toBe(true);
   });
 });
@@ -81,6 +82,22 @@ describe("results", () => {
     expect(ties(live)).toEqual([[2, live]]);
     expect(savedPlace(live[1], live, pub)).toBe(3);
     expect(savedPlace({ ...live[1], total: 8 }, live, pub)).toBeNull();
+  });
+  it("orders only the tie groups the organiser ordered", () => {
+    const g1 = [
+      { team_id: "b", total: 7, rank: 2, tied: true },
+      { team_id: "c", total: 7, rank: 2, tied: true },
+    ];
+    const g2 = [
+      { team_id: "d", total: 5, rank: 4, tied: true },
+      { team_id: "e", total: 5, rank: 4, tied: true },
+    ];
+    const groups: [number, typeof g1][] = [[2, g1], [4, g2]];
+    expect(tieOverrides(groups, {}, null)).toEqual([]);
+    expect(tieOverrides(groups, { e: "4", d: "5" }, null)).toEqual([
+      { team_id: "d", rank: 5 },
+      { team_id: "e", rank: 4 },
+    ]);
   });
   it("suggests an announcement for each move", () => {
     expect(suggestedAnnouncement("publish_results")?.title).toBe("Results are out");

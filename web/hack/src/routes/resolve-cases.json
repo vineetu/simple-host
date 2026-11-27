@@ -8,7 +8,6 @@
   { "url": "/e/hack-night/vote", "id": "public-vote" },
   { "url": "/join/abc", "id": "public-join" },
   { "url": "/judge/abc", "id": "public-judge" },
-  { "url": "/organiser/abc", "id": "public-organiser-invite" },
   { "url": "/team/abc", "id": "public-team-link" },
   { "url": "/e/hack-night/apply", "id": "public-apply" },
   { "url": "/e/hack-night/team", "id": "participant-home" },

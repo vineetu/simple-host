@@ -12,4 +12,14 @@ import { entries as results } from "./cat/results";
 import { entries as assistant } from "./cat/assistant";
 import { entries as walkthrough } from "./cat/walkthrough";
 
-export const entries: Entry[] = [...overview, ...people, ...teams, ...teamDetail, ...entriesList, ...entryDetail, ...announcements, ...results, ...assistant, ...walkthrough];
+// The walkthrough opens by itself on Home the first time: every entry but its own has seen it.
+const seen = () => {
+  try {
+    localStorage.setItem("sh-organiser-tour-done-u-siti", "1");
+  } catch {
+    /* storage blocked */
+  }
+};
+export const entries: Entry[] = [...overview, ...people, ...teams, ...teamDetail, ...entriesList, ...entryDetail, ...announcements, ...results, ...assistant, ...walkthrough].map((e) =>
+  e.id.includes("walkthrough") ? e : { ...e, before: () => (seen(), e.before?.()) },
+);

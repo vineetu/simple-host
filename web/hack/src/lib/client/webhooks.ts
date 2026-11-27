@@ -1,11 +1,10 @@
-// Webhooks, the same shape twice: the event site's (E/website/notifications)
-// and a team site's (/v1/sites/{team}/notifications?event=…). base() picks which.
+// Webhooks: one route set for a team's site and the event's own site alike,
+// /v1/sites/{site}/notifications?event=… (the event's own site is named by the event's slug).
 import type { Call } from "@kit/api/call";
-import { E, seg, type Untyped } from "./_e";
+import { seg, type Untyped } from "./_e";
 
 export type Hooks = { base: string; q: string };
-export const eventSite = (slug: string): Hooks => ({ base: E(slug, "website", "notifications"), q: "" });
-export const teamSite = (team: string, slug: string): Hooks => ({ base: "/v1/sites/" + seg(team) + "/notifications", q: "?event=" + seg(slug) });
+export const siteHooks = (site: string, slug: string): Hooks => ({ base: "/v1/sites/" + seg(site) + "/notifications", q: "?event=" + seg(slug) });
 
 export const list = (call: Call, h: Hooks) => call<Untyped>("GET", h.base + h.q);
 export const create = (call: Call, h: Hooks, body: Untyped) => call<Untyped>("POST", h.base + h.q, body);

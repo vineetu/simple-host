@@ -1,16 +1,17 @@
-// The assignment grid (/e/{slug}/manage?s=assignments[&grid=manual|panel]):
-// in Manual mode which judges score each team, in Panel mode which judges
-// sit on each track's panel. A table of ticks from 700 px, one card per
-// team or track on a phone. Judges who know someone on a team are dimmed
-// for it in Manual (Panel does not dim: conflicts are per team). The grid
-// of the mode that is not saved, and every grid once judging starts, is
-// read only.
+// The assignment grid (/e/{slug}/manage?s=assignments[&grid=manual|panel]),
+// for Assigned mode: which judges score each team (Assign fills it, then it
+// is edited by hand), and each track's panel, the judges Assign uses for
+// that track's teams. A table of ticks from 700 px, one card per team or
+// track on a phone. Judges who know someone on a team are dimmed for it
+// (panels do not dim: conflicts are per team). Both are read only in Every
+// judge mode and once judging starts.
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Chips } from "@kit/components/ui/badge";
 import { Button } from "@kit/components/ui/button";
 import { Check } from "@kit/components/ui/choice";
+import { AskDialog } from "@kit/components/ui/dialog";
 import { EmptyState } from "@kit/components/ui/empty-state";
 import { FieldMessage } from "@kit/components/ui/input";
 import { Notice } from "@kit/components/ui/notice";
@@ -33,6 +34,8 @@ import { LockNote, writeLock } from "@/shared/locks";
 type Row = { judge_id: string; team_id?: string; track_id?: string };
 type Subject = { id: string; name: string };
 type Judge = { id: string; name: string };
+/** GET E/assignments: the grid, with the judges and teams it is made of. */
+type GridAnswer = { assignments?: Row[]; judges?: { user_id: string; name?: string }[] };
 
 function useGridData(slug: string) {
   const api = useHack();
@@ -40,7 +43,7 @@ function useGridData(slug: string) {
     useQuery({ queryKey: ["judging-settings", slug], queryFn: () => api.judging.settings(slug) as Promise<JudgingSettings> }),
     useQuery({ queryKey: ["org-teams", slug], queryFn: async () => ((await api.teams.list(slug)).teams as TeamRow[]) || [] }),
     useQuery({ queryKey: ["conflicts", slug], queryFn: async () => ((await api.judging.conflicts(slug)).conflicts as Conflict[]) || [] }),
-    useQuery({ queryKey: ["assignments", slug], queryFn: async () => ((await api.judging.assignments(slug)).assignments as Row[]) || [] }),
+    useQuery({ queryKey: ["assignments", slug], queryFn: async () => (await api.judging.assignments(slug)) as GridAnswer }),
     useQuery({ queryKey: ["judging-panels", slug], queryFn: async () => ((await api.judging.panels(slug)).panels as Row[]) || [] }),
   ] as const;
 }
@@ -142,12 +145,13 @@ export default function Assignments({ match }: ScreenProps) {
   const { pathname, search } = useLocation();
   const loads = useGridData(slug);
   const [settings, teams, conflicts, assignments, panels] = loads;
-  const grid = gridOf(new URLSearchParams(search).get("grid"), settings.data?.assignment_mode);
-  const saved = settings.data && conflicts.data && assignments.data && panels.data ? ticked(grid, grid === "manual" ? assignments.data : panels.data, conflicts.data) : null;
+  const grid = gridOf(new URLSearchParams(search).get("grid"));
+  const saved = settings.data && conflicts.data && assignments.data && panels.data ? ticked(grid, grid === "manual" ? assignments.data.assignments || [] : panels.data, conflicts.data) : null;
   const savedKey = saved ? grid + ":" + [...saved].sort().join(",") : "";
   const [ticks, setTicks] = useState<Set<string> | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [asking, setAsking] = useState(false);
   // A newly loaded (or saved) grid replaces the ticks on screen.
   useEffect(() => {
     setTicks(saved);
@@ -193,12 +197,12 @@ export default function Assignments({ match }: ScreenProps) {
       </>
     );
 
-  const mode = settings.data!.assignment_mode || "open";
-  const judges: Judge[] = (settings.data!.judges || []).map((j) => ({ id: j.user_id, name: j.name || j.email || "Someone" }));
+  const mode = settings.data!.assignment_mode || "every";
+  const judges: Judge[] = (assignments.data!.judges || []).map((j) => ({ id: j.user_id, name: j.name || "Someone" }));
   const tracks = (ev.tracks as { id: string; name: string }[] | undefined) || [];
   const subjects: Subject[] = grid === "manual" ? teams.data!.map((t) => ({ id: t.id, name: t.name || t.slug || "A team" })) : tracks.map((t) => ({ id: t.id, name: t.name }));
   const lock = writeLock(d);
-  const wrongMode = (grid === "manual" && mode !== "manual") || (grid === "panel" && mode !== "panel");
+  const wrongMode = mode !== "assigned";
   const started = !!ev.judging_locked_at || ev.stage === "judging";
   const nothing = !subjects.length || !judges.length;
   const readOnly = !!lock || wrongMode || started;
@@ -209,12 +213,24 @@ export default function Assignments({ match }: ScreenProps) {
     try {
       const body = payload(grid, ticks);
       const r = grid === "manual" ? await api.judging.setAssignments(slug, body) : await api.judging.setPanels(slug, body);
-      qc.setQueryData(grid === "manual" ? ["assignments", slug] : ["judging-panels", slug], ((grid === "manual" ? r.assignments : r.panels) as Row[]) || []);
+      if (grid === "manual") qc.setQueryData(["assignments", slug], { ...assignments.data, assignments: (r.assignments as Row[]) || [] });
+      else qc.setQueryData(["judging-panels", slug], (r.panels as Row[]) || []);
       toast("Judging access saved");
     } catch (err) {
       setError(errorText(err));
     } finally {
       setBusy(false);
+    }
+  };
+  // Assign fills the team grid afresh (least-loaded first, a track's panel as its pool).
+  const assign = async () => {
+    setError("");
+    try {
+      await api.judging.generateAssignments(slug, { apply: true, confirm: true });
+      await qc.invalidateQueries({ queryKey: ["assignments", slug] });
+      toast("Judges assigned");
+    } catch (err) {
+      setError(errorText(err));
     }
   };
   const pick = (g: Grid) => {
@@ -228,9 +244,16 @@ export default function Assignments({ match }: ScreenProps) {
       {back}
       {title(
         grid === "manual" ? "Choose which judges score each team." : "Choose the judges for each track.",
-        <Button variant="primary" onClick={save} disabled={readOnly || nothing || busy || !dirty}>
-          {busy ? "Saving…" : "Save judging access"}
-        </Button>,
+        <span className="flex flex-wrap gap-2">
+          {grid === "manual" && (
+            <Button onClick={() => setAsking(true)} disabled={readOnly || nothing || busy}>
+              Assign
+            </Button>
+          )}
+          <Button variant="primary" onClick={save} disabled={readOnly || nothing || busy || !dirty}>
+            {busy ? "Saving…" : "Save judging access"}
+          </Button>
+        </span>,
       )}
       <FieldMessage tone="bad">{error}</FieldMessage>
       <LockNote reason={lock} />
@@ -239,11 +262,11 @@ export default function Assignments({ match }: ScreenProps) {
         value={grid}
         onChange={pick}
         options={[
-          ["manual", "Manual: judge by team"],
-          ["panel", "Panel: judge by track"],
+          ["manual", "By team"],
+          ["panel", "Track panels"],
         ]}
       />
-      {!lock && started && <Notice title="Judging has started.">Move the event back to Entries closed to change who judges which teams.</Notice>}
+      {!lock && started && <Notice title="Judging has started.">Move the event back to Building to change who judges which teams.</Notice>}
       {nothing ? (
         <EmptyState title={grid === "manual" ? "Add teams and judges first" : "Add tracks and judges first"}>
           {grid === "manual" ? "Teams appear here once people form them. Judges join with the judge link." : "Tracks are set on the Event page. Judges join with the judge link."}
@@ -251,7 +274,7 @@ export default function Assignments({ match }: ScreenProps) {
       ) : (
         <>
           {wrongMode && (
-            <Notice title={`This grid is used only in ${grid === "manual" ? "Manual" : "Panel"} mode.`}>
+            <Notice title="This grid is used only in Assigned mode.">
               Switch the mode in{" "}
               <AppLink to={href("organiser", slug, "settings") + "&tab=judging"} className="underline">
                 Judging settings
@@ -262,7 +285,7 @@ export default function Assignments({ match }: ScreenProps) {
           <p className="mt-4 max-w-prose text-sm text-ink-soft">
             {grid === "manual"
               ? "Judges who know a team are greyed out for that team."
-              : "Conflicts are per team. In Panel mode a judge can still sit on a track’s panel even if they know someone on one team in it. That team just won’t be in their list."}
+              : "Assign gives a track’s teams only to its panel. Conflicts are per team: a judge can sit on a track’s panel even if they know someone on one team in it. That team just won’t be in their list."}
           </p>
           <GridBody grid={grid} subjects={subjects} judges={judges} conflicts={conflicts.data!} ticks={ticks} setTicks={setTicks} readOnly={readOnly} />
           {!readOnly && (
@@ -272,6 +295,14 @@ export default function Assignments({ match }: ScreenProps) {
           )}
         </>
       )}
+      <AskDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Assign judges to every team?"
+        body="This replaces the grid. Each team gets the judges per team you set, least busy judges first, and a track with a panel uses only its panel. Scores from a judge taken off a team stop counting."
+        confirmLabel="Assign"
+        onConfirm={assign}
+      />
     </>
   );
 }

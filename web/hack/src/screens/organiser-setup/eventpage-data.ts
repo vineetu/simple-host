@@ -38,7 +38,6 @@ export const doc = (c: ContentAnswer | undefined): Content => ({ sponsors: c?.sp
 export const MOVES: Record<string, string> = {
   open: "Open sign-up",
   building: "Start building",
-  closed: "Close entries",
   judging: "Start judging",
   results: "Finish judging",
   publish_results: "Publish results",
@@ -213,7 +212,7 @@ export function archiveErrorText(err: unknown): string {
     if (err.code === "invalid_archive") {
       const raw = String(err.body?.error || err.message || "");
       if (/unsafe path|duplicate (entry|path)/i.test(raw))
-        return "That zip has file paths Simple Host can't accept (a path outside the archive, or two files at the same path). Fix the archive and try again.";
+        return "That zip has file paths Simple Hack can't accept (a path outside the archive, or two files at the same path). Fix the archive and try again.";
       return "That file isn't a valid .zip.";
     }
     return err.message || "Something went wrong.";

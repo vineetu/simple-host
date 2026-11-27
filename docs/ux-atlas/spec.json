@@ -488,7 +488,7 @@
           "short": "Entry",
           "phone_tab": true,
           "badge": null,
-          "stage_rule": "Disabled with 'Join or start a team first' until on a team. Editable Open through Closed (per-team deadline); read-only with a banner from Judging on.",
+          "stage_rule": "Disabled with 'Join or start a team first' until on a team. Editable from Sign-up open until the team's deadline; read-only with a banner after it.",
           "order": 50,
           "group": null,
           "target_id": "p.entry"
@@ -3065,15 +3065,6 @@
           "url": "?s=settings&tab=entries",
           "holds": [
             "Deadline (#deadline), presets, required fields, one-of and judge-first (#entry-rules)"
-          ],
-          "save": "Existing individual save conventions and stage locks"
-        },
-        {
-          "tab": "reminders",
-          "label": "Reminders",
-          "url": "?s=settings&tab=reminders",
-          "holds": [
-            "Participant and judge reminder offsets; empty list stays explicit"
           ],
           "save": "Existing individual save conventions and stage locks"
         },

@@ -271,14 +271,9 @@ export default function TeamDetail({ match }: ScreenProps) {
       return false;
     }
   };
-  const setAdmin = (m: Member, on: boolean, undo = true) =>
-    act(
-      () => api.teams.setAdmin(slug, teamSlug, m.user_id, { admin: on }),
-      () => toast(personName(m) + (on ? " is an admin now" : " is no longer an admin"), undo ? { undo: { label: "Undo", run: () => void setAdmin(m, !on, false) } } : undefined),
-    );
   const setLocked = (on: boolean, undo = true) =>
     act(
-      () => api.teams.lock(slug, teamSlug, { locked: on }),
+      () => api.teams.update(slug, teamSlug, { locked: on }),
       (r) => {
         const c = (r as { cleared?: { requests?: number; invites?: number } })?.cleared;
         const n = c ? (c.requests || 0) + (c.invites || 0) : 0;
@@ -321,7 +316,7 @@ export default function TeamDetail({ match }: ScreenProps) {
 
       <Section
         title="Members"
-        note={team.kept ? "Nobody is on this team now." : "Anyone with the team link joins straight away. Admins approve requests to join. Make someone admin if the team has lost theirs."}
+        note={team.kept ? "Nobody is on this team now." : "Anyone with the team link joins straight away. Anyone on the team can accept a request to join."}
       >
         {!team.kept && (
           <>
@@ -344,13 +339,11 @@ export default function TeamDetail({ match }: ScreenProps) {
                       <span className="block font-medium text-ink">{m.display_name || "Someone"}</span>
                       {m.email && <span className="block text-sm text-ink-soft">{m.email}</span>}
                     </span>
-                    {m.admin && <Badge tone="accent">Admin</Badge>}
                     {!lock && (
                       <Menu
                         label={"More for " + (m.display_name || "Someone")}
                         items={[
                           { label: "Move to another team…", onSelect: () => setMoving(m) },
-                          m.admin ? { label: "Remove as admin", onSelect: () => void setAdmin(m, false) } : { label: "Make admin", onSelect: () => void setAdmin(m, true) },
                           { separator: true },
                           { label: "Take off team", onSelect: () => setRemoving(m), danger: true },
                         ]}
@@ -387,7 +380,7 @@ export default function TeamDetail({ match }: ScreenProps) {
         </Card>
         {showTrack && (
           <Card title="Track">
-            <TrackPick key={team.track?.slug || ""} team={team} tracks={tracks} disabled={trackLocked} onSave={(track) => act(() => api.content.setTeamTrack(slug, { team: teamSlug, track })).then(() => {})} />
+            <TrackPick key={team.track?.slug || ""} team={team} tracks={tracks} disabled={trackLocked} onSave={(track) => act(() => api.teams.update(slug, teamSlug, { track })).then(() => {})} />
           </Card>
         )}
         <Card title="Messages">

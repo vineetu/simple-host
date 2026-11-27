@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EventDetail } from "@/lib/client";
-import { NO_FINDING, firstWay, inviteLine, justPlaced, openLine, placedNote, rules, tabsFor, teamLink, ways, type Finding } from "./data";
+import { NO_FINDING, findingOf, firstWay, inviteLine, justPlaced, openLine, placedNote, rules, tabsFor, teamLink, ways, type Finding } from "./data";
 import { ago, say } from "./words";
 import { ApiError } from "@kit/api/call";
 
@@ -25,10 +25,10 @@ class Mem {
 describe("Team rules and ways", () => {
   it("opens every way while teams are open, and none once closed", () => {
     expect(ways(rules(d("open"), NOW), f())).toEqual(["ask", "code", "start"]);
-    expect(ways(rules(d("closed"), NOW), f())).toEqual([]);
+    expect(ways(rules(d("judging"), NOW), f())).toEqual([]);
     expect(ways(rules(d("open"), NOW), NO_FINDING)).toEqual(["code", "start"]);
   });
-  it("keeps Join with a code after the deadline, before Closed", () => {
+  it("keeps Join with a code after the deadline, before Judging", () => {
     expect(ways(rules(d("building", null, { submission_deadline: "2026-11-19T00:00:00Z" }), NOW), f())).toEqual(["code"]);
   });
   it("picks Ask when a team is looking or a request is out, else Start; Join when finding is off", () => {
@@ -37,16 +37,37 @@ describe("Team rules and ways", () => {
     expect(firstWay(["ask", "code", "start"], f())).toBe("start");
     expect(firstWay(["code", "start"], NO_FINDING)).toBe("code");
   });
-  it("knows a full team and the admin", () => {
-    const r = rules(d("building", { slug: "t", name: "T", admin: true, members: [{}, {}, {}] }), NOW);
+  it("knows a full team", () => {
+    const r = rules(d("building", { slug: "t", name: "T", members: [{}, {}, {}] }), NOW);
     expect(r.full).toBe(true);
-    expect(r.isAdmin).toBe(true);
     expect(r.canAct).toBe(true);
     expect(rules(d("building", { slug: "t", name: "T", frozen: true }), NOW).canAct).toBe(false);
   });
   it("shows Find people only with team finding on", () => {
     expect(tabsFor(NO_FINDING)).toEqual(["members", "settings"]);
     expect(tabsFor(f())).toEqual(["members", "people", "settings"]);
+  });
+});
+
+describe("GET E/teams", () => {
+  it("reads open teams, people looking, requests and my teammates with their emails", () => {
+    const got = findingOf(
+      {
+        team_finding: true,
+        team_size_max: 4,
+        my_team: { slug: "k", name: "Kopi", note: "a designer", link_code: "k7m2p9qa", members: [{ user_id: "u", name: "Ayu", email: "ayu@x.test" }, { user_id: "v", name: "Bo", email: "bo@x.test" }] },
+        teams: [{ slug: "a", name: "A", size: 2, track: "food" }],
+        looking: [{ user_id: "u", name: "Ayu", intro: "I code" }, { user_id: "w", name: "Cai" }],
+        requests: [{ id: "1", kind: "invite", team: "a", team_name: "A", person: { user_id: "u", name: "Ayu" } }],
+        me_looking: true,
+      },
+      "u",
+      [{ slug: "food", name: "Food" }],
+    );
+    expect(got.teams[0]).toMatchObject({ member_count: 2, team_size_max: 4, track: { name: "Food" } });
+    expect(got.solo).toEqual([{ user_id: "w", display_name: "Cai", intro: undefined }]);
+    expect(got.intro).toBe("I code");
+    expect(got.mine?.members?.[1]).toEqual({ user_id: "v", display_name: "Bo", email: "bo@x.test", you: false });
   });
 });
 

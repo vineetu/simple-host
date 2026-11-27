@@ -8,10 +8,6 @@ export type Application = {
   status: "pending" | "approved" | "rejected" | string;
   joined_via?: "link" | "applied" | string;
   joined_at?: string;
-  city?: string;
-  country?: string;
-  age_range?: string;
-  gender?: string;
   answers?: { prompt: string; answer?: string }[];
 };
 
@@ -19,40 +15,32 @@ export type Person = {
   user_id: string;
   display_name?: string;
   role: "organiser" | "participant" | "judge";
-  primary_organiser?: boolean;
   approval_status?: string;
   team?: { slug?: string; name?: string } | null;
   joined_at?: string;
 };
 
-export const AGE_RANGE_LABELS: Record<string, string> = { under_18: "Under 18", "18_24": "18-24", "25_34": "25-34", "35_plus": "35+" };
-export const GENDER_LABELS: Record<string, string> = {
-  woman: "Woman or girl",
-  man: "Man or boy",
-  non_binary: "Non-binary",
-  another: "Another gender",
-  prefer_not_to_say: "Prefer not to say",
-};
+/** One person as GET E/applications and GET E/people send them. */
+type Member = { user_id: string; name?: string; email?: string; role?: string; status?: string; joined_at?: string; answers?: { prompt: string; answer?: string }[] };
+const STATUS: Record<string, string> = { waiting: "pending", in: "approved", turned_down: "rejected" };
 
-/** countryName is an ISO code as a name in the browser's language, or the bare code. */
-export function countryName(code?: string): string {
-  if (!code) return "";
-  for (const langs of [[navigator.language], ["en"]])
-    try {
-      return new Intl.DisplayNames(langs, { type: "region" }).of(code) || code;
-    } catch {
-      /* try the next */
-    }
-  return code;
-}
+/** applicationsOf reads GET E/applications: the people who wait. */
+export const applicationsOf = (r: { applications?: Member[] }): Application[] =>
+  (r.applications || []).map((m) => ({ user_id: m.user_id, display_name: m.name || m.email || "Someone", email: m.email, status: STATUS[m.status || ""] || m.status || "", joined_at: m.joined_at, answers: m.answers }));
+
+/** peopleOf reads GET E/people: the organisers, then the participants and judges. */
+export const peopleOf = (r: { organisers?: Member[]; people?: Member[] }): Person[] => [
+  ...(r.organisers || []).map((m) => ({ user_id: m.user_id, display_name: m.name || m.email, role: "organiser" as const })),
+  ...(r.people || []).map((m) => ({ user_id: m.user_id, display_name: m.name || m.email, role: (m.role === "judge" ? "judge" : "participant") as Person["role"], approval_status: STATUS[m.status || ""], joined_at: m.joined_at })),
+];
 
 export function personCategory(p: Person): string {
-  if (p.role === "organiser") return p.primary_organiser ? "Organiser" : "Co-organiser";
+  if (p.role === "organiser") return "Organiser";
   if (p.role === "judge") return "Judge";
   return "Participant";
 }
 
-export const ROLE_FILTERS = ["Everyone", "Organisers", "Participants", "Judges", "Co-organisers"] as const;
+export const ROLE_FILTERS = ["Everyone", "Organisers", "Participants", "Judges"] as const;
 export type RoleFilter = (typeof ROLE_FILTERS)[number];
 
 export function matchesRole(p: Person, f: RoleFilter): boolean {
@@ -65,23 +53,19 @@ export function matchesRole(p: Person, f: RoleFilter): boolean {
       return p.role === "participant";
     case "Judges":
       return p.role === "judge";
-    case "Co-organisers":
-      return p.role === "organiser" && !p.primary_organiser;
   }
 }
 
-export type AppFilters = { from: "all" | "applied" | "link"; age: string; country: string; sort: "oldest" | "newest" };
-export const NO_FILTERS: AppFilters = { from: "all", age: "", country: "", sort: "oldest" };
+export type AppFilters = { from: "all" | "applied" | "link"; sort: "oldest" | "newest" };
+export const NO_FILTERS: AppFilters = { from: "all", sort: "oldest" };
 
-export const filtersActive = (f: AppFilters) => f.from !== "all" || f.age !== "" || f.country !== "" || f.sort !== "oldest";
+export const filtersActive = (f: AppFilters) => f.from !== "all" || f.sort !== "oldest";
 
 /** visibleApplications is the waiting list through the filters (the API gives them oldest first; newest is that reversed). */
 export function visibleApplications(pending: Application[], f: AppFilters): Application[] {
   let out = pending.slice();
   if (f.from === "applied") out = out.filter((a) => a.joined_via !== "link");
   else if (f.from === "link") out = out.filter((a) => a.joined_via === "link");
-  if (f.age) out = out.filter((a) => a.age_range === f.age);
-  if (f.country) out = out.filter((a) => a.country === f.country);
   if (f.sort === "newest") out.reverse();
   return out;
 }

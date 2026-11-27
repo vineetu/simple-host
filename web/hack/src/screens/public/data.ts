@@ -1,7 +1,7 @@
-// The link pages' plain logic (join, apply, judge, organiser and team links):
+// The link pages' plain logic (join, apply, judge and team links):
 // the refusal words they show, the dates in their headers and the answers
 // their forms send. Ported from the old screens/public-*.js and the ui.js
-// helpers they used (ERROR_MESSAGES, errText, countryName; zone labels are lib/time's).
+// helpers they used (ERROR_MESSAGES, errText; zone labels are lib/time's).
 import type { ApiError } from "@kit/api/call";
 import { dateTime, isLocalMidnight, zonedDate, zonedParts } from "@/lib/time";
 
@@ -127,52 +127,12 @@ export function applyDates(startsAt?: string | null, endsAt?: string | null, zon
   return `${a!.day} ${a!.month} ${a!.year}–${b!.day} ${b!.month} ${b!.year}`;
 }
 
-// Every country the server accepts for an applicant (the fixed ISO 3166-1
-// alpha-2 list of public-apply.js, 250 codes; XK kept, historical codes left out).
-const COUNTRY_CODES =
-  "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(
-    " ",
-  );
-
-/** countryName is a code in the browser's own language, the bare code when that fails. */
-export function countryName(code: string): string {
-  for (const lang of [navigator.language, "en"])
-    try {
-      return new Intl.DisplayNames([lang], { type: "region" }).of(code) || code;
-    } catch {
-      /* a locale the engine refuses: try the next */
-    }
-  return code;
-}
-
-export const countries = () => COUNTRY_CODES.map((code) => ({ code, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name));
-export const COUNTRY_COUNT = COUNTRY_CODES.length;
-
-export type Option = { value: string; label: string };
-export const AGE_RANGES: Option[] = [
-  { value: "under_18", label: "Under 18" },
-  { value: "18_24", label: "18-24" },
-  { value: "25_34", label: "25-34" },
-  { value: "35_plus", label: "35+" },
-];
-export const GENDERS: Option[] = [
-  { value: "woman", label: "Woman or girl" },
-  { value: "man", label: "Man or boy" },
-  { value: "non_binary", label: "Non-binary" },
-  { value: "another", label: "Another gender" },
-  { value: "prefer_not_to_say", label: "Prefer not to say" },
-];
-
 /** applyField is the form field a server refusal belongs under, or "" for the form's own line. */
 export function applyField(code: string | undefined): string {
   return (
     {
       coc_required: "coc",
       invalid_display_name: "name",
-      invalid_city: "city",
-      invalid_country: "country",
-      invalid_age_range: "age",
-      invalid_gender: "gender",
     } as Record<string, string>
   )[code || ""] || "";
 }
@@ -196,7 +156,6 @@ export type JoinInfo = {
   account_name?: string;
 };
 export type JudgeInfo = JoinInfo & { tagline?: string; starts_at?: string | null; ends_at?: string | null; time_zone?: string };
-export type OrganiserInvite = { title: string; joinable?: boolean; organiser_name?: string; coc_default?: string; coc_text?: string; account_name?: string };
 export type ApplyInfo = {
   title?: string;
   organiser_name?: string;
@@ -207,7 +166,6 @@ export type ApplyInfo = {
   applications_open?: boolean;
   closed_reason?: string;
   me?: { role?: string; approval_status?: string } | null;
-  fields?: { age_range?: Option[]; gender?: Option[] };
   signup_questions?: Question[];
   coc_default?: string;
   coc_text?: string;

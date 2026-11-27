@@ -1,7 +1,6 @@
 // Entries (/e/{slug}/manage?s=entries): the counts, the teams with more time
 // (give or clear an extension), every team's entry with its status and site,
-// Exclude or Include by hand, and the entries download with what the team
-// sites use. What teams hand in is set in Settings → Entries (linked here).
+// Exclude or Include by hand. What teams hand in is set in Settings → Entries (linked here).
 // ?team=<slug> (from an entry's Give more time) picks that team in Extensions.
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
@@ -16,28 +15,25 @@ import { PageTitle, Section } from "@kit/components/ui/page-shell";
 import { Skeleton } from "@kit/components/ui/skeleton";
 import { Stat, Stats } from "@kit/components/ui/stat";
 import { useToast } from "@kit/components/ui/toast";
-import { paths, useHack, type EventDetail } from "@/lib/client";
+import { useHack, type EventDetail } from "@/lib/client";
 import { dateTime } from "@/lib/time";
 import { useEventDetail } from "@/app/data";
 import { AppLink } from "@/app/nav";
 import { Failed } from "@/app/states";
 import type { ScreenProps } from "@/routes/registry";
-import { errText, useDownload, useRefreshEvent } from "./common";
+import { errText, useRefreshEvent } from "./common";
 import {
   detailHref,
   entryRulesHref,
-  fmtBytes,
   progress,
   remindersHref,
   rowAction,
   siteWords,
   status,
-  usageTotal,
   type EntriesList,
   type EntryItem,
   type RunTeam,
   type TeamsList,
-  type Usage,
 } from "./data-entries";
 import { LockNote, writeLock } from "@/shared/locks";
 
@@ -57,7 +53,6 @@ function Body({ slug }: { slug: string }) {
   const d = useEventDetail(slug).data!;
   const entries = useQuery({ queryKey: ["entries", slug], queryFn: () => api.entries.list(slug) as Promise<EntriesList> });
   const teams = useQuery({ queryKey: ["teams", slug], queryFn: () => api.teams.list(slug) as Promise<TeamsList> });
-  const usage = useQuery({ queryKey: ["usage", slug], queryFn: () => api.entries.usage(slug) as Promise<Usage> });
 
   if (entries.isPending || teams.isPending)
     return (
@@ -77,14 +72,13 @@ function Body({ slug }: { slug: string }) {
         <Failed error={entries.error} retry={() => entries.refetch()} />
       </>
     );
-  return <Loaded slug={slug} d={d} list={entries.data} teams={teams.data?.teams || []} usage={usage.data} />;
+  return <Loaded slug={slug} d={d} list={entries.data} teams={teams.data?.teams || []}  />;
 }
 
-function Loaded({ slug, d, list, teams, usage }: { slug: string; d: EventDetail; list: EntriesList; teams: RunTeam[]; usage?: Usage }) {
+function Loaded({ slug, d, list, teams }: { slug: string; d: EventDetail; list: EntriesList; teams: RunTeam[] }) {
   const api = useHack();
   const toast = useToast();
   const refresh = useRefreshEvent(slug);
-  const download = useDownload();
   const ev = d.event;
   const lock = writeLock(d);
   const archived = ev.stage === "archived";
@@ -121,7 +115,7 @@ function Loaded({ slug, d, list, teams, usage }: { slug: string; d: EventDetail;
       cell: ({ row }) => {
         const e = row.original;
         const t = teams.find((x) => x.slug === e.team.slug);
-        const bits = [progress(e, when)];
+        const bits = [progress(e)];
         if (t?.extended && t.deadline_override) bits.push("More time until " + when(t.deadline_override));
         bits.push(siteWords(e));
         return <span className="text-ink-soft">{bits.join(" · ")}</span>;
@@ -166,11 +160,10 @@ function Loaded({ slug, d, list, teams, usage }: { slug: string; d: EventDetail;
       <LockNote reason={lock} />
       <div className="mt-5">
         <Stats>
-          <Stat value={counts.submitted || 0} label="submitted" />
-          <Stat value={counts.drafts || 0} label="drafts" />
-          <Stat value={counts.not_started || 0} label="not started" />
-          {!!counts.not_submitted && <Stat value={counts.not_submitted} label="incomplete" />}
-          <Stat value={counts.sites_live || 0} label="sites live" />
+          <Stat value={counts.ready || 0} label="ready" />
+          <Stat value={counts.missing || 0} label="missing" />
+          {!!counts.incomplete && <Stat value={counts.incomplete} label="incomplete" />}
+          {!!counts.excluded && <Stat value={counts.excluded} label="excluded" />}
         </Stats>
       </div>
       <p className="mt-3 flex flex-wrap gap-x-4">
@@ -190,10 +183,6 @@ function Loaded({ slug, d, list, teams, usage }: { slug: string; d: EventDetail;
           getRowId={(e) => e.team.slug}
           empty={<EmptyState title="No entries yet">They show up here once teams start filling theirs in.</EmptyState>}
         />
-      </Section>
-      <Section title="Export">
-        <Button onClick={() => download(paths.csv(slug, "entries"), slug + "-entries.csv")}>Download entries (CSV)</Button>
-        <p className="mt-2 text-sm text-ink-soft">This event’s team sites use {usage ? fmtBytes(usageTotal(usage)) : "…"}</p>
       </Section>
     </>
   );

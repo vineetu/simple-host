@@ -1,14 +1,13 @@
-// Settings' plain logic: its tabs, the old #hash links, entry-rule presets,
-// reminder wording, sign-up question ids, rule-change impact and the
-// webhook words (the old _settings-*.js tables, unchanged).
+// Settings' plain logic: its tabs, the old #hash links, the entry rules'
+// lines, sign-up question ids, rule-change impact and the webhook words
+// (the old _settings-*.js tables).
 
-export const SETTINGS_TABS = ["signup", "teams", "entries", "reminders", "judging", "results", "details", "organisers", "links", "notifications", "danger"] as const;
+export const SETTINGS_TABS = ["signup", "teams", "entries", "judging", "results", "details", "organisers", "links", "notifications", "danger"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 export const TAB_LABEL: Record<SettingsTab, string> = {
   signup: "Sign-up",
   teams: "Teams",
   entries: "Entries",
-  reminders: "Reminders",
   judging: "Judging",
   results: "Results",
   details: "Organiser details",
@@ -26,7 +25,7 @@ export const HASH_TAB: Record<string, SettingsTab> = {
   deadline: "entries",
   "entry-rules": "entries",
   handin: "entries",
-  reminders: "reminders",
+  reminders: "entries",
   rubric: "judging",
   mode: "judging",
   "tie-break": "judging",
@@ -39,25 +38,10 @@ export const HASH_TAB: Record<string, SettingsTab> = {
   delete: "danger",
 };
 
-// ---- entries: what teams hand in (server table: host/rules/hackentries Presets)
+// ---- entries: what teams hand in
 
 export type FieldMode = "required" | "optional" | "off" | "one_of";
 export type Fields = Record<string, FieldMode>;
-
-export const PRESETS: Record<string, { label: string; desc: string; fields: Fields; judge_first: "video" | "site" }> = {
-  video_or_website: {
-    label: "Video or website",
-    desc: "Teams show a demo video or a published website, at least one of the two.",
-    fields: { title: "required", problem: "required", tagline: "required", audience: "optional", track: "required", tools: "required", maturity: "required", description: "optional", video_url: "one_of", site: "one_of", code_url: "off", screenshot: "optional" },
-    judge_first: "video",
-  },
-  video_website_code: {
-    label: "Video, website and code link",
-    desc: "Teams show a demo video, a published website and a code link, all three required.",
-    fields: { title: "required", problem: "required", tagline: "required", audience: "optional", track: "required", tools: "required", maturity: "required", description: "optional", video_url: "required", site: "required", code_url: "required", screenshot: "optional" },
-    judge_first: "site",
-  },
-};
 
 export const SUMMARY_ROWS = [
   { id: "problem", label: "Problem, in one line" },
@@ -90,61 +74,12 @@ export function fieldsEqual(a: Fields = {}, b: Fields = {}): boolean {
   return true;
 }
 
-/** withField is the rules after one line changes: still the preset if every line matches it, else custom. */
-export function withField(rules: { preset?: string; fields?: Fields }, field: string, mode: FieldMode): { preset: string; fields: Fields } {
-  const fields = { ...(rules.fields || {}), [field]: mode };
-  const base = PRESETS[rules.preset || ""];
-  return { fields, preset: base && fieldsEqual(fields, base.fields) ? rules.preset! : "custom" };
+/** impactLine is what a tighter rule does to entries already made (the dry run's affected teams); "" means just save. */
+export function impactLine(affected: string[] = []): string {
+  if (!affected.length) return "";
+  const names = affected.length === 1 ? affected[0] : affected.slice(0, -1).join(", ") + " and " + affected[affected.length - 1];
+  return names + (affected.length === 1 ? " is" : " are") + " now missing something you ask for. " + (affected.length === 1 ? "Its entry" : "Their entries") + " will be marked Incomplete at the deadline unless they add it.";
 }
-
-/** presetLabel names what the rules are now: a preset, or Custom (from the last preset picked). */
-export function presetLabel(preset: string | undefined, lastChosen: string | null): string {
-  if (preset && preset !== "custom") return PRESETS[preset]?.label || preset;
-  const base = lastChosen && PRESETS[lastChosen];
-  return base ? `Custom (from ${base.label})` : "Custom";
-}
-
-/** impactLines are what a rule change does to entries already made (the dry run's answer); none means just save. */
-export function impactLines(impact: { submitted_missing?: number; drafts_newly_blocked?: number } = {}): string[] {
-  const out: string[] = [];
-  const s = impact.submitted_missing || 0;
-  const d = impact.drafts_newly_blocked || 0;
-  if (s) out.push(`${s} submitted ${s === 1 ? "entry does" : "entries do"} not meet what you are about to ask for. They stay submitted, and their teams see that you now ask for more.`);
-  if (d) out.push(`${d} draft${d === 1 ? "" : "s"} will need more before ${d === 1 ? "it can" : "they can"} submit.`);
-  return out;
-}
-
-// ---- reminders
-
-/** offsetLabel is "3 days", "1 hour", "90 minutes": minutes only when not a whole hour or day. */
-export function offsetLabel(m: number): string {
-  if (m >= 1440 && m % 1440 === 0) {
-    const d = m / 1440;
-    return d + (d === 1 ? " day" : " days");
-  }
-  if (m >= 60 && m % 60 === 0) {
-    const h = m / 60;
-    return h + (h === 1 ? " hour" : " hours");
-  }
-  return m + (m === 1 ? " minute" : " minutes");
-}
-
-export type ReminderLimits = { min_minutes?: number; max_minutes?: number; max_count?: number };
-
-/** addReminder checks one new reminder ("2", "hours") against the list and limits; it returns the new list or the error line. */
-export function addReminder(list: number[], raw: string, unit: "days" | "hours" | "minutes", lim: ReminderLimits): number[] | string {
-  const n = Number(raw.trim());
-  if (!raw.trim() || !Number.isInteger(n) || n <= 0) return "Enter a whole number.";
-  const minutes = n * (unit === "days" ? 1440 : unit === "hours" ? 60 : 1);
-  const min = lim.min_minutes ?? 1;
-  const max = lim.max_minutes ?? 20160;
-  if (minutes < min || minutes > max) return `Each reminder must be between ${min} minutes and 14 days before the deadline.`;
-  if (list.includes(minutes)) return "Already have a reminder at that time.";
-  if (list.length >= (lim.max_count ?? 5)) return `Up to ${lim.max_count ?? 5} reminders.`;
-  return [...list, minutes].sort((a, b) => b - a);
-}
-
-export const sameOffsets = (a: number[], b: number[]) => JSON.stringify([...a].sort((x, y) => y - x)) === JSON.stringify([...b].sort((x, y) => y - x));
 
 // ---- sign-up questions
 
