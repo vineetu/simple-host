@@ -68,13 +68,16 @@ mcp.Mount(a, mcp.Table{Rows: rows, Screens: screens, Instructions: text}) // Sim
 |---|---|
 | `app.Brand{Name, Support, Mark, Rebuilt}`, `Brand.Slug()`, `a.Branded(text)` | `app`: every user-facing platform string takes the brand; Simple Host's files are rebranded for another one |
 | `app.New(ctx, cfg, product...)` | `product[0]` its tables, later entries its changes, each applied once (`db.ApplyProduct`) |
-| `Sites.Places`, `Sites.Resolve` (with `Site.Managed`, and a not-made site with no ID), `Sites.Address` | `sites/core`; unset, the platform's own shapes |
+| `Sites.Places`, `Sites.Resolve` (with `Site.Managed`, and a not-made site with no ID), `Sites.Address` | `sites/core`; unset, the platform's own shapes. Resolve decides every platform `{site}` route, the create path included, so a product refuses any site it does not own |
 | `a.Sites.ClosePublishing(ctx, q, site, at)`, `sites.PublishOpen` | publishing closes (Commit, rollback); data saves go on |
-| `access.AddMember/RemoveMember/Members/TeamsOf` | teams without invitations, in the product's transaction |
-| `mail.Message{From, ReplyTo, To, Subject, Text, HTML, Unsubscribe}`, `a.Mail.Deliver` | `.invalid` skipped; each send logs `mail_send outcome=...` |
+| `access.AddMember/RemoveMember/RemoveMemberAllowEmpty/Members/MembersJoined/TeamsOf` | teams without invitations, in the product's transaction; RemoveMember keeps the last member |
+| `teams.Invite(ctx, a, team, name, inviter, inviterEmail, email, acceptAt)`, `teams.Accept(ctx, tx, id, person, email)`, `teams.Pending(ctx, q, email)` | the emailed invitation (routes 17, 18) as functions; the mail says the brand and `acceptAt`. No revoke |
+| `mail.Message{From, ReplyTo, To, Subject, Text, HTML, Unsubscribe}`, `a.Mail.Deliver` | `.invalid` is not sent to (`mail.ErrNotSent`); each send logs `mail_send outcome=...` |
 | `notify.Watch(ctx, q, site, rules)`, `db.EventsAfter(ctx, q, cursor, "hook", siteIDs)` | a product's own watch on saved data; the owner is not told. The event carries writer, key and fields (`data.Write`) |
 | `mcp.Table{Rows, Screens, Instructions, Old, OldArgs}`, `mcp.Tool`, `mcp.Screen`, `mcp.Call`, `mcp.HostTools`, `mcp.Pick` | unlisted rows bring `find_tools`/`run_tool`; screens are `ui://<brand slug>/<name>` |
-| `web.MountSiteHelper`, `web.MountUploadPage`, `notify.MountStream`, `connector.MountRevoke` | the mount splits; each package's `Mount` stays Simple Host's whole surface |
+| `mcp.File{Bytes, Type, Name}`, `c.DoFile(method, path, body)` | a row sends bytes as its route's body, or reads a route's file answer (with its suggested name) |
+| `manage.Bin(ctx, q, site)`, `a.Sites.Seal/Open(label, ...)`, `erase.Person(ctx, tx, id)` (+ `Done`), `export.WriteSite(a, export.ZipPut(z), prefix, site, version)` | bin a site, keep a small secret, delete a person, put one site in a zip: each in the product's own change, after its own checks |
+| `web.MountSiteHelper`, `web.MountUploadPage`, `notify.MountStream`, `connector.MountRevoke`, `connector.MountDisconnect` | the mount splits; each package's `Mount` stays Simple Host's whole surface |
 
 `app/composition_test.go` is a throwaway second product that proves the seam and that nothing says
 Simple Host in it. `replay/replay.py` records Simple Host's answers to a fixed request list (`replay/k1.py`)
