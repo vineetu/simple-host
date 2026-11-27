@@ -101,9 +101,6 @@ func TestConnectAnApp(t *testing.T) {
 	if got := me(access).Body; got != nina.ID {
 		t.Fatalf("app acts as %q, want %q", got, nina.ID)
 	}
-	if r := testkit.Call(t, app, "POST", base+"/oauth/token", exchange.Encode(), "Content-Type", form); r.Status != 400 {
-		t.Fatalf("code used twice: %d %s", r.Status, r.Body)
-	}
 	access, _ = tokens(t, app, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refresh}, "client_id": {reg.ID}})
 	if got := me(access).Body; got != nina.ID {
 		t.Fatalf("refreshed token acts as %q", got)

@@ -101,7 +101,8 @@ CREATE TABLE oauth_codes (
   code_challenge TEXT NOT NULL,
   scope          TEXT NOT NULL DEFAULT '',
   expires_at     TIMESTAMPTZ NOT NULL,
-  used_at        TIMESTAMPTZ
+  used_at        TIMESTAMPTZ,
+  grant_id       UUID REFERENCES oauth_grants(id) ON DELETE SET NULL -- what its first use made: ended if it comes back
 );
 
 CREATE TABLE oauth_tokens (
@@ -110,7 +111,8 @@ CREATE TABLE oauth_tokens (
   grant_id   UUID NOT NULL REFERENCES oauth_grants(id) ON DELETE CASCADE,
   person_id  UUID NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  expires_at TIMESTAMPTZ NOT NULL
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at    TIMESTAMPTZ -- a refresh token spent; one that comes back ends its grant
 );
 CREATE INDEX oauth_tokens_grant ON oauth_tokens (grant_id);
 

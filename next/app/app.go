@@ -239,6 +239,11 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	c, err := a.People.Caller(r, siteID)
 	if err != nil {
+		if err == access.ErrBadCredential && r.URL.Path == "/mcp" && mux == a.Routes.Platform && strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
+			// an app token that does not work: the challenge that has the app connect again (RFC 6750)
+			w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token", error_description="The access token is invalid, expired or revoked", `+
+				`resource_metadata="https://`+a.Config.AppDomain+`/.well-known/oauth-protected-resource/mcp"`)
+		}
 		web.Fail(w, r, err)
 		return
 	}

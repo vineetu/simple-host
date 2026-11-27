@@ -1,0 +1,18 @@
+Simple Host answers changed on purpose (HK3 platform, on 416aacb7b). Every
+other replay difference between the base and hk3 is a regression.
+
+P45 (a code or refresh token presented twice ends the connection):
+- POST /oauth/token with a refresh token already spent, by its own app:
+  still 400 invalid_grant with the same text, and now the app's connection
+  ends, so its tokens answer 401 on /v1 and /mcp.
+- POST /oauth/token with a code already spent, by its own app: the same.
+P47 (registration redirect rule):
+- POST /oauth/register with ftp:// (or another blocked system scheme), a
+  query on an app's own scheme, credentials or a fragment: 400
+  invalid_redirect_uri instead of 201. The refusal text is unchanged.
+P48 (/mcp challenge):
+- POST and GET /mcp with an app token that does not work: the 401 carries
+  WWW-Authenticate: Bearer error="invalid_token", error_description="The
+  access token is invalid, expired or revoked", resource_metadata=...
+P49 (root and /mcp-suffixed discovery documents): already answered on
+  416aacb7b, so no difference.

@@ -54,7 +54,9 @@ func NewSecret(prefix string) string {
 }
 
 var (
-	errBadCredential = web.Refuse(http.StatusUnauthorized, "bad_credential", "This key or token does not work. Make a new key in the dashboard, or connect the app again.")
+	// ErrBadCredential is the answer to a key or app token that does not
+	// work (unknown, revoked or run out).
+	ErrBadCredential = web.Refuse(http.StatusUnauthorized, "bad_credential", "This key or token does not work. Make a new key in the dashboard, or connect the app again.")
 	errForged        = web.Refuse(http.StatusForbidden, "csrf_header", "Send the header X-SH-CSRF: 1 with every change made from a page, and send it from a page on this same address.")
 	errSuspended     = web.Refuse(http.StatusForbidden, "account_suspended", "This account is suspended. Write to support if you think this is a mistake.")
 )
@@ -82,13 +84,13 @@ func (p *People) Caller(r *http.Request, siteID string) (web.Caller, error) {
 		via = "key"
 		err = p.DB.QueryRowContext(ctx, `UPDATE keys SET last_used_at = now() WHERE hash = $1 RETURNING person_id`, Hash(key)).Scan(&id)
 		if err == sql.ErrNoRows {
-			return web.Caller{}, errBadCredential
+			return web.Caller{}, ErrBadCredential
 		}
 	} else if tok, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
 		via = "app"
 		err = p.DB.QueryRowContext(ctx, `SELECT person_id FROM oauth_tokens WHERE hash = $1 AND kind = 'access' AND expires_at > now()`, Hash(strings.TrimSpace(tok))).Scan(&id)
 		if err == sql.ErrNoRows {
-			return web.Caller{}, errBadCredential
+			return web.Caller{}, ErrBadCredential
 		}
 	} else if siteID != "" {
 		via = "site"

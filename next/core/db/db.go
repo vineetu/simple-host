@@ -22,13 +22,15 @@ var Schema string
 
 // Version is the schema version the embedded files describe. A database
 // at an older version gets the changes in upgrades, in order.
-const Version = 2
+const Version = 3
 
 // upgrades[v] takes a database from version v to v+1.
 var upgrades = map[int]string{
 	1: `ALTER TABLE sites ADD COLUMN IF NOT EXISTS publish_closed_at TIMESTAMPTZ;
 ALTER TABLE notify_rules DROP CONSTRAINT IF EXISTS notify_rules_kind_check;
 ALTER TABLE notify_rules ADD CONSTRAINT notify_rules_kind_check CHECK (kind IN ('data', 'access', 'hook'));`,
+	2: `ALTER TABLE oauth_codes ADD COLUMN IF NOT EXISTS grant_id UUID REFERENCES oauth_grants(id) ON DELETE SET NULL;
+ALTER TABLE oauth_tokens ADD COLUMN IF NOT EXISTS used_at TIMESTAMPTZ;`,
 }
 
 // Q is a *sql.DB or a *sql.Tx.

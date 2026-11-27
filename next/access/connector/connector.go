@@ -7,17 +7,14 @@ package connector
 
 import (
 	"context"
-	"crypto/sha256"
 	"crypto/subtle"
 	"database/sql"
-	"encoding/base64"
 	"encoding/json"
 	"html/template"
 	"log"
 	"net/http"
 	"net/url"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/lib/pq"
@@ -165,25 +162,6 @@ func (h *handler) muse(w http.ResponseWriter, r *http.Request) error {
 		"grant_types": []string{"authorization_code", "refresh_token"}, "response_types": []string{"code"},
 		"token_endpoint_auth_method": "none", "scope": scope})
 	return nil
-}
-
-// validRedirect: https anywhere, http only back to this computer (apps such
-// as Claude Code listen there), or an app's own scheme. Never fragments.
-func validRedirect(s string) bool {
-	u, err := url.Parse(s)
-	if err != nil || !u.IsAbs() || u.Fragment != "" {
-		return false
-	}
-	switch strings.ToLower(u.Scheme) {
-	case "https":
-		return u.Host != ""
-	case "http":
-		host := u.Hostname()
-		return host == "localhost" || host == "127.0.0.1" || host == "::1"
-	case "javascript", "data", "file", "vbscript":
-		return false
-	}
-	return true
 }
 
 // register is route 57: an app registers itself (RFC 7591).
@@ -345,93 +323,6 @@ func (h *handler) approve(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	return h.back(w, r, q, url.Values{"code": {code}})
-}
-
-// token is route 59: a code or a refresh token for a fresh pair of tokens.
-func (h *handler) token(w http.ResponseWriter, r *http.Request) error {
-	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
-	if err := r.ParseForm(); err != nil {
-		return oauthError(w, http.StatusBadRequest, "invalid_request", "send a form body")
-	}
-	f := r.PostForm
-	id, secret, basic := r.BasicAuth()
-	if !basic {
-		id, secret = f.Get("client_id"), f.Get("client_secret")
-	}
-	c, err := h.client(r.Context(), id)
-	if err != nil && err != sql.ErrNoRows {
-		return err
-	}
-	if err != nil || c.secretHash.Valid && subtle.ConstantTimeCompare([]byte(access.Hash(secret)), []byte(c.secretHash.String)) != 1 {
-		return oauthError(w, http.StatusUnauthorized, "invalid_client", "unknown client or wrong client secret")
-	}
-	switch f.Get("grant_type") {
-	case "authorization_code":
-		return h.redeem(w, r, c)
-	case "refresh_token":
-		return h.refresh(w, r, c)
-	}
-	return oauthError(w, http.StatusBadRequest, "unsupported_grant_type", "use authorization_code or refresh_token")
-}
-
-// redeem spends a code once (only its own app can), whatever happens next,
-// then checks it. An app without a secret must have used PKCE.
-func (h *handler) redeem(w http.ResponseWriter, r *http.Request, c client) error {
-	f := r.PostForm
-	var clientID, personID, redirect, challenge, sc string
-	err := h.a.DB.QueryRowContext(r.Context(), `UPDATE oauth_codes SET used_at = now() WHERE code_hash = $1 AND client_id = $2 AND used_at IS NULL AND expires_at > now()
-		RETURNING client_id, person_id, redirect_uri, code_challenge, scope`, access.Hash(f.Get("code")), c.id).Scan(&clientID, &personID, &redirect, &challenge, &sc)
-	if err == sql.ErrNoRows {
-		return oauthError(w, http.StatusBadRequest, "invalid_grant", "unknown, used or expired code")
-	}
-	if err != nil {
-		return err
-	}
-	verifier := f.Get("code_verifier")
-	sum := sha256.Sum256([]byte(verifier))
-	pkce := base64.RawURLEncoding.EncodeToString(sum[:])
-	switch {
-	case clientID != c.id, redirect != f.Get("redirect_uri"):
-		return oauthError(w, http.StatusBadRequest, "invalid_grant", "the code was issued to another app or address")
-	case challenge != "" && subtle.ConstantTimeCompare([]byte(pkce), []byte(challenge)) != 1, challenge == "" && (verifier != "" || !c.secretHash.Valid):
-		return oauthError(w, http.StatusBadRequest, "invalid_grant", "PKCE verification failed")
-	}
-	var grant string
-	err = h.a.DB.QueryRowContext(r.Context(), `INSERT INTO oauth_grants (person_id, client_id, scope) VALUES ($1, $2, $3)
-		ON CONFLICT (person_id, client_id) DO UPDATE SET scope = EXCLUDED.scope RETURNING id`, personID, c.id, sc).Scan(&grant)
-	if err != nil {
-		return err
-	}
-	return h.issue(w, r, grant, personID, sc)
-}
-
-// refresh spends a refresh token and issues a new pair.
-func (h *handler) refresh(w http.ResponseWriter, r *http.Request, c client) error {
-	var grant, personID, sc string
-	err := h.a.DB.QueryRowContext(r.Context(), `DELETE FROM oauth_tokens t USING oauth_grants g
-		WHERE t.hash = $1 AND t.kind = 'refresh' AND t.expires_at > now() AND g.id = t.grant_id AND g.client_id = $2
-		RETURNING t.grant_id, t.person_id, g.scope`, access.Hash(r.PostForm.Get("refresh_token")), c.id).Scan(&grant, &personID, &sc)
-	if err == sql.ErrNoRows {
-		return oauthError(w, http.StatusBadRequest, "invalid_grant", "unknown or expired refresh token; connect the app again")
-	}
-	if err != nil {
-		return err
-	}
-	return h.issue(w, r, grant, personID, sc)
-}
-
-func (h *handler) issue(w http.ResponseWriter, r *http.Request, grant, personID, sc string) error {
-	at, rt := access.NewSecret("shat_"), access.NewSecret("shrt_")
-	now := time.Now()
-	if _, err := h.a.DB.ExecContext(r.Context(), `INSERT INTO oauth_tokens (hash, kind, grant_id, person_id, expires_at)
-		VALUES ($1, 'access', $3, $4, $5), ($2, 'refresh', $3, $4, $6)`, access.Hash(at), access.Hash(rt), grant, personID,
-		now.Add(accessLife), now.Add(refreshLife)); err != nil {
-		return err
-	}
-	w.Header().Set("Cache-Control", "no-store")
-	web.JSON(w, http.StatusOK, map[string]any{"access_token": at, "token_type": "Bearer", "expires_in": int(accessLife.Seconds()),
-		"refresh_token": rt, "scope": sc})
-	return nil
 }
 
 // disconnect is route 13: the app's tokens stop at once.
