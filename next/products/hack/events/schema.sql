@@ -1,0 +1,1 @@
+-- products/hack/events owns no table yet.

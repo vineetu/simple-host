@@ -1,0 +1,1 @@
+-- products/hack/assistant owns no table yet.

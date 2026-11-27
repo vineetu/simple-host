@@ -1,0 +1,1 @@
+-- products/hack/sites owns no table yet.

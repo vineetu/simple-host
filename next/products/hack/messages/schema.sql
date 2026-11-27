@@ -1,0 +1,1 @@
+-- products/hack/messages owns no table yet.

@@ -1,0 +1,1 @@
+-- products/hack/people owns no table yet.

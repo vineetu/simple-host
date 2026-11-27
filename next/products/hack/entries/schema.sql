@@ -1,0 +1,1 @@
+-- products/hack/entries owns no table yet.

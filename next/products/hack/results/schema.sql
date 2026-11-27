@@ -1,0 +1,1 @@
+-- products/hack/results owns no table yet.

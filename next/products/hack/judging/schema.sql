@@ -1,0 +1,1 @@
+-- products/hack/judging owns no table yet.
