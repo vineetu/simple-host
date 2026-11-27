@@ -10,8 +10,6 @@ package core
 // (TestPlugs with HK3_INTEGRATION=1). Which later phase fills what:
 //
 //	content  (4B): Tracks, EventLook, WebsiteMode, PageReady; theme ... coc_text
-//	people   (2A): SignupOf, Waiting, Answers; approval_required, applications_open, listed
-//	teams    (2A): TeamRules, OpenTeams, Looking; team_size_max, team_finding; TeamJoined, MemberLeft
 //	sites    (2B): TeamSiteState; TeamDeleted
 //	entries  (2B): EntryOf, EntryStatuses, Judgeable, Cards
 //	judging  (3A): Rubric, Standings, JudgeWorkOf, JudgingProgress, JudgingClosesAt, JudgingReady; judging_ends_at; StageChanged
@@ -29,7 +27,6 @@ import (
 	"simplehost/app"
 	"simplehost/core/db"
 	"simplehost/core/web"
-	"simplehost/products/hack/core/rules/model"
 )
 
 // none is a placeholder fact answering the zero value (nothing set).
@@ -58,14 +55,6 @@ func init() {
 	is(WebsiteMode, "builtin")
 	none(PageReady)
 
-	is(SignupOf, Signup{Questions: []model.SignupQuestion{}, AcceptNewPeople: true})
-	none(Waiting)
-	none(Answers)
-
-	is(TeamRules, TeamRule{MaxTeamSize: 20, TeamFinding: true})
-	none(OpenTeams)
-	none(Looking)
-
 	none(TeamSiteState)
 
 	none(EntryOf)
@@ -92,19 +81,12 @@ func init() {
 		unbuilt(s, "")
 	}
 	unbuilt(OverallPrizes, []string{})
-	unbuilt(Approval, false)
-	unbuilt(AcceptNewPeople, true)
-	unbuilt(Listed, false)
-	unbuilt(MaxTeamSize, 20)
-	unbuilt(TeamFinding, true)
 	unbuilt[*time.Time](JudgingCloses, nil)
 	unbuilt(SubmissionsPublic, false)
 	unbuilt(GalleryOpen, false)
 
 	StageChanged.waitFor("judging", "messages")
-	TeamJoined.waitFor("teams")
 	TeamDeleted.waitFor("sites")
-	MemberLeft.waitFor("teams")
 	ApplicationDecided.waitFor("messages")
 
 	notBuilt = func(r *Router) {
