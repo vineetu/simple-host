@@ -159,7 +159,7 @@ func leave(ctx context.Context, a *app.App, tx *sql.Tx, ev core.Event, personID 
 	case err != nil:
 		return err
 	case len(ids) == 1 && ids[0] == personID:
-		return access.RemoveMemberAllowEmpty(ctx, tx, ev.ID, personID)
+		return core.RemoveLastOrganiser(ctx, a, tx, ev, personID)
 	}
 	for _, id := range ids {
 		if id == personID {

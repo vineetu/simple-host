@@ -179,3 +179,23 @@ func RemoveOrganiser(ctx context.Context, a *app.App, tx *sql.Tx, ev Event, pers
 	}
 	return access.RemoveMember(ctx, tx, ev.ID, personID)
 }
+
+// RemoveLastOrganiser takes the only organiser off an ended event, leaving
+// it with none (MemberLeft first): the event, its page and results stay
+// when that person deletes their account (card 21). Before Ended the last
+// organiser stays (card 3).
+func RemoveLastOrganiser(ctx context.Context, a *app.App, tx *sql.Tx, ev Event, personID string) error {
+	ids, err := Organisers(ctx, tx, ev.ID)
+	switch {
+	case err != nil:
+		return err
+	case len(ids) != 1 || ids[0] != personID:
+		return ErrNotMember
+	case !ev.Ended():
+		return errLastOrganiser
+	}
+	if err := MemberLeft.Emit(ctx, a, tx, Leaving{Event: ev, PersonID: personID, Role: Organiser}); err != nil {
+		return err
+	}
+	return access.RemoveMemberAllowEmpty(ctx, tx, ev.ID, personID)
+}
