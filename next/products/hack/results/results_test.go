@@ -171,11 +171,16 @@ func TestEntriesZip(t *testing.T) {
 				folders[dir] = true
 			}
 		}
+		for name := range files {
+			if strings.Contains(name, "/site/data/") || strings.Contains(name, "/site/stored/") {
+				t.Fatalf("%s: saved data or visitors' uploads in the zip: %s", what, name)
+			}
+		}
 		if len(folders) != 3 || !files["entries.csv"] {
 			t.Fatalf("%s: want 3 folders and entries.csv, got %v", what, files)
 		}
 		for _, tm := range teams {
-			for _, f := range []string{"card.txt", "screenshot.png", "site/files/index.html"} {
+			for _, f := range []string{"card.txt", "screenshot.png", "site/index.html"} {
 				if !files[tm.Slug+"/"+f] {
 					t.Fatalf("%s: %s has no %s: %v", what, tm.Slug, f, files)
 				}

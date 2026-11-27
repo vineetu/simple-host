@@ -176,8 +176,9 @@ func cardLines(t core.Team, e core.Entry, track string) [][2]string {
 }
 
 // entries writes the all-entries zip: entries.csv, then one folder per
-// team (its address name) with card.txt, its screenshot, and site/ as the
-// platform's site archive writes it (files/, data/, stored/).
+// team (its address name) with card.txt, its screenshot, and site/ with
+// the site's published files only (decision 3): never its saved data or its
+// visitors' uploads.
 func (h *handler) entries(ctx context.Context, w io.Writer, ev core.Event) error {
 	teams, err := core.Teams(ctx, h.a.DB, ev.ID)
 	if err != nil {
@@ -239,7 +240,7 @@ func (h *handler) entries(ctx context.Context, w io.Writer, ev core.Event) error
 			return err
 		}
 		if site != nil {
-			if err := export.WriteSite(h.a, export.ZipPut(z), t.Slug+"/site/", site.ID, site.LiveVersion); err != nil {
+			if err := export.WriteSiteFiles(h.a, export.ZipPut(z), t.Slug+"/site/", site.ID, site.LiveVersion); err != nil {
 				return err
 			}
 		}

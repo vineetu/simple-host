@@ -197,6 +197,13 @@ func WriteSite(a *app.App, put Put, prefix, siteID string, version int) error {
 	return nil
 }
 
+// WriteSiteFiles puts only a site's published files (version, its live
+// one) into an archive under prefix: none of its saved data or file stores.
+// The same rule as WriteSite: the caller has verified it may read siteID.
+func WriteSiteFiles(a *app.App, put Put, prefix, siteID string, version int) error {
+	return add(put, prefix, a.Sites.VersionDir(siteID, version))
+}
+
 // add puts every regular file under dir into the archive under prefix (a
 // missing dir adds nothing).
 func add(put Put, prefix, dir string) error {
