@@ -156,8 +156,8 @@ type (
 	// Announcement is one of the event's announcements, the pinned first.
 	Announcement struct {
 		ID, Title, Text string
-		Pinned   bool
-		At       time.Time
+		Pinned          bool
+		At              time.Time
 	}
 )
 
@@ -199,9 +199,9 @@ var (
 	Scores          = newFact[string, []Score]("scores", "judging")     // event id: the scores that count
 
 	// results
-	PublishedOf  = newFact[string, Published]("published results", "results")
+	PublishedOf   = newFact[string, Published]("published results", "results")
 	PeoplesChoice = newFact[string, bool]("people's choice on", "results") // event id: the event page's vote card
-	ResultsShown = newFact[string, ResultsView]("results view", "results")
+	ResultsShown  = newFact[string, ResultsView]("results view", "results")
 
 	// messages
 	Announcements = newFact[string, []Announcement]("announcements", "messages")
