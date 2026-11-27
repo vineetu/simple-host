@@ -12,8 +12,6 @@ package core
 //	content  (4B): Tracks, EventLook, WebsiteMode, PageReady; theme ... coc_text
 //	people   (2A): SignupOf, Waiting, Answers; approval_required, applications_open, listed
 //	teams    (2A): TeamRules, OpenTeams, Looking; team_size_max, team_finding; TeamJoined, MemberLeft
-//	sites    (2B): TeamSiteState; TeamDeleted
-//	entries  (2B): EntryOf, EntryStatuses, Judgeable, Cards
 //	messages (3B): Announcements, Unread; StageChanged, ApplicationDecided
 //	results  (4A): PublishedOf, ResultsShown; submissions_public, gallery_open
 //	account  (4C): EmailUpdates
@@ -64,13 +62,6 @@ func init() {
 	none(OpenTeams)
 	none(Looking)
 
-	none(TeamSiteState)
-
-	none(EntryOf)
-	none(EntryStatuses)
-	none(Judgeable)
-	none(Cards)
-
 	none(PublishedOf)
 	none(ResultsShown)
 
@@ -93,7 +84,6 @@ func init() {
 
 	StageChanged.waitFor("messages")
 	TeamJoined.waitFor("teams")
-	TeamDeleted.waitFor("sites")
 	MemberLeft.waitFor("teams")
 	ApplicationDecided.waitFor("messages")
 
