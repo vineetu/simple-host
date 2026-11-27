@@ -10,7 +10,6 @@ package core
 // (TestPlugs with HK3_INTEGRATION=1). Which later phase fills what:
 //
 //	content  (4B): Tracks, EventLook, WebsiteMode, PageReady; theme ... coc_text
-//	messages (3B): Announcements, Unread; StageChanged, ApplicationDecided
 //	results  (4A): gallery_open (no card asks for it: left for the scope gate)
 //	account  (4C): EmailUpdates
 //	every package: the 501 answer for its routes, until it mounts them
@@ -51,9 +50,6 @@ func init() {
 	is(WebsiteMode, "builtin")
 	none(PageReady)
 
-	none(Announcements)
-	none(Unread)
-
 	is(EmailUpdates, true) // on by default (card 16)
 
 	for _, s := range []*Setting[string]{Theme, AccentColor, Tagline, About, RulesText, Prizes, CocText} {
@@ -61,9 +57,6 @@ func init() {
 	}
 	unbuilt(OverallPrizes, []string{})
 	unbuilt(GalleryOpen, false)
-
-	StageChanged.waitFor("messages")
-	ApplicationDecided.waitFor("messages")
 
 	notBuilt = func(r *Router) {
 		r.Extra("core", "/v1/hack/", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {

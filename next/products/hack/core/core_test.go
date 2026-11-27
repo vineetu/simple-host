@@ -144,14 +144,13 @@ func TestPlugs(t *testing.T) {
 		return
 	}
 	got := strings.Join(left, "\n")
-	for _, name := range []string{"fact tracks (content)", "fact unread (messages)",
-		"fact email updates (account)", "setting gallery_open (results)",
-		"hook stage changed (messages)", "hook application decided (messages)", "routes: /v1/hack/"} {
+	for _, name := range []string{"fact tracks (content)",
+		"fact email updates (account)", "setting gallery_open (results)", "routes: /v1/hack/"} {
 		if !strings.Contains(got, name) {
 			t.Errorf("Pending does not list %q", name)
 		}
 	}
-	if len(left) != 7+9+2+1 {
-		t.Errorf("%d pending, want 19 (7 facts, 9 settings, 2 hook subscriptions, the route fallback):\n%s", len(left), got)
+	if len(left) != 5+9+1 {
+		t.Errorf("%d pending, want 15 (5 facts, 9 settings, the route fallback):\n%s", len(left), got)
 	}
 }
