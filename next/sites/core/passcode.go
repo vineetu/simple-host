@@ -52,24 +52,45 @@ func (k *passcodeKeys) set(b64 string) error {
 
 // SealPasscode encrypts a passcode for the sites.passcode_enc column.
 func (s *Sites) SealPasscode(siteID, code string) ([]byte, error) {
+	return s.seal([]byte("site:"+siteID), code)
+}
+
+// OpenPasscode decrypts a site's passcode, so the owner can see it again.
+func (s *Sites) OpenPasscode(site *Site) (string, error) {
+	return s.open([]byte("site:"+site.ID), site.PasscodeEnc)
+}
+
+// Seal encrypts a small secret a product keeps (a webhook's signing
+// secret) with the service's passcode key. label names what it is for
+// ("hook:<id>"): Open needs the same label, so one sealed secret never
+// opens as another, nor as a passcode.
+func (s *Sites) Seal(label, secret string) ([]byte, error) {
+	return s.seal([]byte("sealed:"+label), secret)
+}
+
+// Open decrypts what Seal sealed under label.
+func (s *Sites) Open(label string, sealed []byte) (string, error) {
+	return s.open([]byte("sealed:"+label), sealed)
+}
+
+func (s *Sites) seal(label []byte, secret string) ([]byte, error) {
 	if s.keys.AEAD == nil {
 		return nil, errNoKey
 	}
 	nonce := make([]byte, s.keys.AEAD.NonceSize())
 	rand.Read(nonce)
-	return s.keys.AEAD.Seal(nonce, nonce, []byte(code), []byte("site:"+siteID)), nil
+	return s.keys.AEAD.Seal(nonce, nonce, []byte(secret), label), nil
 }
 
-// OpenPasscode decrypts a site's passcode, so the owner can see it again.
-func (s *Sites) OpenPasscode(site *Site) (string, error) {
+func (s *Sites) open(label, sealed []byte) (string, error) {
 	if s.keys.AEAD == nil {
 		return "", errNoKey
 	}
 	n := s.keys.AEAD.NonceSize()
-	if len(site.PasscodeEnc) < n+s.keys.AEAD.Overhead() {
-		return "", errors.New("the stored passcode cannot be opened")
+	if len(sealed) < n+s.keys.AEAD.Overhead() {
+		return "", errors.New("the stored secret cannot be opened")
 	}
-	pt, err := s.keys.AEAD.Open(nil, site.PasscodeEnc[:n], site.PasscodeEnc[n:], []byte("site:"+site.ID))
+	pt, err := s.keys.AEAD.Open(nil, sealed[:n], sealed[n:], label)
 	return string(pt), err
 }
 

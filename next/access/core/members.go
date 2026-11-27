@@ -3,6 +3,7 @@ package access
 import (
 	"context"
 	"errors"
+	"time"
 
 	"simplehost/core/db"
 )
@@ -67,7 +68,36 @@ func RemoveMemberAllowEmpty(ctx context.Context, q db.Q, teamID, personID string
 
 // Members is the ids of a team's members, first joined first.
 func Members(ctx context.Context, q db.Q, teamID string) ([]string, error) {
-	return ids(ctx, q, `SELECT person_id FROM team_members WHERE team_id = $1 ORDER BY joined_at, person_id`, teamID)
+	ms, err := MembersJoined(ctx, q, teamID)
+	out := make([]string, len(ms))
+	for i, m := range ms {
+		out[i] = m.ID
+	}
+	return out, err
+}
+
+// Member is one member of a team and when they joined it.
+type Member struct {
+	ID     string
+	Joined time.Time
+}
+
+// MembersJoined is Members with each member's join time.
+func MembersJoined(ctx context.Context, q db.Q, teamID string) ([]Member, error) {
+	rows, err := q.QueryContext(ctx, `SELECT person_id, joined_at FROM team_members WHERE team_id = $1 ORDER BY joined_at, person_id`, teamID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Member{}
+	for rows.Next() {
+		var m Member
+		if err := rows.Scan(&m.ID, &m.Joined); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
 }
 
 // TeamsOf is the ids of the teams a person is in, first joined first.

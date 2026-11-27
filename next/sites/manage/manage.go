@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"simplehost/app"
+	"simplehost/core/db"
 	"simplehost/core/web"
 	sites "simplehost/sites/core"
 )
@@ -90,7 +91,7 @@ func (h *handler) remove(w http.ResponseWriter, r *http.Request) error {
 	if err := h.a.Sites.Manage(r, site); err != nil {
 		return err
 	}
-	if _, err := h.a.DB.ExecContext(r.Context(), `UPDATE sites SET deleted_at = now() WHERE id = $1`, site.ID); err != nil {
+	if err := Bin(r.Context(), h.a.DB, site); err != nil {
 		return err
 	}
 	h.a.Sites.Forget(site.OwnerID, site.ID)
@@ -124,6 +125,14 @@ func Restore(r *http.Request, a *app.App, ownerID, name string) (*sites.Site, er
 		a.Sites.Forget(ownerID, site.ID)
 	}
 	return site, err
+}
+
+// Bin puts site in the bin with everything, for BinDays, inside the
+// caller's own change (q may be its transaction), after the caller's own
+// checks. Call a.Sites.Forget(site.OwnerID, site.ID) once q commits.
+func Bin(ctx context.Context, q db.Q, site *sites.Site) error {
+	_, err := q.ExecContext(ctx, `UPDATE sites SET deleted_at = now() WHERE id = $1 AND deleted_at IS NULL`, site.ID)
+	return err
 }
 
 // SetOffline takes a site offline (every address shows "offline", everything
