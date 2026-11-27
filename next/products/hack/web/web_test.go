@@ -49,6 +49,9 @@ func TestEveryAddress(t *testing.T) {
 	for _, f := range web.Files {
 		addresses[f.Path] = want{200, strings.Split(f.Type, ";")[0]}
 	}
+	for _, name := range web.Film {
+		addresses["/film/"+name] = want{200, map[bool]string{true: "video/", false: "image/jpeg"}[!strings.HasSuffix(name, ".jpg")]}
+	}
 	mentions := map[string]int{}
 	for path, w := range addresses {
 		r := get(path)
@@ -66,6 +69,15 @@ func TestEveryAddress(t *testing.T) {
 		}
 	}
 	t.Logf("Simple Host mentions in the legal pages, served unchanged: %v", mentions)
+	// The owner's films play on the home and companies pages, and seek.
+	for page, film := range map[string]string{"/": "hack-film-", "/companies": "hack-companies-film-"} {
+		if b := get(page).Body; !strings.Contains(b, `id="player"`) || !strings.Contains(b, "/film/"+film+"1280-poster.jpg") {
+			t.Errorf("%s has no film", page)
+		}
+	}
+	if r := testkit.Call(t, nobody, "GET", hacktest.App+"/film/hack-film-390.mp4", nil, "Range", "bytes=0-99"); r.Status != 206 || len(r.Body) != 100 {
+		t.Errorf("the film does not seek: %d, %d bytes", r.Status, len(r.Body))
+	}
 	if home := get("/").Body; !strings.Contains(home, `<header class="sh-header sh-hack">`) || !regexp.MustCompile(`<script nonce="[^"]+">`).MatchString(home) {
 		t.Errorf("home page chrome or script nonce")
 	}

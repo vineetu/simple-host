@@ -6,6 +6,7 @@ import (
 	"html"
 	"io/fs"
 	"net/http"
+	"path"
 	"strings"
 
 	"simplehost/app"
@@ -36,6 +37,14 @@ var Files = []struct{ Path, File, Type string }{
 	{"/robots.txt", "robots.txt", "text/plain; charset=utf-8"},
 }
 
+// Film is the owner's two films, on the home and companies pages: each at
+// /film/<name>, played from the page (ranges answered, so it seeks).
+var Film = []string{
+	"hack-film-390.mp4", "hack-film-1280.mp4", "hack-film-390.webm", "hack-film-1280.webm", "hack-film-390-poster.jpg", "hack-film-1280-poster.jpg",
+	"hack-companies-film-390.mp4", "hack-companies-film-1280.mp4", "hack-companies-film-390.webm", "hack-companies-film-1280.webm",
+	"hack-companies-film-390-poster.jpg", "hack-companies-film-1280-poster.jpg",
+}
+
 // Skills are the three hackathon skills /skills.zip holds (SPEC R9), each
 // under its own folder as static/skills has it.
 var Skills = []string{"run-hackathon", "join-hackathon", "judge-hackathon"}
@@ -52,6 +61,10 @@ func mountFiles(a *app.App, r *core.Router) {
 			b = read(static, "static/files/"+f.File)
 		}
 		r.Extra("web", "GET "+f.Path, file(f.Path, f.Type, b))
+	}
+	for _, name := range Film {
+		typ := map[string]string{".mp4": "video/mp4", ".webm": "video/webm", ".jpg": "image/jpeg"}[path.Ext(name)]
+		r.Extra("web", "GET /film/"+name, file(name, typ, read(static, "static/files/film/"+name)))
 	}
 	r.Extra("web", "GET /skills.zip", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Content-Disposition", `attachment; filename="simple-hack-skills.zip"`)
