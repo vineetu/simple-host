@@ -26,7 +26,7 @@ a sibling feature; what two features need goes in their module's `core`.
 | | `data/{files,recipes,rows,rules,sql,values}` | each one kind of saved data |
 | workflows | `ops/{admin,erase,export,holds,idle,notify}` | jobs that span modules; operator reports; notifications |
 | surfaces | `api`, `mcp`, `web`, `compat` | `/v1/me` and `/v1/sites/{site}`; the AI connection (`mcp.Table`, `mcp.Tool`, `mcp.Pick`, `HostTable`); Simple Host's pages; old shapes (temporary) |
-| programs | `cmd/simple-host-next`, `cmd/simple-hack`, `cmd/sh-copy` (on `cmd/copykit`) | composition: what is mounted and started |
+| programs | `cmd/simple-host-next`, `cmd/simple-hack`, `cmd/sh-copy` (on `cmd/shared-copy`) | composition: what is mounted and started |
 | proof | `journeys/`, `core/testkit`, `replay/` | whole-program tests, the test starter, the recorded-answers diff |
 
 **Products** are composed at build time; there is no registry and no runtime switch.

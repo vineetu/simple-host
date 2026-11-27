@@ -25,7 +25,7 @@ layers | mcp -> compat | 1 | compat is temporary (goes 2026-12-25); not fixed, d
 product-words | access/core: hack | 1 | reserved names list includes simplehack/simple-hack; a product should add its own reserved names
 
 # size-file
-size-file | cmd/sh-copy/disk.go | 1 | one-time copy program; deleted after the switch
+size-file | cmd/shared-copy/disk.go | 1 | one-time copy program; deleted after the switch
 size-file | compat/routes.go | 1 | compat is temporary (goes 2026-12-25); not fixed, deleted
 size-file | mcp/tools.go | 1 | Simple Host's 26-row tool table in one file; split per family (sites, data, access) when next touched
 

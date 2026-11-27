@@ -1,4 +1,4 @@
-package main
+package sharedcopy
 
 import (
 	"bytes"
@@ -24,16 +24,16 @@ import (
 	data "simplehost/data/core"
 )
 
-// versions: the live version and the last published ones before it, up to
+// Versions: the live version and the last published ones before it, up to
 // the kept count, hard-linked from the old folders. The live version comes
 // from the old site's current/ folder, which is what the old service serves
 // (some sites change files there in place, or rsync straight into it):
 // followed when it is a link, copied when it is a real folder. Drafts never
 // published stay behind.
-func (r *runner) versions(ctx context.Context, write bool) ([]row, error) {
-	old, err := query(ctx, r.old, r.sql(fmt.Sprintf(`
+func (r *Run) Versions(ctx context.Context, write bool) ([]Row, error) {
+	old, err := Query(ctx, r.Old, r.SQL(fmt.Sprintf(`
 		SELECT v.site_id::text, v.version_number::text,
-			(SELECT u.id FROM users u WHERE u.id::text = v.author OR lower(u.username) = lower(v.author) OR u.handle = v.author LIMIT 1)::text,
+			(SELECT u.id FROM users u WHERE u.id IN {people} AND (u.id::text = v.author OR lower(u.username) = lower(v.author) OR u.handle = v.author) LIMIT 1)::text,
 			COALESCE(v.created_at, {never})::text, {dir} || '/v' || v.version_number, (v.version_number = s.active_version)::text
 		FROM (SELECT v.*, row_number() OVER (PARTITION BY v.site_id ORDER BY v.version_number = s.active_version DESC, v.version_number DESC) AS rank
 			FROM versions v JOIN sites s ON s.id = v.site_id WHERE v.status = 'active' AND s.id IN {copied}) v
@@ -41,33 +41,33 @@ func (r *runner) versions(ctx context.Context, write bool) ([]row, error) {
 	if err != nil {
 		return nil, err
 	}
-	var out []row
+	var out []Row
 	for _, x := range old {
 		n, _ := strconv.Atoi(x[1].String)
-		src, dst, link, rules := filepath.Join(r.cfg.OldDir, x[4].String), r.sites.VersionDir(x[0].String, n), true, ""
+		src, dst, link, rules := filepath.Join(r.OldDir, x[4].String), r.Sites.VersionDir(x[0].String, n), true, ""
 		if x[5].String == "true" {
-			rules = siteRedirects(src)
-			src, link = liveFolder(src)
+			rules = SiteRedirects(src)
+			src, link = LiveFolder(src)
 		}
 		if _, err := os.Stat(src); err != nil {
-			r.note("files missing on disk", x[0].String, "version %d has no folder in the old data folder", n)
+			r.Note("files missing on disk", x[0].String, "version %d has no folder in the old data folder", n)
 			continue
 		}
 		size, err := r.tree(src, dst, link, write, rules)
 		if err != nil {
 			return nil, err
 		}
-		r.keep[dst], r.keep[filepath.Dir(dst)] = true, true
-		out = append(out, row{x[0], x[1], x[2], x[3], text(strconv.FormatInt(size, 10))})
+		r.Keep[dst], r.Keep[filepath.Dir(dst)] = true, true
+		out = append(out, Row{x[0], x[1], x[2], x[3], Text(strconv.FormatInt(size, 10))})
 	}
 	return out, nil
 }
 
-// liveFolder is what the old service serves for a site whose live version is
+// LiveFolder is what the old service serves for a site whose live version is
 // in folder v: its current/ folder beside v, followed when it is a link (then
 // hard links are safe), copied when it is a real folder (it changes in place).
 // No current/ at all: v itself.
-func liveFolder(v string) (string, bool) {
+func LiveFolder(v string) (string, bool) {
 	cur := filepath.Join(filepath.Dir(v), "current")
 	info, err := os.Lstat(cur)
 	switch {
@@ -82,13 +82,11 @@ func liveFolder(v string) (string, bool) {
 	return cur, false
 }
 
-func text(s string) sql.NullString { return sql.NullString{String: s, Valid: true} }
-
-// siteRedirects is the old site folder's own redirects file (beside
+// SiteRedirects is the old site folder's own redirects file (beside
 // current/ and the version folders of version folder v), or "". The old
 // service reads it before current/_redirects, so it becomes the live
 // version's _redirects.
-func siteRedirects(v string) string {
+func SiteRedirects(v string) string {
 	p := filepath.Join(filepath.Dir(v), "redirects")
 	if info, err := os.Lstat(p); err == nil && info.Mode().IsRegular() {
 		return p
@@ -100,7 +98,7 @@ func siteRedirects(v string) string {
 // versions, copies for file stores. rules, when set, is copied in as
 // _redirects in place of src's own. Without write it only reports what
 // differs. It returns the bytes in src.
-func (r *runner) tree(src, dst string, link, write bool, rules string) (int64, error) {
+func (r *Run) tree(src, dst string, link, write bool, rules string) (int64, error) {
 	var total int64
 	seen := map[string]bool{}
 	err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
@@ -122,10 +120,10 @@ func (r *runner) tree(src, dst string, link, write bool, rules string) (int64, e
 			return nil
 		}
 		if !write {
-			r.diff("file %s: missing or different in the new data folder", to)
+			r.Diff("file %s: missing or different in the new data folder", to)
 			return nil
 		}
-		r.changes++
+		r.Changes++
 		os.Remove(to)
 		if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 			return err
@@ -146,9 +144,9 @@ func (r *runner) tree(src, dst string, link, write bool, rules string) (int64, e
 		}
 		if !same(rules, to) {
 			if !write {
-				r.diff("file %s: missing or different in the new data folder", to)
+				r.Diff("file %s: missing or different in the new data folder", to)
 			} else {
-				r.changes++
+				r.Changes++
 				os.Remove(to)
 				if err := os.MkdirAll(dst, 0o755); err != nil {
 					return 0, err
@@ -162,10 +160,10 @@ func (r *runner) tree(src, dst string, link, write bool, rules string) (int64, e
 	filepath.WalkDir(dst, func(p string, d fs.DirEntry, err error) error {
 		if rel, _ := filepath.Rel(dst, p); err == nil && !d.IsDir() && !seen[rel] {
 			if write {
-				r.changes++
+				r.Changes++
 				return os.Remove(p)
 			}
-			r.diff("file %s: in the new data folder but not in the old", p)
+			r.Diff("file %s: in the new data folder but not in the old", p)
 		}
 		return nil
 	})
@@ -219,18 +217,18 @@ type space struct {
 	files               string // old file store folder
 }
 
-// namespaces turns every old resource into a namespace, and the older kinds
+// Namespaces turns every old resource into a namespace, and the older kinds
 // kept in Postgres (sites.state, collection_items) into "state" and
 // "collections" namespaces for sites visited in the last 90 days.
-func (r *runner) namespaces(ctx context.Context, write bool) ([]row, error) {
-	res, err := query(ctx, r.old, r.sql(`
+func (r *Run) Namespaces(ctx context.Context, write bool) ([]Row, error) {
+	res, err := Query(ctx, r.Old, r.SQL(`
 		SELECT x.site_id::text, x.name, x.kind, x.rules::text, COALESCE((SELECT json_object_agg(lower(t.table_name), t.rules) FROM site_storage_tables t
 			WHERE t.site_id = x.site_id AND t.resource_name = x.name AND t.rules IS NOT NULL)::text, '{}'), COALESCE(s.created_at, {never})::text, {dir}
 		FROM site_storage_resources x JOIN sites s ON s.id = x.site_id WHERE s.id IN {copied} ORDER BY 1, 2`))
 	if err != nil {
 		return nil, err
 	}
-	files, err := query(ctx, r.old, r.sql(`SELECT site_id::text, resource_name, path, NULLIF(writer_id, ''), created_at::text
+	files, err := Query(ctx, r.Old, r.SQL(`SELECT site_id::text, resource_name, path, NULLIF(writer_id, ''), created_at::text
 		FROM site_storage_files WHERE site_id IN {copied} ORDER BY 1, 2, 3`))
 	if err != nil {
 		return nil, err
@@ -238,9 +236,9 @@ func (r *runner) namespaces(ctx context.Context, write bool) ([]row, error) {
 	var spaces []*space
 	taken := map[string]bool{}
 	for _, x := range res {
-		site, name, kind, dir := x[0].String, x[1].String, x[2].String, filepath.Join(r.cfg.OldDir, x[6].String, "runtime")
+		site, name, kind, dir := x[0].String, x[1].String, x[2].String, filepath.Join(r.OldDir, x[6].String, "runtime")
 		if !data.ValidName(name) {
-			r.note("saved data not carried", site, "%q is not a namespace name (lower-case letters, digits, _ or -)", name)
+			r.Note("saved data not carried", site, "%q is not a namespace name (lower-case letters, digits, _ or -)", name)
 			continue
 		}
 		taken[site+"/"+name] = true
@@ -255,7 +253,7 @@ func (r *runner) namespaces(ctx context.Context, write bool) ([]row, error) {
 			json.Unmarshal([]byte(x[4].String), &own)
 			sp.seed = filepath.Join(dir, "sqlite", name+".sqlite")
 			sp.fill = func(ctx context.Context, f *sql.DB) error {
-				names, err := query(ctx, f, `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('_values', '_files')`)
+				names, err := Query(ctx, f, `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('_values', '_files')`)
 				for _, t := range names {
 					if rs, ok := own[strings.ToLower(t[0].String)]; ok {
 						sp.rules[t[0].String] = rs
@@ -289,7 +287,7 @@ func (r *runner) namespaces(ctx context.Context, write bool) ([]row, error) {
 						head, size, err = sniff(filepath.Join(sp.files, y[2].String))
 					}
 					if err != nil {
-						r.note("files missing on disk", site, "file %s of %s is missing", y[2].String, name)
+						r.Note("files missing on disk", site, "file %s of %s is missing", y[2].String, name)
 						continue
 					}
 					if _, err := f.ExecContext(ctx, `INSERT INTO _files (name, size, type, visitor_id, created_at) VALUES (?, ?, ?, ?, ?)`,
@@ -306,7 +304,7 @@ func (r *runner) namespaces(ctx context.Context, write bool) ([]row, error) {
 	if err != nil {
 		return nil, err
 	}
-	var out []row
+	var out []Row
 	for _, sp := range append(spaces, older...) {
 		x, err := r.build(ctx, sp, write)
 		if err != nil {
@@ -318,11 +316,11 @@ func (r *runner) namespaces(ctx context.Context, write bool) ([]row, error) {
 }
 
 // values fills _values from an old key-value file.
-func (r *runner) values(ctx context.Context, f *sql.DB, old string) error {
+func (r *Run) values(ctx context.Context, f *sql.DB, old string) error {
 	if _, err := os.Stat(old); err != nil {
 		return nil // declared, never written
 	}
-	tmp := filepath.Join(r.tmp, "kv.sqlite")
+	tmp := filepath.Join(r.Tmp, "kv.sqlite")
 	defer os.Remove(tmp)
 	defer os.Remove(tmp + "-wal")
 	if err := seed(old, tmp); err != nil {
@@ -333,9 +331,9 @@ func (r *runner) values(ctx context.Context, f *sql.DB, old string) error {
 		return err
 	}
 	defer kv.Close()
-	rows, err := query(ctx, kv, `SELECT key, value, NULLIF(visitor_id, ''), updated_at FROM kv`)
+	rows, err := Query(ctx, kv, `SELECT key, value, NULLIF(visitor_id, ''), updated_at FROM kv`)
 	for _, x := range rows {
-		if _, err := f.ExecContext(ctx, `INSERT INTO _values (key, value, visitor_id, updated_at) VALUES (?, ?, ?, ?)`, args(x)...); err != nil {
+		if _, err := f.ExecContext(ctx, `INSERT INTO _values (key, value, visitor_id, updated_at) VALUES (?, ?, ?, ?)`, Args(x)...); err != nil {
 			return err
 		}
 	}
@@ -343,14 +341,14 @@ func (r *runner) values(ctx context.Context, f *sql.DB, old string) error {
 }
 
 // older are the saved data kinds the old service kept in Postgres.
-func (r *runner) older(ctx context.Context, taken map[string]bool) ([]*space, error) {
-	state, err := query(ctx, r.old, r.sql(`SELECT s.id::text, s.state::text, COALESCE(s.created_at, {never})::text, `+recentVisits+`::text
+func (r *Run) older(ctx context.Context, taken map[string]bool) ([]*space, error) {
+	state, err := Query(ctx, r.Old, r.SQL(`SELECT s.id::text, s.state::text, COALESCE(s.created_at, {never})::text, `+RecentVisits+`::text
 		FROM sites s WHERE s.id IN {copied} AND s.state IS NOT NULL ORDER BY 1`))
 	if err != nil {
 		return nil, err
 	}
-	items, err := query(ctx, r.old, r.sql(`SELECT c.site_id::text, c.collection, c.id::text, c.data::text, c.submitted_by::text,
-		COALESCE(c.created_at, {never})::text, COALESCE(s.created_at, {never})::text, `+recentVisits+`::text
+	items, err := Query(ctx, r.Old, r.SQL(`SELECT c.site_id::text, c.collection, c.id::text, c.data::text, c.submitted_by::text,
+		COALESCE(c.created_at, {never})::text, COALESCE(s.created_at, {never})::text, `+RecentVisits+`::text
 		FROM collection_items c JOIN sites s ON s.id = c.site_id WHERE s.id IN {copied} AND c.deleted_at IS NULL ORDER BY 1, 2, 3`))
 	if err != nil {
 		return nil, err
@@ -359,9 +357,9 @@ func (r *runner) older(ctx context.Context, taken map[string]bool) ([]*space, er
 	usable := func(site, name, recent string) bool {
 		switch {
 		case recent != "true":
-			r.note("older saved data not carried", site, "%s: no visits in 90 days", name)
+			r.Note("older saved data not carried", site, "%s: no visits in 90 days", name)
 		case taken[site+"/"+name]:
-			r.note("older saved data not carried", site, "%s: the site already has saved data of that name", name)
+			r.Note("older saved data not carried", site, "%s: the site already has saved data of that name", name)
 		default:
 			return true
 		}
@@ -416,8 +414,8 @@ func (r *runner) older(ctx context.Context, taken map[string]bool) ([]*space, er
 // build makes the namespace's file in the scratch folder, then (copy) puts it
 // in place only when its tables differ from the file already there, or
 // (check) reports the tables that differ.
-func (r *runner) build(ctx context.Context, sp *space, write bool) (row, error) {
-	tmp := filepath.Join(r.tmp, "ns.sqlite")
+func (r *Run) build(ctx context.Context, sp *space, write bool) (Row, error) {
+	tmp := filepath.Join(r.Tmp, "ns.sqlite")
 	os.Remove(tmp)
 	os.Remove(tmp + "-wal")
 	if _, err := os.Stat(sp.seed); sp.seed != "" && err == nil {
@@ -439,14 +437,14 @@ func (r *runner) build(ctx context.Context, sp *space, write bool) (row, error) 
 	if err != nil {
 		return nil, err
 	}
-	final := filepath.Join(r.cfg.New.DataDir, "sites", sp.site, "data", sp.name+".sqlite")
-	r.keep[final], r.keep[filepath.Dir(final)], r.keep[filepath.Dir(filepath.Dir(final))] = true, true, true
+	final := filepath.Join(r.DataDir, "sites", sp.site, "data", sp.name+".sqlite")
+	r.Keep[final], r.Keep[filepath.Dir(final)], r.Keep[filepath.Dir(filepath.Dir(final))] = true, true, true
 	got, want := checksums(final), checksums(tmp)
 	if differ := diffSums(want, got); len(differ) > 0 {
 		if !write {
-			r.diff("namespace %s/%s: %s differ", sp.site, sp.name, strings.Join(differ, ", "))
+			r.Diff("namespace %s/%s: %s differ", sp.site, sp.name, strings.Join(differ, ", "))
 		} else {
-			r.changes++
+			r.Changes++
 			if err := os.MkdirAll(filepath.Dir(final), 0o755); err != nil {
 				return nil, err
 			}
@@ -458,8 +456,8 @@ func (r *runner) build(ctx context.Context, sp *space, write bool) (row, error) 
 		}
 	}
 	if sp.files != "" {
-		dst := filepath.Join(r.cfg.New.DataDir, "sites", sp.site, "files", sp.name)
-		r.keep[dst], r.keep[filepath.Dir(dst)] = true, true
+		dst := filepath.Join(r.DataDir, "sites", sp.site, "files", sp.name)
+		r.Keep[dst], r.Keep[filepath.Dir(dst)] = true, true
 		if _, err := os.Stat(sp.files); err == nil {
 			if _, err := r.tree(sp.files, dst, false, write, ""); err != nil {
 				return nil, err
@@ -471,11 +469,11 @@ func (r *runner) build(ctx context.Context, sp *space, write bool) (row, error) 
 		return nil, err
 	}
 	var canon string
-	if err := r.new.QueryRowContext(ctx, `SELECT $1::jsonb::text`, string(rules)).Scan(&canon); err != nil {
+	if err := r.New.QueryRowContext(ctx, `SELECT $1::jsonb::text`, string(rules)).Scan(&canon); err != nil {
 		return nil, err
 	}
 	spam := strings.Contains(canon, "auth.checked") // the platform's one key pair checks it
-	return row{text(sp.site), text(sp.name), text(canon), text(strconv.FormatBool(spam)), text(sp.created)}, nil
+	return Row{Text(sp.site), Text(sp.name), Text(canon), Text(strconv.FormatBool(spam)), Text(sp.created)}, nil
 }
 
 // seed copies an old SQLite file and its write-ahead log, so a file whose
@@ -503,7 +501,7 @@ func checksums(path string) map[string]string {
 	defer f.Close()
 	ctx := context.Background()
 	out := map[string]string{}
-	defs, err := query(ctx, f, `SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`)
+	defs, err := Query(ctx, f, `SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'`)
 	if err != nil {
 		return map[string]string{"(file)": err.Error()}
 	}
@@ -592,13 +590,13 @@ func sniff(p string) ([]byte, int64, error) {
 // prune removes what the copy no longer wants from the new data folder: sites
 // gone from the old service, versions past the kept count, namespaces and
 // file stores gone. Unknown entries are left alone.
-func (r *runner) prune() error {
-	root := filepath.Join(r.cfg.New.DataDir, "sites")
+func (r *Run) prune() error {
+	root := filepath.Join(r.DataDir, "sites")
 	siteDirs, _ := os.ReadDir(root)
 	for _, s := range siteDirs {
 		dir := filepath.Join(root, s.Name())
-		if !r.keep[dir] {
-			r.changes++
+		if !r.Keep[dir] {
+			r.Changes++
 			if err := os.RemoveAll(dir); err != nil {
 				return err
 			}
@@ -610,8 +608,8 @@ func (r *runner) prune() error {
 				p := filepath.Join(dir, sub, e.Name())
 				name := strings.TrimSuffix(strings.TrimSuffix(e.Name(), "-wal"), "-shm")
 				versionDir := sub == "." && len(name) > 1 && name[0] == 'v' && strings.Trim(name[1:], "0123456789") == ""
-				if (versionDir || sub != ".") && !r.keep[filepath.Join(dir, sub, name)] {
-					r.changes++
+				if (versionDir || sub != ".") && !r.Keep[filepath.Join(dir, sub, name)] {
+					r.Changes++
 					if err := os.RemoveAll(p); err != nil {
 						return err
 					}

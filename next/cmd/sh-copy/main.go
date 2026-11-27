@@ -19,16 +19,13 @@ import (
 	"database/sql"
 	"fmt"
 	"io"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
-
-	"github.com/lib/pq"
 
 	access "simplehost/access/core"
 	"simplehost/app"
+	"simplehost/cmd/shared-copy"
 	"simplehost/core/db"
 	data "simplehost/data/core"
 	sites "simplehost/sites/core"
@@ -56,19 +53,11 @@ func main() {
 	}
 }
 
+// runner is one command: the shared copy run plus Simple Host's own settings.
 type runner struct {
-	cfg     config
-	old     *sql.Tx // one read-only snapshot of the old database
-	new     *sql.DB
-	sites   *sites.Sites
-	tmp     string          // scratch folder inside the new data folder
-	keep    map[string]bool // new folders and files the copy wants (the rest is pruned)
-	changes int             // copy: rows and files changed
-	diffs   []string        // check: differences found
-	notes   []note          // report: things not carried, by site
+	*sharedcopy.Run
+	cfg config
 }
-
-type note struct{ what, siteID, ownerID, detail string }
 
 // run does one command and returns its count: changes made (copy),
 // differences (check) or affected lines (report).
@@ -76,87 +65,50 @@ func run(ctx context.Context, cfg config, cmd string, out io.Writer) (int, error
 	if cfg.OldDB == "" || cfg.OldDir == "" || cfg.OldCertReady == "" || cfg.OldCertDir == "" || cfg.New.DatabaseURL == "" {
 		return 0, fmt.Errorf("set OLD_DATABASE_URL, OLD_DATA_DIR, OLD_CERT_READY_DIR, OLD_LETSENCRYPT_DIR and DATABASE_URL")
 	}
-	oldURL, err := withParams(cfg.OldDB, "default_transaction_read_only", "on")
+	oldDB, tx, newDB, err := sharedcopy.Open(ctx, cfg.OldDB, cfg.New.DatabaseURL)
 	if err != nil {
 		return 0, err
-	}
-	oldDB, err := db.Open(ctx, oldURL)
-	if err != nil {
-		return 0, fmt.Errorf("old database: %w", err)
 	}
 	defer oldDB.Close()
-	tx, err := oldDB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true, Isolation: sql.LevelRepeatableRead})
-	if err != nil {
-		return 0, err
-	}
 	defer tx.Rollback()
-	newURL, err := withParams(cfg.New.DatabaseURL)
-	if err != nil {
-		return 0, err
-	}
-	newDB, err := db.Open(ctx, newURL)
-	if err != nil {
-		return 0, fmt.Errorf("new database: %w", err)
-	}
 	defer newDB.Close()
 	if err := db.Apply(ctx, newDB, access.Schema, sites.Schema, data.Schema, db.Schema); err != nil {
 		return 0, err
 	}
 	nc := cfg.New
-	r := &runner{cfg: cfg, old: tx, new: newDB, keep: map[string]bool{}, tmp: filepath.Join(nc.DataDir, ".sh-copy")}
-	if r.sites, err = sites.New(newDB, &access.People{DB: newDB}, nc.DataDir, nc.AppDomain, nc.SiteDomain, nc.PasscodeKey); err != nil {
+	r := &runner{cfg: cfg, Run: &sharedcopy.Run{Old: tx, New: newDB, OldDir: cfg.OldDir, DataDir: nc.DataDir, CertDir: cfg.OldCertDir, App: nc.AppDomain,
+		Frags: map[string]string{"{copied}": copiedSites, "{people}": "(SELECT id FROM users)", "{owner}": "s.user_id", "{families}": "address_families"},
+		Keep:  map[string]bool{}, Tmp: filepath.Join(nc.DataDir, ".sh-copy")}}
+	if r.Sites, err = sites.New(newDB, &access.People{DB: newDB}, nc.DataDir, nc.AppDomain, nc.SiteDomain, nc.PasscodeKey); err != nil {
 		return 0, err
 	}
-	os.RemoveAll(r.tmp)
-	if err := os.MkdirAll(r.tmp, 0o755); err != nil {
+	os.RemoveAll(r.Tmp)
+	if err := os.MkdirAll(r.Tmp, 0o755); err != nil {
 		return 0, err
 	}
-	defer os.RemoveAll(r.tmp)
+	defer os.RemoveAll(r.Tmp)
 	switch cmd {
 	case "copy":
-		if err := r.copy(ctx); err != nil {
-			return r.changes, err
+		// The idle clock of every site starts on the day it is copied.
+		err := r.Copy(ctx, r.tables(), func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(ctx, `UPDATE sites SET last_visit_at = now() WHERE last_visit_at IS NULL`)
+			return err
+		})
+		if err != nil {
+			return r.Changes, err
 		}
 		// The running service keeps its address lookups in memory.
-		fmt.Fprintf(out, "%d changes. Restart simple-host-next so it sees them.\n", r.changes)
-		return r.changes, nil
+		fmt.Fprintf(out, "%d changes. Restart simple-host-next so it sees them.\n", r.Changes)
+		return r.Changes, nil
 	case "check":
 		if err := r.check(ctx); err != nil {
-			return len(r.diffs), err
+			return len(r.Diffs), err
 		}
-		for _, d := range r.diffs {
+		for _, d := range r.Diffs {
 			fmt.Fprintln(out, d)
 		}
-		fmt.Fprintf(out, "%d differences\n", len(r.diffs))
-		return len(r.diffs), nil
+		fmt.Fprintf(out, "%d differences\n", len(r.Diffs))
+		return len(r.Diffs), nil
 	}
 	return r.report(ctx, out)
-}
-
-// withParams adds run-time settings to a postgres:// address. Old reads are
-// read-only at the server, and both sides speak UTC so values compare as text.
-func withParams(dsn string, kv ...string) (string, error) {
-	u, err := url.Parse(dsn)
-	if err != nil || u.Scheme != "postgres" && u.Scheme != "postgresql" {
-		return "", fmt.Errorf("database addresses must be postgres://... URLs")
-	}
-	q := u.Query()
-	q.Set("timezone", "UTC")
-	for i := 0; i+1 < len(kv); i += 2 {
-		q.Set(kv[i], kv[i+1])
-	}
-	u.RawQuery = q.Encode()
-	return u.String(), nil
-}
-
-// sql fills the shared fragments of an old-side query.
-func (r *runner) sql(q string) string {
-	return strings.NewReplacer("{copied}", copiedSites, "{app}", pq.QuoteLiteral(r.cfg.New.AppDomain),
-		"{dir}", siteDir, "{never}", "'2025-01-01 00:00:00+00'::timestamptz").Replace(q)
-}
-
-func (r *runner) diff(format string, a ...any) { r.diffs = append(r.diffs, fmt.Sprintf(format, a...)) }
-
-func (r *runner) note(what, siteID, format string, a ...any) {
-	r.notes = append(r.notes, note{what, siteID, "", fmt.Sprintf(format, a...)})
 }
