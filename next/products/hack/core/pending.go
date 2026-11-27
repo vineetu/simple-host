@@ -15,7 +15,6 @@ package core
 //	sites    (2B): TeamSiteState; TeamDeleted
 //	entries  (2B): EntryOf, EntryStatuses, Judgeable, Cards
 //	judging  (3A): Rubric, Standings, JudgeWorkOf, JudgingProgress, JudgingClosesAt, JudgingReady; judging_ends_at; StageChanged
-//	messages (3B): Announcements, Unread; StageChanged, ApplicationDecided
 //	results  (4A): PublishedOf, ResultsShown; submissions_public, gallery_open
 //	account  (4C): EmailUpdates
 //	every package: the 501 answer for its routes, until it mounts them
@@ -83,9 +82,6 @@ func init() {
 	none(PublishedOf)
 	none(ResultsShown)
 
-	none(Announcements)
-	none(Unread)
-
 	is(EmailUpdates, true) // on by default (card 16)
 
 	for _, s := range []*Setting[string]{Theme, AccentColor, Tagline, About, RulesText, Prizes, CocText} {
@@ -101,11 +97,10 @@ func init() {
 	unbuilt(SubmissionsPublic, false)
 	unbuilt(GalleryOpen, false)
 
-	StageChanged.waitFor("judging", "messages")
+	StageChanged.waitFor("judging")
 	TeamJoined.waitFor("teams")
 	TeamDeleted.waitFor("sites")
 	MemberLeft.waitFor("teams")
-	ApplicationDecided.waitFor("messages")
 
 	notBuilt = func(r *Router) {
 		r.Extra("core", "/v1/hack/", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
