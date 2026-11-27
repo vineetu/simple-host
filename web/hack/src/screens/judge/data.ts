@@ -12,7 +12,6 @@ export type QueueRow = EntryCard & {
   description?: string;
   done?: boolean;
   incomplete?: boolean;
-  submitted_at?: string | null;
   updated_at?: string | null;
   video?: { url: string; host?: string; embed_url?: string | null } | null;
   site?: { url?: string; preview_url?: string | null; host?: string; frameable?: boolean; not_frameable_why?: string | null } | null;

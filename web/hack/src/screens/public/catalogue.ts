@@ -1,5 +1,5 @@
 // The link pages, sign-in, Find a hackathon and People's choice in every state.
-// Link pages: join, apply, judge, co-organiser and team links.
+// Link pages: join, apply, judge and team links.
 // Ids are the UX atlas's screen.state ids.
 import { refuse, type Entry, type Route } from "@kit/catalogue/harness";
 import { api, detail } from "@/catalogue/fixtures";
@@ -71,11 +71,6 @@ const judgeInfo = {
 };
 const judge = (o: Record<string, unknown> = {}, more: Record<string, unknown> = {}) => api({ [JUDGE]: { ...judgeInfo, ...o }, ...more });
 
-// Co-organiser invite
-const ORG = "/v1/hack/organiser/org-kopi";
-const orgInfo = { title: "Kopi Fest Hack", joinable: true, organiser_name: "Dewi Lestari", coc_default: joinInfo.coc_default, coc_text: "", account_name: "Siti Rahma" };
-const org = (o: Record<string, unknown> = {}, more: Record<string, unknown> = {}) => api({ [ORG]: { ...orgInfo, ...o }, ...more });
-
 // Team link
 const TEAM = "/v1/hack/team-links/kopi-kode";
 const teamInfo = {
@@ -129,14 +124,13 @@ const all: Entry[] = [
   { id: "public-apply.signed-out", title: "Apply: signed out", url: "/e/kopi-fest/apply", api: applyOut(), before: signedOut },
   { id: "public-apply.form", title: "Apply: the form", url: "/e/kopi-fest/apply", api: apply() },
   { id: "public-apply.form-no-name", title: "Apply: the account has no name yet", url: "/e/kopi-fest/apply", api: apply({ account_name: "" }, noName) },
-  { id: "public-apply.under-18", title: "Apply: under 18 chosen, the guardian note", url: "/e/kopi-fest/apply", api: apply({ signup_questions: [] }), steps: [{ click: "[aria-label='Under 18']" }] },
   { id: "public-apply.form-errors", title: "Apply: sent with nothing filled in", url: "/e/kopi-fest/apply", api: apply({ account_name: "" }, noName), steps: [{ click: "text=Send application" }] },
   {
     id: "public-apply.server-field-error",
-    title: "Apply: the server refuses the country",
+    title: "Apply: the server refuses the name",
     url: "/e/kopi-fest/apply",
-    api: apply({ signup_questions: [] }, { ["POST " + APPLY]: refuse(400, "invalid_country", "Choose a country from the list.") }),
-    steps: [agree, { click: "text=Send application" }],
+    api: apply({ account_name: "", signup_questions: [] }, { ...noName, ["POST " + APPLY]: refuse(400, "invalid_display_name", "Use a name of 1 to 80 characters.") }),
+    steps: [{ fill: ["#ap-name", "S"] }, agree, { click: "text=Send application" }],
   },
   {
     id: "public-apply.too-many-tries",
@@ -179,22 +173,6 @@ const all: Entry[] = [
   { id: "public-judge.bad-link", title: "Judge invite: the link does not work", url: "/judge/old", api: api({ "/v1/hack/judge/old": refuse(404, "invalid_code", "invalid code") }), before: signedOut },
   { id: "public-judge.offline", title: "Judge invite: the server cannot be reached", url: "/judge/judge-kopi", api: api({ [JUDGE]: offline }) },
 
-  // Co-organiser invite
-  { id: "public-organiser-invite.loading", title: "Co-organiser invite: loading", url: "/organiser/org-kopi", api: api({ [ORG]: "pending" }) },
-  { id: "public-organiser-invite.signed-out", title: "Co-organiser invite: signed out", url: "/organiser/org-kopi", api: org(), before: signedOut },
-  { id: "public-organiser-invite.form", title: "Co-organiser invite: accept", url: "/organiser/org-kopi", api: org() },
-  { id: "public-organiser-invite.form-no-name", title: "Co-organiser invite: the account has no name yet", url: "/organiser/org-kopi", api: org({ account_name: "" }, noName) },
-  { id: "public-organiser-invite.form-errors", title: "Co-organiser invite: sent without agreeing", url: "/organiser/org-kopi", api: org({ account_name: "" }, noName), steps: [{ click: "text=Accept and co-organise" }] },
-  {
-    id: "public-organiser-invite.already-member",
-    title: "Co-organiser invite: already in the event",
-    url: "/organiser/org-kopi",
-    api: org({}, { ["POST " + ORG]: refuse(409, "already_member", "already a member") }),
-    steps: [agree, { click: "text=Accept and co-organise" }],
-  },
-  { id: "public-organiser-invite.invite-no-longer-valid", title: "Co-organiser invite: no longer open", url: "/organiser/old", api: api({ "/v1/hack/organiser/old": refuse(410, "gone", "gone") }) },
-  { id: "public-organiser-invite.closed", title: "Co-organiser invite: the event can't take organisers", url: "/organiser/org-kopi", api: org({ joinable: false }) },
-  { id: "public-organiser-invite.offline", title: "Co-organiser invite: the server cannot be reached", url: "/organiser/org-kopi", api: api({ [ORG]: offline }) },
 
   // Team link
   { id: "public-team-link.loading", title: "Team link: loading", url: "/team/kopi-kode", api: api({ [TEAM]: "pending" }) },

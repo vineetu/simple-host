@@ -1,8 +1,8 @@
-// Teams and Team detail: the payloads they read (GET E/teams, E/teams/open,
+// Teams and Team detail: the payloads they read (GET E/teams,
 // E/teams/fill, E/entries, E/teams/{t}/messages) and the plain logic behind
 // their words (organiser-teams.js, organiser-team-detail.js, _team-message-dialog.js).
 
-export type Member = { user_id: string; display_name?: string; email?: string; admin?: boolean };
+export type Member = { user_id: string; display_name?: string; email?: string };
 export type Team = {
   id: string;
   slug: string;
@@ -16,8 +16,7 @@ export type Team = {
   members: Member[];
 };
 export type Solo = { user_id: string; email?: string; display_name?: string };
-export type TeamList = { teams?: Team[]; team_size_max?: number; on_no_team?: Solo[] };
-export type OpenTeams = { solo?: { user_id: string; intro?: string }[] };
+export type TeamList = { teams?: Team[]; team_size_max?: number; on_no_team?: Solo[]; looking?: { user_id: string; intro?: string }[] };
 export type PlanRow = { team: string; name: string; new?: boolean; members: { user_id: string; display_name?: string }[] };
 export type FillAnswer = { plan?: PlanRow[]; skipped?: { name: string }[]; size?: number; applied?: boolean };
 export type EntryRow = { team: { slug: string }; missing?: string[] };
@@ -43,13 +42,6 @@ export function joinAnd(items: string[]): string {
 /** The Teams heading's line: "6 teams · 2 people not on a team". */
 export function teamsSubtitle(teams: number, solo: number): string {
   return plural(teams, "team") + " · " + (solo ? plural(solo, "person", "people") + " not on a team" : "Everyone is on a team");
-}
-
-/** adminsLine: "Admin: Ayu" or "Admins: Ayu, Nadia" ("" when none). */
-export function adminsLine(t: Team): string {
-  const admins = t.members.filter((m) => m.admin).map((m) => m.display_name || "Someone");
-  if (!admins.length) return "";
-  return (admins.length === 1 ? "Admin: " : "Admins: ") + admins.join(", ");
 }
 
 /** roomFor is the teams a person can be placed on: room left and not kept after everyone left (a lock does not stop the organiser). */

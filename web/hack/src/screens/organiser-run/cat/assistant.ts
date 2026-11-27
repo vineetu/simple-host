@@ -39,7 +39,7 @@ export const entries: Entry[] = [
     api: on({}),
     before: () => {
       clear();
-      transport.send = async () => sse([{ delta: "Close entries in **Home** with the next-step button. " }, { delta: "Teams with their own extension keep it. See [Entries](/e/green-campus/manage?s=entries)." }], true);
+      transport.send = async () => sse([{ delta: "Close entries in **Home** with Close entries now. " }, { delta: "Teams with their own extension keep it. See [Entries](/e/green-campus/manage?s=entries)." }], true);
     },
     steps: [{ click: "[data-tour='assistant']" }, { click: "text=What happens when I close entries?" }],
   },

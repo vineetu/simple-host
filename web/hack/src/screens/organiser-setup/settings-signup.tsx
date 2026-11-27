@@ -11,7 +11,6 @@ import { Field, FieldMessage, Input } from "@kit/components/ui/input";
 import { Notice } from "@kit/components/ui/notice";
 import { useToast } from "@kit/components/ui/toast";
 import { useHack } from "@/lib/client";
-import { Failed } from "@/app/states";
 import type { TabProps } from "./Settings";
 import { errorText, Panel, SaveFoot, useRefreshEvent } from "./common";
 import { withIds, type Question } from "./settings";
@@ -20,7 +19,6 @@ import { useUnsaved } from "@kit/guard/unsaved";
 import { LockNote } from "@/shared/locks";
 
 type Registration = { questions?: Question[]; approval_required?: boolean; applications_open?: boolean };
-type Application = { user_id: string; status?: string; joined_via?: string };
 
 /** useSwitch saves one event-wide switch on change (PATCH E) and offers Undo. */
 function useEventSwitch(slug: string) {
@@ -59,7 +57,7 @@ function Questions({ slug, reg, failed, locked, applicationsOpen }: { slug: stri
   const [error, setError] = useState("");
   const [approvalErr, setApprovalErr] = useState("");
   const [waiting, setWaiting] = useState<number | null>(null);
-  const apps = useQuery({ queryKey: ["applications", slug], queryFn: async () => ((await api.people.applications(slug)) as unknown as Application[]) || [], enabled: !locked });
+  const apps = useQuery({ queryKey: ["applications", slug], queryFn: async () => ((await api.people.applications(slug)) as { applications?: unknown[] }).applications || [], enabled: !locked });
   useEffect(() => {
     setDraft(reg?.questions || []);
     setApproval(!!reg?.approval_required);
@@ -97,8 +95,7 @@ function Questions({ slug, reg, failed, locked, applicationsOpen }: { slug: stri
     }
   };
   const onApproval = (on: boolean) => {
-    // Only people who joined with the link can be let in at once; applications always wait.
-    const pending = (apps.data || []).filter((a) => a.status === "pending" && a.joined_via !== "application").length;
+    const pending = (apps.data || []).length;
     if (!on && pending) setWaiting(pending);
     else void putApproval(on, false);
   };
@@ -122,7 +119,6 @@ function Questions({ slug, reg, failed, locked, applicationsOpen }: { slug: stri
       {approvalErr && <FieldMessage tone="bad">{approvalErr}</FieldMessage>}
       <form onSubmit={submit(save)} className="mt-4">
         <h3 className="type-label text-ink-soft">Questions</h3>
-        <p className="mt-1 text-sm text-ink-soft">Applicants also get three optional fields of ours: where they’re based, age range and gender.</p>
         {draft.length === 0 && <p className="mt-3 text-ink-soft">No questions yet. People join with just their name.</p>}
         <ul className="m-0 mt-3 list-none p-0">
           {draft.map((q, i) => (
@@ -185,24 +181,23 @@ function Questions({ slug, reg, failed, locked, applicationsOpen }: { slug: stri
 
 export function SignupTab({ d }: TabProps) {
   const api = useHack();
-  const qc = useQueryClient();
   const toast = useToast();
   const slug = d.event.slug;
-  const ev = d.event as typeof d.event & { applications_open?: boolean };
+  const ev = d.event as typeof d.event & { applications_open?: boolean; listed?: boolean };
   const { settings: lock, admin } = locks(d);
   const reg = useQuery({ queryKey: ["registration", slug], queryFn: () => api.people.registration(slug) as Promise<Registration> });
-  const voting = useQuery({ queryKey: ["voting", slug], queryFn: () => api.voting.settings(slug) as Promise<{ directory_listed?: boolean }> });
   const saveSwitch = useEventSwitch(slug);
   const [appsErr, setAppsErr] = useState("");
   const [dirErr, setDirErr] = useState("");
-  useAnchor(!reg.isPending && !voting.isPending);
-  if (reg.isPending || voting.isPending) return <TabLoading />;
-  const listed = !!voting.data?.directory_listed;
+  const refresh = useRefreshEvent(slug);
+  useAnchor(!reg.isPending);
+  if (reg.isPending) return <TabLoading />;
+  const listed = !!ev.listed;
   const setListed = async (on: boolean, undo = true) => {
     setDirErr("");
     try {
-      const r = (await api.voting.setDirectory(slug, { listed: on })) as { listed?: boolean };
-      qc.setQueryData(["voting", slug], { ...voting.data, directory_listed: !!r.listed });
+      await api.voting.setDirectory(slug, { listed: on });
+      await refresh();
       if (undo) toast("Saved", { undo: { label: "Undo", run: () => void setListed(!on, false) } });
     } catch (e) {
       setDirErr(errorText(e));
@@ -232,13 +227,9 @@ export function SignupTab({ d }: TabProps) {
         </p>
       </Panel>
       <Panel id="directory" title="Directory">
-        {voting.isError ? (
-          <Failed error={voting.error} retry={() => voting.refetch()} />
-        ) : (
-          <Check checked={listed} disabled={!!admin} onChange={(on) => void setListed(on)} hint="Anyone can find the event and its public page there.">
-            List this event on Find a hackathon
-          </Check>
-        )}
+        <Check checked={listed} disabled={!!admin} onChange={(on) => void setListed(on)} hint="Anyone can find the event and its public page there, and sign up from it.">
+          List this event on Find a hackathon
+        </Check>
         {dirErr && <FieldMessage tone="bad">{dirErr}</FieldMessage>}
       </Panel>
     </>

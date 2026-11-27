@@ -1,25 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { matchesRole, personBits, visibleApplications, type Application, type Person } from "./data-people";
+import { applicationsOf, matchesRole, peopleOf, personBits, visibleApplications, type Application, type Person } from "./data-people";
 import { linkFor, postedText, summary } from "./data-announcements";
 
 const apps: Application[] = [
-  { user_id: "a", display_name: "A", status: "pending", joined_via: "applied", age_range: "18_24", country: "ID" },
-  { user_id: "b", display_name: "B", status: "pending", joined_via: "link", country: "MY" },
-  { user_id: "c", display_name: "C", status: "pending", joined_via: "applied", age_range: "under_18", country: "ID" },
+  { user_id: "a", display_name: "A", status: "pending", joined_via: "applied" },
+  { user_id: "b", display_name: "B", status: "pending", joined_via: "link" },
+  { user_id: "c", display_name: "C", status: "pending", joined_via: "applied" },
 ];
 
 describe("people", () => {
   it("filters and sorts applications", () => {
-    expect(visibleApplications(apps, { from: "link", age: "", country: "", sort: "oldest" }).map((a) => a.user_id)).toEqual(["b"]);
-    expect(visibleApplications(apps, { from: "applied", age: "", country: "ID", sort: "newest" }).map((a) => a.user_id)).toEqual(["c", "a"]);
-    expect(visibleApplications(apps, { from: "all", age: "under_18", country: "", sort: "oldest" }).map((a) => a.user_id)).toEqual(["c"]);
+    expect(visibleApplications(apps, { from: "link", sort: "oldest" }).map((a) => a.user_id)).toEqual(["b"]);
+    expect(visibleApplications(apps, { from: "applied", sort: "newest" }).map((a) => a.user_id)).toEqual(["c", "a"]);
   });
   it("filters people by role", () => {
-    const co: Person = { user_id: "x", role: "organiser" };
-    const main: Person = { user_id: "y", role: "organiser", primary_organiser: true };
-    expect(matchesRole(co, "Co-organisers")).toBe(true);
-    expect(matchesRole(main, "Co-organisers")).toBe(false);
-    expect(matchesRole(main, "Organisers")).toBe(true);
+    const o: Person = { user_id: "x", role: "organiser" };
+    expect(matchesRole(o, "Organisers")).toBe(true);
+    expect(matchesRole(o, "Judges")).toBe(false);
+  });
+  it("reads the server's lists", () => {
+    expect(applicationsOf({ applications: [{ user_id: "a", name: "Ayu", status: "waiting" }] })).toEqual([{ user_id: "a", display_name: "Ayu", email: undefined, status: "pending", joined_at: undefined, answers: undefined }]);
+    expect(peopleOf({ organisers: [{ user_id: "o", name: "Siti" }], people: [{ user_id: "j", name: "Hen", role: "judge", status: "in" }] }).map((p) => [p.role, p.approval_status])).toEqual([
+      ["organiser", undefined],
+      ["judge", "approved"],
+    ]);
   });
   it("says Applied for someone not let in", () => {
     expect(personBits({ user_id: "p", role: "participant", approval_status: "pending" }, "Wed 18 Nov")).toBe("Participant · Applied Wed 18 Nov");

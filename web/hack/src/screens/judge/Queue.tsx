@@ -1,7 +1,7 @@
 // My teams (/e/{slug}/judge?s=queue[&tab=to-score|scored|conflicts]): the
 // teams this judge is scoring, in three tabs: To score, Scored (with their
 // own total), and Teams I know, where a judge says they know someone on a
-// team (or takes it back), and can say once that they know nobody.
+// team (or takes it back).
 // Declaring and taking back a conflict each happen at once, with Undo.
 import { useState } from "react";
 import { useLocation } from "react-router";
@@ -24,15 +24,14 @@ import { Failed } from "@/app/states";
 import type { ScreenProps } from "@/routes/registry";
 import { Screenshot } from "@/shared/Screenshot";
 import { emptyToScore, eventFlags, hostLabel, knownList, openTab, pointsOf, rubricMax, siteHref, type QueueRow, type Scores } from "./data";
-import { Acknowledge } from "./Checklist";
 import { NewTab, NotOpen } from "./parts";
 import { useMyConflicts, useQueue, useRefreshJudging, useRubric } from "./queries";
 
 type Mode = "to-score" | "scored" | "readonly";
 
 function subLine(row: QueueRow, ev: EventDetail["event"]): string {
-  const at = row.submitted_at || row.updated_at;
-  const submitted = row.incomplete ? "Not complete at the deadline" : at ? "Submitted " + dateTime(at, ev) : "";
+  const at = row.updated_at;
+  const submitted = row.incomplete ? "Not complete at the deadline" : at ? "Updated " + dateTime(at, ev) : "";
   const team = row.title && row.title !== row.team.name ? row.team.name : "";
   return [team, submitted, String(row.tagline || "").trim()].filter(Boolean).join(" · ");
 }
@@ -145,9 +144,6 @@ function Known({ d, list, locked }: { d: EventDetail; list: ReturnType<typeof kn
         </ul>
       ) : (
         <p className="text-ink-soft">No teams to review yet.</p>
-      )}
-      {!locked && (
-        <Acknowledge d={d} id="j.conflicts" label="I don't know any of these teams" help="Checked the list and know nobody on it? Say so once." doneText="Saved: you don't know anyone on these teams." />
       )}
     </>
   );

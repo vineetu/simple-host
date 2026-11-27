@@ -6,14 +6,20 @@ const leavePreview = (o: Record<string, unknown>) => api({ "GET /v1/hack/events/
 
 export const entries: Entry[] = [
   { id: "landing-your-events.loading", title: "Your events: loading", url: "/events", api: api({ "/v1/hack/events": "pending" }) },
-  { id: "landing-your-events.empty", title: "Your events: not in any event yet", url: "/events", api: api({ "/v1/hack/events": [], "/v1/hack/todos": { events: [] } }) },
+  { id: "landing-your-events.empty", title: "Your events: not in any event yet", url: "/events", api: api({ "/v1/hack/events": [] }) },
   { id: "landing-your-events.error", title: "Your events: the list did not load", url: "/events", api: api({ "/v1/hack/events": refuse(500, "error", "Something went wrong. Try again.") }) },
   { id: "landing-your-events.loaded", title: "Your events: current, past and what needs you", url: "/events", api: api() },
   {
     id: "landing-your-events.only-past",
     title: "Your events: nothing on now, past shown open",
     url: "/events?past=1",
-    api: api({ "/v1/hack/events": events.filter((e) => e.stage === "archived"), "/v1/hack/todos": { events: [] } }),
+    api: api({ "/v1/hack/events": events.filter((e) => e.stage === "archived").map((e) => ({ ...e, needs_you: [] })) }),
+  },
+  {
+    id: "landing-your-events.invitation",
+    title: "Your events: an invitation to co-organise",
+    url: "/events",
+    api: api({ "/v1/hack/events": { events, invitations: [{ id: "inv-1", event: "kopi-fest", title: "Kopi Fest Hack", invited_by: "Dewi Lestari" }] } }),
   },
   { id: "landing-your-events.row-menu", title: "Your events: a row's menu", url: "/events", api: api(), steps: [{ click: "[aria-label='More for Jakarta AI Night']" }] },
   {

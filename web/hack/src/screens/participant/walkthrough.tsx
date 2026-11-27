@@ -15,7 +15,7 @@ export const steps: WalkStep[] = [
   { title: "Welcome", body: "This is Overview. It always says the next thing to do. Here is a one-minute look around." },
   { target: '[aria-label="Event status"]', title: "Stage and deadline", body: "The event stage and the next deadline are always shown here." },
   { target: '[data-tour="next"]', title: "Your next step", body: "This always shows what to do next for where the event is now." },
-  { target: '[data-tour="entry-checklist"]', title: "Your entry", body: "The four steps to a submitted entry, with a live countdown to your deadline." },
+  { target: '[data-tour="entry-checklist"]', title: "Your entry", body: "The steps to a ready entry, with a live countdown to your deadline." },
   { target: rail("schedule"), phone: bar("schedule"), title: "Schedule", body: "What is happening and when." },
   { target: rail("announcements"), phone: bar("announcements"), title: "Announcements", body: "Updates from the organiser." },
   { target: rail("team"), phone: bar("team"), title: "Team", body: "Find or start your team here. If team finding is on, you can see teams looking for people." },

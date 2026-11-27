@@ -14,7 +14,7 @@ const content = {
   ],
   fixed_schedule: [
     { key: "event_start", title: "Event starts", start_at: "2026-11-28T01:00:00Z", all_day: false, fixed: true, set_in: "basics" },
-    { key: "entry_deadline", title: "Entries due", start_at: "2026-11-29T08:00:00Z", all_day: false, fixed: true, set_in: "entries", prompt: "closed" },
+    { key: "entry_deadline", title: "Entries due", start_at: "2026-11-29T08:00:00Z", all_day: false, fixed: true, set_in: "entries", prompt: "judging" },
     { key: "event_end", title: "Event ends", start_at: "2026-11-29T10:00:00Z", all_day: false, fixed: true, set_in: "basics" },
   ],
   sponsors: [

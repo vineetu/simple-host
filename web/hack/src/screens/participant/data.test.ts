@@ -6,7 +6,7 @@ const ev = (o: Partial<HomeDetail["event"]> = {}) => ({ slug: "x", title: "X", s
 const d = (o: Omit<Partial<HomeDetail>, "event"> & { event?: Partial<HomeDetail["event"]> } = {}): HomeDetail =>
   ({ role: "participant", me: { approval_status: "approved", team: { slug: "t", name: "Lumbung" } }, ...o, event: ev(o.event) }) as HomeDetail;
 const progress = (o: Partial<Progress> = {}): Progress => ({
-  steps: [{ id: "team", done: true }, { id: "summary", done: false, filled: 3, of: 6, missing: ["tools", "maturity"] }, { id: "evidence", done: false }, { id: "submit", status: "draft" }],
+  steps: [{ id: "team", done: true }, { id: "summary", done: false, filled: 3, of: 6, missing: ["tools", "maturity"] }, { id: "evidence", done: false }],
   next: "summary",
   deadline: "2030-01-01T00:00:00Z",
   server_now: "2029-12-30T00:00:00Z",
@@ -22,28 +22,30 @@ describe("Your next step", () => {
     const none = d({ me: { approval_status: "approved", team: null } });
     expect(hero(none, { enabled: true, pending: [{ kind: "invite", team_name: "Kopi" }] })).toMatchObject({ kind: "invite", title: "You have an invite from Kopi" });
     expect(hero(none, { enabled: true, teams: [1, 2] }).note).toBe("2 teams are looking for members.");
-    expect(hero(d({ me: { team: null }, event: { stage: "closed" } }), null).title).toBe("You're not on a team");
+    expect(hero(d({ me: { team: null }, event: { stage: "judging" } }), null).title).toBe("You're not on a team");
   });
   it("names up to two missing lines, then counts", () => {
     expect(hero(d({ progress: progress() }), null).title).toBe("Finish your summary card: add tools and AI and what works today");
     const three = progress({ steps: [{ id: "team", done: true }, { id: "summary", missing: ["a", "b", "c"] }] });
     expect(hero(d({ progress: three }), null).title).toBe("Finish your summary card: 3 lines left");
   });
-  it("a team admin hears about join requests", () => {
-    expect(hero(d({ me: { team: { slug: "t", name: "Lumbung", admin: true, pending_requests: 2 } } }), null)).toMatchObject({ title: "2 people asked to join Lumbung", label: "See requests" });
+  it("every teammate hears about join requests", () => {
+    expect(hero(d({ me: { team: { slug: "t", name: "Lumbung", pending_requests: 2 } } }), null)).toMatchObject({ title: "2 people asked to join Lumbung", label: "See requests" });
   });
 });
 
 describe("Your entry", () => {
-  it("offers Submit only when ready and open", () => {
-    const s = entrySection(d({ progress: progress({ next: "submit", steps: [{ id: "team", done: true }, { id: "summary", done: true, of: 6 }, { id: "evidence", done: true }, { id: "submit", status: "draft" }] }) }))!;
-    expect(s.rows[3].action).toBe("submit");
+  it("says Ready, or what is missing, with no Submit", () => {
+    const s = entrySection(d({ progress: progress({ next: "", status: "ready", steps: [{ id: "team", done: true }, { id: "summary", done: true, of: 6 }, { id: "evidence", done: true }] }) }))!;
+    expect(s.rows).toHaveLength(3);
     expect(s.rows[1].detail).toBe("All 6 lines filled.");
-    expect(s.countdown?.left).toBe("left");
+    expect(s.status).toMatch(/^Ready/);
+    expect(s.countdown?.left).toBe("left to make changes");
+    expect(entrySection(d({ progress: progress() }))!.status).toBe("Missing: tools and AI and what works today.");
   });
   it("shows the whole path before a team, and nothing once judging starts", () => {
     const s = entrySection(d({ me: { team: null }, event: { stage: "open" } }))!;
-    expect(s.rows.map((r) => r.current)).toEqual([true, false, false, false]);
+    expect(s.rows.map((r) => r.current)).toEqual([true, false, false]);
     expect(entrySection(d({ event: { stage: "judging" }, progress: progress() }))).toBeNull();
   });
   it("words an extension", () => {

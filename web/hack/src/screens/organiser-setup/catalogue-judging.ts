@@ -1,5 +1,5 @@
 // Judging in every state (atlas organiser-judging): setup before judging,
-// judging open, locked, a judge who left, Panel teams with no track.
+// judging open, locked, a judge who left.
 import { refuse, type Entry } from "@kit/catalogue/harness";
 import { E, manage, orgApi } from "./fixtures";
 
@@ -14,7 +14,7 @@ const teams = [
   { id: "tm-2", slug: "shebuilds", name: "SheBuilds", track: { id: "t2", name: "Energy" } },
   { id: "tm-3", slug: "nusatech", name: "NusaTech", track: null },
 ];
-const settings = (o: Record<string, unknown> = {}) => ({ assignment_mode: "manual", judges_per_team: 2, judges, ...o });
+const settings = (o: Record<string, unknown> = {}) => ({ assignment_mode: "assigned", judges_per_team: 2, judges, ...o });
 const dashboard = {
   teams: [
     { team_id: "tm-1", team_name: "CodeBloom", judges_scored: 2, judges_eligible: 2 },
@@ -42,7 +42,7 @@ const judgingStage = { stage: "judging", scoring_open: true };
 export const entries: Entry[] = [
   { id: "organiser-judging.loading", title: "Judging: loading", url, api: orgApi(base({ ["GET " + E + "/judging/settings"]: "pending" })) },
   { id: "organiser-judging.error", title: "Judging: did not load", url, api: orgApi(base({ ["GET " + E + "/teams"]: refuse(500, "error", "Something went wrong. Try again.") })) },
-  { id: "organiser-judging.setup", title: "Judging: setting up before judging (Manual)", url, api: orgApi(base()) },
+  { id: "organiser-judging.setup", title: "Judging: setting up before judging (Assigned)", url, api: orgApi(base()) },
   {
     id: "organiser-judging.empty",
     title: "Judging: no teams, judges or conflicts yet",
@@ -59,12 +59,11 @@ export const entries: Entry[] = [
   },
   {
     id: "organiser-judging.automatic-not-generated",
-    title: "Judging: Automatic, assignments not generated yet",
+    title: "Judging: Assigned, nobody assigned yet",
     url,
-    api: orgApi(base({ ["GET " + E + "/judging/settings"]: settings({ assignment_mode: "automatic" }), ["GET " + E + "/assignments"]: { assignments: [] } }), { stage: "closed" }),
+    api: orgApi(base({ ["GET " + E + "/assignments"]: { assignments: [] } }), { stage: "building", submission_deadline: "2026-11-19T10:00:00Z" }),
   },
   { id: "organiser-judging.judging", title: "Judging: judging open, the organiser judges too", url, api: orgApi(base(), judgingStage, { can: { manage: true, judge: true } }) },
-  { id: "organiser-judging.panel-untracked", title: "Judging: Panel mode, a team with no track", url, api: orgApi(base({ ["GET " + E + "/judging/settings"]: settings({ assignment_mode: "panel" }) }), judgingStage) },
   { id: "organiser-judging.former-judge", title: "Judging: a judge left the event", url, api: orgApi(base({ ["GET " + E + "/judging/dashboard"]: former(3) }), judgingStage) },
   {
     id: "organiser-judging.delete-scores",

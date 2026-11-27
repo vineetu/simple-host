@@ -6,20 +6,19 @@ import type { EntryCard } from "@/lib/client";
 import { ucfirst } from "../team/words";
 
 export type Mode = "required" | "optional" | "off" | "one_of";
-export type Rules = { fields?: Record<string, Mode>; summary?: string; preset?: string; judge_first?: string; has_tracks?: boolean };
+export type Rules = { fields?: Record<string, Mode>; summary?: string; has_tracks?: boolean };
 export type Entry = EntryCard & { description?: string; updated_at?: string; track?: { slug?: string; name?: string } | null };
-/** GET/PUT E/entry and the submit/unsubmit answers. */
+/** GET/PUT E/entry: the card, the rules, what is missing and whether it still takes changes. */
 export type EntryData = {
   entry?: Entry;
   rules?: Rules;
   editable?: boolean;
-  status?: "draft" | "submitted" | "not_submitted";
+  /** ready, missing (before the deadline), incomplete (at it) or excluded. */
+  status?: "ready" | "missing" | "incomplete" | "excluded";
   missing?: string[];
   complete?: boolean;
   progress?: { steps?: { id: string; filled?: number; of?: number }[] };
-  submitted_at?: string | null;
-  submitted_by?: string;
-  submit_auto?: boolean;
+  deadline?: string | null;
   site?: { exists?: boolean; live_version?: number | string | null };
   refusal?: string;
 };
@@ -75,20 +74,6 @@ export const HELP: Record<string, string> = {
   tagline: "What you built. This line also shows on the team sites list.",
   video_url: "YouTube, Vimeo, Loom or Google Drive play right on the judges’ screen. Other links open in a new tab.",
 };
-/** ADD is the line under a field that a refused submit names. */
-export const ADD: Record<string, string> = {
-  title: "Add a project name.",
-  problem: "Add the problem, in one line.",
-  tagline: "Add the solution, in one line.",
-  audience: "Add who it's for.",
-  track: "Choose a track.",
-  tools: "Add at least one tool.",
-  maturity: "Choose what works today.",
-  description: "Add a description.",
-  video_url: "Add a video link.",
-  code_url: "Add a code link.",
-  screenshot: "Add a screenshot.",
-};
 export const CLOSED: Record<string, string> = {
   submissions_closed: "Entries are closed",
   team_site_taken_down: "The organiser has taken your team’s site down.",
@@ -122,8 +107,8 @@ export function need(data: EntryData): { text: string; ok: boolean }[] {
   return out;
 }
 
-/** tightened is the sentence for a submitted entry the rules now ask more of. */
-export const tightened = (missing: string[]) => "The organisers now also ask for " + missing.map((f) => PLAIN[f] || f).join(", ") + ". Your entry stays submitted. Add it if you can.";
+/** missingNames are the missing items as the status block names them ("one_of" as the event words it). */
+export const missingNames = (missing: string[], oneOf = "a video or a website") => missing.map((f) => (f === "one_of" ? oneOf : PLAIN[f] || f));
 
 /** hasAnyContent: anything at all in the saved entry (a team that never started has nothing). */
 export const hasAnyContent = (e: Entry) =>
@@ -163,27 +148,6 @@ export function addTool(tools: string[], raw: string): string[] {
   return [...tools, v.slice(0, 30)];
 }
 
-const CONFLICT = ["title", "problem", "tagline", "audience", "video_url", "code_url", "description", "maturity"] as const;
-const CONFLICT_LABEL: Record<string, string> = {
-  title: "title",
-  problem: "problem",
-  tagline: "solution",
-  audience: "who it's for",
-  video_url: "video link",
-  code_url: "code link",
-  description: "description",
-  maturity: "what works today",
-};
-/** conflicts are the lines where this person's edit and the teammate's saved entry differ. */
-export function conflicts(mine: Record<string, unknown>, entry: Entry, newer: Entry): { label: string; mine: string; theirs: string }[] {
-  const of = (f: string) => String((f in mine ? mine[f] : (entry as Record<string, unknown>)[f]) || "");
-  return CONFLICT.filter((f) => of(f) !== String((newer as Record<string, unknown>)[f] || "")).map((f) => ({
-    label: CONFLICT_LABEL[f],
-    mine: of(f),
-    theirs: String((newer as Record<string, unknown>)[f] || ""),
-  }));
-}
-
 /** fieldOf is the line a save refusal belongs to, by its code. */
 export function fieldOf(code: string, sent: Record<string, unknown>): string[] {
   if (code === "invalid_url") return ["video_url", "code_url"].filter((f) => f in sent);
@@ -191,15 +155,4 @@ export function fieldOf(code: string, sent: Record<string, unknown>): string[] {
   if (code === "image_too_large" || code === "unsupported_image") return ["screenshot"];
   const f = ["title", "problem", "tagline", "audience", "tools", "maturity", "description"].find((x) => code === "invalid_" + x);
   return f ? [f] : [];
-}
-
-/** marks are the error lines a refused submit puts under each missing line ("one_of" and "site" sit on the show-your-work group). */
-export function marks(missing: string[], rules: Rules): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const f of missing) {
-    if (f === "one_of") out.one_of = "Add " + (rules.summary || "a video or a website") + ".";
-    else if (f === "site") out.one_of = "Publish your website.";
-    else if (ADD[f]) out[f] = ADD[f];
-  }
-  return out;
 }

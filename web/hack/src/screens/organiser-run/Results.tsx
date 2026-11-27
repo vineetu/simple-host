@@ -1,5 +1,5 @@
 // Results (/e/{slug}/manage?s=results): whether results are published (and
-// whether scores changed since), the live standings on request, and the six
+// whether scores changed since), the live standings on request, and the three
 // downloads. Publishing itself happens on Home, as before.
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -15,16 +15,13 @@ import { useEventDetail } from "@/app/data";
 import { AppLink } from "@/app/nav";
 import { Failed } from "@/app/states";
 import type { ScreenProps } from "@/routes/registry";
-import { errText, useDownload } from "./common";
+import { useDownload } from "./common";
 import { publishedRows, rankText, scoreText, scoresChangedSincePublish, type Standing } from "./data-overview";
 
-const DOWNLOADS: [CsvExport | "sites", string, string][] = [
+const DOWNLOADS: [CsvExport | "entries", string, string][] = [
+  ["entries", "Entries and team sites (.zip)", "-entries.zip"],
   ["results", "Results (CSV)", "-results.csv"],
-  ["scores", "Scores (CSV)", "-scores.csv"],
-  ["entries", "Entries (CSV)", "-entries.csv"],
-  ["teams", "Teams (CSV)", "-teams.csv"],
-  ["participants", "People (CSV)", "-participants.csv"],
-  ["sites", "All team sites (.tar.gz)", "-sites.tar.gz"],
+  ["people", "People (CSV)", "-people.csv"],
 ];
 
 function StandingsTable({ rows }: { rows: Standing[] }) {
@@ -53,23 +50,12 @@ function StandingsTable({ rows }: { rows: Standing[] }) {
   );
 }
 
-function Preview({ slug }: { slug: string }) {
-  const api = useHack();
-  const [open, setOpen] = useState(false);
-  const q = useQuery({ queryKey: ["standings-preview", slug], queryFn: () => api.judging.preview(slug), enabled: open });
+function Preview({ rows }: { rows: Standing[] }) {
   return (
-    <details className="mt-6 rounded-wobble border border-rule bg-card px-4 md:px-5" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className="mt-6 rounded-wobble border border-rule bg-card px-4 md:px-5">
       <summary className="flex min-h-12 cursor-pointer items-center type-section">Preview current standings</summary>
       <div className="pb-4">
-        {!open ? null : q.isPending ? (
-          <p className="text-ink-soft">Loading…</p>
-        ) : q.isError ? (
-          <p className="text-bad" role="alert">
-            {errText(q.error)}
-          </p>
-        ) : (
-          <StandingsTable rows={((q.data as { results?: Standing[] }).results || []) as Standing[]} />
-        )}
+        <StandingsTable rows={rows} />
       </div>
     </details>
   );
@@ -84,8 +70,8 @@ export default function Results({ match }: ScreenProps) {
   const q = useQuery({
     queryKey: ["results-screen", slug],
     queryFn: async () => {
-      const [pub, prev] = await Promise.all([api.voting.results(slug).catch(() => null), api.judging.preview(slug).then((r) => ({ ok: true as const, r }), () => ({ ok: false as const, r: null }))]);
-      return { results: publishedRows(pub), preview: ((prev.r as { results?: Standing[] } | null)?.results || []) as Standing[], previewOk: prev.ok };
+      const pub = await api.voting.results(slug);
+      return { results: publishedRows(pub), preview: ((pub as { standings?: Standing[] }).standings || []) as Standing[] };
     },
   });
   const title = <PageTitle sub="Preview and share your standings.">Results</PageTitle>;
@@ -107,9 +93,9 @@ export default function Results({ match }: ScreenProps) {
         <Failed error={q.error} retry={() => q.refetch()} />
       </>
     );
-  const { results, preview, previewOk } = q.data;
+  const { results, preview } = q.data;
   const published = !!results?.length;
-  const stale = scoresChangedSincePublish(results, preview, previewOk);
+  const stale = scoresChangedSincePublish(results, preview);
   const when = published ? zonedDate(ev.results_published_at as string | undefined, ev.time_zone) : "";
   const secondary = "Publishing takes a snapshot. Publish again if scores change.";
   const home = href("organiser", slug, "overview");
@@ -134,7 +120,7 @@ export default function Results({ match }: ScreenProps) {
           Scores have changed since you published. Publish again from <AppLink to={home}>Home</AppLink>.
         </p>
       )}
-      <Preview slug={slug} />
+      <Preview rows={preview} />
       <Section title="Downloads" className="mt-7">
         <div className="flex flex-wrap gap-2.5">
           {DOWNLOADS.map(([what, label, suffix]) => (
@@ -143,7 +129,7 @@ export default function Results({ match }: ScreenProps) {
               disabled={busy === what}
               onClick={async () => {
                 setBusy(what);
-                await download(what === "sites" ? paths.projects(slug) : paths.csv(slug, what), slug + suffix);
+                await download(what === "entries" ? paths.entries(slug) : paths.csv(slug, what), slug + suffix);
                 setBusy("");
               }}
             >

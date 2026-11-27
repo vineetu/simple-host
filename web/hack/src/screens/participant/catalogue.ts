@@ -52,28 +52,28 @@ function ev(o: { event?: Record<string, unknown>; me?: Record<string, unknown>; 
     needs_you: [],
     ...o,
     event: { ...base.event, stage: "building", submission_deadline: "2026-11-22T10:00:00Z", url: "https://jakarta-ai-night.simple-hack.app/", ...(o.event || {}) },
-    me: { ...base.me, team: { slug: "lumbung", name: "Lumbung", admin: false, pending_requests: 0 }, ...(o.me || {}) },
+    me: { ...base.me, team: { slug: "lumbung", name: "Lumbung", pending_requests: 0 }, ...(o.me || {}) },
   } as EventDetail;
 }
 
-const steps = (summary: Record<string, unknown>, evidence: Record<string, unknown>, submit: Record<string, unknown>) => [
+const steps = (summary: Record<string, unknown>, evidence: Record<string, unknown>) => [
   { id: "team", done: true, detail: "Lumbung, with Ayu and Nadia." },
   { id: "summary", filled: 4, of: 6, ...summary },
   { id: "evidence", summary: "a video or your website", ...evidence },
-  { id: "submit", status: "draft", ...submit },
 ];
-const prog = (o: Partial<Progress> & { s?: Record<string, unknown>; e?: Record<string, unknown>; u?: Record<string, unknown> } = {}): Progress => {
-  const { s = {}, e = {}, u = {}, ...rest } = o;
+const prog = (o: Partial<Progress> & { s?: Record<string, unknown>; e?: Record<string, unknown> } = {}): Progress => {
+  const { s = {}, e = {}, ...rest } = o;
   return {
-    steps: steps({ done: false, missing: ["tools", "maturity"], ...s }, { done: false, ...e }, u) as Progress["steps"],
+    steps: steps({ done: false, missing: ["tools", "maturity"], ...s }, { done: false, ...e }) as Progress["steps"],
     next: "summary",
+    status: "missing",
     title: "Rice Ledger",
     deadline: "2026-11-22T10:00:00Z",
     server_now: "2026-11-20T10:00:00Z",
     ...rest,
   };
 };
-const ready = (o: Partial<Progress> = {}) => prog({ next: "submit", s: { done: true, filled: 6, missing: [] }, e: { done: true }, ...o });
+const ready = (o: Partial<Progress> = {}) => prog({ next: "", status: "ready", s: { done: true, filled: 6, missing: [] }, e: { done: true }, ...o });
 
 const news = {
   announcements: [
@@ -90,7 +90,7 @@ function home(id: string, title: string, d: EventDetail, more: Record<string, An
     id: "participant-home." + id,
     title: "Overview: " + title,
     url: HOME,
-    api: api({ ["GET " + E]: d, [E + "/announcements"]: news, [E + "/leave"]: d.me?.team ? leaveOnTeam : { case: "participant", slug: SLUG, rejoin: "join", team: null }, [E + "/content"]: { schedule: [], fixed_schedule: [] }, [E + "/teams/open"]: { enabled: true, teams: [{}, {}], pending: [] }, ...more }),
+    api: api({ ["GET " + E]: d, [E + "/announcements"]: news, [E + "/leave"]: d.me?.team ? leaveOnTeam : { case: "participant", slug: SLUG, rejoin: "join", team: null }, [E + "/content"]: { schedule: [], fixed_schedule: [] }, [E + "/teams"]: { team_finding: true, teams: [{}, {}], requests: [] }, ...more }),
     before: SEEN,
     ...extra,
   };
@@ -140,22 +140,20 @@ export const entries: Entry[] = [
   // Overview
   home("loading", "loading", ev(), { [E + "/announcements"]: "pending" }),
   home("no-team", "no team yet, the whole path shown", ev({ event: { stage: "open" }, me: noTeam })),
-  home("invite", "no team, an invite waiting", ev({ me: noTeam }), { [E + "/teams/open"]: { enabled: true, teams: [], pending: [{ kind: "invite", team_name: "Kopi Club" }] } }),
+  home("invite", "no team, an invite waiting", ev({ me: noTeam }), { [E + "/teams"]: { team_finding: true, teams: [], requests: [{ kind: "invite", team_name: "Kopi Club" }] } }),
   home("summary-incomplete", "on a team, summary incomplete", ev({ progress: prog() })),
   home("evidence", "summary done, work not shown yet", ev({ progress: prog({ next: "evidence", s: { done: true, filled: 6, missing: [] } }), checklist: { items: [{ id: "p.evidence", state: "todo", target_id: "p.website", link: { href: `/e/${SLUG}/team?s=website` } }] } })),
-  home("ready", "ready, not submitted", ev({ progress: ready() })),
-  home("submit-confirm", "Submit asks first", ev({ progress: ready() }), {}, { steps: [{ click: "text=Submit" }] }),
-  home("submitted", "submitted, can still change it", ev({ progress: prog({ next: "", s: { done: true, filled: 6, missing: [] }, e: { done: true }, u: { done: true, status: "submitted", submitted_at: "2026-11-20T08:12:00Z" } }) })),
-  home("under-an-hour", "under an hour left, not submitted", ev({ event: { submission_deadline: "2026-11-20T10:40:00Z" }, progress: prog({ deadline: "2026-11-20T10:40:00Z" }) })),
-  home("deadline-passed", "deadline passed, not complete", ev({ event: { submission_deadline: "2026-11-20T09:00:00Z" }, me: { team: { slug: "lumbung", name: "Lumbung", frozen: true } }, progress: prog({ deadline: "2026-11-20T09:00:00Z", u: { status: "not_submitted" } }) })),
+  home("ready", "ready, can still change it", ev({ progress: ready() })),
+  home("under-an-hour", "under an hour left, something missing", ev({ event: { submission_deadline: "2026-11-20T10:40:00Z" }, progress: prog({ deadline: "2026-11-20T10:40:00Z" }) })),
+  home("deadline-passed", "deadline passed, not complete", ev({ event: { submission_deadline: "2026-11-20T09:00:00Z" }, me: { team: { slug: "lumbung", name: "Lumbung", frozen: true } }, progress: prog({ deadline: "2026-11-20T09:00:00Z", status: "incomplete" }) })),
   home("extension", "the team has more time", ev({ event: { submission_deadline: "2026-11-20T09:00:00Z" }, me: { team: { slug: "lumbung", name: "Lumbung", deadline: "2026-11-20T15:00:00Z" } }, progress: prog({ deadline: "2026-11-20T15:00:00Z", deadline_is_extension: true, event_deadline: "2026-11-20T09:00:00Z" }) })),
   home("just-placed", "just placed on a team", ev({ progress: prog() }), {}, { before: () => (SEEN(), localStorage.setItem("sh-team-baseline-u-siti-" + SLUG, "")) }),
   home("removed", "taken off the team", ev({ me: { team: null, team_removal_notice: "You were taken off your team. Find or start another one." } })),
-  home("all-set", "entries closed, site published", ev({ event: { stage: "closed" }, me: { team: { slug: "lumbung", name: "Lumbung", frozen: true, site: { exists: true, url: "https://lumbung.jakarta-ai-night.simple-hack.app/" } } } })),
+  home("all-set", "entries closed, site published", ev({ event: { submission_deadline: "2026-11-20T09:00:00Z" }, me: { team: { slug: "lumbung", name: "Lumbung", frozen: true, site: { exists: true, url: "https://lumbung.jakarta-ai-night.simple-hack.app/" } } } })),
   home("judging", "judges are scoring", ev({ event: { stage: "judging" } })),
   home("results", "results published", ev({ event: { stage: "results", results_published: true } })),
   home("ended", "event ended, leaving closed", ev({ event: { stage: "archived" } }), { [E + "/leave"]: { case: "participant", blocked: { code: "event_closed", message: "This event has ended." } } }),
-  home("join-requests", "team admin, people asked to join", ev({ me: { team: { slug: "lumbung", name: "Lumbung", admin: true, pending_requests: 2 } }, progress: prog() })),
+  home("join-requests", "people asked to join the team", ev({ me: { team: { slug: "lumbung", name: "Lumbung", pending_requests: 2 } }, progress: prog() })),
   home("schedule-soon", "a schedule row starts soon", ev({ progress: prog() }), { [E + "/content"]: schedule }),
   home(
     "needs-you",
@@ -164,7 +162,7 @@ export const entries: Entry[] = [
       progress: prog(),
       needs_you: [
         { kind: "join_request", text: "2 people asked to join Lumbung.", section: "team", count: 2 },
-        { id: "n1", kind: "news", text: "You're an admin of Lumbung now. You can say yes to join requests and lock the team.", section: "team", dismissable: true },
+        { id: "n1", kind: "news", text: "Ayu joined Lumbung.", section: "team", dismissable: true },
       ],
     }),
   ),

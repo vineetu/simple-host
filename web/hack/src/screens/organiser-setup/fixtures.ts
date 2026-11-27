@@ -44,7 +44,7 @@ export function orgEvent(ev: Record<string, unknown> = {}, o: Partial<EventDetai
       gallery_open: true,
       submissions_public: false,
       team_sites_ready: true,
-      stages_offered: ["draft", "open", "building", "closed", "judging", "results", "archived"],
+      stages_offered: ["draft", "open", "building", "judging", "results", "archived"],
       judging_locked_at: null,
       scoring_open: false,
       tracks: [

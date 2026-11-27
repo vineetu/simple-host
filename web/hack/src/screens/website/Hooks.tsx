@@ -11,7 +11,7 @@ import { AskDialog } from "@kit/components/ui/dialog";
 import { Field, Input } from "@kit/components/ui/input";
 import { Notice } from "@kit/components/ui/notice";
 import { useToast } from "@kit/components/ui/toast";
-import { teamSite } from "@/lib/client/webhooks";
+import { siteHooks } from "@/lib/client/webhooks";
 import { useHack } from "@/lib/client";
 import { dateTime } from "@/lib/time";
 import { say, signedOut } from "../team/words";
@@ -23,7 +23,7 @@ export function Hooks({ slug, team }: { slug: string; team: string }) {
   const api = useHack();
   const qc = useQueryClient();
   const toast = useToast();
-  const h = teamSite(team, slug);
+  const h = siteHooks(team, slug);
   const key = ["team-hooks", slug, team];
   const q = useQuery({ queryKey: key, queryFn: () => api.webhooks.list(h) as Promise<HookList> });
   const [secret, setSecret] = useState<Secret | null>(null);
@@ -35,8 +35,6 @@ export function Hooks({ slug, team }: { slug: string; team: string }) {
   const [urlErr, setUrlErr] = useState("");
   const [storage, setStorage] = useState("");
   const [label, setLabel] = useState("");
-  const [hName, setHName] = useState("");
-  const [hValue, setHValue] = useState("");
 
   // Left out when it does not load, or when the server has none and cannot make any.
   if (!q.data) return null;
@@ -139,7 +137,6 @@ export function Hooks({ slug, team }: { slug: string; team: string }) {
               if (!/^https:\/\//i.test(u)) return setUrlErr("Use an https URL.");
               setUrlErr("");
               const body: Record<string, unknown> = { url: u, events: NOTIFY_EVENTS, storage: storage.trim(), label: label.trim() };
-              if (hName.trim() || hValue) body.auth_header = { name: hName.trim(), value: hValue };
               setBusy("add");
               try {
                 const r = (await api.webhooks.create(h, body)) as { secret?: string };
@@ -147,8 +144,6 @@ export function Hooks({ slug, team }: { slug: string; team: string }) {
                 setUrl("");
                 setStorage("");
                 setLabel("");
-                setHName("");
-                setHValue("");
                 await reload();
               } catch (err) {
                 if (!signedOut(err)) toast(say(err), { bad: true });
@@ -166,17 +161,6 @@ export function Hooks({ slug, team }: { slug: string; team: string }) {
             <Field id="notif-label" label="Label (optional)">
               <Input id="notif-label" value={label} onChange={(e) => setLabel(e.target.value)} />
             </Field>
-            <details className="mb-4">
-              <summary className="flex min-h-11 cursor-pointer items-center text-ink-soft">Advanced: authentication header</summary>
-              <div className="pt-2">
-                <Field id="notif-header-name" label="Header name (optional)">
-                  <Input id="notif-header-name" maxLength={64} value={hName} onChange={(e) => setHName(e.target.value)} />
-                </Field>
-                <Field id="notif-header-value" label="Header value">
-                  <Input id="notif-header-value" type="password" maxLength={1024} value={hValue} onChange={(e) => setHValue(e.target.value)} />
-                </Field>
-              </div>
-            </details>
             <Button type="submit" disabled={busy === "add"}>
               Add notification
             </Button>
@@ -222,7 +206,7 @@ function Deliveries({ id, team, slug }: { id: string; team: string; slug: string
   const api = useHack();
   const q = useQuery({
     queryKey: ["team-hook-deliveries", slug, team, id],
-    queryFn: () => api.webhooks.deliveries(teamSite(team, slug), id).then((r) => ((r as { deliveries?: Delivery[] }).deliveries || []) as Delivery[]),
+    queryFn: () => api.webhooks.deliveries(siteHooks(team, slug), id).then((r) => ((r as { deliveries?: Delivery[] }).deliveries || []) as Delivery[]),
   });
   if (q.isPending) return <p className="mt-2 text-sm text-ink-soft">Loading…</p>;
   if (q.isError) return <Notice tone="bad" title={say(q.error)} />;

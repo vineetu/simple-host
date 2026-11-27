@@ -1,10 +1,8 @@
-// Downloads: fetched with bytes (they need the key), so these are paths.
-import type { Call } from "@kit/api/call";
-import { E, type Untyped } from "./_e";
+// Downloads: fetched with bytes (they need the session), so these are paths.
+import { E } from "./_e";
 
-export type CsvExport = "participants" | "teams" | "entries" | "scores" | "results";
+export type CsvExport = "results" | "people";
 export const csvPath = (slug: string, what: CsvExport) => E(slug, "export", what + ".csv");
-export const projectsPath = (slug: string) => E(slug, "export", "projects.tar.gz");
-export const projectsLink = (call: Call, slug: string) => call<Untyped>("POST", E(slug, "export", "projects-link"));
-export const ownTeamLink = (call: Call, slug: string) => call<Untyped>("POST", E(slug, "export", "own-team-link"));
+/** One folder per team (card, screenshot, site files) and a sheet of every entry. */
+export const entriesPath = (slug: string) => E(slug, "export", "entries.zip");
 export const archivePath = () => "/v1/hack/archive";

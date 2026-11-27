@@ -1,18 +1,12 @@
 // The judge's checklist card (the old checklist.js renderChecklist, judge
-// side: no Not needed there) and the one-press acknowledgement row the
-// Rubric and My teams screens add (bindAcknowledgement).
-import { useState, type ReactNode } from "react";
+// side: no Not needed there).
+import type { ReactNode } from "react";
 import { Button } from "@kit/components/ui/button";
 import { Section } from "@kit/components/ui/page-shell";
-import { useToast } from "@kit/components/ui/toast";
 import { cn } from "@kit/lib/utils";
-import type { ApiError } from "@kit/api/call";
-import { useHack, type EventDetail } from "@/lib/client";
 import { navigation } from "@/navigation.gen";
 import { AppLink } from "@/app/nav";
 import { actionLabel, stepDetail, type Checklist, type ChecklistItem } from "./data";
-import { useJudgeChecklist, useRefreshJudging } from "./queries";
-import { writeLock } from "@/shared/locks";
 
 const targets = navigation.targets as readonly { id: string; action_label?: string | null }[];
 
@@ -21,7 +15,6 @@ function Steps({ items, list, start, filled }: { items: ChecklistItem[]; list: C
     <ol className="m-0 list-none p-0">
       {items.map((item, k) => {
         const done = item.state === "done";
-        const opted = item.state === "not_needed";
         const now = !done && list.next?.item_id === item.id;
         const detail = stepDetail(item);
         return (
@@ -42,7 +35,7 @@ function Steps({ items, list, start, filled }: { items: ChecklistItem[]; list: C
               </span>
               {detail && <span className="block text-sm text-ink-soft">{detail}</span>}
             </span>
-            {!done && !opted && item.actionable && item.link?.href && (
+            {!done && item.actionable && item.link?.href && (
               <Button variant={now && filled ? "primary" : "secondary"} asChild className="flex-none">
                 <AppLink to={item.link.href}>{actionLabel(item, targets)}</AppLink>
               </Button>
@@ -87,71 +80,5 @@ export function JudgeChecklist({ list, primary }: { list: Checklist; primary: bo
     <Section title="Your checklist" className="rounded-wobble border border-rule bg-card px-4 py-3">
       {parts}
     </Section>
-  );
-}
-
-/**
- * Acknowledge is a line saying what pressing records, and the button that
- * records it (POST E/checklist/acknowledgements/{id}, with the rubric
- * version on screen). It is left out when the item is already done for this
- * version, or the checklist does not have it.
- */
-export function Acknowledge({
-  d,
-  id,
-  label,
-  version,
-  help = "",
-  doneText = "",
-  onStale,
-}: {
-  d: EventDetail;
-  id: "j.rubric" | "j.conflicts";
-  label: string;
-  version?: string;
-  help?: string;
-  doneText?: string;
-  onStale?: () => void;
-}) {
-  const api = useHack();
-  const toast = useToast();
-  const refresh = useRefreshJudging(d.event.slug);
-  const q = useJudgeChecklist(d.event.slug);
-  const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState(false);
-  if (id !== "j.conflicts" && !version) return null;
-  if (!q.data) return null;
-  const item = q.data.items?.find((i) => i.id === id);
-  if (!saved && (!item || (item.state === "done" && (!version || item.version === version)) || (!version && !item.version && id !== "j.conflicts"))) return null;
-  const lock = writeLock(d);
-  const press = async () => {
-    setBusy(true);
-    try {
-      await api.judging.acknowledge(d.event.slug, id, version ?? item?.version);
-      setSaved(true);
-      if (!doneText) toast("Saved");
-      void refresh();
-    } catch (e) {
-      const err = e as ApiError;
-      toast(err.message || "Cannot reach the server.", { bad: true });
-      if (err.code === "stale_checklist_version") onStale?.();
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="mt-4 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t border-rule pt-3">
-      <span className="min-w-0 flex-[1_1_14rem] text-sm text-ink-soft" role="status">
-        {saved && doneText ? doneText : help}
-      </span>
-      {!(saved && doneText) &&
-        (saved ? (
-          <span className="text-sm text-good">Done</span>
-        ) : (
-          <Button disabled={busy || !!lock} title={lock || undefined} onClick={press}>
-            {label}
-          </Button>
-        ))}
-    </div>
   );
 }

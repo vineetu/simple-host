@@ -6,8 +6,7 @@ import { E, org, orgApi, url } from "./fx";
 
 const full: EntryItem = {
   team: { slug: "akar", name: "Akar" },
-  status: "submitted",
-  submitted_at: "2026-11-19T08:30:00Z",
+  status: "ready",
   title: "Compost Map",
   tagline: "Find a compost drop near you, and see what it takes.",
   problem: "Campus food waste goes to landfill because nobody knows where to compost.",
@@ -31,18 +30,18 @@ const lists = (team: RunTeam, entry: EntryItem | null, o: Record<string, unknown
 
 const akar = teams[0];
 const at = (team: string) => url("entry", "&team=" + team);
-const closed = org({}, { stage: "closed", submission_deadline: "2026-11-19T10:00:00Z" });
+const closed = org({}, { stage: "building", submission_deadline: "2026-11-19T10:00:00Z" });
 
 export const entries: Entry[] = [
   { id: "organiser-entry-detail.loading", title: "Entry: loading", url: at("akar"), api: orgApi(lists(akar, full, { ["GET " + E("teams")]: "pending" })) },
   { id: "organiser-entry-detail.error", title: "Entry: did not load", url: at("akar"), api: orgApi(lists(akar, full, { ["GET " + E("teams")]: refuse(500, "error", "Something went wrong. Try again.") })) },
   { id: "organiser-entry-detail.not-found", title: "Entry: no such team", url: at("gone"), api: orgApi(lists(akar, full)) },
-  { id: "organiser-entry-detail.submitted", title: "Entry: submitted, site live", url: at("akar"), api: orgApi(lists(akar, full)) },
+  { id: "organiser-entry-detail.submitted", title: "Entry: ready, site live", url: at("akar"), api: orgApi(lists(akar, full)) },
   {
     id: "organiser-entry-detail.submitted-rule-tightened",
-    title: "Entry: submitted, then a rule asked for more (judging)",
+    title: "Entry: a rule asked for more, incomplete (judging)",
     url: at("akar"),
-    api: orgApi(lists(akar, { ...full, missing: ["screenshot"], has_screenshot: false, code_url: "" }, { ["GET " + E("entry-rules")]: { fields: { code_url: "off" } } }), org({}, { stage: "judging" })),
+    api: orgApi(lists(akar, { ...full, status: "incomplete", incomplete: true, missing: ["screenshot"], has_screenshot: false, code_url: "" }, { ["GET " + E("entry-rules")]: { fields: { code_url: "off" } } }), org({}, { stage: "judging" })),
   },
   {
     id: "organiser-entry-detail.no-entry",
@@ -52,7 +51,7 @@ export const entries: Entry[] = [
   },
   {
     id: "organiser-entry-detail.draft-something-missing",
-    title: "Entry: draft, something missing, with the team's extension",
+    title: "Entry: something missing, with the team's extension",
     url: at("daun-hijau"),
     api: orgApi(lists(teams[1], { ...rows[1], tagline: "Count trees from a phone photo.", tools: ["Gemini"] })),
   },
@@ -60,13 +59,13 @@ export const entries: Entry[] = [
     id: "organiser-entry-detail.not-submitted-after-deadline",
     title: "Entry: not complete after the deadline",
     url: at("daun-hijau"),
-    api: orgApi(lists(teams[1], { ...rows[1], status: "not_submitted", incomplete: true }), closed),
+    api: orgApi(lists(teams[1], { ...rows[1], status: "incomplete", incomplete: true }), closed),
   },
   {
     id: "organiser-entry-detail.excluded",
     title: "Entry: excluded from judging",
     url: at("daun-hijau"),
-    api: orgApi(lists(teams[1], { ...rows[1], status: "not_submitted", incomplete: true, excluded: true }), closed),
+    api: orgApi(lists(teams[1], { ...rows[1], status: "incomplete", incomplete: true, excluded: true }), closed),
   },
   {
     id: "organiser-entry-detail.taken-down-by-you",
@@ -76,9 +75,9 @@ export const entries: Entry[] = [
   },
   {
     id: "organiser-entry-detail.taken-down-by-the-platform",
-    title: "Entry: site taken down by Simple Host (Put back refused)",
+    title: "Entry: site taken down by Simple Hack (Put back refused)",
     url: at("sungai"),
-    api: orgApi(lists(teams[2], rows[2], { ["POST " + E("teams/sungai/restore")]: refuse(409, "platform_takedown", "Simple Host took this site down.") })),
+    api: orgApi(lists(teams[2], rows[2], { ["POST " + E("teams/sungai/restore")]: refuse(409, "platform_takedown", "Simple Hack took this site down.") })),
     steps: [{ click: "text=Put back" }],
   },
   {

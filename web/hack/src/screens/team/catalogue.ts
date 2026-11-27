@@ -1,16 +1,16 @@
 // Team in every state: no team (each way in, invites, removed, closed,
-// finding off, the walkthrough) and on a team (admin and member, each sub-page,
+// finding off, the walkthrough) and on a team (each sub-page,
 // locked, full, frozen, ended, just joined, and every dialog).
 import { refuse, type Entry } from "@kit/catalogue/harness";
 import { api, detail } from "@/catalogue/fixtures";
 import type { EventDetail } from "@/lib/client";
-import type { Finding, Member, Message, MyTeam } from "./data";
+import type { Finding, Member, Message, MyTeam, TeamsAnswer } from "./data";
 
 const SLUG = "jakarta-ai-night";
 const url = `/e/${SLUG}/team?s=team`;
 const E = "/v1/hack/events/" + SLUG;
 const GET_E = "GET " + E;
-const OPEN = E + "/teams/open";
+const OPEN = E + "/teams";
 const THREAD = E + "/team/messages";
 const TRACKS = [
   { slug: "food", name: "Food" },
@@ -32,16 +32,15 @@ export function on(team: Partial<MyTeam> | null, stage = "building", meExtra: Re
 }
 
 const members: Member[] = [
-  { user_id: "u-siti", display_name: "Siti Rahma", admin: true, you: true },
-  { user_id: "u-ayu", display_name: "Ayu", admin: false },
-  { user_id: "u-nadia", display_name: "Nadia", admin: true },
+  { user_id: "u-siti", display_name: "Siti Rahma", email: "siti@example.com", you: true },
+  { user_id: "u-ayu", display_name: "Ayu", email: "ayu@example.com" },
+  { user_id: "u-nadia", display_name: "Nadia", email: "nadia@example.com" },
 ];
 export const LUMBUNG: MyTeam = {
   slug: "lumbung",
   name: "Lumbung",
   code: "k7m2p9qa",
   link: "https://simple-hack.app/team/k7m2p9qa",
-  admin: true,
   locked: false,
   frozen: false,
   looking_for: "A designer",
@@ -77,8 +76,31 @@ const messages: Message[] = [
   { id: "m1", text: "Can we use an existing API key for the maps part?", created_at: "2026-11-19T12:30:00Z", sender_name: "Siti Rahma", from_team: true },
 ];
 
-const noTeam = (o: Record<string, unknown> = {}) => api({ [GET_E]: on(null, "open"), [OPEN]: finding, ...o });
-const withTeam = (team: Partial<MyTeam> = {}, o: Record<string, unknown> = {}, stage = "building") => api({ [GET_E]: on(team, stage), [OPEN]: onTeamFinding, [THREAD]: { messages }, ...o });
+/** answer is GET E/teams as the server sends it, for a finding and the person's own team. */
+function answer(f: Finding, my: MyTeam | null = null): TeamsAnswer {
+  return {
+    team_finding: f.enabled,
+    team_size_max: 4,
+    my_team: my
+      ? {
+          slug: my.slug,
+          name: my.name,
+          note: my.looking_for,
+          locked: my.locked,
+          link_code: my.code,
+          link_url: my.link,
+          members: (my.members || []).map((m) => ({ user_id: m.user_id, name: m.display_name, email: m.email })),
+        }
+      : null,
+    teams: f.teams.map((t) => ({ slug: t.slug, name: t.name, note: t.looking_for, track: TRACKS.find((k) => k.name === t.track?.name)?.slug, size: t.member_count, full: t.full })),
+    looking: [...f.solo.map((p) => ({ user_id: p.user_id, name: p.display_name, intro: p.intro })), ...(f.looking ? [{ user_id: "u-siti", name: "Siti Rahma", intro: f.intro }] : [])],
+    requests: f.pending.map((p) => ({ id: p.id, kind: p.kind, team: p.team || "lumbung", team_name: p.team_name, person: { user_id: p.user_id || "u-siti", name: p.display_name } })),
+    me_looking: f.looking,
+  };
+}
+const noTeam = (o: Record<string, unknown> = {}) => api({ [GET_E]: on(null, "open"), [OPEN]: answer(finding), ...o });
+const withTeam = (team: Partial<MyTeam> = {}, o: Record<string, unknown> = {}, stage = "building", f: Finding = onTeamFinding) =>
+  api({ [GET_E]: on(team, stage), [OPEN]: answer(f, { ...LUMBUNG, ...team }), [THREAD]: { messages }, ...o });
 const tab = (t: string) => url + "&tab=" + t;
 const radio = (name: string) => ({ click: `[role=radio][aria-label="${name}"]` });
 
@@ -89,7 +111,7 @@ const list: Entry[] = [
     id: "participant-team.invite-waiting",
     title: "Team: an invite waiting",
     url,
-    api: noTeam({ [OPEN]: { ...finding, pending: [...finding.pending, { id: "iv-1", kind: "invite", team: "shebuilds", team_name: "SheBuilds" }] } }),
+    api: noTeam({ [OPEN]: answer({ ...finding, pending: [...finding.pending, { id: "iv-1", kind: "invite", team: "shebuilds", team_name: "SheBuilds" }] }) }),
   },
   { id: "participant-team.join-code", title: "Team: no team, Join with a link or code", url, api: noTeam(), steps: [radio("Join with a link or code")] },
   {
@@ -101,8 +123,8 @@ const list: Entry[] = [
   },
   { id: "participant-team.start", title: "Team: no team, Start a new team", url, api: noTeam(), steps: [radio("Start a new team")] },
   { id: "participant-team.start-empty", title: "Team: Start team with no name", url, api: noTeam(), steps: [radio("Start a new team"), { click: "text=Start team" }] },
-  { id: "participant-team.finding-off", title: "Team: team finding off (two ways)", url, api: noTeam({ [GET_E]: on(null, "building"), [OPEN]: { enabled: false } }) },
-  { id: "participant-team.closed", title: "Team: teams closed, no team", url, api: noTeam({ [GET_E]: on(null, "closed") }) },
+  { id: "participant-team.finding-off", title: "Team: team finding off (two ways)", url, api: noTeam({ [GET_E]: on(null, "building"), [OPEN]: answer({ ...finding, enabled: false, teams: [], solo: [], pending: [], looking: false }) }) },
+  { id: "participant-team.closed", title: "Team: teams closed, no team", url, api: noTeam({ [GET_E]: on(null, "judging") }) },
   {
     id: "participant-team.removed",
     title: "Team: removed from a team",
@@ -117,26 +139,20 @@ const list: Entry[] = [
     api: noTeam(),
     steps: [{ click: "text=Next" }, { click: "text=Next" }],
   },
-  { id: "participant-team.admin-members", title: "Team: on a team, admin, Members", url: tab("members"), api: withTeam() },
-  { id: "participant-team.member-menu", title: "Team: admin, a member's menu", url: tab("members"), api: withTeam(), steps: [{ click: '[aria-label="More for Ayu"]' }] },
+  { id: "participant-team.members", title: "Team: on a team, Members (teammates' emails)", url: tab("members"), api: withTeam() },
+  { id: "participant-team.member-menu", title: "Team: a teammate's menu", url: tab("members"), api: withTeam(), steps: [{ click: '[aria-label="More for Ayu"]' }] },
   {
     id: "participant-team.remove-member",
-    title: "Team: admin, remove a member",
+    title: "Team: remove a teammate",
     url: tab("members"),
     api: withTeam(),
     steps: [{ click: '[aria-label="More for Ayu"]' }, { click: "text=Remove from team" }],
   },
   {
-    id: "participant-team.member",
-    title: "Team: on a team, member",
-    url: tab("members"),
-    api: withTeam({ admin: false, members: members.map((m) => ({ ...m, admin: m.user_id === "u-nadia" })) }),
-  },
-  {
     id: "participant-team.just-joined",
     title: "Team: just joined",
     url: tab("members"),
-    api: withTeam({ admin: false }),
+    api: withTeam(),
     before: () => sessionStorage.setItem("sh-selfjoin-" + SLUG, "joined"),
   },
   { id: "participant-team.locked", title: "Team: locked", url: tab("members"), api: withTeam({ locked: true }) },
@@ -146,7 +162,7 @@ const list: Entry[] = [
     url: tab("members"),
     api: withTeam({ members: [...members, { user_id: "u-bayu", display_name: "Bayu" }] }),
   },
-  { id: "participant-team.frozen", title: "Team: frozen (entries closed)", url: tab("members"), api: withTeam({ frozen: true }, {}, "closed") },
+  { id: "participant-team.frozen", title: "Team: frozen (entries closed)", url: tab("members"), api: withTeam({ frozen: true }, {}, "judging") },
   { id: "participant-team.ended", title: "Team: event ended", url: tab("members"), api: withTeam({ frozen: true }, { [THREAD]: { messages: [] } }, "archived") },
   { id: "participant-team.message-dialog", title: "Team: message the organisers", url: tab("members"), api: withTeam(), steps: [{ click: "text=Message the organisers" }] },
   {
@@ -157,22 +173,16 @@ const list: Entry[] = [
     steps: [{ click: "text=Message the organisers" }, { click: "text=Send" }],
   },
   { id: "participant-team.people", title: "Team: Find people", url: tab("people"), api: withTeam() },
-  { id: "participant-team.people-empty", title: "Team: Find people, nobody looking", url: tab("people"), api: withTeam({}, { [OPEN]: { ...onTeamFinding, solo: [] } }) },
-  { id: "participant-team.settings", title: "Team: Settings, admin", url: tab("settings"), api: withTeam() },
+  { id: "participant-team.people-empty", title: "Team: Find people, nobody looking", url: tab("people"), api: withTeam({}, {}, "building", { ...onTeamFinding, solo: [] }) },
+  { id: "participant-team.settings", title: "Team: Settings", url: tab("settings"), api: withTeam() },
   { id: "participant-team.settings-dirty", title: "Team: Settings, a change not saved", url: tab("settings"), api: withTeam(), steps: [{ fill: ["#set-looking", "A designer and a pitcher"] }] },
-  {
-    id: "participant-team.settings-member",
-    title: "Team: Settings, member",
-    url: tab("settings"),
-    api: withTeam({ admin: false, members: members.map((m) => ({ ...m, admin: m.user_id === "u-nadia" })) }),
-  },
   { id: "participant-team.lock-dialog", title: "Team: lock with a request waiting", url: tab("settings"), api: withTeam(), steps: [{ click: "text=Lock team" }] },
   { id: "participant-team.new-link", title: "Team: make a new link", url: tab("settings"), api: withTeam(), steps: [{ click: "text=New link" }] },
   {
-    id: "participant-team.leave-only-admin",
-    title: "Team: the only admin leaving",
+    id: "participant-team.leave",
+    title: "Team: leaving",
     url: tab("settings"),
-    api: withTeam({ members: members.map((m) => ({ ...m, admin: !!m.you })), admin_successor: "Nadia" }),
+    api: withTeam(),
     steps: [{ click: "text=Leave team" }],
   },
   {

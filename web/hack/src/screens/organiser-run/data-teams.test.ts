@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminsLine, agoText, entryPill, fillLabel, fillSize, joinAnd, planSignature, roomFor, sitePill, teamsSubtitle, type Team } from "./data-teams";
+import { agoText, entryPill, fillLabel, fillSize, joinAnd, planSignature, roomFor, sitePill, teamsSubtitle, type Team } from "./data-teams";
 
 const team = (o: Partial<Team>): Team => ({ id: "t", slug: "t", name: "T", members: [], ...o });
 
@@ -8,11 +8,6 @@ describe("teams words", () => {
     expect(teamsSubtitle(1, 0)).toBe("1 team · Everyone is on a team");
     expect(teamsSubtitle(6, 2)).toBe("6 teams · 2 people not on a team");
     expect(teamsSubtitle(0, 1)).toBe("0 teams · 1 person not on a team");
-  });
-  it("names admins", () => {
-    expect(adminsLine(team({ members: [{ user_id: "a", display_name: "Ayu", admin: true }] }))).toBe("Admin: Ayu");
-    expect(adminsLine(team({ members: [{ user_id: "a", admin: true }, { user_id: "b", display_name: "Nadia", admin: true }] }))).toBe("Admins: Someone, Nadia");
-    expect(adminsLine(team({}))).toBe("");
   });
   it("joins names", () => {
     expect(joinAnd([])).toBe("");

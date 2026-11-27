@@ -12,4 +12,3 @@ export const iconPath = (slug: string) => E(slug, "icon");
 export const removeIcon = (call: Call, slug: string) => call<Untyped>("DELETE", E(slug, "icon"));
 export const tracks = (call: Call, slug: string) => call<Untyped>("GET", E(slug, "tracks"));
 export const setTracks = (call: Call, slug: string, body: Untyped) => call<Untyped>("PUT", E(slug, "tracks"), body);
-export const setTeamTrack = (call: Call, slug: string, body: Untyped) => call<Untyped>("PUT", E(slug, "team", "track"), body);

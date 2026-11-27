@@ -1,15 +1,14 @@
 // The organiser's walkthrough (tours.js "organiser", the atlas's
 // walkthroughs.organiser): opens by itself the first time an organiser is on
 // Home (once per page load), and always with ?walkthrough=1 (Help → Replay
-// walkthrough), which is then taken off the address. "Seen" is the server
-// preference organiser_walkthrough_done, so it follows the person.
+// walkthrough), which is then taken off the address. "Seen" is kept in this
+// browser per person.
 // It waits for the screen (ready) and the Ask button's status, so steps whose
 // target is not there yet are not skipped by mistake.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { useQuery } from "@tanstack/react-query";
-import { Walkthrough, type WalkStep } from "@kit/walkthrough/walkthrough";
-import { useHack } from "@/lib/client";
+import { Walkthrough, markSeenHere, seenHere, type WalkStep } from "@kit/walkthrough/walkthrough";
+import { useMe } from "@/app/data";
 import { useAssistantStatus } from "./Assistant";
 
 const rail = (section: string) => `aside a[href*="s=${section}"]`;
@@ -38,7 +37,8 @@ let autoTried = false;
 
 /** OrganiserWalkthrough: render it on Home once the screen has drawn (ready); force is ?walkthrough=1. */
 export function OrganiserWalkthrough({ slug, force, ready = true }: { slug: string; force: boolean; ready?: boolean }) {
-  const api = useHack();
+  const me = useMe().data;
+  const key = "sh-organiser-tour-done-" + (me?.id || me?.username || "anon");
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const [open, setOpen] = useState(false);
@@ -48,9 +48,8 @@ export function OrganiserWalkthrough({ slug, force, ready = true }: { slug: stri
     alive.current = true;
     return () => void (alive.current = false);
   }, []);
-  const prefs = useQuery({ queryKey: ["preferences"], queryFn: () => api.hack.preferences(), enabled: !forced && !autoTried });
   const ask = useAssistantStatus(slug);
-  const settled = ready && !ask.isPending && (forced || !prefs.isPending);
+  const settled = ready && !ask.isPending && (forced || !!me);
 
   useEffect(() => {
     if (!settled || open) return;
@@ -64,15 +63,13 @@ export function OrganiserWalkthrough({ slug, force, ready = true }: { slug: stri
     } else {
       if (autoTried) return;
       autoTried = true;
-      if (prefs.isError || prefs.data?.organiser_walkthrough_done) return;
+      if (seenHere(key)) return;
     }
     // A frame for the screen's last pieces to draw before the first step looks for its target.
     requestAnimationFrame(() => alive.current && setOpen(true));
   }, [settled]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const onFinish = useCallback(() => {
-    api.hack.setPreferences({ organiser_walkthrough_done: true }).catch(() => {});
-  }, [api]);
+  const onFinish = useCallback(() => markSeenHere(key), [key]);
   const onClose = useCallback(() => setOpen(false), []);
   return <Walkthrough steps={ORGANISER_STEPS} open={open} onFinish={onFinish} onClose={onClose} />;
 }

@@ -5,7 +5,6 @@ export const STAGES: Record<string, string> = {
   draft: "Not open yet",
   open: "Sign-up open",
   building: "Building",
-  closed: "Entries closed",
   judging: "Judging",
   results: "Results",
   archived: "Ended",

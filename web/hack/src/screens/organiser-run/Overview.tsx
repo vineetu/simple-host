@@ -12,7 +12,6 @@ import { Input } from "@kit/components/ui/input";
 import { Notice } from "@kit/components/ui/notice";
 import { PageTitle, Section } from "@kit/components/ui/page-shell";
 import { Stat, Stats } from "@kit/components/ui/stat";
-import { useToast } from "@kit/components/ui/toast";
 import { cn } from "@kit/lib/utils";
 import { useHack } from "@/lib/client";
 import { safeHref } from "@/lib/labels";
@@ -21,7 +20,7 @@ import { useEventDetail } from "@/app/data";
 import { AppLink } from "@/app/nav";
 import { Loading } from "@/app/states";
 import type { ScreenProps } from "@/routes/registry";
-import { errText, useRefreshEvent } from "./common";
+
 import {
   CHECKLIST_GROUPS,
   cardContent,
@@ -30,7 +29,6 @@ import {
   headsUp,
   itemDetail,
   judgingPoolLine,
-  noTrackLine,
   publishedRows,
   scoresChangedSincePublish,
   type ChecklistItem,
@@ -54,22 +52,18 @@ function useExtras(d: OrgView, stage: string | undefined) {
     queryKey: ["overview-extras", slug, stage, checkRepublish],
     queryFn: async () => {
       const soft = <T,>(p: Promise<T>) => p.catch(() => null);
-      const [settings, apps, teams, dash, pub, prev] = await Promise.all([
+      const [settings, apps, dash, pub] = await Promise.all([
         soft(api.judging.settings(slug)),
         stage === "building" ? soft(api.people.applications(slug)) : null,
-        stage === "judging" ? soft(api.teams.list(slug)) : null,
         stage === "judging" ? soft(api.judging.dashboard(slug)) : null,
         checkRepublish ? soft(api.voting.results(slug)) : null,
-        checkRepublish ? soft(api.judging.preview(slug)) : null,
       ]);
-      const s = settings as { judges?: unknown[]; assignment_mode?: string } | null;
-      const list = (teams as { teams?: { name?: string; track?: unknown }[] } | null)?.teams;
+      const s = settings as { judges?: unknown[] } | null;
       return {
         judges: s?.judges ? s.judges.length : undefined,
-        pending: Array.isArray(apps) ? (apps as { status?: string }[]).filter((a) => a.status === "pending").length : 0,
-        noTrack: s?.assignment_mode === "panel" && Array.isArray(list) ? list.filter((t) => !t.track).map((t) => t.name || "A team") : [],
+        pending: ((apps as { applications?: unknown[] } | null)?.applications || []).length,
         pool: (dash as { entries?: { judged?: number; no_entry?: number; excluded?: number } } | null)?.entries || null,
-        republish: !!prev && scoresChangedSincePublish(publishedRows(pub), ((prev as { results?: Standing[] }).results || []) as Standing[]),
+        republish: !!pub && scoresChangedSincePublish(publishedRows(pub), ((pub as { standings?: Standing[] }).standings || []) as Standing[]),
       };
     },
   });
@@ -87,23 +81,10 @@ function Sentence({ c }: { c: Content }) {
   return c.sentence ? <p className="mt-1 text-ink-soft">{c.sentence}</p> : null;
 }
 
-function ChecklistRow({ item, n, next, slug, locked }: { item: ChecklistItem; n: number; next?: string; slug: string; locked: boolean }) {
-  const api = useHack();
-  const toast = useToast();
-  const refresh = useRefreshEvent(slug);
+function ChecklistRow({ item, n, next }: { item: ChecklistItem; n: number; next?: string }) {
   const done = item.state === "done";
-  const opted = item.state === "not_needed";
   const now = !done && next === item.id;
   const detail = itemDetail(item);
-  const mark = async (restore: boolean) => {
-    try {
-      await (restore ? api.event.checklistNeeded(slug, item.id) : api.event.checklistNotNeeded(slug, item.id));
-      await refresh();
-      toast(restore ? item.label + " is back on the list" : item.label + ": not needed", { undo: { label: "Undo", run: () => void mark(!restore) } });
-    } catch (e) {
-      toast(errText(e), { bad: true });
-    }
-  };
   return (
     <li className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule py-2 last:border-b-0", (item.optional || item.settled) && !now && "text-ink-soft")} data-checklist-id={item.id}>
       <span
@@ -122,25 +103,18 @@ function ChecklistRow({ item, n, next, slug, locked }: { item: ChecklistItem; n:
         </span>
         {detail && <span className="block text-sm text-ink-soft">{detail}</span>}
       </span>
-      {!done && (
+      {!done && item.actionable && item.link?.href && (
         <span className="flex flex-none flex-wrap gap-2">
-          {!opted && item.actionable && item.link?.href && (
-            <Button asChild>
-              <AppLink to={item.link.href}>{checklistActionLabel(item)}</AppLink>
-            </Button>
-          )}
-          {item.can_dismiss && (
-            <Button variant="ghost" disabled={locked} onClick={() => mark(opted)}>
-              {opted ? "Use this item" : "Not needed"}
-            </Button>
-          )}
+          <Button asChild>
+            <AppLink to={item.link.href}>{checklistActionLabel(item)}</AppLink>
+          </Button>
         </span>
       )}
     </li>
   );
 }
 
-function StageChecklist({ d, locked }: { d: OrgView; locked: boolean }) {
+function StageChecklist({ d }: { d: OrgView }) {
   const cl = d.checklist;
   if (!cl) return null;
   const items = cl.items || [];
@@ -148,7 +122,7 @@ function StageChecklist({ d, locked }: { d: OrgView; locked: boolean }) {
   const list = (rows: ChecklistItem[]) => (
     <ol className="m-0 list-none p-0">
       {rows.map((it) => (
-        <ChecklistRow key={it.id} item={it} n={++n} next={cl.next?.item_id} slug={d.event.slug} locked={locked} />
+        <ChecklistRow key={it.id} item={it} n={++n} next={cl.next?.item_id} />
       ))}
     </ol>
   );
@@ -211,9 +185,11 @@ export default function Overview({ match }: ScreenProps) {
   const c = cardContent(d, step, settingsHref);
   const judges = x.judges ?? counts.judges ?? 0;
   const atStartJudging = step.kind === "stage" && step.stage === "judging";
-  const warning = headsUp(step, { pending: x.pending, onNoTeam: counts.on_no_team ?? 0, judges, noTrack: atStartJudging ? x.noTrack.length : 0 });
+  const warning = headsUp(step, { pending: x.pending, onNoTeam: counts.on_no_team ?? 0, judges });
   const locked = admin;
   const host = safeHref(ev.url as string);
+  const deadline = ev.submission_deadline ? Date.parse(ev.submission_deadline) : NaN;
+  const canCloseEntries = ev.stage === "building" && !(deadline <= Date.now());
 
   const next = () => {
     if (step.kind === "publish_results") return moves.publish(c.confirmBody);
@@ -240,6 +216,11 @@ export default function Overview({ match }: ScreenProps) {
         <Button data-tour="change-stage" disabled={archived || locked} onClick={moves.picker}>
           Change stage
         </Button>
+        {canCloseEntries && (
+          <Button disabled={locked} onClick={moves.closeEntries}>
+            Close entries now
+          </Button>
+        )}
         {canScoreAsJudge(d) && (
           <Button asChild>
             <a href={href("judge", slug, "home")}>Score as a judge</a>
@@ -280,19 +261,7 @@ export default function Overview({ match }: ScreenProps) {
           ))}
       </section>
 
-      {atStartJudging && x.noTrack.length > 0 && (
-        <Notice
-          tone="bad"
-          title={noTrackLine(x.noTrack.length).replace(/\.$/, ":") + " " + x.noTrack.join(", ") + "."}
-          action={
-            <Button asChild>
-              <AppLink to={href("organiser", slug, "teams")}>Go to Teams</AppLink>
-            </Button>
-          }
-        />
-      )}
-
-      <StageChecklist d={d} locked={locked} />
+      <StageChecklist d={d} />
 
       {(d.needs_you || []).map((n, i) => (
         <Notice

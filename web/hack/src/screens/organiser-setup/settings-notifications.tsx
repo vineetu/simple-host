@@ -13,7 +13,7 @@ import { Field, FieldMessage, Input } from "@kit/components/ui/input";
 import { Notice } from "@kit/components/ui/notice";
 import { useToast } from "@kit/components/ui/toast";
 import { useHack } from "@/lib/client";
-import { eventSite } from "@/lib/client/webhooks";
+import { siteHooks } from "@/lib/client/webhooks";
 import { dateTime } from "@/lib/time";
 import { href } from "@/routes/resolve";
 import { AppLink } from "@/app/nav";
@@ -38,7 +38,7 @@ const codes = {
 
 function Deliveries({ slug, id, days, ev }: { slug: string; id: string; days: number; ev: TabProps["d"]["event"] }) {
   const api = useHack();
-  const q = useQuery({ queryKey: ["hook-deliveries", slug, id], queryFn: async () => ((await api.webhooks.deliveries(eventSite(slug), id)) as { deliveries?: Delivery[] }).deliveries || [] });
+  const q = useQuery({ queryKey: ["hook-deliveries", slug, id], queryFn: async () => ((await api.webhooks.deliveries(siteHooks(slug, slug), id)) as { deliveries?: Delivery[] }).deliveries || [] });
   if (q.isPending) return <p className="mt-2 text-sm text-ink-soft" role="status">Loading deliveries…</p>;
   if (q.isError) return <FieldMessage tone="bad">{errorText(q.error)}</FieldMessage>;
   if (!q.data.length) return <p className="mt-2 text-sm text-ink-soft">No deliveries in the last {days} days.</p>;
@@ -63,7 +63,7 @@ function Deliveries({ slug, id, days, ev }: { slug: string; id: string; days: nu
 
 function AddHook({ open, onOpenChange, slug, onAdded }: { open: boolean; onOpenChange: (o: boolean) => void; slug: string; onAdded: (s: Secret | null) => void }) {
   const api = useHack();
-  const blank = { url: "", events: [NOTIFY_EVENTS[0][0]], label: "", storage: "", headerName: "", headerValue: "" };
+  const blank = { url: "", events: [NOTIFY_EVENTS[0][0]], label: "", storage: "" };
   const [f, setF] = useState(blank);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -78,14 +78,12 @@ function AddHook({ open, onOpenChange, slug, onAdded }: { open: boolean; onOpenC
     const e: Record<string, string> = {};
     if (!/^https:\/\/\S+$/i.test(f.url.trim())) e.url = "Enter a full link starting with https://";
     if (!f.events.length) e.events = "Choose at least one event.";
-    if (f.headerValue && !f.headerName.trim()) e.header = "Give the header a name, or leave both empty.";
     setErrs(e);
     if (Object.keys(e).length) return;
     const body: Record<string, unknown> = { url: f.url.trim(), events: f.events, storage: f.storage.trim(), label: f.label.trim() };
-    if (f.headerName.trim() || f.headerValue) body.auth_header = { name: f.headerName.trim(), value: f.headerValue };
     setBusy(true);
     try {
-      const r = (await api.webhooks.create(eventSite(slug), body)) as { notification?: { id: string }; secret?: string };
+      const r = (await api.webhooks.create(siteHooks(slug, slug), body)) as { notification?: { id: string }; secret?: string };
       onAdded(r.secret && r.notification ? { secret: r.secret, forId: r.notification.id } : null);
       close(false);
     } catch (err) {
@@ -121,15 +119,6 @@ function AddHook({ open, onOpenChange, slug, onAdded }: { open: boolean; onOpenC
         <Field id="notify-storage" label="Storage (optional)" hint="Leave empty for all saved data.">
           <Input id="notify-storage" maxLength={100} placeholder="all" value={f.storage} onChange={(e) => setF({ ...f, storage: e.target.value })} />
         </Field>
-        <details>
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm text-ink-soft">Advanced</summary>
-          <Field id="notify-header-name" label="Header name (optional)" error={errs.header}>
-            <Input id="notify-header-name" maxLength={64} value={f.headerName} onChange={(e) => setF({ ...f, headerName: e.target.value })} />
-          </Field>
-          <Field id="notify-header-value" label="Header value">
-            <Input id="notify-header-value" type="password" maxLength={1024} value={f.headerValue} onChange={(e) => setF({ ...f, headerValue: e.target.value })} />
-          </Field>
-        </details>
         {errs.form && <FieldMessage tone="bad">{errs.form}</FieldMessage>}
         <DialogActions>
           <Button onClick={() => close(false)}>Cancel</Button>
@@ -149,7 +138,7 @@ export function NotificationsTab({ d }: TabProps) {
   const slug = d.event.slug;
   const lock = locks(d).admin;
   const custom = (d.event as { website_mode?: string }).website_mode === "custom";
-  const q = useQuery({ queryKey: ["event-hooks", slug], queryFn: () => api.webhooks.list(eventSite(slug)) as Promise<List>, enabled: custom });
+  const q = useQuery({ queryKey: ["event-hooks", slug], queryFn: () => api.webhooks.list(siteHooks(slug, slug)) as Promise<List>, enabled: custom });
   const [adding, setAdding] = useState(false);
   const [secret, setSecret] = useState<Secret | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -177,7 +166,7 @@ export function NotificationsTab({ d }: TabProps) {
   const canManage = lim.can_manage !== false && !lock;
   const pause = async (n: Hook, paused: boolean, undo = true) => {
     try {
-      await api.webhooks.update(eventSite(slug), n.id, { paused });
+      await api.webhooks.update(siteHooks(slug, slug), n.id, { paused });
       await reload();
       if (undo) toast(paused ? "Paused" : "Resumed", { undo: { label: "Undo", run: () => void pause(n, !paused, false) } });
     } catch (e) {
@@ -186,7 +175,7 @@ export function NotificationsTab({ d }: TabProps) {
   };
   const test = async (n: Hook) => {
     try {
-      const r = (await api.webhooks.test(eventSite(slug), n.id)) as { delivered?: boolean; result?: string; status?: number };
+      const r = (await api.webhooks.test(siteHooks(slug, slug), n.id)) as { delivered?: boolean; result?: string; status?: number };
       setRowMsg({ id: n.id, text: testLine(r), bad: !r.delivered });
     } catch (e) {
       setRowMsg({ id: n.id, text: errorText(e, codes), bad: true });
@@ -196,10 +185,10 @@ export function NotificationsTab({ d }: TabProps) {
     if (!ask) return;
     try {
       if (ask.kind === "rotate") {
-        const r = (await api.webhooks.rotateSecret(eventSite(slug), ask.id)) as { secret: string; previous_valid_until?: string };
+        const r = (await api.webhooks.rotateSecret(siteHooks(slug, slug), ask.id)) as { secret: string; previous_valid_until?: string };
         setSecret({ secret: r.secret, previous_valid_until: r.previous_valid_until, forId: ask.id });
       } else {
-        await api.webhooks.remove(eventSite(slug), ask.id);
+        await api.webhooks.remove(siteHooks(slug, slug), ask.id);
         if (open === ask.id) setOpen(null);
         if (secret?.forId === ask.id) setSecret(null);
         await reload();

@@ -11,27 +11,25 @@ export const teams: RunTeam[] = [
 ];
 
 export const rows: EntryItem[] = [
-  { team: { slug: "akar", name: "Akar" }, status: "submitted", submitted_at: "2026-11-19T08:30:00Z", title: "Compost Map", tagline: "Find a compost drop near you.", site_exists: true },
-  { team: { slug: "daun-hijau", name: "Daun Hijau" }, status: "draft", title: "Leaf Count", missing: ["video_url", "screenshot"], site_exists: false },
-  { team: { slug: "sungai", name: "Sungai" }, status: "draft", title: "River Watch", problem: "Nobody knows when the river floods.", site_exists: true, site_taken_down: true },
-  { team: { slug: "panel-surya", name: "Panel Surya" }, status: "draft", site_exists: false },
+  { team: { slug: "akar", name: "Akar" }, status: "ready", title: "Compost Map", tagline: "Find a compost drop near you.", site_exists: true },
+  { team: { slug: "daun-hijau", name: "Daun Hijau" }, status: "missing", title: "Leaf Count", missing: ["video_url", "screenshot"], site_exists: false },
+  { team: { slug: "sungai", name: "Sungai" }, status: "ready", title: "River Watch", problem: "Nobody knows when the river floods.", site_exists: true, site_taken_down: true },
+  { team: { slug: "panel-surya", name: "Panel Surya" }, status: "missing", missing: ["title", "video_url"], site_exists: false },
 ];
 
-const counts = { submitted: 1, drafts: 2, not_started: 1, sites_live: 1 };
-const usage = { saved_data_bytes: 1200000, history_bytes: 300000, screenshot_bytes: 250000, file_bytes: 32579 };
+const counts = { ready: 2, missing: 2, incomplete: 0, excluded: 0 };
 
 const lists = (o: Record<string, unknown> = {}) => ({
   ["GET " + E("entries")]: { entries: rows, counts },
   ["GET " + E("teams")]: { teams },
-  ["GET " + E("usage")]: usage,
   ...o,
 });
 
 const late: EntryItem[] = [
   rows[0],
-  { ...rows[1], status: "not_submitted", incomplete: true },
-  { ...rows[2], status: "not_submitted", incomplete: true, excluded: true, missing: ["video_url"] },
-  { ...rows[3], status: "not_submitted", incomplete: true },
+  { ...rows[1], status: "incomplete", incomplete: true },
+  { ...rows[2], status: "excluded", incomplete: true, excluded: true, missing: ["video_url"] },
+  { ...rows[3], status: "incomplete", incomplete: true },
 ];
 
 const u = url("entries");
@@ -43,7 +41,7 @@ export const entries: Entry[] = [
     title: "Entries: before any entries (sign-up open)",
     url: u,
     api: orgApi(
-      lists({ ["GET " + E("entries")]: { entries: [], counts: { not_started: 4 } }, ["GET " + E("usage")]: {} }),
+      lists({ ["GET " + E("entries")]: { entries: [], counts: {} } }),
       org({}, { stage: "open" }),
     ),
   },
@@ -52,13 +50,13 @@ export const entries: Entry[] = [
     id: "organiser-entries.deadline-passed",
     title: "Entries: deadline passed, incomplete entries to exclude or include",
     url: u,
-    api: orgApi(lists({ ["GET " + E("entries")]: { entries: late, counts: { submitted: 1, not_submitted: 3, sites_live: 1 } } }), org({}, { stage: "closed", submission_deadline: "2026-11-19T10:00:00Z" })),
+    api: orgApi(lists({ ["GET " + E("entries")]: { entries: late, counts: { ready: 1, incomplete: 2, excluded: 1 } } }), org({}, { stage: "building", submission_deadline: "2026-11-19T10:00:00Z" })),
   },
   {
     id: "organiser-entries.excluded-toast",
     title: "Entries: an entry just excluded, with Undo",
     url: u,
-    api: orgApi(lists({ ["GET " + E("entries")]: { entries: late, counts: { submitted: 1, not_submitted: 3, sites_live: 1 } } }), org({}, { stage: "closed", submission_deadline: "2026-11-19T10:00:00Z" })),
+    api: orgApi(lists({ ["GET " + E("entries")]: { entries: late, counts: { ready: 1, incomplete: 2, excluded: 1 } } }), org({}, { stage: "building", submission_deadline: "2026-11-19T10:00:00Z" })),
     steps: [{ click: "[aria-label='Exclude Daun Hijau']" }],
   },
   { id: "organiser-entries.give-more-time", title: "Entries: from an entry's Give more time (team picked)", url: url("entries", "&team=sungai"), api: orgApi(lists()) },

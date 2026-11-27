@@ -3,7 +3,7 @@
 // (No entry, Draft, Not complete, Submitted, Excluded), Give more time (to
 // Extensions, the team picked), Exclude or Include in judging, the links
 // and screenshot, and the team's site: open it, take it down with a reason,
-// or put it back (not when Simple Host took it down).
+// or put it back (not when Simple Hack took it down).
 import { useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -144,19 +144,11 @@ function Status({ slug, d, team, entry, lock, onInclude }: { slug: string; d: Ev
         </Button>
       </>,
     );
-  if (entry.status === "submitted")
-    return box(
-      "Submitted" + (entry.submitted_at ? " · " + dateTime(entry.submitted_at, ev) : ""),
-      missing.length
-        ? `The organisers now also ask for ${joinAnd(labelList(missing))}. It stays submitted.`
-        : ["judging", "results", "archived"].includes(ev.stage)
-          ? "Judges can see this."
-          : "Judges see this once judging starts.",
-      "good",
-    );
+  if (entry.status === "ready")
+    return box("Ready", ["judging", "results", "archived"].includes(ev.stage) ? "Judges can see this." : "Judges see this once judging starts.", "good");
   const deadline = team.deadline ? "Deadline" + (team.extended ? " with their extension" : "") + ": " + dateTime(team.deadline, ev) + "." : "";
   const miss = missing.length ? "Missing: " + joinAnd(labelList(missing)) + ". " : "";
-  return box("Draft · not submitted", (miss + deadline).trim(), "plain", more);
+  return box("Missing", (miss + deadline).trim(), "plain", more);
 }
 
 function LinkRow({ label, value, off }: { label: string; value?: string; off?: boolean }) {
@@ -294,7 +286,7 @@ function Loaded({ slug, d, team, entry, rules }: { slug: string; d: EventDetail;
             </p>
             {site.taken_down ? (
               platform ? (
-                <Notice title="Taken down by Simple Host.">You can’t restore this one.</Notice>
+                <Notice title="Taken down by Simple Hack.">You can’t restore this one.</Notice>
               ) : (
                 <>
                   <Notice title="Taken down by you">Reason: {site.taken_down_reason || "No reason given."}</Notice>

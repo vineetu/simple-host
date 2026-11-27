@@ -60,16 +60,16 @@ export const paths = {
   teamScreenshot: entries.teamScreenshotPath,
   entryScreenshot: entries.screenshotPath,
   icon: content.iconPath,
-  teamExport: team.exportPath,
   csv: exports.csvPath,
-  projects: exports.projectsPath,
+  entries: exports.entriesPath,
   archive: exports.archivePath,
   siteUpload: sites.uploadPath,
   assistant: assistant.askPath,
   oauthStart: auth.oauthStart,
 };
 
-export type { EventRow, Need, Role, Stage, Todos } from "./hack";
+export type { EventRow, Need, Role, Stage } from "./hack";
+export type { Invitation } from "./people";
 export type { EventDetail, LeavePreview } from "./event";
 export type { EntryCard, Submission } from "./entries";
 export type { Me } from "./me";

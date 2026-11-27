@@ -2,7 +2,7 @@
 // (with filters once anything waits), then everyone in the event with a role
 // filter and Remove. Approve is one press; Reject and Remove ask first, since
 // they reach the person and cannot be undone here.
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useLocation } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@kit/components/ui/badge";
@@ -23,12 +23,11 @@ import { href } from "@/routes/resolve";
 import type { ScreenProps } from "@/routes/registry";
 import { errText, useRefreshEvent } from "./common";
 import {
-  AGE_RANGE_LABELS,
-  countryName,
+  applicationsOf,
   filtersActive,
-  GENDER_LABELS,
   matchesRole,
   NO_FILTERS,
+  peopleOf,
   personBits,
   rejectBody,
   removeBody,
@@ -43,25 +42,6 @@ import { LockNote, writeLock } from "@/shared/locks";
 
 const box = "rounded-wobble border border-rule bg-card px-4 py-4 md:px-5";
 
-function Facts({ a }: { a: Application }) {
-  const place = [a.city, a.country ? countryName(a.country) : ""].filter(Boolean).join(", ");
-  const bits: ReactNode[] = [];
-  if (place) bits.push(place);
-  if (a.age_range) bits.push(a.age_range === "under_18" ? <Badge tone="down">Under 18</Badge> : AGE_RANGE_LABELS[a.age_range] || a.age_range);
-  if (a.gender) bits.push(GENDER_LABELS[a.gender] || a.gender);
-  if (!bits.length) return <p className="mt-1 text-sm text-ink-soft">Didn’t share location, age range or gender</p>;
-  return (
-    <p className="mt-1 text-sm">
-      {bits.map((b, i) => (
-        <span key={i}>
-          {i > 0 && " · "}
-          {b}
-        </span>
-      ))}
-    </p>
-  );
-}
-
 function ApplicationCard({ a, tz, locked, onApprove, onReject }: { a: Application; tz?: string; locked: boolean; onApprove: () => Promise<void>; onReject: () => void }) {
   const [busy, setBusy] = useState(false);
   return (
@@ -72,7 +52,6 @@ function ApplicationCard({ a, tz, locked, onApprove, onReject }: { a: Applicatio
         <Badge>{a.joined_via === "link" ? "Join link" : "Applied"}</Badge>
       </p>
       <p className="mt-1 text-sm text-ink-soft">Applied {dateTime(a.joined_at, tz)}</p>
-      <Facts a={a} />
       {(a.answers || []).length > 0 && (
         <dl className="mt-3">
           {(a.answers || []).map((q, i) => (
@@ -105,9 +84,6 @@ function ApplicationCard({ a, tz, locked, onApprove, onReject }: { a: Applicatio
 function Filters({ pending, f, set }: { pending: Application[]; f: AppFilters; set: (f: AppFilters) => void }) {
   const applied = pending.filter((a) => a.joined_via !== "link").length;
   const link = pending.length - applied;
-  const countries = [...new Set(pending.map((a) => a.country).filter(Boolean) as string[])]
-    .map((code) => ({ code, name: countryName(code) || code }))
-    .sort((a, b) => a.name.localeCompare(b.name));
   const sel = (id: string, label: string, value: string, onChange: (v: string) => void, options: [string, string][]) => (
     <div className="min-w-0">
       <Label htmlFor={id}>{label}</Label>
@@ -121,14 +97,12 @@ function Filters({ pending, f, set }: { pending: Application[]; f: AppFilters; s
     </div>
   );
   return (
-    <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+    <div className="mb-4 grid grid-cols-2 gap-3 md:max-w-card">
       {sel("app-filter-from", "From", f.from, (v) => set({ ...f, from: v as AppFilters["from"] }), [
         ["all", `Everyone waiting (${pending.length})`],
         ["applied", `Applied (${applied})`],
         ["link", `Join link (${link})`],
       ])}
-      {sel("app-filter-age", "Age range", f.age, (v) => set({ ...f, age: v }), [["", "Any"], ...Object.entries(AGE_RANGE_LABELS)])}
-      {sel("app-filter-country", "Country", f.country, (v) => set({ ...f, country: v }), [["", "Any"], ...countries.map((c) => [c.code, c.name] as [string, string])])}
       {sel("app-filter-sort", "Sort", f.sort, (v) => set({ ...f, sort: v as AppFilters["sort"] }), [
         ["oldest", "Oldest first"],
         ["newest", "Newest first"],
@@ -146,9 +120,7 @@ function PersonRow({ p, slug, tz, locked, onRemove }: { p: Person; slug: string;
         <span className="block font-semibold text-ink">{name}</span>
         <span className="block text-sm text-ink-soft">{personBits(p, when)}</span>
       </span>
-      {p.primary_organiser ? (
-        <span className="flex-none text-sm text-ink-soft">Event creator</span>
-      ) : p.role === "organiser" ? (
+      {p.role === "organiser" ? (
         <AppLink to={href("organiser", slug, "settings") + "&tab=organisers"} className="inline-flex min-h-11 flex-none items-center text-sm">
           Organisers
         </AppLink>
@@ -169,8 +141,8 @@ export default function People({ match }: ScreenProps) {
   const d = useEventDetail(slug).data;
   const ev = d?.event;
   const tz = ev?.time_zone;
-  const apps = useQuery({ queryKey: ["applications", slug], queryFn: async () => ((await api.people.applications(slug)) as unknown as Application[]) || [] });
-  const people = useQuery({ queryKey: ["people", slug], queryFn: async () => ((await api.people.list(slug)) as unknown as Person[]) || [] });
+  const apps = useQuery({ queryKey: ["applications", slug], queryFn: async () => applicationsOf(await api.people.applications(slug)) });
+  const people = useQuery({ queryKey: ["people", slug], queryFn: async () => peopleOf(await api.people.list(slug)) });
   const [role, setRole] = useState<RoleFilter>(new URLSearchParams(search).get("role") === "judge" || hash === "#judges" ? "Judges" : "Everyone");
   const [f, setF] = useState<AppFilters>(NO_FILTERS);
   const [reject, setReject] = useState<Application | null>(null);

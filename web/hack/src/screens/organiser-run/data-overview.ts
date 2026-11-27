@@ -6,7 +6,7 @@ import { dateTime } from "@/lib/time";
 import { navigation } from "@/navigation.gen";
 import type { EventDetail } from "@/lib/client";
 
-export const STAGE_ORDER = ["draft", "open", "building", "closed", "judging", "results", "archived"] as const;
+export const STAGE_ORDER = ["draft", "open", "building", "judging", "results", "archived"] as const;
 
 // ---- what GET E says to the organiser --------------------------------------
 
@@ -26,9 +26,8 @@ export type Step = {
 export type ChecklistItem = {
   id: string;
   label: string;
-  state: "done" | "todo" | "not_needed" | string;
+  state: "done" | "todo" | string;
   optional?: boolean;
-  can_dismiss?: boolean;
   group?: "earlier_required" | "current" | "earlier_optional" | "history" | string;
   actionable?: boolean;
   target_id?: string;
@@ -65,7 +64,6 @@ export type Content = {
 export const MOVES: Record<string, string> = {
   open: "Open sign-up",
   building: "Start building",
-  closed: "Close entries",
   judging: "Start judging",
   results: "Finish judging",
   publish_results: "Publish results",
@@ -74,17 +72,15 @@ export const MOVES: Record<string, string> = {
 // What a forward (or sideways) move to each stage means for participants and judges.
 export const FORWARD_EFFECT: Record<string, string> = {
   open: "Sign-up opens. Participants can join and apply, and judges can use their invite link.",
-  building: "Entries open. Teams can edit their entry and website until you close entries.",
-  closed: "Entries close for every team now, except teams with their own extension. Set up judging now; judges can score once you start judging.",
+  building: "Entries open. Teams can edit their entry and website until the deadline.",
   judging:
-    "Teams can no longer edit their entry, team or website. Judges can score. Locked until you go back to Entries closed: judging mode, judges per team, rubric and who judges which teams. In Automatic mode, judges are assigned now.",
+    "Entries close for every team, including teams given extra time. Teams can no longer edit their entry, team or website. Judges can score. Locked until you go back to Building: judging mode, judges per team, rubric and who judges which teams.",
   results: "Scoring and sign-up stop. Publish results when you are ready.",
 };
 
 export function backwardEffect(next: string): string {
   if (next === "draft") return "People who joined stay, but the join link stops working until you open it again.";
-  if (next === "open" || next === "building") return "Entries open again. People who joined stay.";
-  if (next === "closed") return "Entries reopen for teams with extra time. Other entries stay closed. People who joined stay. Scoring pauses and judging setup unlocks.";
+  if (next === "open" || next === "building") return "Entries open again until the deadline. People who joined stay. Scoring pauses and judging setup unlocks.";
   return "Judging opens again. Scores can change; publish again from Home afterwards.";
 }
 
@@ -130,11 +126,7 @@ export function nextStepContent(ev: { stage: string; taken_down?: boolean }, ste
     case "open":
       return { h2: "Open sign-up when your page is ready", sentence: "People can join with your link, and judges can use their invite link.", button: label };
     case "building":
-      return { h2: "Start building when people are in", sentence: "Entries open. Teams can edit their entry and website until you close entries.", button: label };
-    case "closed":
-      return step.deadline_passed
-        ? { h2: "The entry deadline has passed", sentence: "Close entries, then set up judging. Teams with their own extension keep it.", button: label, warn: true }
-        : { h2: "Close entries when building time is over", sentence: "Entries close for every team now, except teams with their own extension. Set up judging next.", button: label };
+      return { h2: "Start building when people are in", sentence: "Entries open. Teams can edit their entry and website until the deadline.", button: label };
     case "judging":
       return { h2: "Start judging when every entry is in", sentence: "Judges can score, and the judging setup locks.", confirmBody: FORWARD_EFFECT.judging, button: label };
     case "results":
@@ -246,16 +238,14 @@ export function judgingPoolLine(e: { judged?: number; no_entry?: number; exclude
 }
 
 /** headsUp is the one warning the move's confirm shows (only one applies at a time). */
-export function headsUp(step: Step, o: { pending: number; onNoTeam: number; judges: number; noTrack: number }): string {
+export function headsUp(step: Step, o: { pending: number; onNoTeam: number; judges: number }): string {
   if (step.kind !== "stage") return "";
   if (step.stage === "building" && o.pending > 0) return o.pending + (o.pending === 1 ? " person is" : " people are") + " still waiting for approval. You can approve them later too.";
-  if (step.stage === "closed" && o.onNoTeam > 0) return o.onNoTeam + (o.onNoTeam === 1 ? " person is" : " people are") + " not on a team yet.";
   if (step.stage === "judging" && o.judges === 0) return "No judges have joined yet. Share the judge link first.";
-  if (step.stage === "judging" && o.noTrack > 0) return noTrackLine(o.noTrack);
+  if (step.stage === "judging" && o.onNoTeam > 0) return o.onNoTeam + (o.onNoTeam === 1 ? " person is" : " people are") + " not on a team yet.";
   return "";
 }
 
-export const noTrackLine = (n: number) => n + " team" + (n === 1 ? "" : "s") + " with no track won't be judged until " + (n === 1 ? "it picks" : "they pick") + " one, or you assign one.";
 
 export const END_CONFIRM = {
   title: "End this event?",
@@ -272,16 +262,15 @@ export type Coverage = { target: number; min: number; max: number; fix_href?: st
 export function setupLines(slug: string, s: JudgingSettings, cov: Coverage): { lines: [string, string][]; short: boolean } {
   const root = "/e/" + encodeURIComponent(slug) + "/manage?s=";
   const setup = root + "settings&tab=judging#";
-  const grid = root + "assignments&grid=" + (s.assignment_mode === "panel" ? "panel" : "manual") + "#jg-grid-rows";
+  const grid = root + "assignments&grid=manual#jg-grid-rows";
   const judges = s.judges || [];
-  const automatic = s.assignment_mode === "automatic";
-  const restricted = ["manual", "panel"].includes(s.assignment_mode || "");
+  const assigned = s.assignment_mode === "assigned";
   const range = cov.min === cov.max ? String(cov.min) : cov.min + "–" + cov.max;
-  const perTeam = automatic ? "Judges per team: " + s.judges_per_team : restricted ? range + " per team" : "Every team can be scored by " + range + (cov.max === 1 ? " judge" : " judges");
-  const mode = ({ open: "Open", automatic: "Automatic", manual: "Manual", panel: "Panel" } as Record<string, string>)[s.assignment_mode || ""] || s.assignment_mode || "";
+  const perTeam = assigned ? range + " per team" : "Every team can be scored by " + range + (cov.max === 1 ? " judge" : " judges");
+  const mode = ({ every: "Every judge sees every team", assigned: "Assigned" } as Record<string, string>)[s.assignment_mode || ""] || s.assignment_mode || "";
   const lines: [string, string][] = [
     ["Mode: " + mode, setup + "mode"],
-    [perTeam, restricted ? grid : setup + (automatic ? "jg-per" : "organiser-judges")],
+    [perTeam, assigned ? grid : setup + "organiser-judges"],
     ["Who judges: " + (judges.map((j) => j.name + (j.organiser ? " (organiser)" : "")).join(", ") || "No judges"), setup + "organiser-judges"],
     [
       cov.short.length ? "Short: " + cov.short.map((t) => t.name + " (" + t.have + " of " + cov.target + ")").join(", ") : "Every team has at least " + cov.min + (cov.min === 1 ? " judge" : " judges"),
@@ -328,6 +317,20 @@ export function ties(rows: Standing[]): [number, Standing[]][] {
   return [...by.entries()].sort((a, b) => a[0] - b[0]);
 }
 
+/**
+ * tieOverrides is today's rank_overrides for only the tie groups the
+ * organiser ordered (a place typed in, or last time's order still holding).
+ * Every other group is left out, so it shares its place.
+ */
+export function tieOverrides(groups: [number, Standing[]][], places: Record<string, string>, results: Standing[] | null): { team_id: string; rank: number }[] {
+  return groups.flatMap(([, g]) => {
+    const saved = g.map((r) => savedPlace(r, g, results));
+    const ordered = g.some((r) => places[r.team_id] !== undefined) || saved.every((p) => p != null);
+    if (!ordered) return [];
+    return g.map((r, i) => ({ team_id: r.team_id, rank: Number(places[r.team_id] ?? saved[i] ?? r.rank) }));
+  });
+}
+
 export const rankText = (r: Standing) => (r.rank == null ? "Not scored" : "#" + r.rank);
 export const scoreText = (r: Standing) => (r.total == null ? "No score" : String(r.total));
 
@@ -343,8 +346,6 @@ export function suggestedAnnouncement(move: string, back = false): { title: stri
       case "open":
       case "building":
         return { title: "Entries are open again", body: "Entries are open again. You can edit your entry and website." };
-      case "closed":
-        return { title: "Entries are closed", body: "Entries are closed. Teams with extra time can still edit." };
       case "judging":
         return { title: "Judging has reopened", body: "Judging has reopened. Entries stay as they are." };
     }
@@ -355,8 +356,6 @@ export function suggestedAnnouncement(move: string, back = false): { title: stri
       return { title: "Sign-up is open", body: "Sign-up is open. Join with the event link and find a team." };
     case "building":
       return { title: "Building has started", body: "Building has started. Add your entry and website before entries close." };
-    case "closed":
-      return { title: "Entries are closed", body: "Entries are closed. Thanks for building!" };
     case "judging":
       return { title: "Judging has started", body: "Judging has started. Entries, teams and websites can no longer be changed." };
     case "results":
@@ -381,7 +380,7 @@ export const BLOCKED: Record<string, string> = {
   event_taken_down: "This event has been taken down.",
   entry_rules_closed: "Entry rules are closed.",
   tie_rule_closed: "Tie-break is closed.",
-  judging_setup_locked: "Move back to Entries closed to change this.",
+  judging_setup_locked: "Move back to Building to change this.",
   scores_locked: "Scoring is locked.",
   judging_closed: "Scoring is closed.",
   judging_not_open: "Judging is not open yet.",
@@ -393,11 +392,10 @@ export const BLOCKED: Record<string, string> = {
   conduct_record_only: "No acceptance recorded.",
 };
 
-/** itemDetail is the line under a checklist row: Optional, Not needed, the server's detail or why it is blocked. */
+/** itemDetail is the line under a checklist row: Optional, the server's detail or why it is blocked. */
 export function itemDetail(item: ChecklistItem): string {
   const done = item.state === "done";
-  const opted = item.state === "not_needed";
-  return [item.optional && !done && !opted && item.id !== "j.closes" ? "Optional" : "", opted ? "Not needed" : item.detail || (!done && item.blocked_reason ? BLOCKED[item.blocked_reason] || "" : "")]
+  return [item.optional && !done && item.id !== "j.closes" ? "Optional" : "", item.detail || (!done && item.blocked_reason ? BLOCKED[item.blocked_reason] || "" : "")]
     .filter(Boolean)
     .join(" · ");
 }

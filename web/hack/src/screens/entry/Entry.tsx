@@ -1,23 +1,21 @@
-// Entry (/e/{slug}/team?s=entry): the team's entry. A status block (Draft /
-// Submitted, the deadline, what is still missing, Submit), then the form in
-// three cards (Summary card, Show your work, More detail) beside a live "How
-// judges see it" card and the rubric. Saving a draft checks nothing; Submit
-// saves first, then the server checks the event's rules and names what is
-// missing. A teammate's save in between is a real choice (Keep mine / Take
-// theirs). After the team's deadline the entry is shown read-only.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+// Entry (/e/{slug}/team?s=entry): the team's entry. A status block (Ready /
+// Missing, the deadline, what is still missing), then the form in three
+// cards (Summary card, Show your work, More detail) beside a live "How
+// judges see it" card and the rubric. The entry is whatever is there at the
+// team's deadline; the last save wins. After the deadline the entry is shown
+// read-only.
+import { useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@kit/components/ui/badge";
 import { Button } from "@kit/components/ui/button";
 import { RadioCards } from "@kit/components/ui/choice";
-import { AskDialog, Dialog, DialogActions } from "@kit/components/ui/dialog";
+import { AskDialog } from "@kit/components/ui/dialog";
 import { EmptyState } from "@kit/components/ui/empty-state";
 import { FieldMessage, Input, Label, NativeSelect, Textarea } from "@kit/components/ui/input";
 import { Notice } from "@kit/components/ui/notice";
 import { PageTitle } from "@kit/components/ui/page-shell";
 import { Skeleton } from "@kit/components/ui/skeleton";
 import { useToast } from "@kit/components/ui/toast";
-import { ApiError } from "@kit/api/call";
 import { cn } from "@kit/lib/utils";
 import { paths, useHack } from "@/lib/client";
 import { AI_TOOLS, MATURITY, safeHref } from "@/lib/labels";
@@ -40,14 +38,12 @@ import {
   SHOW,
   SUMMARY,
   addTool,
-  conflicts,
   diff,
   fieldOf,
   hasAnyContent,
-  marks as marksFor,
+  missingNames,
   mode,
   need,
-  tightened,
   valuesOf,
   type Criterion,
   type Entry as EntryT,
@@ -71,8 +67,6 @@ export default function Entry({ match }: ScreenProps) {
     queryKey: ["rubric", slug],
     queryFn: () => api.judging.rubric(slug).then((r) => ((r as { criteria?: Criterion[] }).criteria || []) as Criterion[], () => [] as Criterion[]),
   });
-  // A refused submit's note and marks outlive the form being read again.
-  const [refused, setRefused] = useState<{ note: string; marks: Record<string, string> } | null>(null);
 
   if (q.isPending)
     return (
@@ -119,27 +113,13 @@ export default function Entry({ match }: ScreenProps) {
       slug={slug}
       data={data}
       criteria={criteria}
-      refused={refused}
-      setRefused={setRefused}
     />
   );
 }
 
 // ------------------------------------------------------------- editing ---
 
-function Editor({
-  slug,
-  data,
-  criteria,
-  refused,
-  setRefused,
-}: {
-  slug: string;
-  data: EntryData;
-  criteria: Criterion[];
-  refused: { note: string; marks: Record<string, string> } | null;
-  setRefused: (r: { note: string; marks: Record<string, string> } | null) => void;
-}) {
+function Editor({ slug, data, criteria }: { slug: string; data: EntryData; criteria: Criterion[] }) {
   const api = useHack();
   const qc = useQueryClient();
   const toast = useToast();
@@ -151,33 +131,23 @@ function Editor({
   const tracks = ev.tracks || [];
   const hasTracks = typeof rules.has_tracks === "boolean" ? rules.has_tracks : tracks.length > 0;
   const m = (f: string) => mode(rules, hasTracks, f);
-  const status = data.status || "draft";
-  const submitted = status === "submitted";
   const missing = data.missing || [];
-  const deadline = team?.deadline || ev.submission_deadline;
+  const deadline = data.deadline || team?.deadline || ev.submission_deadline;
   const deadlineText = deadline ? dateTime(deadline, ev) : "";
 
   const [v, setV] = useState<Values>(() => valuesOf(entry));
   const [toolText, setToolText] = useState("");
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("");
-  const [ask, setAsk] = useState<"" | "unsubmit" | "shot">("");
-  const [conflict, setConflict] = useState<{ mine: Record<string, unknown>; newer: EntryT } | null>(null);
+  const [ask, setAsk] = useState<"" | "shot">("");
   const shotInput = useRef<HTMLInputElement>(null);
-  const shown = { ...errs, ...(refused?.marks || {}) };
+  const shown = errs;
   const set = <K extends keyof Values>(k: K, val: Values[K]) => setV((o) => ({ ...o, [k]: val }));
   const body = diff(entry, v, { track: m("track") !== "off" });
   const dirty = Object.keys(body).length > 0;
 
   // Leaving with unsaved lines asks first.
   useUnsaved(dirty);
-  // A refused submit moves focus to the first line it names.
-  useEffect(() => {
-    if (!refused) return;
-    const first = Object.keys(refused.marks)[0];
-    const target = first === "one_of" ? "en-video_url" : first === "maturity" ? "en-maturity" : first === "tools" ? "en-tools-input" : "en-" + first;
-    document.getElementById(target)?.focus();
-  }, [refused]);
 
   const put = (next: EntryData) => qc.setQueryData(["entry", slug], next);
   const reread = () => qc.invalidateQueries({ queryKey: ["entry", slug] });
@@ -189,25 +159,16 @@ function Editor({
       if (!quiet) toast("Saved");
       return data;
     }
-    const sent = { ...body, updated_at: entry.updated_at || "" };
+    const sent = body;
     try {
       const r = (await api.entries.save(slug, sent)) as EntryData;
       return r;
     } catch (err) {
       if (signedOut(err)) return null;
       const code = codeOf(err);
-      if (code === "entry_changed") {
-        setConflict({ mine: body, newer: ((err as ApiError).body.entry || {}) as EntryT });
-        return null;
-      }
       if (blocked(err)) {
         toast(say(err), { bad: true });
         await reread();
-        return null;
-      }
-      if (code === "entry_would_be_incomplete") {
-        toast(say(err), { bad: true });
-        setRefused({ note: "", marks: marksFor(((err as ApiError).body.missing as string[]) || [], rules) });
         return null;
       }
       const fields = fieldOf(code, sent);
@@ -222,33 +183,8 @@ function Editor({
     const r = await save();
     setBusy("");
     if (r && r !== data) {
-      setRefused(null);
       toast("Saved");
       put(r);
-    }
-  };
-
-  const onSubmit = async () => {
-    setBusy("submit");
-    const saved = await save(true);
-    if (!saved) return setBusy("");
-    if (saved !== data) put(saved);
-    try {
-      const r = (await api.entries.submit(slug)) as EntryData;
-      setRefused(null);
-      put(r);
-    } catch (err) {
-      const code = codeOf(err);
-      if (signedOut(err)) {
-        /* went to sign-in */
-      } else if (code === "entry_incomplete" || code === "entry_would_be_incomplete") {
-        setRefused({ note: say(err, "Add these before you submit."), marks: marksFor(((err as ApiError).body.missing as string[]) || [], rules) });
-      } else if (code === "submissions_closed") {
-        toast(say(err), { bad: true });
-        await reread();
-      } else toast(say(err, "Could not submit."), { bad: true });
-    } finally {
-      setBusy("");
     }
   };
 
@@ -295,27 +231,13 @@ function Editor({
   };
 
   // --- status block ---
-  const by = data.submit_auto ? "" : data.submitted_by ? " by " + data.submitted_by : "";
-  const statusBlock = submitted ? (
-    <StatusBox
-      tone="ok"
-      title={data.complete ? (data.submit_auto ? "Submitted automatically" : "Submitted" + (data.submitted_at ? " · " + dateTime(data.submitted_at, ev) : "") + by) : "Submitted"}
-      action={<Button onClick={() => setAsk("unsubmit")}>Move back to draft</Button>}
-    >
-      {data.complete ? "Judges will see this. You can still change it until " + (deadlineText || "the deadline") + ". It stays submitted." : tightened(missing)}
+  const statusBlock = data.complete ? (
+    <StatusBox tone="ok" title="Ready">
+      {"Judges see your entry as it is at " + (deadlineText ? "your deadline, " + deadlineText : "your deadline") + ". You can change it until then."}
     </StatusBox>
   ) : (
-    <StatusBox
-      title={data.complete ? "Draft · ready to submit" : "Draft · not submitted yet"}
-      action={
-        <Button variant="primary" disabled={!!busy} onClick={onSubmit}>
-          Submit entry
-        </Button>
-      }
-      need={need(data)}
-    >
-      {"Submit by " + (deadlineText || "the deadline") + ". "}
-      {data.complete ? "If you don’t, it is submitted for you at the deadline." : "Not complete yet. If it is still not complete at the deadline, it is judged as it is, marked incomplete."}
+    <StatusBox title={"Missing: " + (missingNames(missing, rules.summary).join(", ") || "something the event asks for")} need={need(data)}>
+      {"Add it by " + (deadlineText || "the deadline") + ". If it is still missing at the deadline, your entry is judged as it is, marked incomplete."}
     </StatusBox>
   );
 
@@ -350,7 +272,6 @@ function Editor({
   return (
     <>
       <Title />
-      {refused?.note && <Notice tone="bad" title={refused.note} />}
       {statusBlock}
       <div className="mt-5 grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0">
@@ -460,21 +381,10 @@ function Editor({
           )}
           <p className="mt-4 text-sm text-ink-soft">After results, your summary card, video and website can appear on the event’s public page if the organisers show your entry.</p>
           <div className="sticky bottom-[var(--sh-bottom-bar,0px)] z-10 -mx-4 mt-4 flex flex-wrap items-center gap-2 border-t border-rule bg-paper px-4 py-3 md:mx-0 md:px-0">
-            {submitted ? (
-              <Button variant="primary" disabled={!!busy} onClick={onSave}>
-                Save changes
-              </Button>
-            ) : (
-              <>
-                <Button disabled={!!busy} onClick={onSave}>
-                  Save draft
-                </Button>
-                <Button disabled={!!busy} onClick={onSubmit}>
-                  Submit entry
-                </Button>
-              </>
-            )}
-            <span className="hidden text-sm text-ink-soft md:inline">{submitted ? "Each change is checked against what the event asks for." : "Saving a draft never checks anything."}</span>
+            <Button variant="primary" disabled={!!busy} onClick={onSave}>
+              Save changes
+            </Button>
+            <span className="hidden text-sm text-ink-soft md:inline">The last save wins. Teammates see it straight away.</span>
           </div>
         </div>
         <aside className="min-w-0">
@@ -483,20 +393,6 @@ function Editor({
           <Rubric criteria={criteria} />
         </aside>
       </div>
-      <AskDialog
-        open={ask === "unsubmit"}
-        onOpenChange={(o) => !o && setAsk("")}
-        title={"Move " + (entry.title || "this entry") + " back to draft?"}
-        body="It stops counting as submitted. At the deadline a complete draft is submitted for you, and an incomplete one is still judged, marked incomplete."
-        confirmLabel="Move to draft"
-        onConfirm={async () => {
-          try {
-            put((await api.entries.unsubmit(slug)) as EntryData);
-          } catch (err) {
-            if (!signedOut(err)) toast(say(err, "Could not move this entry back to draft."), { bad: true });
-          }
-        }}
-      />
       <AskDialog
         open={ask === "shot"}
         onOpenChange={(o) => !o && setAsk("")}
@@ -514,17 +410,6 @@ function Editor({
             toast(say(err), { bad: true });
             if (blocked(err)) await reread();
           }
-        }}
-      />
-      <Conflict
-        slug={slug}
-        open={!!conflict}
-        entry={entry}
-        c={conflict}
-        onClose={() => setConflict(null)}
-        onSaved={(r) => {
-          toast("Saved");
-          put(r);
         }}
       />
     </>
@@ -686,89 +571,14 @@ function Rubric({ criteria }: { criteria: Criterion[] }) {
   );
 }
 
-function Conflict({
-  slug,
-  open,
-  entry,
-  c,
-  onClose,
-  onSaved,
-}: {
-  slug: string;
-  open: boolean;
-  entry: EntryT;
-  c: { mine: Record<string, unknown>; newer: EntryT } | null;
-  onClose: () => void;
-  onSaved: (r: EntryData) => void;
-}) {
-  const api = useHack();
-  const qc = useQueryClient();
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const rows = c ? conflicts(c.mine, entry, c.newer) : [];
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="A teammate changed this entry while you were editing">
-      {rows.length ? (
-        <div className="grid max-h-[50dvh] grid-cols-2 gap-2 overflow-auto">
-          {rows.map((r) => (
-            <div key={r.label} className="contents">
-              <div className="min-w-0 rounded-field border border-rule px-3 py-2">
-                <p className="text-sm text-ink-soft">Your {r.label}</p>
-                <p className="break-words">{r.mine || "(empty)"}</p>
-              </div>
-              <div className="min-w-0 rounded-field border border-rule px-3 py-2">
-                <p className="text-sm text-ink-soft">Their {r.label}</p>
-                <p className="break-words">{r.theirs || "(empty)"}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p>Nothing in your edit is different from theirs.</p>
-      )}
-      <DialogActions>
-        <Button
-          disabled={busy}
-          onClick={async () => {
-            onClose();
-            await qc.invalidateQueries({ queryKey: ["entry", slug] });
-          }}
-        >
-          Take theirs
-        </Button>
-        <Button
-          variant="primary"
-          disabled={busy}
-          onClick={async () => {
-            if (!c) return;
-            setBusy(true);
-            try {
-              const r = (await api.entries.save(slug, { ...c.mine, updated_at: c.newer.updated_at || "" })) as EntryData;
-              onClose();
-              onSaved(r);
-            } catch (err) {
-              if (!signedOut(err)) toast(say(err, "Could not save. Try again."), { bad: true });
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          Keep mine
-        </Button>
-      </DialogActions>
-    </Dialog>
-  );
-}
-
 // ----------------------------------------------------------- read-only ---
 
 function ReadOnly({ slug, data, criteria }: { slug: string; data: EntryData; criteria: Criterion[] }) {
   const d = useEventDetail(slug).data!;
-  const ev = evOf(d);
   const team = teamOf(d);
   const entry = data.entry || {};
   const rules = data.rules || {};
-  const status = data.status || "draft";
+  const status = data.status || "";
   const card = (incomplete: boolean) => (
     <>
       <EntryCard
@@ -806,36 +616,22 @@ function ReadOnly({ slug, data, criteria }: { slug: string; data: EntryData; cri
       </aside>
     </div>
   );
-  if (status === "submitted") {
-    const by = data.submit_auto
-      ? "Submitted automatically at the deadline"
-      : "Submitted" + (data.submitted_at ? " · " + dateTime(data.submitted_at, ev) : "") + (data.submitted_by ? " by " + data.submitted_by : "");
+  if (status === "ready" && hasAnyContent(entry))
     return (
       <>
         <Title />
-        <StatusBox tone="ok" title={by}>
-          Entries are closed. This is what the judges see.
+        <StatusBox tone="ok" title="Ready">
+          Your entry stopped taking changes at your deadline. This is what the judges see.
         </StatusBox>
-        {split(card(false), next("The judges score every submitted entry. Results show here and on the event page when the organisers publish them."))}
+        {split(card(false), next("The judges score every entry. Results show here and on the event page when the organisers publish them."))}
       </>
     );
-  }
-  if (status === "not_submitted" && hasAnyContent(entry))
+  if (hasAnyContent(entry) && status !== "excluded")
     return (
       <>
         <Title />
-        <StatusBox title="Entries closed">Not complete. It will still be judged, marked incomplete.</StatusBox>
+        <StatusBox title="Incomplete">Something was missing at your deadline. It will still be judged, marked incomplete.</StatusBox>
         {split(card(true), next("The judges score this entry too, with an Incomplete flag. Results show here and on the event page when the organisers publish them."))}
-      </>
-    );
-  if (status === "draft" && data.refusal === "submissions_closed" && hasAnyContent(entry))
-    return (
-      <>
-        <Title />
-        <StatusBox tone={data.complete ? "ok" : undefined} title="Entries closed">
-          {(data.complete ? "It is being submitted for you automatically." : "Not complete. It will still be judged, marked incomplete.") + " This is what the judges see."}
-        </StatusBox>
-        {split(card(!data.complete), null)}
       </>
     );
   const closed = (CLOSED[data.refusal || ""] || CLOSED.submissions_closed).replace(/\.+$/, "") + ". This is what the judges see.";

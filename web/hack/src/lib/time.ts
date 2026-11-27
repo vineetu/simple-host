@@ -90,7 +90,6 @@ const BY_STAGE: Record<string, string[]> = {
   draft: ["Starts", "Entries close", "Ends"],
   open: ["Starts", "Entries close", "Ends"],
   building: ["Entries close", "Ends"],
-  closed: ["Ends"],
   judging: ["Judging closes"],
 };
 

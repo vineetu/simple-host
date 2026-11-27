@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@kit/api/call";
-import { APPLY_ERRORS, COUNTRY_COUNT, accountName, applyDates, applyField, checkJoin, closedLine, errText, joinBody, memberLine, teamLinkCase, unanswered } from "./data";
+import { APPLY_ERRORS, accountName, applyDates, applyField, checkJoin, closedLine, errText, joinBody, memberLine, teamLinkCase, unanswered } from "./data";
 import { zoneAbbr } from "@/lib/time";
 
 describe("link pages", () => {
@@ -29,8 +29,7 @@ describe("link pages", () => {
     expect(zoneAbbr("Asia/Jakarta")).toBe("WIB");
     expect(applyDates("2026-12-05T00:00:00+07:00", "2026-12-06T00:00:00+07:00", "Asia/Jakarta")).toBe("5–6 Dec 2026");
     expect(applyDates("2026-11-30T00:00:00Z", "2026-12-01T00:00:00Z", "UTC")).toBe("30 Nov–1 Dec 2026");
-    expect(COUNTRY_COUNT).toBe(250);
-    expect(applyField("invalid_country")).toBe("country");
+    expect(applyField("invalid_display_name")).toBe("name");
     expect(applyField("rate_limited")).toBe("");
   });
   it("pick the team link's answer in the old order", () => {

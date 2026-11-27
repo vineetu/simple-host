@@ -1,10 +1,10 @@
-// Settings → Entries (the deadline and what teams hand in) and Settings →
-// Reminders (how long before a deadline teams and judges are reminded).
+// Settings → Entries: the deadline, what teams hand in, and whether teams
+// and judges get the fixed reminders before their deadlines.
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AskDialog } from "@kit/components/ui/dialog";
 import { Button } from "@kit/components/ui/button";
-import { RadioCards } from "@kit/components/ui/choice";
+import { Check } from "@kit/components/ui/choice";
 import { Field, FieldMessage, Input, Label, NativeSelect } from "@kit/components/ui/input";
 import { Notice } from "@kit/components/ui/notice";
 import { useToast } from "@kit/components/ui/toast";
@@ -14,28 +14,16 @@ import { href } from "@/routes/resolve";
 import { AppLink } from "@/app/nav";
 import { Failed } from "@/app/states";
 import type { TabProps } from "./Settings";
-import { errorText, localInput, Panel, SaveFoot, useRefreshEvent } from "./common";
-import {
-  addReminder,
-  impactLines,
-  offsetLabel,
-  PRESETS,
-  presetLabel,
-  sameOffsets,
-  SHOW_OPTS,
-  SHOW_ROWS,
-  SUMMARY_OPTS,
-  SUMMARY_ROWS,
-  withField,
-  type FieldMode,
-  type Fields,
-  type ReminderLimits,
-} from "./settings";
+import { errorText, localInput, Panel, useRefreshEvent } from "./common";
+import { impactLine, SHOW_OPTS, SHOW_ROWS, SUMMARY_OPTS, SUMMARY_ROWS, type FieldMode, type Fields } from "./settings";
 import { SaveRow, submit, TabLoading, useAnchor } from "./settings-ui";
 import { useUnsaved } from "@kit/guard/unsaved";
 import { LockNote, writeLock } from "@/shared/locks";
 
-type Rules = { preset?: string; fields?: Fields; judge_first?: "video" | "site"; editable?: boolean; has_tracks?: boolean; summary?: string };
+type Rules = { fields?: Fields; editable?: boolean; has_tracks?: boolean; summary?: string };
+/** GET E/entry-rules, and PUT's answer (with the teams a tighter rule leaves short). */
+type RulesAnswer = { rules?: Rules; editable?: boolean; affected?: string[] };
+const rulesOf = (a: RulesAnswer, editable = a.editable): Rules => ({ ...(a.rules || {}), editable });
 
 function Deadline({ d }: TabProps) {
   const api = useHack();
@@ -94,14 +82,14 @@ function Deadline({ d }: TabProps) {
           error={error}
           hint={
             <>
-              {ev.submission_deadline ? "Entries close " + dateTime(ev.submission_deadline, ev) + "." : "No deadline yet."} At the deadline, drafts with nothing missing are submitted for their teams. Drafts still missing something are judged too,
+              {ev.submission_deadline ? "Entries close " + dateTime(ev.submission_deadline, ev) + "." : "No deadline yet."} At the deadline, each team’s entry is what it has then. One still missing something is judged too,
               marked Incomplete. You can exclude one on <AppLink to={href("organiser", slug, "entries")}>Entries</AppLink>.
             </>
           }
         >
           <Input id="deadline-input" type="datetime-local" value={value} disabled={!!lock} onChange={(e) => setValue(e.target.value)} className="max-w-72" aria-invalid={!!error} />
         </Field>
-        {["closed", "judging", "results"].includes(ev.stage) && <p className="text-sm text-ink-soft">To reopen, move the event back to Building on Home.</p>}
+        {["judging", "results"].includes(ev.stage) && <p className="text-sm text-ink-soft">To reopen, move the event back to Building on Home.</p>}
         <SaveRow label="Save deadline" busy={busy} disabled={!!lock}>
           <Button disabled={!!lock || !ev.submission_deadline} onClick={() => void clear()}>
             Clear deadline
@@ -117,42 +105,29 @@ function HandIn({ d }: TabProps) {
   const qc = useQueryClient();
   const toast = useToast();
   const slug = d.event.slug;
-  const q = useQuery({ queryKey: ["entry-rules", slug], queryFn: () => api.entries.rules(slug) as Promise<Rules> });
+  const q = useQuery({ queryKey: ["entry-rules", slug], queryFn: async () => rulesOf((await api.entries.rules(slug)) as RulesAnswer) });
   const [rules, setRules] = useState<Rules | null>(null);
-  const [lastChosen, setLastChosen] = useState<string | null>(null);
-  const [resetTo, setResetTo] = useState("");
-  const [impact, setImpact] = useState<string[] | null>(null);
+  const [impact, setImpact] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    if (!q.data) return;
-    setRules(q.data);
-    if (q.data.preset && q.data.preset !== "custom") setLastChosen(q.data.preset);
+    if (q.data) setRules(q.data);
   }, [q.data]);
   const dirty = !!rules && !!q.data && JSON.stringify(rules) !== JSON.stringify(q.data);
   useUnsaved(dirty);
   if (q.isPending) return <TabLoading />;
   if (q.isError) return <Failed error={q.error} retry={() => q.refetch()} />;
   if (!rules) return null;
-  const lock = writeLock(d) || (rules.editable === false ? "Entries are closed, so these can’t change. To reopen, move the event back to Building on Home." : "");
+  const lock = writeLock(d) || (rules.editable === false ? "These stopped changing at the deadline." : "");
   const mode = (f: string) => (rules.fields?.[f] || "optional") as FieldMode;
   const tracks = ((d.event.tracks as unknown[]) || []).length;
 
-  const pick = (p: string) => {
-    setLastChosen(p);
-    setRules({ ...rules, preset: p, fields: { ...PRESETS[p].fields }, judge_first: PRESETS[p].judge_first });
-  };
-  const body = () => {
-    const b: Record<string, unknown> = { fields: rules.fields, judge_first: rules.judge_first };
-    // Only a current preset is ever sent; a retired or custom one saves its lines alone.
-    if (rules.preset && Object.hasOwn(PRESETS, rules.preset)) b.preset = rules.preset;
-    return b;
-  };
+  const body = () => ({ fields: rules.fields });
   const put = async () => {
     setBusy(true);
     try {
-      const r = (await api.entries.setRules(slug, body())) as Rules;
-      qc.setQueryData(["entry-rules", slug], r);
+      const r = (await api.entries.setRules(slug, body())) as RulesAnswer;
+      qc.setQueryData(["entry-rules", slug], rulesOf(r, true));
       void qc.invalidateQueries({ queryKey: ["entry-rules", slug] });
       toast("Saved");
     } catch (e) {
@@ -164,16 +139,16 @@ function HandIn({ d }: TabProps) {
   const save = async () => {
     setError("");
     setBusy(true);
-    let lines: string[] = [];
+    let line = "";
     try {
-      const dr = (await api.entries.setRules(slug, { ...body(), dry_run: true })) as { impact?: { submitted_missing?: number; drafts_newly_blocked?: number } };
-      lines = impactLines(dr.impact);
+      const dr = (await api.entries.setRules(slug, body(), true)) as RulesAnswer;
+      line = impactLine(dr.affected);
     } catch (e) {
       setBusy(false);
       return setError(errorText(e) || "Could not check the impact of this change");
     }
     setBusy(false);
-    if (lines.length) setImpact(lines);
+    if (line) setImpact(line);
     else await put();
   };
   const row = (r: { id: string; label: string; help?: string }, opts: [FieldMode, string][]) => (
@@ -184,7 +159,7 @@ function HandIn({ d }: TabProps) {
         </Label>
         {r.help && <p className="text-sm text-ink-soft">{r.help}</p>}
       </div>
-      <NativeSelect id={"rule-" + r.id} value={mode(r.id)} disabled={!!lock} onChange={(e) => setRules({ ...rules, ...withField(rules, r.id, e.target.value as FieldMode) })} className="w-40">
+      <NativeSelect id={"rule-" + r.id} value={mode(r.id)} disabled={!!lock} onChange={(e) => setRules({ ...rules, fields: { ...(rules.fields || {}), [r.id]: e.target.value as FieldMode } })} className="w-40">
         {opts.map(([v, t]) => (
           <option key={v} value={v}>
             {t}
@@ -195,18 +170,10 @@ function HandIn({ d }: TabProps) {
   );
   const summary = SUMMARY_ROWS.filter((r) => r.id !== "track" || rules.has_tracks).map((r) => (r.id === "track" ? { ...r, help: tracks + " tracks in this event" } : r));
   return (
-    <Panel id="entry-rules" title="What teams hand in" sub="Start from the kind of event, then change any line. Teams can’t submit until everything Required is there.">
+    <Panel id="entry-rules" title="What teams hand in" sub="Change any line. An entry missing something Required at the deadline is still judged, marked Incomplete.">
       {lock && <Notice title={lock} />}
       <form onSubmit={submit(save)} id="handin">
-        <fieldset disabled={!!lock} className="m-0 min-w-0 border-0 p-0">
-          <RadioCards
-            label="What teams hand in"
-            value={rules.preset && Object.hasOwn(PRESETS, rules.preset) ? rules.preset : ""}
-            onChange={(p) => (dirty ? setResetTo(p) : pick(p))}
-            options={Object.entries(PRESETS).map(([id, p]) => ({ value: id, title: p.label, hint: p.desc }))}
-          />
-        </fieldset>
-        <h3 className="mt-5 type-label text-ink-soft">Summary card</h3>
+        <h3 className="mt-1 type-label text-ink-soft">Summary card</h3>
         <ul className="m-0 list-none p-0">
           <li className="flex flex-wrap items-center gap-x-4 border-b border-rule py-2">
             <div className="min-w-0 flex-[1_1_14rem]">
@@ -220,28 +187,9 @@ function HandIn({ d }: TabProps) {
         <h3 className="mt-5 type-label text-ink-soft">Show your work</h3>
         <ul className="m-0 list-none p-0">{SHOW_ROWS.map((r) => row(r, SHOW_OPTS))}</ul>
         <p className="mt-2 text-sm text-ink-soft">One of: teams need at least one of the lines marked One of.{rules.summary ? " Here: " + rules.summary + "." : ""}</p>
-        <h3 className="mt-5 type-label text-ink-soft">Judges see</h3>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <Label htmlFor="judge-first" className="mb-0 text-base text-ink">
-            After the card, first
-          </Label>
-          <NativeSelect id="judge-first" value={rules.judge_first === "site" ? "site" : "video"} disabled={!!lock} onChange={(e) => setRules({ ...rules, judge_first: e.target.value as "video" | "site" })}>
-            <option value="video">Video</option>
-            <option value="site">Website</option>
-          </NativeSelect>
-        </div>
-        <p className="mt-1 text-sm text-ink-soft">Every judge sees the summary card first. Video, website and code link events usually open the website first.</p>
-        <SaveRow primary busy={busy} disabled={!!lock || !dirty} error={error} note={rules.preset === "custom" ? presetLabel(rules.preset, lastChosen) : undefined} />
+        <SaveRow primary busy={busy} disabled={!!lock || !dirty} error={error} />
       </form>
-      <AskDialog
-        open={!!resetTo}
-        onOpenChange={(o) => !o && setResetTo("")}
-        title={"Reset every line to " + (PRESETS[resetTo]?.label || "") + "?"}
-        body="Your unsaved changes to this card are replaced."
-        confirmLabel="Reset"
-        onConfirm={() => pick(resetTo)}
-      />
-      <AskDialog open={!!impact} onOpenChange={(o) => !o && setImpact(null)} title="Save these changes to what teams hand in?" body={(impact || []).join(" ")} confirmLabel="Save" onConfirm={put} />
+      <AskDialog open={!!impact} onOpenChange={(o) => !o && setImpact("")} title="Save these changes to what teams hand in?" body={impact} confirmLabel="Save" onConfirm={put} />
       {error && !dirty && <FieldMessage tone="bad">{error}</FieldMessage>}
     </Panel>
   );
@@ -254,118 +202,48 @@ export function EntriesTab({ d }: TabProps) {
       <LockNote reason={writeLock(d)} />
       <Deadline d={d} />
       <HandIn d={d} />
+      <Reminders d={d} />
     </>
   );
 }
 
-type Reminders = { offsets_minutes?: number[]; judging_ends_at?: string | null } & ReminderLimits;
-
-export function RemindersTab({ d }: TabProps) {
+/** Reminders is the one switch for the fixed reminders (GET/PUT E/reminders {on}). */
+function Reminders({ d }: TabProps) {
   const api = useHack();
   const qc = useQueryClient();
   const toast = useToast();
   const slug = d.event.slug;
   const lock = writeLock(d);
-  const q = useQuery({ queryKey: ["reminders", slug], queryFn: () => api.event.reminders(slug) as Promise<Reminders> });
-  const saved = q.data?.offsets_minutes || [];
-  const [draft, setDraft] = useState<number[]>([]);
-  const [n, setN] = useState("");
-  const [unit, setUnit] = useState<"days" | "hours" | "minutes">("days");
-  const [addErr, setAddErr] = useState("");
-  const [error, setError] = useState("");
+  const q = useQuery({ queryKey: ["reminders", slug], queryFn: () => api.event.reminders(slug) as Promise<{ on?: boolean }> });
   const [busy, setBusy] = useState(false);
-  useEffect(() => setDraft(q.data?.offsets_minutes || []), [q.data]);
-  const dirty = !sameOffsets(draft, saved);
-  useUnsaved(dirty);
-  useAnchor(!q.isPending);
-  if (q.isPending) return <TabLoading />;
-  if (q.isError) return <Failed error={q.error} retry={() => q.refetch()} />;
-  const lim = q.data;
-  const max = lim.max_count ?? 5;
-  const add = () => {
-    const r = addReminder(draft, n, unit, lim);
-    if (typeof r === "string") return setAddErr(r);
-    setAddErr("");
-    setN("");
-    setDraft(r);
-  };
-  const save = async () => {
+  const set = async (on: boolean) => {
     setBusy(true);
-    setError("");
     try {
-      const r = (await api.event.setReminders(slug, { offsets_minutes: draft })) as Reminders;
+      const r = (await api.event.setReminders(slug, { on })) as { on?: boolean };
       qc.setQueryData(["reminders", slug], r);
-      toast("Saved");
+      toast(on ? "Reminders are on" : "Reminders are off");
     } catch (e) {
-      setError(errorText(e) || "Could not save reminder times.");
+      toast(errorText(e) || "Could not save reminders.", { bad: true });
     } finally {
       setBusy(false);
     }
   };
   return (
-    <>
-      <LockNote reason={lock} />
-      <Panel id="reminders" title="Reminder times" sub="Teams without a submitted entry are emailed this long before their deadline. Judges with teams left to score are reminded this long before judging closes.">
-        <form onSubmit={submit(save)} noValidate>
-          {draft.length ? (
-            <ul aria-label="Reminder times" className="m-0 flex list-none flex-wrap gap-2 p-0">
-              {draft.map((m) => (
-                <li key={m} className="inline-flex items-center rounded-tag border border-ink-soft pl-3 text-sm">
-                  {offsetLabel(m)} before
-                  <button
-                    type="button"
-                    disabled={!!lock}
-                    aria-label={`Remove the ${offsetLabel(m)} reminder`}
-                    onClick={() => setDraft(draft.filter((x) => x !== m))}
-                    className="size-11 cursor-pointer rounded-tag text-lg text-ink-soft hover:text-ink disabled:cursor-default"
-                  >
-                    ×
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-ink-soft">No reminders set. Nobody is reminded before a deadline.</p>
-          )}
-          {!lock && (
-            <>
-              <div className="mt-4 flex flex-wrap items-end gap-2.5">
-                <div>
-                  <Label htmlFor="rem-n">Add a reminder</Label>
-                  <Input id="rem-n" type="number" inputMode="numeric" min={1} value={n} onChange={(e) => setN(e.target.value)} className="w-28" aria-invalid={!!addErr} aria-describedby="rem-err" />
-                </div>
-                <div>
-                  <Label htmlFor="rem-unit">Unit</Label>
-                  <NativeSelect id="rem-unit" value={unit} onChange={(e) => setUnit(e.target.value as typeof unit)}>
-                    <option value="days">days before</option>
-                    <option value="hours">hours before</option>
-                    <option value="minutes">minutes before</option>
-                  </NativeSelect>
-                </div>
-                <Button disabled={draft.length >= max} onClick={add}>
-                  Add
-                </Button>
-              </div>
-              <FieldMessage tone="bad" id="rem-err">
-                {addErr}
-              </FieldMessage>
-              <p className="mt-2 text-sm text-ink-soft">
-                Up to {max}, each between {lim.min_minutes ?? 1} minutes and 14 days before the deadline.
-              </p>
-            </>
-          )}
-          <p className="mt-2 text-sm text-ink-soft">
-            {lim.judging_ends_at ? (
-              "Judging closes " + dateTime(lim.judging_ends_at, d.event) + "."
-            ) : (
-              <>
-                Set when judging closes on <AppLink to={href("organiser", slug, "settings") + "&tab=judging#closes"}>Settings → Judging</AppLink> to remind judges.
-              </>
-            )}
-          </p>
-          {!lock && <SaveFoot dirty={dirty} busy={busy} error={error} onDiscard={() => setDraft(saved)} />}
-        </form>
-      </Panel>
-    </>
+    <Panel id="reminders" title="Reminders">
+      {q.isPending ? (
+        <TabLoading />
+      ) : q.isError ? (
+        <Failed error={q.error} retry={() => q.refetch()} />
+      ) : (
+        <Check
+          checked={!!q.data.on}
+          disabled={!!lock || busy}
+          onChange={(on) => void set(on)}
+          hint="Teams still missing something are emailed 24 hours and 1 hour before their deadline. Judges with teams left are reminded 24 hours before judging closes."
+        >
+          Send reminders
+        </Check>
+      )}
+    </Panel>
   );
 }

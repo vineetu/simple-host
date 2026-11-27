@@ -3,7 +3,7 @@
 // which one is picked first, and the "you are on this team now" note.
 import type { EventDetail } from "@/lib/client";
 
-export type Member = { user_id: string; display_name?: string; admin?: boolean; you?: boolean };
+export type Member = { user_id: string; display_name?: string; email?: string; you?: boolean };
 export type Track = { slug: string; name: string };
 /** GET E's me.team, as the team screens read it. */
 export type MyTeam = {
@@ -11,29 +11,81 @@ export type MyTeam = {
   name: string;
   code?: string;
   link?: string;
-  admin?: boolean;
   locked?: boolean;
   frozen?: boolean;
   looking_for?: string;
   members?: Member[];
   track?: Track | null;
-  admin_successor?: string;
   pending_requests?: number;
   deadline?: string | null;
   site?: { url?: string } | null;
 };
 export type OpenTeam = { slug: string; name: string; member_count: number; team_size_max: number; track?: { name?: string } | null; members?: string[]; looking_for?: string; full?: boolean };
 export type Pending = { id: string; kind: "invite" | "request"; team?: string; team_name?: string; user_id?: string; display_name?: string };
-/** GET E/teams/open: team finding as this person sees it. */
-export type Finding = { enabled: boolean; teams: OpenTeam[]; solo: { user_id: string; display_name: string; intro?: string }[]; pending: Pending[]; looking: boolean; intro: string };
+/** Team finding as this person sees it, with their own team's members and link (from GET E/teams). */
+export type Finding = {
+  enabled: boolean;
+  teams: OpenTeam[];
+  solo: { user_id: string; display_name: string; intro?: string }[];
+  pending: Pending[];
+  looking: boolean;
+  intro: string;
+  mine?: Partial<MyTeam> | null;
+};
 export const NO_FINDING: Finding = { enabled: false, teams: [], solo: [], pending: [], looking: false, intro: "" };
+
+type Person = { user_id: string; name?: string; email?: string; intro?: string };
+/** GET E/teams as a participant gets it. */
+export type TeamsAnswer = {
+  team_finding?: boolean;
+  team_size_max?: number;
+  my_team?: { slug: string; name: string; note?: string; locked?: boolean; link_code?: string; link_url?: string; members?: Person[] } | null;
+  teams?: { slug: string; name: string; note?: string; track?: string; size?: number; full?: boolean }[];
+  looking?: Person[];
+  requests?: { id: string; kind: "request" | "invite"; team: string; team_name?: string; person: Person }[];
+  me_looking?: boolean;
+};
+
+/** findingOf reads GET E/teams into what the Team screen shows. */
+export function findingOf(a: TeamsAnswer, uid: string, tracks: Track[] = []): Finding {
+  const max = a.team_size_max || 0;
+  const me = (a.looking || []).find((p) => p.user_id === uid);
+  const mine = a.my_team;
+  return {
+    enabled: !!a.team_finding,
+    teams: (a.teams || []).map((t) => ({
+      slug: t.slug,
+      name: t.name,
+      member_count: t.size || 0,
+      team_size_max: max,
+      full: t.full,
+      looking_for: t.note,
+      track: tracks.find((k) => k.slug === t.track) || null,
+    })),
+    solo: (a.looking || []).filter((p) => p.user_id !== uid).map((p) => ({ user_id: p.user_id, display_name: p.name || "Someone", intro: p.intro })),
+    pending: (a.requests || []).map((q) => ({ id: q.id, kind: q.kind, team: q.team, team_name: q.team_name, user_id: q.person.user_id, display_name: q.person.name })),
+    looking: !!a.me_looking,
+    intro: me?.intro || "",
+    mine: mine
+      ? {
+          slug: mine.slug,
+          name: mine.name,
+          looking_for: mine.note,
+          locked: mine.locked,
+          code: mine.link_code,
+          link: mine.link_url,
+          members: (mine.members || []).map((m) => ({ user_id: m.user_id, display_name: m.name, email: m.email, you: m.user_id === uid })),
+        }
+      : null,
+  };
+}
 export type Message = { id?: string; text: string; created_at: string; sender_name?: string; from_team?: boolean };
 
 export type Way = "ask" | "code" | "start";
 export const WAYS: Record<Way, [string, string]> = {
-  ask: ["Ask to join a team", "Pick a team that's looking for people. Its admins say yes or no."],
+  ask: ["Ask to join a team", "Pick a team that's looking for people. Its members say yes or no."],
   code: ["Join with a link or code", "A teammate sent you their team link or code. You join straight away."],
-  start: ["Start a new team", "You'll be its admin. Share its link to bring people in."],
+  start: ["Start a new team", "Share its link to bring people in."],
 };
 
 type Ev = EventDetail["event"] & { team_size_max?: number; tracks?: Track[] };
@@ -47,7 +99,7 @@ export function rules(d: EventDetail, now = Date.now()) {
   const deadlinePassed = !!(ev.submission_deadline && new Date(ev.submission_deadline).getTime() <= now);
   const teamsOpen = (ev.stage === "open" || ev.stage === "building") && !ev.taken_down;
   const ended = ev.stage === "archived";
-  const frozen = !!ev.taken_down || (team ? !!team.frozen : ev.stage === "closed");
+  const frozen = !!ev.taken_down || !!team?.frozen;
   const size = ev.team_size_max || 0;
   return {
     teamsOpen,
@@ -56,7 +108,6 @@ export function rules(d: EventDetail, now = Date.now()) {
     canStart: teamsOpen && !frozen && !deadlinePassed,
     canJoinByCode: teamsOpen && !ended,
     canDiscover: teamsOpen && !deadlinePassed,
-    isAdmin: !!team?.admin,
     canAct: !!team && !frozen,
     canInvite: !!team && !frozen && !team.locked,
     full: !!team && size > 0 && (team.members || []).length >= size,
