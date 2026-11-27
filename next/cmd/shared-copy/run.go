@@ -17,6 +17,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/lib/pq"
@@ -40,6 +41,11 @@ type Run struct {
 	Changes int               // copy: rows and files changed
 	Diffs   []string          // check: differences found
 	Notes   []Note            // report: things not carried
+	// Guard names the tables whose rows the old service does not name
+	// (accounts, events made on the new program since a copy) stop the
+	// copy, which would remove them, unless ReplaceNew is set.
+	Guard      []string
+	ReplaceNew bool
 }
 
 // Note is one thing not carried, for report.
@@ -224,6 +230,15 @@ func (r *Run) Copy(ctx context.Context, tables []Table, finish func(*sql.Tx) err
 		for j, c := range t.Cols[:t.Keys] {
 			where[j] = fmt.Sprintf(`"%s"::text = $%d`, c, j+1)
 		}
+		doomed := []string{}
+		for _, x := range have {
+			if !wanted[Key(x, t.Keys)] {
+				doomed = append(doomed, strings.TrimSuffix(strings.ReplaceAll(Key(x, t.Keys), "\x00", " "), " "))
+			}
+		}
+		if err := r.guard(t.Name, doomed); err != nil {
+			return err
+		}
 		for _, x := range have {
 			if !wanted[Key(x, t.Keys)] {
 				if _, err := tx.ExecContext(ctx, `DELETE FROM `+t.Name+` WHERE `+strings.Join(where, " AND "), Args(x)...); err != nil {
@@ -265,6 +280,16 @@ func (r *Run) Copy(ctx context.Context, tables []Table, finish func(*sql.Tx) err
 		return err
 	}
 	return r.prune()
+}
+
+// guard refuses to remove rows of a Guard table, naming each one, unless
+// ReplaceNew is set: after the switch they are new data, not leftovers.
+func (r *Run) guard(table string, doomed []string) error {
+	if len(doomed) == 0 || r.ReplaceNew || !slices.Contains(r.Guard, table) {
+		return nil
+	}
+	return fmt.Errorf("the new database holds %d %s rows the old one does not name; the copy would delete them (and what hangs on them): %s. "+
+		"Nothing was changed. If that is truly wanted, run again with --replace-new-data", len(doomed), table, strings.Join(doomed, ", "))
 }
 
 // upsert writes one row given as text; each value is cast to its column's

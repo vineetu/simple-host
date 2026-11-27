@@ -160,6 +160,15 @@ func TestCopyCheckAndServe(t *testing.T) {
 	if res := testkit.Call(t, b, "GET", site+"css/a.css", nil); res.Status != 200 || res.Body != "p{}" {
 		t.Errorf("the team site's css: %d %q", res.Status, res.Body)
 	}
+	// After the switch a new account exists only in the new database: a
+	// copy again stops and names it, changing nothing (security M5).
+	newbie := k.Person(t, "newbie")
+	if _, err := run(ctx, cfg, "copy", io.Discard); err == nil || !strings.Contains(err.Error(), newbie.ID) || !strings.Contains(err.Error(), "--replace-new-data") {
+		t.Errorf("a copy over new data: %v", err)
+	}
+	if _, err := k.App.People.Get(ctx, newbie.ID); err != nil {
+		t.Errorf("the refused copy removed the new account: %v", err)
+	}
 	t.Logf("fixture copy, check, re-copy, report and the new program's answers: %v", time.Since(start).Round(time.Millisecond))
 }
 

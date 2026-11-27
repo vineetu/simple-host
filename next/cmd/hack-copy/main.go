@@ -6,7 +6,10 @@
 // writes only the new database and data folder. It shares its copy run with
 // sh-copy (cmd/shared-copy).
 //
-//	hack-copy copy   [--also <slug>,...]  copy, or copy again: keeps ids, upserts, removes what is gone
+//	hack-copy copy   [--also <slug>,...] [--replace-new-data]
+//	                 copy, or copy again: keeps ids, upserts, removes what is gone. It stops,
+//	                 naming them, when the new database holds accounts or events the old one
+//	                 does not (made on the new program since a copy), unless --replace-new-data
 //	hack-copy check  [--also <slug>,...]  compare old and new; prints each difference (none = pass)
 //	hack-copy report [--also <slug>,...]  every event carried or left and why, counts carried and left
 //
@@ -57,6 +60,7 @@ type config struct {
 	OldDB, OldDir string
 	Also          []string // more events to carry, by slug
 	ProbeKey      string
+	ReplaceNew    bool // copy: delete accounts and events the old database does not name
 }
 
 func main() {
@@ -66,6 +70,9 @@ func main() {
 	}
 	cfg := config{New: hack.Config(), OldDB: os.Getenv("OLD_DATABASE_URL"), OldDir: os.Getenv("OLD_DATA_DIR"),
 		ProbeKey: os.Getenv("HACK_COPY_PROBE_KEY")}
+	if i := slices.Index(args, "--replace-new-data"); i > 0 && args[0] == "copy" {
+		cfg.ReplaceNew, args = true, slices.Delete(args, i, i+1)
+	}
 	switch {
 	case len(args) == 3 && args[1] == "--also":
 		cfg.Also = strings.Split(args[2], ",")
@@ -83,7 +90,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: hack-copy copy|check|report [--also <slug>,...]")
+	fmt.Fprintln(os.Stderr, "usage: hack-copy copy|check|report [--also <slug>,...] (copy also: [--replace-new-data])")
 	os.Exit(2)
 }
 
@@ -124,7 +131,8 @@ func run(ctx context.Context, cfg config, cmd string, out io.Writer) (int, error
 	}
 	defer a.Close()
 	r := &runner{cfg: cfg, a: a, seal: seal, Run: &sharedcopy.Run{Old: tx, New: newDB, Sites: a.Sites, OldDir: cfg.OldDir, DataDir: nc.DataDir,
-		App: nc.AppDomain, Frags: frags(append(slices.Clone(owners), cfg.Also...)), Keep: map[string]bool{}, Tmp: filepath.Join(nc.DataDir, ".hack-copy")}}
+		App: nc.AppDomain, Frags: frags(append(slices.Clone(owners), cfg.Also...)), Keep: map[string]bool{}, Tmp: filepath.Join(nc.DataDir, ".hack-copy"),
+		Guard: []string{"people", "hack_events"}, ReplaceNew: cfg.ReplaceNew}}
 	if err := r.unique(ctx); err != nil {
 		return 0, err
 	}
