@@ -1,18 +1,26 @@
-Simple Host answers changed on purpose (HK3 platform, on 416aacb7b). Every
-other replay difference between the base and hk3 is a regression.
+Simple Host answers changed on purpose (HK3 platform, base 416aacb7b, the
+revision live Simple Host runs). Every other replay difference between the
+base and hk3 is a regression. K1: 578 answers; base recorded twice, 0 differ.
 
-P45 (a code or refresh token presented twice ends the connection):
-- POST /oauth/token with a refresh token already spent, by its own app:
-  still 400 invalid_grant with the same text, and now the app's connection
-  ends, so its tokens answer 401 on /v1 and /mcp.
-- POST /oauth/token with a code already spent, by its own app: the same.
-P47 (registration redirect rule):
-- POST /oauth/register with ftp:// (or another blocked system scheme), a
-  query on an app's own scheme, credentials or a fragment: 400
+Against the base, 6 answers differ, all intended (other answers differ only
+in the numbering of tokens, <tokN>, because the refused registration below
+mints no client id; compare with the numbers ignored):
+
+P47 (registration takes the strict redirect rule):
+- 553 POST /oauth/register with ftp://example.com/cb: 400
   invalid_redirect_uri instead of 201. The refusal text is unchanged.
-P48 (/mcp challenge):
-- POST and GET /mcp with an app token that does not work: the 401 carries
-  WWW-Authenticate: Bearer error="invalid_token", error_description="The
-  access token is invalid, expired or revoked", resource_metadata=...
+P45 (a refresh token or code presented again by its own app ends the
+connection) and P48 (/mcp answers a bad app token with the challenge):
+- 567 GET /v1/me with the rx app's token, after the rx app presented a spent
+  refresh token: 401 bad_credential instead of 200.
+- 568 POST /mcp, same token: 401 bad_credential with WWW-Authenticate:
+  Bearer error="invalid_token", error_description="The access token is
+  invalid, expired or revoked", resource_metadata="https://<app>/.well-known/
+  oauth-protected-resource/mcp", instead of 200.
+- 569 GET /mcp, same token: the same 401 instead of an open event stream.
+- 574 GET /v1/me with the rx app's new token, after it presented a spent
+  code: 401 bad_credential instead of 200.
+P48:
+- 575 POST /mcp with Bearer nope: the 401 now carries the same challenge.
 P49 (root and /mcp-suffixed discovery documents): already answered on
-  416aacb7b, so no difference.
+416aacb7b, so no difference.
