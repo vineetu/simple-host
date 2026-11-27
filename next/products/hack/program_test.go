@@ -128,8 +128,13 @@ func TestNothingSaysSimpleHost(t *testing.T) {
 		t.Errorf("a taken-down team site: %d", r.Status)
 	}
 
-	// Simple Host's own surfaces are not served.
-	for _, p := range []string{"/", "/dashboard", "/install", "/llms.txt", "/setup", "/admin", "/manifest.webmanifest"} {
+	// Simple Hack's own home and llms.txt; Simple Host's own surfaces are not served.
+	for _, p := range []string{"/", "/llms.txt"} {
+		if r := get(org, "GET", p, nil); r.Status != 200 {
+			t.Errorf("GET %s: %d, want Simple Hack's own", p, r.Status)
+		}
+	}
+	for _, p := range []string{"/dashboard", "/install", "/setup", "/admin", "/manifest.webmanifest"} {
 		if r := get(org, "GET", p, nil); r.Status != 404 {
 			t.Errorf("GET %s: %d, want 404", p, r.Status)
 		}

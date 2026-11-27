@@ -17,7 +17,6 @@ package core
 //	judging  (3A): Rubric, Standings, JudgeWorkOf, JudgingProgress, JudgingClosesAt, JudgingReady; judging_ends_at; StageChanged
 //	messages (3B): Announcements, Unread; StageChanged, ApplicationDecided
 //	results  (4A): PublishedOf, ResultsShown; submissions_public, gallery_open
-//	account  (4C): EmailUpdates
 //	every package: the 501 answer for its routes, until it mounts them
 
 import (
@@ -85,8 +84,6 @@ func init() {
 
 	none(Announcements)
 	none(Unread)
-
-	is(EmailUpdates, true) // on by default (card 16)
 
 	for _, s := range []*Setting[string]{Theme, AccentColor, Tagline, About, RulesText, Prizes, CocText} {
 		unbuilt(s, "")

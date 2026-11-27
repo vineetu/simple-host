@@ -1,0 +1,187 @@
+<link rel="icon" href="/favicon.svg?v=c" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=c">
+<link rel="icon" href="/favicon.ico?v=c" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=c">
+<link rel="stylesheet" href="/site.css?v={site.css}">
+  <script>(function(){var d=document.documentElement,K='sh-theme',mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;var pick=function(){try{var s=localStorage.getItem(K);if(s==='light'||s==='dark')return s;}catch(e){}return 'system';};var apply=function(){var p=pick(),t=p==='system'?(mq&&mq.matches?'dark':'light'):p;d.dataset.theme=t;d.dataset.themePick=p;d.style.colorScheme=t;try{document.dispatchEvent(new CustomEvent('sh-theme',{detail:t}));}catch(e){}};window.shTheme={pick:pick,set:function(p){try{if(p==='light'||p==='dark')localStorage.setItem(K,p);else localStorage.removeItem(K);}catch(e){}apply();}};apply();if(mq){var f=function(){if(pick()==='system')apply();};if(mq.addEventListener)mq.addEventListener('change',f);else if(mq.addListener)mq.addListener(f);}window.addEventListener('storage',function(e){if(e.key===K||e.key===null)apply();});window.addEventListener('pageshow',function(e){if(e.persisted)apply();});})();</script>
+<script>(function(){try{var base=new URL("",location.href);if(location.origin!==base.origin)return;var key=localStorage.getItem('apiKey');if(!key)return;fetch('/v1/hack/preferences',{headers:{'X-API-Key':key}}).then(function(r){if(!r.ok)return null;return r.json()}).then(function(p){if(p&&window.shTheme&&p.theme)window.shTheme.set(p.theme)}).catch(function(){})}catch(e){}})();</script>
+
+  <script>
+  
+
+  (function () {
+    var dlg, settle = null;
+    var build = function () {
+      dlg = document.createElement('dialog');
+      dlg.className = 'sh-dlg';
+      dlg.setAttribute('role', 'dialog');
+      dlg.setAttribute('aria-modal', 'true');
+      dlg.setAttribute('aria-labelledby', 'sh-dlg-title');
+      dlg.setAttribute('aria-describedby', 'sh-dlg-body');
+      dlg.innerHTML =
+        '<form class="sh-dlg-box" method="dialog" novalidate>' +
+          '<h2 class="sh-dlg-title" id="sh-dlg-title"></h2>' +
+          '<p class="sh-dlg-body" id="sh-dlg-body"></p>' +
+          '<label class="sh-dlg-field"><span class="sh-dlg-label"></span><input class="sh-dlg-input" type="text" autocomplete="off" spellcheck="false" autocapitalize="off"></label>' +
+          '<p class="sh-dlg-msg" aria-live="polite" hidden></p>' +
+          '<div class="sh-dlg-copy"><input class="sh-dlg-input" type="text" readonly aria-label="Value to copy"><button class="sh-dlg-btn" type="button" data-sh-dlg="copy">Copy</button></div>' +
+          '<div class="sh-dlg-actions">' +
+            '<button class="sh-dlg-btn" type="button" data-sh-dlg="cancel"></button>' +
+            '<button class="sh-dlg-btn sh-dlg-primary" type="submit" data-sh-dlg="ok"></button>' +
+          '</div>' +
+        '</form>';
+      document.body.appendChild(dlg);
+      var q = function (s) { return dlg.querySelector(s); };
+      q('form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!checker) { close(true); return; }
+        
+        runCheck(true).then(function (ok) { if (ok) close(true); });
+      });
+      q('.sh-dlg-field input').addEventListener('input', function () {
+        if (!checker) return;
+        clearTimeout(checkTimer);
+        q('[data-sh-dlg="ok"]').disabled = true;
+        checkTimer = setTimeout(function () { runCheck(false); }, 350);
+      });
+      q('[data-sh-dlg="cancel"]').addEventListener('click', function () { close(false); });
+      q('[data-sh-dlg="copy"]').addEventListener('click', function () {
+        var b = this, inp = q('.sh-dlg-copy input');
+        var ok = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(ok).catch(function () { inp.select(); });
+        else inp.select();
+      });
+      
+      dlg.addEventListener('cancel', function (e) { e.preventDefault(); close(false); });
+      
+      dlg.addEventListener('click', function (e) { if (e.target === dlg) close(false); });
+    };
+    
+    
+    
+    var checker = null, checkTimer = null, checkSeq = 0;
+    var runCheck = function (final) {
+      var inp = dlg.querySelector('.sh-dlg-field input'), msg = dlg.querySelector('.sh-dlg-msg');
+      var okBtn = dlg.querySelector('[data-sh-dlg="ok"]'), seq = ++checkSeq, value = inp.value;
+      okBtn.disabled = true;
+      return Promise.resolve(checker(value)).catch(function () { return { ok: final, message: '' }; }).then(function (r) {
+        if (seq !== checkSeq) return false;
+        r = r || {};
+        msg.textContent = r.message || '';
+        msg.hidden = !r.message;
+        msg.classList.toggle('sh-dlg-bad', !r.ok);
+        okBtn.disabled = !r.ok;
+        return !!r.ok;
+      });
+    };
+    var close = function (ok) {
+      if (!settle) return;
+      var s = settle; settle = null;
+      s(ok);
+    };
+    var open = function (kind, o) {
+      if (typeof o === 'string') o = { title: o };
+      o = o || {};
+      if (!dlg) build();
+      close(false); 
+      var q = function (s) { return dlg.querySelector(s); };
+      var field = q('.sh-dlg-field'), input = q('.sh-dlg-field input');
+      var copy = q('.sh-dlg-copy'), okBtn = q('[data-sh-dlg="ok"]'), cancelBtn = q('[data-sh-dlg="cancel"]');
+      q('.sh-dlg-title').textContent = o.title || '';
+      var body = q('.sh-dlg-body');
+      body.textContent = o.body || '';
+      body.hidden = !o.body;
+      field.hidden = kind !== 'prompt';
+      q('.sh-dlg-label').textContent = o.label || '';
+      q('.sh-dlg-label').hidden = !o.label;
+      input.value = o.value || '';
+      input.placeholder = o.placeholder || '';
+      input.setAttribute('aria-label', o.label || o.title || '');
+      copy.hidden = !o.copy;
+      q('.sh-dlg-copy input').value = o.copy || '';
+      okBtn.textContent = o.confirmLabel || o.okLabel || 'OK';
+      okBtn.classList.toggle('sh-dlg-danger', !!o.danger);
+      cancelBtn.textContent = o.cancelLabel || 'Cancel';
+      cancelBtn.hidden = kind === 'alert';
+      checker = kind === 'prompt' && typeof o.check === 'function' ? o.check : null;
+      clearTimeout(checkTimer); checkSeq++;
+      okBtn.disabled = false;
+      var msgEl = q('.sh-dlg-msg');
+      msgEl.textContent = o.message || ''; msgEl.hidden = !o.message; msgEl.classList.toggle('sh-dlg-bad', !!o.messageBad);
+      if (checker) runCheck(false);
+      var back = document.activeElement;
+      return new Promise(function (resolve) {
+        settle = function (ok) {
+          if (dlg.open) dlg.close();
+          if (back && back.focus && document.contains(back)) { try { back.focus(); } catch (e) {} }
+          if (kind === 'prompt') resolve(ok ? input.value : null);
+          else if (kind === 'alert') resolve();
+          else resolve(!!ok);
+        };
+        if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
+        var f = kind === 'prompt' ? input : o.copy ? q('.sh-dlg-copy input') : o.danger ? cancelBtn : okBtn;
+        f.focus();
+        if (f.select && (kind === 'prompt' || o.copy)) f.select();
+      });
+    };
+    window.shConfirm = function (o) { return open('confirm', o); };
+    window.shHandleCheck = function (value, key) {
+      
+      var h = String(value || '').trim().toLowerCase();
+      if (!h) return Promise.resolve({ ok: false, message: '' });
+      var headers = key ? { 'X-API-Key': key } : {};
+      return fetch('/v1/handles/check?handle=' + encodeURIComponent(h), { headers: headers, credentials: 'same-origin' })
+        .then(function (r) { return r.json().then(function (b) { return { status: r.status, b: b }; }); })
+        .then(function (x) {
+          if (x.status === 429) return { ok: true, message: '' }; 
+          if (x.b.available) return { ok: true, message: x.b.address + ' is free.' };
+          return { ok: false, message: x.b.error || 'That address cannot be used.' };
+        });
+    };
+    
+    
+    
+    
+    
+    
+    window.shStartSSO = async function (key) {
+      var r = await fetch('/v1/sso/session', { method: 'POST', headers: { 'X-API-Key': key, 'Content-Type': 'application/json' } });
+      if (!r.ok) throw new Error('Sign-in unavailable. Try again.');
+    };
+    window.shVerifySignIn = function (body, opts) {
+      opts = opts || {};
+      var ask = typeof opts.askHandle === 'function' ? opts.askHandle : null;
+      var post = function (b) {
+        return fetch(window.SHArrival.url('/v1/auth/verify'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(async function (d) { if (r.ok && d.api_key) await window.shStartSSO(d.api_key); return { ok: r.ok, status: r.status, body: d }; }); });
+      };
+      var cancelled = { ok: false, status: 0, cancelled: true, body: { error: 'Sign-up cancelled: nothing was created. Enter the code again to continue.' } };
+      var first = Object.assign({}, body, { choose_handle: true });
+      return post(first).then(function loop(r, prev) {
+        var c = r.body && r.body.code;
+        if (c !== 'choose_handle' && c !== 'handle_taken' && c !== 'handle_reserved' && c !== 'invalid_handle') return r;
+        var suggestion = c === 'choose_handle' ? (r.body.suggested_handle || '') : (prev || '');
+        var error = c === 'choose_handle' ? '' : ((r.body && r.body.error) || '');
+        var asked = ask
+          ? ask({ suggestion: suggestion, address: (r.body && r.body.address) || '', error: error })
+          : window.shPrompt({
+              title: 'Choose your address',
+              body: 'Your page and every site\'s address start with this name. You can change it later from your dashboard, not more than once in 30 days.',
+              label: 'Address', value: suggestion, confirmLabel: 'Continue', cancelLabel: 'Cancel',
+              message: error, messageBad: c !== 'choose_handle',
+              check: function (v) { return window.shHandleCheck(v); }
+            });
+        return Promise.resolve(asked).then(function (h) {
+          if (h == null) return cancelled;
+          h = String(h).trim().toLowerCase();
+          return post(Object.assign({}, body, { handle: h })).then(function (r2) { return loop(r2, h); });
+        });
+      });
+    };
+    window.shPrompt = function (o) { return open('prompt', o); };
+    window.shAlert = function (o) { return open('alert', o); };
+  })();
+</script>
+
+
+  <meta name="sh-hack" content="1">

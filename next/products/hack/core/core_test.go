@@ -146,14 +146,14 @@ func TestPlugs(t *testing.T) {
 	got := strings.Join(left, "\n")
 	for _, name := range []string{"fact tracks (content)", "fact sign-up (people)", "fact team rules (teams)", "fact team site state (sites)",
 		"fact judgeable teams (entries)", "fact standings (judging)", "fact published results (results)", "fact unread (messages)",
-		"fact email updates (account)", "setting listed (people)", "setting team_size_max (teams)", "setting judging_ends_at (judging)",
+		"setting listed (people)", "setting team_size_max (teams)", "setting judging_ends_at (judging)",
 		"hook stage changed (judging)", "hook stage changed (messages)", "hook team joined (teams)", "hook team deleted (sites)",
 		"hook member left (teams)", "hook application decided (messages)", "routes: /v1/hack/"} {
 		if !strings.Contains(got, name) {
 			t.Errorf("Pending does not list %q", name)
 		}
 	}
-	if len(left) != 26+16+6+1 {
-		t.Errorf("%d pending, want 49 (26 facts, 16 settings, 6 hook subscriptions, the route fallback):\n%s", len(left), got)
+	if len(left) != 25+16+6+1 {
+		t.Errorf("%d pending, want 48 (25 facts, 16 settings, 6 hook subscriptions, the route fallback):\n%s", len(left), got)
 	}
 }
