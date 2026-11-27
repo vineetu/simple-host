@@ -31,7 +31,7 @@ import { evOf, teamOf, type MyTeam } from "../team/data";
 import { signedOut } from "../team/words";
 import { POLL_LIMIT_MS, POLL_MS, archiveError, fill, hostOnly, lockLine, prompt, siteLine, strip, type Cell, type SiteStatus, type Steps } from "./data";
 import { Hooks } from "./Hooks";
-import { putBytes } from "./upload";
+import { publishZip } from "./upload";
 import { CopyRow } from "@/shared/CopyRow";
 import { Box } from "@/shared/Box";
 
@@ -383,8 +383,8 @@ function Zip({ slug, team, limits, onDone }: { slug: string; team: MyTeam; limit
           setBusy(true);
           setStatus({ text: "Uploading and publishing…" });
           try {
-            const r = await putBytes<{ active_version?: number }>("PUT", paths.siteUpload(team.slug, slug), file, "application/zip");
-            setStatus({ text: "Published version " + r.active_version + "." });
+            const version = await publishZip(paths.siteUpload(team.slug, slug), file);
+            setStatus({ text: "Published version " + version + "." });
             if (input.current) input.current.value = "";
             onDone();
           } catch (err) {
