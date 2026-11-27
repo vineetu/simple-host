@@ -51,3 +51,10 @@ arch-check:
 	$(MAKE) -C .. arch-check
 
 web-check: arch-check
+
+# Remake the old Simple Hack fixture that cmd/hack-copy's test copies: the
+# old binary, built from the root module, on a throwaway database, seeded
+# through its own routes.
+.PHONY: hack-copy-fixture
+hack-copy-fixture:
+	python3 cmd/hack-copy/testdata/fixture.py

@@ -1,0 +1,39 @@
+{
+ "client": "fx-claude",
+ "emails": {
+  "ann": "ann@example.com",
+  "app": "apu@example.com",
+  "bob": "bob@example.com",
+  "co": "cora@example.com",
+  "gia": "gia@example.com",
+  "jo": "jo@example.com",
+  "op": "opal@example.com",
+  "org": "olu@example.com",
+  "sam": "sam@example.com"
+ },
+ "ids": {
+  "ann": "4c91f7ce-2c83-400c-b997-d8cf579f57f8",
+  "app": "aef756d2-15da-4334-ab98-5a5a2c79efa5",
+  "bob": "58fe72ea-0b64-4367-aae9-24f18b1b308c",
+  "co": "6aff69b5-0727-4bd9-924c-99a41f2603e1",
+  "gia": "e995fcb2-6d50-45af-acaa-282a6ccd5500",
+  "jo": "74ac6cdc-6701-4fd9-acab-8dd2581d0042",
+  "op": "a494df29-a6cd-4bf6-ad66-82b5568388a6",
+  "org": "83e66aed-c076-4530-87af-5321419ccb56",
+  "out": "ae09ecfe-75b3-4cf8-b30e-624ba6bd9475",
+  "sam": "4731291d-7fac-413e-8e30-a81ff2c3f0d0"
+ },
+ "issued": {
+  "01": {
+   "id": "53bf1dc3-36f3-4523-a6c6-e28e3101a852",
+   "key": "shk_fixture_issued_01_0123456789abcdef"
+  },
+  "02": {
+   "id": "54d3dfd5-5039-40d3-8e04-95b03f44f5f6",
+   "key": "shk_fixture_issued_02_0123456789abcdef"
+  }
+ },
+ "refresh": "shr_fixture_refresh_0123456789abcdef0123",
+ "team": "near-s-team",
+ "team_id": "27805af3-3739-45cc-8632-64ec7c47390f"
+}
