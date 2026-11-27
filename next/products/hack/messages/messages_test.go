@@ -262,3 +262,28 @@ func TestHearingThings(t *testing.T) {
 		t.Fatalf("reminders: %v", r)
 	}
 }
+
+// Card 16: a judge with teams left hears 24 hours before judging closes,
+// once, in Simple Hack's words (mails checks sender, subject and links).
+func TestJudgeReminder(t *testing.T) {
+	k := hacktest.Start(t)
+	f := k.Event(t, "jr", core.Judging)
+	t0 := time.Now()
+	call(t, k, f.Organiser, "PATCH", "/v1/hack/events/jr", map[string]any{"judging_ends_at": t0.Add(30 * time.Hour).UTC().Format(time.RFC3339)}, 200, "")
+	c := core.Defaults()
+	c.Now = func() time.Time { return t0.Add(7 * time.Hour) }
+	core.Configure(c)
+	t.Cleanup(func() { core.Configure(core.Defaults()) })
+	sweep(t, k)
+	sweep(t, k)
+	sweep(t, k)
+	var got []testkit.Message
+	for _, m := range mails(t, k, f.Judge) {
+		if strings.Contains(m.Subject, "closes in 24 hours") {
+			got = append(got, m)
+		}
+	}
+	if len(got) != 1 || !strings.Contains(got[0].Text, "1 team left") {
+		t.Fatalf("the judge's reminder: %+v", got)
+	}
+}
