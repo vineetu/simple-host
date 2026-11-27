@@ -433,7 +433,7 @@ export default function Teams({ match }: ScreenProps) {
         <TabsContent value="teams">
           <Section
             title="Teams"
-            note="Open a team to rename it, place people, choose its admins or lock it."
+            note="Open a team to rename it, place people or lock it."
           >
             {!finding && <Notice title="Team finding is off. People join teams with a link or code." />}
             {canMessage && !lock && (

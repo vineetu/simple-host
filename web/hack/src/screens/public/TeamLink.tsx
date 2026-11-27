@@ -160,7 +160,7 @@ export default function TeamLink({ match }: ScreenProps) {
       );
     }
     case "locked":
-      return page(<Answer title={(info.team?.name || "This team") + " isn’t taking new people"} sub="Its admins locked the team. Ask them, or find another team.">{findTeam}</Answer>);
+      return page(<Answer title={(info.team?.name || "This team") + " isn’t taking new people"} sub="Its members locked the team. Ask one of them, or find another team.">{findTeam}</Answer>);
     case "full":
       return page(
         <Answer
