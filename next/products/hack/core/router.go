@@ -50,16 +50,3 @@ func (r *Router) mount(pkg, pattern string) {
 	}
 	r.mounted[pattern] = pkg
 }
-
-// notBuilt, while pending.go sets it, answers every /v1/hack/ path no
-// package mounted with 501 not_built, so the app shell loads before every
-// package is built. Integration empties pending.go, and unknown paths then
-// answer the platform's 404.
-var notBuilt func(r *Router)
-
-// Finish runs after every package mounted.
-func (r *Router) Finish() {
-	if notBuilt != nil {
-		notBuilt(r)
-	}
-}

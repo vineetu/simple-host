@@ -3,7 +3,6 @@ package core_test
 import (
 	"context"
 	"database/sql"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -133,23 +132,10 @@ func TestTeamSiteFreezesAtDeadline(t *testing.T) {
 	}
 }
 
-// TestPlugs: every plug SPEC b1 declares is listed while its owner is not
-// built; with HK3_INTEGRATION=1 (phase 7), nothing may be left.
+// TestPlugs: every plug SPEC b1 declares has its owner: nothing is left to
+// a placeholder or an expected subscriber.
 func TestPlugs(t *testing.T) {
-	left := core.Pending()
-	if os.Getenv("HK3_INTEGRATION") == "1" {
-		if len(left) > 0 {
-			t.Fatalf("still pending:\n%s", strings.Join(left, "\n"))
-		}
-		return
-	}
-	got := strings.Join(left, "\n")
-	for _, name := range []string{"setting gallery_open (results)", "routes: /v1/hack/"} {
-		if !strings.Contains(got, name) {
-			t.Errorf("Pending does not list %q", name)
-		}
-	}
-	if len(left) != 1+1 {
-		t.Errorf("%d pending, want 2 (1 setting, the route fallback):\n%s", len(left), got)
+	if left := core.Pending(); len(left) > 0 {
+		t.Fatalf("still pending:\n%s", strings.Join(left, "\n"))
 	}
 }

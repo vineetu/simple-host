@@ -73,10 +73,11 @@ func TestNothingSaysSimpleHost(t *testing.T) {
 		return nil
 	})
 
-	// The API: built (the platform's) and not built yet (501), signed in and not.
+	// The API: Hack's and the platform's, signed in and not; an unknown
+	// address answers the platform's not found.
 	r := get(org, "GET", "/v1/hack/not-a-route", nil)
-	if r.Status != 501 || !strings.Contains(r.Body, `"code":"not_built"`) {
-		t.Errorf("an unbuilt route: %d %s", r.Status, r.Body)
+	if r.Status != 404 {
+		t.Errorf("an unknown route: %d %s", r.Status, r.Body)
 	}
 	get(org, "PATCH", "/v1/hack/events/night", map[string]any{"name": "x"})
 	get(nobody, "GET", "/v1/hack/events/night", nil)

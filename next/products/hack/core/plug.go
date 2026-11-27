@@ -12,8 +12,8 @@ package core
 //   - a Hook is a moment (a stage change, a team deleted) the package that
 //     performs it emits inside its transaction, and other packages act on.
 //
-// A plug whose owner is not built yet answers a named placeholder from
-// pending.go; Pending lists them, and the program must ship with none.
+// Pending lists a fact or setting no owner filled; the program ships with
+// none (TestPlugs).
 
 import (
 	"context"
@@ -34,7 +34,6 @@ var plugs []interface{ pending() []string }
 type Fact[In, Out any] struct {
 	Name, Owner string
 	fn          func(context.Context, *app.App, db.Q, In) (Out, error)
-	stand       bool // fn is pending.go's placeholder
 }
 
 func newFact[In, Out any](name, owner string) *Fact[In, Out] {
@@ -43,13 +42,13 @@ func newFact[In, Out any](name, owner string) *Fact[In, Out] {
 	return f
 }
 
-// Provide fills the fact; only its owner may, once (it replaces a
-// placeholder). fn reads in q (a transaction when the caller holds one).
+// Provide fills the fact; only its owner may, once. fn reads in q (a
+// transaction when the caller holds one).
 func (f *Fact[In, Out]) Provide(owner string, fn func(context.Context, *app.App, db.Q, In) (Out, error)) {
-	if owner != f.Owner || f.fn != nil && !f.stand {
+	if owner != f.Owner || f.fn != nil {
 		panic(fmt.Sprintf("hack core: fact %q is %s's, provided by %s or twice", f.Name, f.Owner, owner))
 	}
-	f.fn, f.stand = fn, false
+	f.fn = fn
 }
 
 // Get reads the fact in q (a.DB, or the caller's transaction).
@@ -61,12 +60,8 @@ func (f *Fact[In, Out]) Get(ctx context.Context, a *app.App, q db.Q, in In) (Out
 	return f.fn(ctx, a, q, in)
 }
 
-func (f *Fact[In, Out]) placeholder(fn func(context.Context, *app.App, db.Q, In) (Out, error)) {
-	f.fn, f.stand = fn, true
-}
-
 func (f *Fact[In, Out]) pending() []string {
-	if f.fn == nil || f.stand {
+	if f.fn == nil {
 		return []string{"fact " + f.Name + " (" + f.Owner + ")"}
 	}
 	return nil
@@ -82,7 +77,6 @@ type Setting[T any] struct {
 	check        func(ev Event, v T) (T, error)
 	apply        func(ctx context.Context, tx *sql.Tx, ev Event, v T) error
 	read         func(ctx context.Context, q db.Q, eventID string) (T, error)
-	stand        bool
 }
 
 // settings is every setting in declaration order: PATCH E checks them in
@@ -100,14 +94,14 @@ func newSetting[T any](field, owner string) *Setting[T] {
 	return s
 }
 
-// Own fills the setting; only its owner may, once (it replaces a
-// placeholder). check may be nil when every value of T is valid.
+// Own fills the setting; only its owner may, once. check may be nil when
+// every value of T is valid.
 func (s *Setting[T]) Own(owner string, check func(Event, T) (T, error),
 	apply func(context.Context, *sql.Tx, Event, T) error, read func(context.Context, db.Q, string) (T, error)) {
-	if owner != s.Owner || s.apply != nil && !s.stand {
+	if owner != s.Owner || s.apply != nil {
 		panic(fmt.Sprintf("hack core: setting %q is %s's, owned by %s or twice", s.Field, s.Owner, owner))
 	}
-	s.check, s.apply, s.read, s.stand = check, apply, read, false
+	s.check, s.apply, s.read = check, apply, read
 }
 
 // Get reads the setting's value for the event.
@@ -142,13 +136,8 @@ func (s *Setting[T]) value(ctx context.Context, q db.Q, eventID string) (any, er
 	return s.Get(ctx, q, eventID)
 }
 
-func (s *Setting[T]) placeholder(check func(Event, T) (T, error), apply func(context.Context, *sql.Tx, Event, T) error,
-	read func(context.Context, db.Q, string) (T, error)) {
-	s.check, s.apply, s.read, s.stand = check, apply, read, true
-}
-
 func (s *Setting[T]) pending() []string {
-	if s.apply == nil || s.stand {
+	if s.apply == nil {
 		return []string{"setting " + s.Field + " (" + s.Owner + ")"}
 	}
 	return nil
@@ -207,9 +196,8 @@ func SettingValues(ctx context.Context, q db.Q, eventID string) (map[string]any,
 // the order of their owners' names (a fixed order no subscriber may rely
 // on), and the first error fails the whole action.
 type Hook[P any] struct {
-	Name   string
-	subs   []subscriber[P]
-	expect []string // owners pending.go says must subscribe
+	Name string
+	subs []subscriber[P]
 }
 
 type subscriber[P any] struct {
@@ -244,34 +232,15 @@ func (h *Hook[P]) Emit(ctx context.Context, a *app.App, tx *sql.Tx, p P) error {
 	return nil
 }
 
-// waitFor records, in pending.go, an owner that must subscribe.
-func (h *Hook[P]) waitFor(owners ...string) { h.expect = append(h.expect, owners...) }
+// A hook needs no subscriber, so none is pending.
+func (h *Hook[P]) pending() []string { return nil }
 
-func (h *Hook[P]) pending() []string {
-	var out []string
-	for _, o := range h.expect {
-		found := false
-		for _, s := range h.subs {
-			found = found || s.owner == o
-		}
-		if !found {
-			out = append(out, "hook "+h.Name+" ("+o+")")
-		}
-	}
-	return out
-}
-
-// Pending is every plug still answered by a placeholder or missing an
-// expected subscriber, and the not-built route answer while pending.go sets
-// it: what the owners left to build. It must be empty before the program
-// ships (TestPlugs with HK3_INTEGRATION=1).
+// Pending is every fact or setting no owner filled: what the owners left to
+// build. It is empty (TestPlugs).
 func Pending() []string {
 	var out []string
 	for _, p := range plugs {
 		out = append(out, p.pending()...)
-	}
-	if notBuilt != nil {
-		out = append(out, "routes: /v1/hack/ paths no package mounted answer 501 not_built (pending.go)")
 	}
 	return out
 }

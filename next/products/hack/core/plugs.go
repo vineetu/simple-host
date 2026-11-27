@@ -3,9 +3,8 @@ package core
 // Every plug between Hack packages, by name (HK3 SPEC b1): the facts,
 // settings and hooks of plug.go, with the types they carry, so a reader
 // never imports the owner. The owner fills its plugs in its own plugs.go
-// init (Provide, Own, On, named by its folder); until it does, pending.go
-// answers each with a named placeholder. Adding a need is one line here,
-// the owner's line in its init, and a placeholder while it is not built.
+// init (Provide, Own, On, named by its folder). Adding a need is one line
+// here and the owner's line in its init.
 
 import (
 	"context"
@@ -233,7 +232,6 @@ var (
 	JudgingCloses = newSetting[*time.Time]("judging_ends_at", "judging")
 
 	SubmissionsPublic = newSetting[bool]("submissions_public", "results")
-	GalleryOpen       = newSetting[bool]("gallery_open", "results")
 )
 
 // Hook payloads.
@@ -277,8 +275,9 @@ type (
 
 // Hooks: the moments, who emits them, and who acts on them.
 var (
-	// StageChanged: core.MoveStage. core moves the publishing lock; judging
-	// locks scoring at Results; messages tells judges judging opened.
+	// StageChanged: core.MoveStage. core moves the publishing lock; messages
+	// tells judges judging opened. (Judging reads the stage to lock scoring
+	// at Results; it does not subscribe.)
 	StageChanged = newHook[StageMove]("stage changed")
 	// DeadlineMoved: core.SetDeadline (events) and core.SetTeamDeadline
 	// (entries). core moves the publishing lock.

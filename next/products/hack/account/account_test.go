@@ -71,8 +71,8 @@ func TestMailText(t *testing.T) {
 	org, ann := f.Organiser, f.Participant
 	E := "/v1/hack/events/night"
 	built := func(what string, r testkit.Res) {
-		if r.Status == 501 {
-			t.Logf("%s: not built in this tree", what)
+		if r.Status >= 300 {
+			t.Errorf("%s: %d %s", what, r.Status, r.Body)
 		}
 	}
 	built("co-organiser invitation", k.Call(t, org, "POST", E+"/organisers", map[string]string{"email": "cara@example.com"}))
@@ -82,7 +82,7 @@ func TestMailText(t *testing.T) {
 		}
 	}
 	built("announcement", k.Call(t, org, "POST", E+"/announcements", map[string]any{"title": "Hello", "body": "Welcome to night.", "email_participants": true}))
-	built("message to a team", k.Call(t, org, "POST", E+"/team-messages", map[string]any{"teams": []string{f.Team.ID}, "text": "How is it going?"}))
+	built("message to a team", k.Call(t, org, "POST", E+"/team-messages", map[string]any{"team_ids": []string{f.Team.ID}, "text": "How is it going?"}))
 	built("message to the organisers", k.Call(t, ann, "POST", E+"/team/messages", map[string]any{"text": "Going well."}))
 	waiting := k.Person(t, "wes")
 	k.Tx(t, func(tx *sql.Tx) error {

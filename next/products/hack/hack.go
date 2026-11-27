@@ -54,9 +54,8 @@ func Mount(a *app.App) {
 	account.Mount(a, r)
 	assistant.Mount(a, r)
 	web.Mount(a, r)
-	r.Finish()
 	if left := core.Pending(); len(left) > 0 {
-		log.Printf("simple-hack: %d plugs still answered by core/pending.go", len(left))
+		log.Printf("simple-hack: %d plugs have no owner: %v", len(left), left)
 	}
 }
 

@@ -2,7 +2,6 @@ package tools_test
 
 import (
 	"encoding/json"
-	"fmt"
 	"regexp"
 	"strings"
 	"testing"
@@ -101,8 +100,8 @@ func TestJudgeScreenScores(t *testing.T) {
 	var rubric struct{ Criteria []struct{ ID string } }
 	r := k.Call(t, f.Organiser, "GET", E+"/rubric", nil)
 	json.Unmarshal([]byte(r.Body), &rubric)
-	if r.Status == 501 || len(rubric.Criteria) == 0 {
-		t.Skipf("judging is not built in this tree (GET rubric: %d); this check runs once it is", r.Status)
+	if len(rubric.Criteria) == 0 {
+		t.Fatalf("GET rubric: %d %s", r.Status, r.Body)
 	}
 	id := rubric.Criteria[0].ID
 	scores := func() string {
@@ -113,7 +112,7 @@ func TestJudgeScreenScores(t *testing.T) {
 		return r.Body
 	}
 	if r := k.Call(t, f.Judge, "PUT", E+"/judge/scores/"+f.Team.ID, map[string]any{"scores": []any{map[string]any{"criterion_id": id, "points": 3}}, "comment": "Nice"}); r.Status != 200 {
-		t.Skipf("scoring is not built in this tree (PUT score: %d %s); this check runs once it is", r.Status, r.Body)
+		t.Fatalf("PUT score: %d %s", r.Status, r.Body)
 	}
 	website := scores()
 	k.Call(t, f.Judge, "PUT", E+"/judge/scores/"+f.Team.ID, map[string]any{"scores": []any{map[string]any{"criterion_id": id, "points": 0}}, "comment": ""})
@@ -126,9 +125,6 @@ func TestJudgeScreenScores(t *testing.T) {
 		t.Errorf("the screen's score\n%s\nis not the website's\n%s", inChat, website)
 	}
 	shown := call(t, k, f.Judge, "hack_show_judge", map[string]any{"slug": "night", "team": f.Team.ID})
-	if text := fmt.Sprint(shown["content"]); strings.Contains(text, "not_built") {
-		t.Skipf("the score matches; opening the screen needs GET E, not built in this tree")
-	}
 	if sc, _ := shown["structuredContent"].(map[string]any); shown["isError"] == true || sc["view"] != "score" || sc["queue"] == nil {
 		t.Errorf("hack_show_judge: %v", shown)
 	}
@@ -142,7 +138,7 @@ func TestOrganiserScreenOverview(t *testing.T) {
 	opens(t, k, f.Organiser, "hack_show_organiser", "organiser")
 	r := k.Call(t, f.Organiser, "GET", "/v1/hack/events/night", nil)
 	if r.Status != 200 {
-		t.Skipf("events is not built in this tree (GET E: %d); this check runs once it is", r.Status)
+		t.Fatalf("GET E: %d %s", r.Status, r.Body)
 	}
 	var website any
 	json.Unmarshal([]byte(r.Body), &website)
