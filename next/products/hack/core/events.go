@@ -70,9 +70,11 @@ func CreateEvent(ctx context.Context, a *app.App, tx *sql.Tx, n NewEvent) (Event
 	if err := NameFree(ctx, tx, n.Slug); err != nil {
 		return Event{}, err
 	}
-	if strings.TrimSpace(n.Name) == "" {
-		return Event{}, web.Refuse(http.StatusBadRequest, "bad_title", "Give the event a name.")
+	name, err := eventTitle(n.Name)
+	if err != nil {
+		return Event{}, err
 	}
+	n.Name = name
 	if n.TimeZone == "" {
 		n.TimeZone = "UTC"
 	}
@@ -93,6 +95,22 @@ func CreateEvent(ctx context.Context, a *app.App, tx *sql.Tx, n NewEvent) (Event
 		VALUES ($1, $2, $3, $4, $5, $6) RETURNING `+eventFields, id, n.Slug, strings.TrimSpace(n.Name), n.TimeZone, n.StartsAt, n.EndsAt))
 }
 
+// MaxTitle is the longest event title, in characters.
+const MaxTitle = 120
+
+// eventTitle is the one check of an event's title: one line of visible
+// text, no control characters, at most MaxTitle characters.
+func eventTitle(s string) (string, error) {
+	if strings.TrimSpace(s) == "" {
+		return "", web.Refuse(http.StatusBadRequest, "bad_title", "Give the event a name.")
+	}
+	t, verr := hackevents.Line(s, "title", 1, MaxTitle)
+	if verr != nil {
+		return "", web.Refuse(http.StatusBadRequest, "bad_title", "Give the event a name on one line, up to 120 characters.")
+	}
+	return t, nil
+}
+
 // EventChange is the event's own fields a change may set (nil: unchanged).
 // The deadline has its own function, SetDeadline.
 type EventChange struct {
@@ -110,8 +128,12 @@ func UpdateEvent(ctx context.Context, tx *sql.Tx, ev Event, ch EventChange) (Eve
 			return ev, web.Refuse(http.StatusBadRequest, "bad_time_zone", "Use a time zone such as Europe/London or Asia/Jakarta.")
 		}
 	}
-	if ch.Name != nil && strings.TrimSpace(*ch.Name) == "" {
-		return ev, web.Refuse(http.StatusBadRequest, "bad_title", "Give the event a name.")
+	if ch.Name != nil {
+		name, err := eventTitle(*ch.Name)
+		if err != nil {
+			return ev, err
+		}
+		ch.Name = &name
 	}
 	starts, ends := ev.StartsAt, ev.EndsAt
 	if ch.StartsAt != nil {

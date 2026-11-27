@@ -8,11 +8,18 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"time"
 
 	"simplehost/access/teams"
+	"simplehost/core/limits"
 	"simplehost/core/web"
 	"simplehost/products/hack/core"
 )
+
+// invites is how many organiser invitations go out per hour, counted for
+// the caller and for the event alike: each is a mail to any address.
+var invites = limits.Limit{Name: "hack_organiser_invites", N: 20, Per: time.Hour,
+	Fix: "You sent many invitations already. Wait an hour to send more."}
 
 func (h *handler) inviteOrganiser(w http.ResponseWriter, r *http.Request) error {
 	x, err := h.organiser(r, true)
@@ -23,6 +30,12 @@ func (h *handler) inviteOrganiser(w http.ResponseWriter, r *http.Request) error 
 		Email string `json:"email"`
 	}
 	if err := read(r, &in); err != nil {
+		return err
+	}
+	if err := limits.Allow(r, invites, ""); err != nil {
+		return err
+	}
+	if err := limits.Allow(r, invites, "event:"+x.Event.ID); err != nil {
 		return err
 	}
 	id, err := teams.Invite(r.Context(), h.a, x.Event.ID, x.Event.Name, x.PersonID, x.Email, in.Email, core.EventsURL(h.a))

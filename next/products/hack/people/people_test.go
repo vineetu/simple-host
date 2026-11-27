@@ -128,3 +128,20 @@ func TestRemovedOrganiserInvitationsEnd(t *testing.T) {
 		want(t, who, r.Status, r.Body, 404, "invitation_not_found")
 	}
 }
+
+// An event's title is one line of at most 120 characters, and organiser
+// invitations are rate limited (security M3).
+func TestTitleLineAndInviteLimit(t *testing.T) {
+	k := hacktest.Start(t)
+	f := k.Event(t, "spam", core.Draft)
+	for _, title := range []string{"Buy now\nhttps://example.com", strings.Repeat("x", 121), "Tab\tthere"} {
+		r := k.Call(t, f.Organiser, "PATCH", "/v1/hack/events/spam", map[string]string{"title": title})
+		want(t, "title "+title[:5], r.Status, r.Body, 400, "bad_title")
+	}
+	for i := 0; i < 20; i++ {
+		r := k.Call(t, f.Organiser, "POST", "/v1/hack/events/spam/organisers", map[string]string{"email": "p" + string(rune('a'+i)) + "@example.com"})
+		want(t, "invitation", r.Status, r.Body, 200, `"invited"`)
+	}
+	r := k.Call(t, f.Organiser, "POST", "/v1/hack/events/spam/organisers", map[string]string{"email": "one-more@example.com"})
+	want(t, "the 21st invitation in an hour", r.Status, r.Body, 429, "limit_hack_organiser_invites")
+}
