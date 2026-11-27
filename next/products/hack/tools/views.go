@@ -1,21 +1,20 @@
 package tools
 
-import (
-	"simplehost/mcp"
-	"simplehost/products/hack/core"
-)
+import "simplehost/mcp"
 
 // The two show tools' answers: what the screen opens on, read through the
-// same routes a person's AI reads (GET E, and the judge's queue), so a
-// screen adds no powers.
+// same routes a person's AI reads, so a screen adds no powers and refuses
+// whom its routes refuse.
 
 // showOrganiser is hack_show_organiser: the event as GET E gives it, and the
-// view to open (overview, people or judging).
+// view to open (overview, people or judging). GET E answers every role (each
+// sees their own view of the event), so the screen first reads the people
+// list, which only organisers may read: its refusal is the screen's.
 func showOrganiser(c *mcp.Call) (string, string, any, error) {
-	ev, err := c.Do("GET", fill(c, E), nil)
-	if m, _ := ev.(map[string]any); err == nil && m["role"] != "organiser" {
-		return "", "", nil, core.ErrNotYourRole
+	if _, err := c.Do("GET", fill(c, E+"/people"), nil); err != nil {
+		return "", "", nil, err
 	}
+	ev, err := c.Do("GET", fill(c, E), nil)
 	view := c.Str("view")
 	if view != "people" && view != "judging" {
 		view = "overview"
