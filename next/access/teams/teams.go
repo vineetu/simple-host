@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/mail"
 	"strings"
+	"time"
 
 	access "simplehost/access/core"
 	"simplehost/app"
@@ -96,23 +97,38 @@ func (h *handler) invite(w http.ResponseWriter, r *http.Request) error {
 	if err := web.Read(r, &in); err != nil {
 		return err
 	}
-	email := strings.ToLower(strings.TrimSpace(in.Email))
-	if a, err := mail.ParseAddress(email); err != nil || a.Address != email {
-		return web.Refuse(http.StatusBadRequest, "bad_email", "Give a full email address, like name@example.com.")
-	}
-	var id string
-	err = h.a.DB.QueryRowContext(r.Context(), `INSERT INTO team_invites (team_id, email, invited_by) VALUES ($1, $2, $3) RETURNING id`,
-		t.ID, email, web.CallerOf(r).ID).Scan(&id)
+	c := web.CallerOf(r)
+	id, err := Invite(r.Context(), h.a, t.ID, t.Handle, c.ID, c.Email, in.Email, "https://"+h.a.Config.AppDomain+"/dashboard")
 	if err != nil {
-		return err
-	}
-	text := web.CallerOf(r).Email + " invited you to the team " + t.Handle + " on " + h.a.Config.Brand.Name + ".\n\n" +
-		"To accept, sign in at https://" + h.a.Config.AppDomain + "/dashboard with this email address."
-	if err := h.a.Mail.Send(r.Context(), email, "You are invited to the team "+t.Handle+" on "+h.a.Config.Brand.Name, text); err != nil {
 		return err
 	}
 	web.JSON(w, http.StatusCreated, map[string]string{"id": id})
 	return nil
+}
+
+// Invite records an invitation to the team and emails it: it makes nobody
+// a member. name is the team as the mail names it (Simple Host: its handle),
+// and acceptAt the address where the invited person signs in to accept. The
+// mail says the program's brand. A product with its own teams calls it from
+// its own route, after its own checks.
+func Invite(ctx context.Context, a *app.App, teamID, name, inviterID, inviterEmail, email, acceptAt string) (string, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	if m, err := mail.ParseAddress(email); err != nil || m.Address != email {
+		return "", web.Refuse(http.StatusBadRequest, "bad_email", "Give a full email address, like name@example.com.")
+	}
+	var id string
+	err := a.DB.QueryRowContext(ctx, `INSERT INTO team_invites (team_id, email, invited_by) VALUES ($1, $2, $3) RETURNING id`,
+		teamID, email, inviterID).Scan(&id)
+	if err != nil {
+		return "", err
+	}
+	brand := a.Config.Brand.Name
+	text := inviterEmail + " invited you to the team " + name + " on " + brand + ".\n\n" +
+		"To accept, sign in at " + acceptAt + " with this email address."
+	if err := a.Mail.Send(ctx, email, "You are invited to the team "+name+" on "+brand, text); err != nil {
+		return "", err
+	}
+	return id, nil
 }
 
 // accept is route 18: only the account with the invited email can accept,
@@ -128,21 +144,8 @@ func (h *handler) accept(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	defer tx.Rollback()
-	var teamID, email string
-	err = tx.QueryRowContext(ctx, `SELECT team_id, email FROM team_invites WHERE id::text = $1 AND accepted_at IS NULL FOR UPDATE`, r.PathValue("id")).Scan(&teamID, &email)
-	if err == sql.ErrNoRows {
-		return web.NotFound
-	}
+	teamID, err := Accept(ctx, tx, r.PathValue("id"), c.ID, c.Email)
 	if err != nil {
-		return err
-	}
-	if !strings.EqualFold(email, c.Email) {
-		return web.Refuse(http.StatusForbidden, "invite_for_another_email", "This invitation was sent to another email address. Sign in with that address to accept it.")
-	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO team_members (team_id, person_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, teamID, c.ID); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, `UPDATE team_invites SET accepted_at = now() WHERE id::text = $1`, r.PathValue("id")); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {
@@ -150,6 +153,59 @@ func (h *handler) accept(w http.ResponseWriter, r *http.Request) error {
 	}
 	web.JSON(w, http.StatusOK, map[string]string{"team_id": teamID})
 	return nil
+}
+
+// Accept makes the person a member of the team the open invitation id is
+// for, and spends it; it answers the team's id. Only the invited email may:
+// another is refused, and an unknown or spent invitation is web.NotFound.
+// Run it in a transaction (tx), with the product's own checks.
+func Accept(ctx context.Context, tx db.Q, id, personID, personEmail string) (string, error) {
+	var teamID, email string
+	err := tx.QueryRowContext(ctx, `SELECT team_id, email FROM team_invites WHERE id::text = $1 AND accepted_at IS NULL FOR UPDATE`, id).Scan(&teamID, &email)
+	if err == sql.ErrNoRows {
+		return "", web.NotFound
+	}
+	if err != nil {
+		return "", err
+	}
+	if !strings.EqualFold(email, personEmail) {
+		return "", web.Refuse(http.StatusForbidden, "invite_for_another_email", "This invitation was sent to another email address. Sign in with that address to accept it.")
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO team_members (team_id, person_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, teamID, personID); err != nil {
+		return "", err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE team_invites SET accepted_at = now() WHERE id::text = $1`, id); err != nil {
+		return "", err
+	}
+	return teamID, nil
+}
+
+// Invitation is one open invitation, as Pending lists them.
+type Invitation struct {
+	ID     string    `json:"id"`
+	TeamID string    `json:"team_id"`
+	Sent   time.Time `json:"sent_at"`
+}
+
+// Pending is the open invitations to email, oldest first, leaving out
+// teams the person is in already.
+func Pending(ctx context.Context, q db.Q, email string) ([]Invitation, error) {
+	rows, err := q.QueryContext(ctx, `SELECT i.id, i.team_id, i.created_at FROM team_invites i WHERE i.email = $1 AND i.accepted_at IS NULL
+		AND NOT EXISTS (SELECT 1 FROM team_members m JOIN people p ON p.id = m.person_id WHERE m.team_id = i.team_id AND lower(p.email) = $1)
+		ORDER BY i.created_at, i.id`, strings.ToLower(strings.TrimSpace(email)))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Invitation{}
+	for rows.Next() {
+		var v Invitation
+		if err := rows.Scan(&v.ID, &v.TeamID, &v.Sent); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
 }
 
 // remove is route 19: remove a member, or leave. The last member cannot
