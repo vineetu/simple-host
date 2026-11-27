@@ -11,6 +11,7 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"strings"
 
 	"simplehost/core/db"
 	"simplehost/core/web"
@@ -35,8 +36,9 @@ var (
 var (
 	errConduct   = web.Refuse(http.StatusBadRequest, "accept_code_of_conduct", "Accept the code of conduct to sign up.")
 	errClosed    = web.Refuse(http.StatusConflict, "signup_closed", "Sign-up is open only while the event is in Sign-up open or Building. Ask the organisers.")
-	errNotNew    = web.Refuse(http.StatusConflict, "not_accepting", "The organisers are not accepting new people right now. Ask them.")
+	errNotNew    = web.Refuse(http.StatusConflict, "applications_off", "The organisers are not accepting new people right now. Ask them.")
 	errNotListed = web.Refuse(http.StatusForbidden, "not_listed", "This event takes people only by its sign-up link. Ask the organisers for it.")
+	errName      = web.Refuse(http.StatusBadRequest, "invalid_name", "Give a name of at most 100 characters.")
 	errOtherRole = web.Refuse(http.StatusConflict, "already_in_event", "You are in this event already, in another role. Leave it first.")
 )
 
@@ -95,7 +97,11 @@ func (h *handler) previewApply(w http.ResponseWriter, r *http.Request) error {
 
 // preview is what a sign-up link opens: the event, the questions, the code
 // of conduct, whether signing up works now (and why not), whether it waits
-// for an organiser, and where the signed-in caller stands.
+// for an organiser, and where the signed-in caller stands. The Join, Judge
+// and Apply screens read the event's facts at the top level (slug, title,
+// tagline, dates), the questions as signup_questions, the code of conduct
+// as coc_default (the standing text every event has, card 3) and coc_text
+// (the organisers' own), and the caller's name as account_name.
 func (h *handler) preview(w http.ResponseWriter, r *http.Request, ev core.Event, by way) error {
 	ctx := r.Context()
 	if ev.TakenDown() {
@@ -109,35 +115,51 @@ func (h *handler) preview(w http.ResponseWriter, r *http.Request, ev core.Event,
 	if err != nil {
 		return err
 	}
-	out := map[string]any{"kind": by.kind, "role": by.role, "event": h.brief(ev), "code_of_conduct": coc,
-		"questions": []model.SignupQuestion{}, "open": true, "waits": by.role == core.Participant && (by.public || s.Approval), "me": nil}
-	if by.role == core.Participant {
-		out["questions"] = s.Questions
+	tagline, err := core.Tagline.Get(ctx, h.a.DB, ev.ID)
+	if err != nil {
+		return err
 	}
+	waits := by.role == core.Participant && (by.public || s.Approval)
+	questions := []model.SignupQuestion{}
+	if by.role == core.Participant {
+		questions = s.Questions
+	}
+	out := map[string]any{"kind": by.kind, "role": by.role, "event": h.brief(ev), "code_of_conduct": coc,
+		"questions": questions, "open": true, "waits": waits, "me": nil,
+		"slug": ev.Slug, "title": ev.Name, "tagline": tagline, "stage": ev.Stage, "time_zone": ev.TimeZone,
+		"starts_at": stamp(ev.StartsAt), "ends_at": stamp(ev.EndsAt), "joinable": true, "applications_open": true,
+		"approval_required": waits, "signup_questions": questions, "coc_default": hackevents.DefaultCoC, "coc_text": coc}
 	var ref *web.Refusal
 	if err := open(ev, s, by); errors.As(err, &ref) {
-		out["open"], out["closed_reason"] = false, ref.Fix
+		out["open"], out["joinable"], out["applications_open"], out["closed_reason"], out["closed_text"] = false, false, false, ref.Code, ref.Fix
 	}
 	if c := web.CallerOf(r); c.ID != "" && !c.Visitor() {
 		if out["me"], err = standing(ctx, h.a.DB, ev, c.ID); err != nil {
 			return err
 		}
+		p, err := h.a.People.Get(ctx, c.ID)
+		if err != nil {
+			return err
+		}
+		out["account_name"] = p.DisplayName
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	web.JSON(w, http.StatusOK, out)
 	return nil
 }
 
-// standing is where the person is in the event: nil when nowhere.
+// standing is where the person is in the event: nil when nowhere. The
+// Apply screen reads the status in its words as approval_status.
 func standing(ctx context.Context, q db.Q, ev core.Event, personID string) (any, error) {
 	if org, err := core.IsOrganiser(ctx, q, ev.ID, personID); err != nil || org {
-		return map[string]string{"role": core.Organiser, "status": core.StatusIn}, err
+		return map[string]string{"role": core.Organiser, "status": core.StatusIn, "approval_status": "approved"}, err
 	}
 	m, err := core.MemberOf(ctx, q, ev.ID, personID)
 	if errors.Is(err, core.ErrNotMember) {
 		return nil, nil
 	}
-	return map[string]string{"role": m.Role, "status": m.Status}, err
+	words := map[string]string{core.StatusWaiting: "pending", core.StatusIn: "approved", core.StatusTurnedDown: "rejected"}
+	return map[string]string{"role": m.Role, "status": m.Status, "approval_status": words[m.Status]}, err
 }
 
 func (h *handler) acceptJoin(w http.ResponseWriter, r *http.Request) error {
@@ -173,8 +195,9 @@ func (h *handler) signUp(w http.ResponseWriter, r *http.Request, ev core.Event, 
 		return err
 	}
 	var in struct {
-		AcceptCoC bool              `json:"accept_coc"`
-		Answers   map[string]string `json:"answers"`
+		AcceptCoC   bool              `json:"accept_coc"`
+		Answers     map[string]string `json:"answers"`
+		DisplayName string            `json:"display_name"` // the name to appear as, when the account has none yet
 	}
 	if err := read(r, &in); err != nil {
 		return err
@@ -183,6 +206,20 @@ func (h *handler) signUp(w http.ResponseWriter, r *http.Request, ev core.Event, 
 		return errConduct
 	}
 	ctx := r.Context()
+	if name := strings.TrimSpace(in.DisplayName); name != "" {
+		if len(name) > 100 {
+			return errName
+		}
+		p, err := h.a.People.Get(ctx, c.ID)
+		if err != nil {
+			return err
+		}
+		if p.DisplayName == "" {
+			if err := h.a.People.Rename(ctx, c.ID, name); err != nil {
+				return err
+			}
+		}
+	}
 	status := core.StatusIn
 	err = h.tx(ctx, func(tx *sql.Tx) error {
 		ev, err = core.LockEvent(ctx, tx, ev.ID)

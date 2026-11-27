@@ -273,12 +273,53 @@ func (h *handler) teamLink(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	out := map[string]any{"event": map[string]any{"slug": ev.Slug, "name": ev.Name, "stage": ev.Stage, "url": core.EventURL(h.a, ev.Slug)},
-		"team": v, "open": forming(ev) && !v.PastDeadline && !t.Locked && !v.Full, "me": "signed_out"}
+	su, err := core.SignupOf.Get(ctx, h.a, h.a.DB, ev.ID)
+	if err != nil {
+		return err
+	}
+	rule, err := rules(ctx, h.a.DB, ev.ID)
+	if err != nil {
+		return err
+	}
+	tracks, err := core.Tracks.Get(ctx, h.a, h.a.DB, ev.ID)
+	if err != nil {
+		return err
+	}
+	// The Team link screen reads the team as member_count of team_size_max
+	// with its track by name, why it is closed (reason) and where the caller
+	// stands (you: status in its words, and the team they are on).
+	team := map[string]any{"slug": v.Slug, "name": v.Name, "note": v.Note, "locked": v.Locked, "size": v.Size, "full": v.Full,
+		"past_deadline": v.PastDeadline, "site_url": v.SiteURL, "member_count": v.Size, "team_size_max": rule.MaxTeamSize, "track": nil}
+	for _, tr := range tracks {
+		if tr.Slug == t.Track && t.Track != "" {
+			team["track"] = map[string]string{"slug": tr.Slug, "name": tr.Name}
+		}
+	}
+	out := map[string]any{"event": map[string]any{"slug": ev.Slug, "name": ev.Name, "title": ev.Name, "stage": ev.Stage, "url": core.EventURL(h.a, ev.Slug),
+		"applications_open": su.AcceptNewPeople}, "team": team, "open": forming(ev) && !v.PastDeadline && !t.Locked && !v.Full, "me": "signed_out", "you": nil}
+	switch {
+	case !forming(ev) || v.PastDeadline:
+		out["reason"] = "teams_closed"
+	case t.Locked:
+		out["reason"] = "locked"
+	case v.Full:
+		out["reason"] = "full"
+	}
 	if c := web.CallerOf(r); c.ID != "" && !c.Visitor() {
-		if out["me"], err = h.linkStanding(ctx, h.a.DB, ev, t, c.ID); err != nil {
+		me, err := h.linkStanding(ctx, h.a.DB, ev, t, c.ID)
+		if err != nil {
 			return err
 		}
+		you := map[string]any{"status": map[string]string{core.StatusWaiting: "pending", core.StatusTurnedDown: "rejected"}[me]}
+		if you["status"] == "" {
+			you["status"] = me
+		}
+		if me == "on_other_team" {
+			if mine, err := core.TeamOf(ctx, h.a.DB, ev.ID, c.ID); err == nil {
+				you["team_name"] = mine.Name
+			}
+		}
+		out["me"], out["you"] = me, you
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	web.JSON(w, http.StatusOK, out)
