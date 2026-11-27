@@ -18,7 +18,7 @@ const (
 type mount struct {
 	f       *file
 	pos     token.Pos
-	method  string // Handle, Page (Hack's Router) or the platform mux's Handle
+	method  string // Handle, Page, Extra (Hack's Router) or the platform mux's Handle
 	owner   string // the package name a Hack call passes
 	pattern string
 	mux     string // Platform, Site, Page
@@ -52,7 +52,7 @@ func mounts(f *file) []mount {
 			out = append(out, mount{f, c.Pos(), "mux." + name, "", lit(0), path.Ext("x." + chain)[1:]})
 		case chain == "http" && (name == "Handle" || name == "HandleFunc"):
 			out = append(out, mount{f, c.Pos(), "http." + name, "", lit(0), "default"})
-		case (name == "Handle" || name == "Page") && lit(0) != "" && lit(1) != "":
+		case (name == "Handle" || name == "Page" || name == "Extra") && lit(0) != "" && lit(1) != "":
 			out = append(out, mount{f, c.Pos(), name, lit(0), lit(1), hackMux(name)})
 		}
 		return true
