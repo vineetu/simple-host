@@ -26,7 +26,9 @@ import (
 // team's slug.
 
 // Places answers the hosts under the domain. A taken-down event, or a team
-// site an organiser took down, answers "taken down".
+// site an organiser took down, answers "taken down". While the event is a
+// Draft its sites (the custom site and team sites) open only to their own
+// people signed in: organisers on the event's site, teammates on theirs.
 func Places(a *app.App) func(ctx context.Context, host string) (sites.Place, bool, error) {
 	return func(ctx context.Context, host string) (sites.Place, bool, error) {
 		label := hostLabel(a, host)
@@ -43,7 +45,7 @@ func Places(a *app.App) func(ctx context.Context, host string) (sites.Place, boo
 				return sites.Place{}, false, err
 			}
 			s.TakenDown = s.TakenDown || ev.TakenDown() || t.SiteTakenDownAt.Valid
-			return sites.Place{Site: s}, true, nil
+			return sites.Place{Site: draftPrivate(ev, s)}, true, nil
 		}
 		ev, err := EventBySlug(ctx, a.DB, label)
 		if err != nil {
@@ -60,11 +62,21 @@ func Places(a *app.App) func(ctx context.Context, host string) (sites.Place, boo
 			}
 			if s != nil && s.LiveVersion > 0 {
 				s.TakenDown = s.TakenDown || ev.TakenDown()
-				return sites.Place{Site: s}, true, nil
+				return sites.Place{Site: draftPrivate(ev, s)}, true, nil
 			}
 		}
 		return sites.Place{Product: true}, true, nil
 	}
+}
+
+// draftPrivate keeps a Draft event's site to the people of its owner (the
+// platform's "viewers" access, with nobody listed), like the event's own
+// page, which a Draft does not show.
+func draftPrivate(ev Event, s *sites.Site) *sites.Site {
+	if ev.Stage == Draft {
+		s.Access = "viewers"
+	}
+	return s
 }
 
 // The site refusals of Resolve.

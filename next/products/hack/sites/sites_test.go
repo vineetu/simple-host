@@ -131,3 +131,31 @@ func TestTakeDownAndNoPersonalSites(t *testing.T) {
 		t.Fatalf("a person has %d sites of their own", n)
 	}
 }
+
+// A Draft event's sites are not public (security M1): a team site made in
+// Building is private again when the event moves back to Draft, and public
+// again once it leaves Draft.
+func TestDraftEventSitesArePrivate(t *testing.T) {
+	k := hacktest.Start(t)
+	ctx := context.Background()
+	f := k.Event(t, "dawn", core.Building)
+	want(t, "publish", k.Call(t, f.Participant, "PUT", "/v1/sites/"+f.Team.Slug+"?owner=dawn", page("<h1>live</h1>")), 200, `"version":1`)
+	visit := func() testkit.Res {
+		return testkit.Call(t, k.Browser(), "GET", "https://team-ann--dawn.simple-hack.app/", nil)
+	}
+	want(t, "the site in Building", visit(), 200, "live")
+	for _, stage := range []string{core.Open, core.Draft} {
+		k.Tx(t, func(tx *sql.Tx) error {
+			_, err := core.MoveStage(ctx, k.App, tx, f.Event.ID, stage)
+			return err
+		})
+	}
+	if r := visit(); r.Status != 401 || strings.Contains(r.Body, "live") {
+		t.Fatalf("a Draft event's team site answered %d %.200s", r.Status, r.Body)
+	}
+	k.Tx(t, func(tx *sql.Tx) error {
+		_, err := core.MoveStage(ctx, k.App, tx, f.Event.ID, core.Open)
+		return err
+	})
+	want(t, "public again once Open", visit(), 200, "live")
+}
