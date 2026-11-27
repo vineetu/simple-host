@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# hack-demo-reset: the weekly reset of Simple Hack's two demo events (card 23).
+#
+# People deciding whether to use Simple Hack try it as a participant on
+# "demo" (in Building: join, make a team, fill an entry) and as a judge on
+# "demo-judging" (in Judging: score sample entries). Both are ordinary
+# events owned by the operator, made with the ordinary tools; no server code
+# knows they are demos. This script deletes last week's pair and makes a new
+# one, then prints the two links to share.
+#
+# An event's name is retired for good when it is deleted, so each week's
+# pair carries the time it was made: demo-<YYYYMMDDHHMMSS> and
+# demo-judging-<YYYYMMDDHHMMSS>.
+#
+# Needs: bash, curl, jq.
+#   HACK_OPERATOR_KEY  the operator's key (the demos' organiser)
+#   HACK_SAMPLE_KEYS   keys of two or more sample accounts, space-separated:
+#                      each makes one sample team with an entry on demo-judging
+#   HACK_URL           default https://simple-hack.app
+#   HACK_CURL_OPTS     extra curl options (tests point it at a local server)
+set -euo pipefail
+
+URL=${HACK_URL:-https://simple-hack.app}
+: "${HACK_OPERATOR_KEY:?set HACK_OPERATOR_KEY to the operator's key}"
+: "${HACK_SAMPLE_KEYS:?set HACK_SAMPLE_KEYS to the sample accounts' keys}"
+read -r -a samples <<<"$HACK_SAMPLE_KEYS"
+read -r -a curlopts <<<"${HACK_CURL_OPTS:-}"
+stamp=$(date -u +%Y%m%d%H%M%S)
+demo="demo-$stamp"
+judging="demo-judging-$stamp"
+
+# tool KEY NAME ARGS-JSON: one AI tool call; prints its answer, stops on a refusal.
+n=0
+tool() {
+  n=$((n + 1))
+  local body out
+  body=$(jq -nc --arg name "$2" --argjson args "$3" --argjson id "$n" \
+    '{jsonrpc: "2.0", id: $id, method: "tools/call", params: {name: $name, arguments: $args}}')
+  out=$(curl -sS --fail-with-body "${curlopts[@]}" -X POST "$URL/mcp" -H "X-API-Key: $1" \
+    -H 'Content-Type: application/json' --data "$body")
+  if [ "$(jq -r '.result.isError // false' <<<"$out")" = true ] || [ "$(jq -r 'has("error")' <<<"$out")" = true ]; then
+    echo "hack-demo-reset: $2 failed: $(jq -c '.error // .result.content' <<<"$out")" >&2
+    exit 1
+  fi
+  jq -c '.result.structuredContent' <<<"$out"
+}
+op() { tool "$HACK_OPERATOR_KEY" "$@"; }
+code() { sed 's#.*/##' <<<"$1"; }
+
+# Last week's pair goes, with its teams, entries and sites.
+mine=$(op hack_list_events '{}')
+for slug in $(jq -r '.events[] | select(.role == "organiser") | .slug' <<<"$mine" | grep -E '^demo(-judging)?-[0-9]{14}$' || true); do
+  op hack_delete_event "$(jq -nc --arg s "$slug" '{slug: $s}')" >/dev/null
+done
+
+about='This is a demo of Simple Hack. Try it out: nothing here is real, and it starts afresh every week.'
+make_event() { # slug title tagline
+  op hack_create_event "$(jq -nc --arg s "$1" --arg t "$2" '{slug: $s, title: $t, time_zone: "UTC"}')" >/dev/null
+  op hack_update_event "$(jq -nc --arg s "$1" --arg a "$about" --arg g "$3" '{slug: $s, changes: {about: $a, tagline: $g}}')" >/dev/null
+  op hack_set_content "$(jq -nc --arg s "$1" '{slug: $s, faq: [{question: "Is this real?", answer: "No. It is a demo that starts afresh every week."}]}')" >/dev/null
+  op hack_set_rubric "$(jq -nc --arg s "$1" '{slug: $s, criteria: [
+    {name: "Idea", description: "How original or useful is it?", weight: 40, max_points: 5},
+    {name: "Execution", description: "How well does it work?", weight: 40, max_points: 5},
+    {name: "Demo", description: "How clearly is it shown?", weight: 20, max_points: 5}]}')" >/dev/null
+}
+stage() { op hack_set_event_stage "$(jq -nc --arg s "$1" --arg g "$2" '{slug: $s, stage: $g}')" >/dev/null; }
+links() { op hack_get_event "$(jq -nc --arg s "$1" '{slug: $s}')" | jq -r ".organiser.$2"; }
+
+# demo: in Building, for trying it as a participant.
+make_event "$demo" "Simple Hack demo" "Join, make a team and fill in an entry"
+stage "$demo" open
+stage "$demo" building
+
+# demo-judging: in Judging, with sample entries to score.
+make_event "$judging" "Simple Hack judging demo" "Score sample entries as a judge"
+stage "$judging" open
+join=$(code "$(links "$judging" join_url)")
+i=0
+for key in "${samples[@]}"; do
+  i=$((i + 1))
+  tool "$key" hack_accept_link "$(jq -nc --arg c "$join" '{kind: "join", code: $c, accept_coc: true}')" >/dev/null
+  tool "$key" hack_create_team "$(jq -nc --arg s "$judging" --arg n "Sample team $i" '{slug: $s, name: $n}')" >/dev/null
+done
+stage "$judging" building
+i=0
+for key in "${samples[@]}"; do
+  i=$((i + 1))
+  tool "$key" hack_update_entry "$(jq -nc --arg s "$judging" --arg t "Sample project $i" '{slug: $s, card: {title: $t,
+    tagline: "A small app that does one thing well", problem: "People lose track of shared chores",
+    audience: "Flatmates", tools: ["Simple Host"], maturity: "partial", video_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"}}')" >/dev/null
+done
+stage "$judging" judging
+
+echo "Participant demo: $(links "$demo" join_url)"
+echo "Judge demo:       $(links "$judging" judge_url)"

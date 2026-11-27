@@ -74,7 +74,7 @@ func TestNothingSaysSimpleHost(t *testing.T) {
 	})
 
 	// The API: built (the platform's) and not built yet (501), signed in and not.
-	r := get(org, "GET", "/v1/hack/events", nil)
+	r := get(org, "GET", "/v1/hack/preferences", nil)
 	if r.Status != 501 || !strings.Contains(r.Body, `"code":"not_built"`) {
 		t.Errorf("an unbuilt route: %d %s", r.Status, r.Body)
 	}

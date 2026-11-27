@@ -9,7 +9,6 @@ package core
 // here. When this file holds only the package line, core.Pending() is empty
 // (TestPlugs with HK3_INTEGRATION=1). Which later phase fills what:
 //
-//	content  (4B): Tracks, EventLook, WebsiteMode, PageReady; theme ... coc_text
 //	results  (4A): gallery_open (no card asks for it: left for the scope gate)
 //	account  (4C): EmailUpdates
 //	every package: the 501 answer for its routes, until it mounts them
@@ -45,17 +44,8 @@ func unbuilt[T any](s *Setting[T], def T) {
 }
 
 func init() {
-	none(Tracks)
-	none(EventLook)
-	is(WebsiteMode, "builtin")
-	none(PageReady)
-
 	is(EmailUpdates, true) // on by default (card 16)
 
-	for _, s := range []*Setting[string]{Theme, AccentColor, Tagline, About, RulesText, Prizes, CocText} {
-		unbuilt(s, "")
-	}
-	unbuilt(OverallPrizes, []string{})
 	unbuilt(GalleryOpen, false)
 
 	notBuilt = func(r *Router) {

@@ -56,6 +56,9 @@ func event(t *testing.T, k *hacktest.Kit, slug string, teams []string, judges ..
 	t.Helper()
 	ctx := context.Background()
 	f := k.Event(t, slug, core.Building)
+	if r := k.Call(t, f.Organiser, "PUT", "/v1/hack/events/"+slug+"/tracks", map[string]any{"tracks": []map[string]string{{"slug": "ai", "name": "AI"}}}); r.Status != 200 {
+		t.Fatalf("tracks: %d %s", r.Status, r.Body)
+	}
 	byName := map[string]core.Team{"Team Ann": f.Team}
 	people := map[string]hacktest.Person{"jo": f.Judge}
 	for _, n := range judges {

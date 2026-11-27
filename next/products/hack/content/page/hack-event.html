@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · Simple Hack</title>
+{{if or .TakenDown .NotFound}}
+<meta name="robots" content="noindex">
+{{else}}
+<meta name="description" content="{{.MetaDescription}}">
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:description" content="{{.MetaDescription}}">
+<meta property="og:type" content="website">
+{{if .OGImage}}<meta property="og:image" content="{{.OGImage}}">{{end}}
+<meta name="twitter:card" content="summary">
+{{end}}
+<link rel="icon" href="{{if and .IconURL (not .TakenDown)}}{{.IconURL}}{{else}}{{.AppURL}}/favicon.svg?v=c{{end}}">
+<link rel="stylesheet" href="{{.AppURL}}/hack-event.css">{{if and .Theme (not .TakenDown)}}
+<link rel="stylesheet" href="{{.AppURL}}/hack/themes.css?v={{themesVersion}}">{{end}}
+</head>
+<body>
+{{if .NotFound}}
+<div class="pub">
+
+<header class="pub-top">
+  <a class="wordmark" href="{{.AppURL}}/">simple<b>·</b>hack</a>
+  <span class="grow"></span>
+  <a href="{{.AppURL}}/directory">Find a hackathon</a>
+</header>
+
+<main>
+
+<header class="hero">
+  <h1>Event not found</h1>
+</header>
+
+<div class="locked">
+  <h2>This event is no longer available.</h2>
+  <p>It may have been deleted, or the link may be wrong.</p>
+  <a class="btn quiet" href="{{.AppURL}}/directory">Find another hackathon</a>
+</div>
+
+</main>
+
+<footer class="pub-foot">
+  <span>Made with Simple Hack</span>
+  <a href="{{.AppURL}}/privacy.html">Privacy</a>
+  <a href="{{.AppURL}}/terms">Terms</a>
+  <a href="{{.AppURL}}/report">Report a page</a>
+</footer>
+
+</div>
+{{else if .TakenDown}}
+<div class="pub">
+
+<header class="pub-top">
+  <a class="wordmark" href="{{.AppURL}}/">simple<b>·</b>hack</a>
+  <span class="grow"></span>
+  <a href="{{.AppURL}}/directory">Find a hackathon</a>
+</header>
+
+<main>
+
+<header class="hero">
+  <h1>{{.Title}}</h1>
+</header>
+
+<div class="locked">
+  <h2>This event has been taken down.</h2>
+  {{if .TakenDownReason}}<p>Reason: {{.TakenDownReason}}</p>{{end}}
+  <a class="btn quiet" href="{{.AppURL}}/directory">Find another hackathon</a>
+</div>
+
+</main>
+
+<footer class="pub-foot">
+  <span>Made with Simple Hack</span>
+  <a href="{{.AppURL}}/privacy.html">Privacy</a>
+  <a href="{{.AppURL}}/terms">Terms</a>
+  <a href="{{.AppURL}}/report">Report a page</a>
+</footer>
+
+</div>
+{{else}}
+<div class="pub pub-event" style="--ev:{{.Color}};--ev-ink:{{.Ink}}"{{if .Theme}} data-theme="{{.Theme}}"{{end}}>
+
+<header class="pub-top">
+  <a class="wordmark" href="{{.AppURL}}/">simple<b>·</b>hack</a>
+  <span class="grow"></span>
+  <a class="find-link" href="{{.AppURL}}/directory">Find a hackathon</a>
+  <a class="btn quiet" href="{{.AppURL}}/events" id="top-account">Home</a>
+</header>
+
+<main>
+
+<header class="hero ev-header">
+  <div class="ev-head-top">
+    <span class="ev-icon" aria-hidden="true">{{if .IconURL}}<img src="{{.IconURL}}" alt="" width="64" height="64">{{else}}{{.Initial}}{{end}}</span>
+    <div class="t">
+      <h1>{{.Title}}</h1>
+      {{if .Tagline}}<p>{{.Tagline}}</p>{{end}}
+    </div>
+  </div>
+  <div class="ev-facts">
+    {{if .DateRange}}<span class="f">{{.DateRange}}</span>{{end}}
+    {{if .ZoneNote}}<span class="f">{{.ZoneNote}}</span>{{end}}
+  </div>
+  {{if .StagePill}}<div class="ev-stage"><span class="pill stage"><span class="d"></span>{{.StagePill}}</span></div>{{end}}
+  {{if .CountLine}}<div class="ev-counts muted small">{{.CountLine}}</div>{{end}}
+</header>
+
+{{if .Chips}}
+<nav class="chips" aria-label="On this page">
+  {{range .Chips}}<a class="chip" href="#{{.ID}}">{{.Label}}</a>{{end}}
+</nav>
+{{end}}
+
+{{if .Results}}
+<section id="results">
+  <h2 class="section-title">{{.Results.Heading}}</h2>
+  {{if .Results.ScoreNote}}<p class="muted small">{{.Results.ScoreNote}}</p>{{end}}
+  {{if not .Results.AnyRanked}}<p class="muted small">Listed A to Z.</p>{{end}}
+  {{$full := eq .Results.Heading "Results"}}
+  {{if .Results.HasCards}}
+  {{/* build-plan §4.6: each ranked team's card (title, problem, solution,
+       for, tools, maturity, and Open website/Watch video/View code links).
+       A winners-only row is always "open" here -- hackResultsFromSnapshot
+       only ever emits a winners-only row for the overall winner or a track
+       winner, the same test this uses to decide whether a full-ranking row
+       opens by itself. Every other full-ranking row collapses into a
+       details-and-summary disclosure the visitor expands. Same row twice
+       so every branch opens and closes its own tag (scripts/check-html.sh;
+       note for future edits here: that checker reads this file as plain
+       text, so a literal angle-bracket tag name must never appear inside a
+       template comment either). */}}
+  {{range .Results.Rows}}
+  {{if or .Overall .TrackWinner .OverallPrize}}<article class="result-entry{{if .Overall}} winner{{end}}" id="result-{{.TeamID}}">
+    <div class="re-head">
+      {{if .Rank}}<span class="rank">{{if not $full}}#{{end}}{{.Rank}}</span>{{end}}
+      <span class="main"><b>{{if .Card.Title}}{{.Card.Title}}{{else}}{{.TeamName}}{{end}}</b><span class="sub">{{.TeamName}}{{if .TrackName}} · {{.TrackName}} track{{end}}</span></span>
+      {{if .Tied}}<span class="pill">Tied</span>{{end}}
+      {{if .OverallPrize}}<span class="pill accent">{{.OverallPrize}}</span>{{else if .WinnerPill}}<span class="pill accent">Winner</span>{{end}}
+      {{if .TrackPill}}<span class="pill">{{.TrackPill}}</span>{{end}}
+      {{if .Score}}<span class="meta">{{.Score}}</span>{{end}}
+    </div>
+    <div class="re-body">
+      {{if .Shot}}<span class="site-frame"><img src="{{.Shot}}" alt="" width="240" height="150" loading="lazy"></span>{{else}}<span class="site-frame letter">{{.ShotLetter}}</span>{{end}}
+      <dl class="ec-rows">
+        {{if .Card.Problem}}<dt>Problem</dt><dd>{{.Card.Problem}}</dd>{{end}}
+        {{if .Card.Tagline}}<dt>Solution</dt><dd>{{.Card.Tagline}}</dd>{{end}}
+        {{if .Card.Audience}}<dt>For</dt><dd>{{.Card.Audience}}</dd>{{end}}
+        {{if .Card.Tools}}<dt>Tools &amp; AI</dt><dd><ul class="tags">{{range .Card.Tools}}<li class="tag">{{.}}</li>{{end}}</ul></dd>{{end}}
+        {{if .MaturityLabel}}<dt>Works today</dt><dd><span class="pill mat-{{.Card.Maturity}}">{{.MaturityLabel}}</span></dd>{{end}}
+      </dl>
+    </div>
+    {{if or .Card.SiteURL .Card.VideoURL .Card.CodeURL}}<div class="ec-links">
+      {{if .Card.SiteURL}}<a class="btn primary" href="{{.Card.SiteURL}}" target="_blank" rel="noopener noreferrer nofollow ugc">Open website ↗</a>{{end}}
+      {{if .Card.VideoURL}}<a class="btn quiet" href="{{.Card.VideoURL}}" target="_blank" rel="noopener noreferrer nofollow ugc">Watch video{{if .Card.VideoHost}} · {{.Card.VideoHost}}{{end}} ↗</a>{{end}}
+      {{if .Card.CodeURL}}<a class="btn quiet" href="{{.Card.CodeURL}}" target="_blank" rel="noopener noreferrer nofollow ugc">View code{{if .Card.CodeHost}} · {{.Card.CodeHost}}{{end}} ↗</a>{{end}}
+    </div>{{end}}
+  </article>{{else}}<details class="result-entry" id="result-{{.TeamID}}">
+    <summary class="re-head">
+      {{if .Rank}}<span class="rank">{{if not $full}}#{{end}}{{.Rank}}</span>{{end}}
+      <span class="main"><b>{{if .Card.Title}}{{.Card.Title}}{{else}}{{.TeamName}}{{end}}</b><span class="sub">{{.TeamName}}{{if .TrackName}} · {{.TrackName}} track{{end}}</span></span>
+      {{if .Tied}}<span class="pill">Tied</span>{{end}}
+      {{if .Score}}<span class="meta">{{.Score}}</span>{{end}}
+      <span class="grow"></span>
+      <span class="chev" aria-hidden="true"></span>
+    </summary>
+    <div class="re-body">
+      {{if .Shot}}<span class="site-frame"><img src="{{.Shot}}" alt="" width="240" height="150" loading="lazy"></span>{{else}}<span class="site-frame letter">{{.ShotLetter}}</span>{{end}}
+      <dl class="ec-rows">
+        {{if .Card.Problem}}<dt>Problem</dt><dd>{{.Card.Problem}}</dd>{{end}}
+        {{if .Card.Tagline}}<dt>Solution</dt><dd>{{.Card.Tagline}}</dd>{{end}}
+        {{if .Card.Audience}}<dt>For</dt><dd>{{.Card.Audience}}</dd>{{end}}
+        {{if .Card.Tools}}<dt>Tools &amp; AI</dt><dd><ul class="tags">{{range .Card.Tools}}<li class="tag">{{.}}</li>{{end}}</ul></dd>{{end}}
+        {{if .MaturityLabel}}<dt>Works today</dt><dd><span class="pill mat-{{.Card.Maturity}}">{{.MaturityLabel}}</span></dd>{{end}}
+      </dl>
+    </div>
+    {{if or .Card.SiteURL .Card.VideoURL .Card.CodeURL}}<div class="ec-links">
+      {{if .Card.SiteURL}}<a class="btn primary" href="{{.Card.SiteURL}}" target="_blank" rel="noopener noreferrer nofollow ugc">Open website ↗</a>{{end}}
+      {{if .Card.VideoURL}}<a class="btn quiet" href="{{.Card.VideoURL}}" target="_blank" rel="noopener noreferrer nofollow ugc">Watch video{{if .Card.VideoHost}} · {{.Card.VideoHost}}{{end}} ↗</a>{{end}}
+      {{if .Card.CodeURL}}<a class="btn quiet" href="{{.Card.CodeURL}}" target="_blank" rel="noopener noreferrer nofollow ugc">View code{{if .Card.CodeHost}} · {{.Card.CodeHost}}{{end}} ↗</a>{{end}}
+    </div>{{end}}
+  </details>{{end}}
+  {{end}}
+  {{else}}
+  <div class="list results">
+    {{if .Results.ShowScoreHeader}}<div class="lh"><span style="flex:1">Team</span><span>Score</span></div>{{end}}
+    {{range .Results.Rows}}
+    {{/* Same row twice so every branch opens and closes its own tag (scripts/check-html.sh). */}}
+    {{if .URL}}<a class="r" href="{{.URL}}">
+      {{if .Rank}}<span class="rank">{{if not $full}}#{{end}}{{.Rank}}</span>{{end}}{{if not $full}}{{if .Shot}}<span class="site-frame winner-thumb"><img src="{{.Shot}}" alt="" width="240" height="150" loading="lazy"></span>{{else}}<span class="site-frame letter winner-thumb">{{.Avatar}}</span>{{end}}{{end}}
+      <span class="main"><b>{{.TeamName}}</b></span>
+      {{if .Tied}}<span class="pill">Tied</span>{{end}}
+      {{if .OverallPrize}}<span class="pill accent">{{.OverallPrize}}</span>{{else if .WinnerPill}}<span class="pill accent">Winner</span>{{end}}
+      {{if .TrackPill}}<span class="pill">{{.TrackPill}}</span>{{end}}
+      {{if .Score}}<span class="meta">{{.Score}}</span>{{end}}
+    </a>{{else}}<div class="r">
+      {{if .Rank}}<span class="rank">{{if not $full}}#{{end}}{{.Rank}}</span>{{end}}{{if not $full}}{{if .Shot}}<span class="site-frame winner-thumb"><img src="{{.Shot}}" alt="" width="240" height="150" loading="lazy"></span>{{else}}<span class="site-frame letter winner-thumb">{{.Avatar}}</span>{{end}}{{end}}
+      <span class="main"><b>{{.TeamName}}</b></span>
+      {{if .Tied}}<span class="pill">Tied</span>{{end}}
+      {{if .OverallPrize}}<span class="pill accent">{{.OverallPrize}}</span>{{else if .WinnerPill}}<span class="pill accent">Winner</span>{{end}}
+      {{if .TrackPill}}<span class="pill">{{.TrackPill}}</span>{{end}}
+      {{if .Score}}<span class="meta">{{.Score}}</span>{{end}}
+    </div>{{end}}
+    {{end}}
+  </div>
+  {{end}}
+</section>
+{{else if .StageCard}}
+<div class="next" id="stage-card" data-slug="{{.Slug}}">
+  <div class="t">
+    <h2>{{.StageCard.Heading}}</h2>
+    {{if .StageCard.Body}}<p>{{if .StageCard.CountdownInBody}}<span id="countdown" class="clock" data-deadline="{{.Deadline}}">{{.CountdownText}}</span> · {{end}}{{.StageCard.Body}}</p>{{end}}
+    {{if .StageCard.Note}}<p class="muted small" style="margin-top:8px">{{.StageCard.Note}}{{if .StageCard.CountdownInNote}} · <span id="countdown" class="clock" data-deadline="{{.Deadline}}">{{.CountdownText}}</span>{{end}}</p>{{end}}
+  </div>
+  {{if or .StageCard.Primary .StageCard.Secondary}}
+  <div class="stack">
+    {{if .StageCard.Primary}}<a class="btn{{if .StageCard.Primary.Strong}} primary{{end}}" href="{{.StageCard.Primary.URL}}">{{.StageCard.Primary.Label}}</a>{{end}}
+    {{if .StageCard.Extra}}<a class="btn{{if .StageCard.Extra.Strong}} primary{{end}}" href="{{.StageCard.Extra.URL}}">{{.StageCard.Extra.Label}}</a>{{end}}
+    {{if .StageCard.Secondary}}<a class="btn quiet" href="{{.StageCard.Secondary.URL}}">{{.StageCard.Secondary.Label}}</a>{{end}}
+  </div>
+  {{end}}
+</div>
+{{end}}
+
+
+
+{{range .Sections}}{{.}}{{end}}
+
+</main>
+
+<footer class="pub-foot">
+  <span>Made with Simple Hack</span>
+  <a href="{{.AppURL}}/privacy.html">Privacy</a>
+  <a href="{{.AppURL}}/terms">Terms</a>
+  <a href="{{.AppURL}}/report">Report a page</a>
+  <a class="find-link" href="{{.AppURL}}/directory">Find a hackathon</a>
+</footer>
+
+</div>
+{{end}}
+<script>
+  (function () {
+    var el = document.getElementById('countdown');
+    if (!el) return;
+    var end = Date.parse(el.dataset.deadline);
+    if (!Number.isFinite(end)) return;
+    function plural(n, unit) { return n + ' ' + unit + (n === 1 ? '' : 's'); }
+    function fmt(ms) {
+      var left = Math.max(0, Math.ceil(ms / 1000));
+      if (!left) return 'Entries are closed.';
+      var d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600), m = Math.floor(left % 3600 / 60);
+      if (d > 0) return plural(d, 'day') + ' ' + plural(h, 'hour') + ' left';
+      if (h > 0) return plural(h, 'hour') + ' ' + plural(m, 'minute') + ' left';
+      if (m > 0) return plural(m, 'minute') + ' left';
+      return 'less than a minute left';
+    }
+    function tick() { el.textContent = fmt(end - Date.now()); }
+    tick();
+    setInterval(tick, 30000);
+  })();
+</script>
+</body>
+</html>
+
+{{define "sec-about"}}
+<section class="card" id="about">
+  <h2>About</h2>
+  {{range .About}}<p>{{range $i, $line := .}}{{if $i}}<br>{{end}}{{$line}}{{end}}</p>{{end}}
+</section>
+{{end}}
+
+{{define "sec-rules"}}
+{{if .RulesCollapsed}}
+<section class="card collapsed" id="rules">
+  <h2 class="sr-only">Rules</h2>
+  <details>
+  <summary>Rules</summary>
+  {{range .Rules}}<p style="margin-top:10px">{{range $i, $line := .}}{{if $i}}<br>{{end}}{{$line}}{{end}}</p>{{end}}
+</details>
+</section>
+{{else}}
+<section class="card" id="rules">
+  <h2>Rules</h2>
+  {{range .Rules}}<p>{{range $i, $line := .}}{{if $i}}<br>{{end}}{{$line}}{{end}}</p>{{end}}
+</section>
+{{end}}
+{{end}}
+
+{{define "sec-prizes"}}
+<section class="card" id="prizes">
+  <h2>Prizes</h2>
+  {{range .Prizes}}<p>{{range $i, $line := .}}{{if $i}}<br>{{end}}{{$line}}{{end}}</p>{{end}}
+</section>
+{{end}}
+
+{{define "sec-tracks"}}
+<section id="tracks">
+  <h2 class="section-title">Tracks</h2>
+  <div class="grid2">
+    {{range .Tracks}}
+    <div class="card"><h3>{{.Name}}</h3>{{if .Challenge}}<p class="sub">{{.Challenge}}</p>{{end}}{{if .Prize}}<p class="small muted">Prize: {{.Prize}}</p>{{end}}</div>
+    {{end}}
+  </div>
+</section>
+{{end}}
+
+{{define "sec-schedule"}}
+<section class="card" id="schedule">
+  <h2>Schedule</h2>
+  <ul class="sched">
+    {{range .Schedule}}<li><span class="what"><b>{{.Title}}{{if .Status}} <span class="pill{{if eq .Status "Now"}} stage{{end}}">{{.Status}}</span>{{end}}</b>{{if .Description}}<span>{{.Description}}</span>{{end}}</span><span class="when">{{.When}}</span></li>{{end}}
+  </ul>
+</section>
+{{end}}
+
+{{define "sec-faq"}}
+<section class="card" id="faq">
+  <h2>FAQ</h2>
+  {{range .FAQ}}<details><summary>{{.Question}}</summary><p class="muted">{{.Answer}}</p></details>{{end}}
+</section>
+{{end}}
+
+{{define "sec-sponsors"}}
+<section class="card" id="sponsors">
+  <h2>Sponsors</h2>
+  <div class="stack">
+    {{range .Sponsors}}
+    <div class="row-flex">
+      {{if .Logo}}<img class="sponsor-logo" src="{{.Logo}}" alt="{{.Name}} logo">{{else}}<span class="av">{{.Avatar}}</span>{{end}}
+      <div><b>{{.Name}}</b>{{if .Tier}}<p class="muted small">{{.Tier}} sponsor</p>{{end}}</div>
+      <span class="grow"></span>
+      {{if .URL}}<a class="btn quiet sm" href="{{.URL}}" aria-label="{{.Name}} website">Website</a>{{end}}
+    </div>
+    {{end}}
+  </div>
+</section>
+{{end}}
+
+{{define "sec-announcements"}}
+<section class="card" id="announcements">
+  <h2>Announcements</h2>
+  <div class="stack">
+    {{range .AnnouncementLines}}<div>{{if .Title}}<b>{{.Title}}</b>{{end}}{{if .Pinned}} <span class="pill">Pinned</span>{{end}}<p class="small muted">{{.When}}</p><div class="ann-body">{{.BodyHTML}}</div></div>{{end}}
+  </div>
+  {{if .AnnouncementMore}}
+  <details>
+    <summary>Show {{len .AnnouncementMore}} older announcement{{if ne (len .AnnouncementMore) 1}}s{{end}}</summary>
+    <div class="stack" style="margin-top:10px">
+      {{range .AnnouncementMore}}<div>{{if .Title}}<b>{{.Title}}</b>{{end}}{{if .Pinned}} <span class="pill">Pinned</span>{{end}}<p class="small muted">{{.When}}</p><div class="ann-body">{{.BodyHTML}}</div></div>{{end}}
+    </div>
+  </details>
+  {{end}}
+</section>
+{{end}}
+
+{{define "sec-submissions"}}<section class="results" id="submissions"><h2>Entries</h2>{{range .Submissions}}<article class="result-entry">
+    <div class="re-head">
+      <span class="main"><b>{{if .Title}}{{.Title}}{{else}}{{.TeamName}}{{end}}</b><span class="sub">{{.TeamName}}{{if .TrackName}} · {{.TrackName}} track{{end}}</span></span>
+    </div>
+    <div class="re-body">
+      {{if .ScreenshotURL}}<span class="site-frame"><img src="{{.ScreenshotURL}}" alt="" width="240" height="150" loading="lazy"></span>{{end}}
+      <dl class="ec-rows">
+        {{if .Problem}}<dt>Problem</dt><dd>{{.Problem}}</dd>{{end}}
+        {{if .Tagline}}<dt>Solution</dt><dd>{{.Tagline}}</dd>{{end}}
+        {{if .Audience}}<dt>For</dt><dd>{{.Audience}}</dd>{{end}}
+        {{if .Tools}}<dt>Tools &amp; AI</dt><dd><ul class="tags">{{range .Tools}}<li class="tag">{{.}}</li>{{end}}</ul></dd>{{end}}
+        {{if .MaturityLabel}}<dt>Works today</dt><dd><span class="pill mat-{{.Maturity}}">{{.MaturityLabel}}</span></dd>{{end}}
+      </dl>
+    </div>
+    {{if or .SiteURL .VideoURL .CodeURL}}<div class="ec-links">
+      {{if .SiteURL}}<a class="btn primary" href="{{.SiteURL}}" target="_blank" rel="noopener noreferrer nofollow ugc">Open website ↗</a>{{end}}
+      {{if .VideoURL}}<a class="btn quiet" href="{{.VideoURL}}" target="_blank" rel="noopener noreferrer nofollow ugc">Watch video{{if .VideoHost}} · {{.VideoHost}}{{end}} ↗</a>{{end}}
+      {{if .CodeURL}}<a class="btn quiet" href="{{.CodeURL}}" target="_blank" rel="noopener noreferrer nofollow ugc">View code{{if .CodeHost}} · {{.CodeHost}}{{end}} ↗</a>{{end}}
+    </div>{{end}}
+  </article>{{end}}</section>{{end}}
