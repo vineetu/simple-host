@@ -11,6 +11,7 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -25,7 +26,11 @@ import (
 var Schema string
 
 // People reads and writes the access tables.
-type People struct{ DB *sql.DB }
+type People struct {
+	DB *sql.DB
+	// Account names the page where a person makes keys (app.Brand.Account).
+	Account string
+}
 
 // Person is a person or a team. Handle is "" when they have none yet.
 type Person struct {
@@ -54,12 +59,21 @@ func NewSecret(prefix string) string {
 }
 
 var (
-	// ErrBadCredential is the answer to a key or app token that does not
-	// work (unknown, revoked or run out).
-	ErrBadCredential = web.Refuse(http.StatusUnauthorized, "bad_credential", "This key or token does not work. Make a new key in the dashboard, or connect the app again.")
-	errForged        = web.Refuse(http.StatusForbidden, "csrf_header", "Send the header X-SH-CSRF: 1 with every change made from a page, and send it from a page on this same address.")
-	errSuspended     = web.Refuse(http.StatusForbidden, "account_suspended", "This account is suspended. Write to support if you think this is a mistake.")
+	errForged    = web.Refuse(http.StatusForbidden, "csrf_header", "Send the header X-SH-CSRF: 1 with every change made from a page, and send it from a page on this same address.")
+	errSuspended = web.Refuse(http.StatusForbidden, "account_suspended", "This account is suspended. Write to support if you think this is a mistake.")
 )
+
+// badCredential is the answer to a key or app token that does not work
+// (unknown, revoked or run out).
+func (p *People) badCredential() error {
+	return web.Refuse(http.StatusUnauthorized, "bad_credential", "This key or token does not work. Make a new key in the "+p.Account+", or connect the app again.")
+}
+
+// BadCredential: err is the refusal of a key or app token that does not work.
+func BadCredential(err error) bool {
+	var ref *web.Refusal
+	return errors.As(err, &ref) && ref.Code == "bad_credential"
+}
 
 // A dashboard session ends after sessionIdle without use (each use moves
 // the end on), as the old service's dashboard key did; its cookie is kept
@@ -84,13 +98,13 @@ func (p *People) Caller(r *http.Request, siteID string) (web.Caller, error) {
 		via = "key"
 		err = p.DB.QueryRowContext(ctx, `UPDATE keys SET last_used_at = now() WHERE hash = $1 RETURNING person_id`, Hash(key)).Scan(&id)
 		if err == sql.ErrNoRows {
-			return web.Caller{}, ErrBadCredential
+			return web.Caller{}, p.badCredential()
 		}
 	} else if tok, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
 		via = "app"
 		err = p.DB.QueryRowContext(ctx, `SELECT person_id FROM oauth_tokens WHERE hash = $1 AND kind = 'access' AND expires_at > now()`, Hash(strings.TrimSpace(tok))).Scan(&id)
 		if err == sql.ErrNoRows {
-			return web.Caller{}, ErrBadCredential
+			return web.Caller{}, p.badCredential()
 		}
 	} else if siteID != "" {
 		via = "site"

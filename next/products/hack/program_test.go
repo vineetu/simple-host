@@ -85,6 +85,21 @@ func TestNothingSaysSimpleHost(t *testing.T) {
 	get(org, "GET", "/v1/keys", nil)
 	get(nobody, "GET", "/v1/me", nil)
 	get(org, "GET", "/v1/nothing-here", nil)
+	// The platform's account words under Simple Hack's brand: a key that does
+	// not work, a download that ran out, the retired agent sign-in.
+	for _, c := range []struct{ method, path, header, says string }{
+		{"GET", "/v1/me", "X-API-Key", "Make a new key in the Account page"},
+		{"GET", "/v1/exports/nothing", "", "Ask for a new one in the Account page."},
+		{"POST", "/v1/auth", "", "https://simple-hack.app/account#keys"},
+	} {
+		h := []string{}
+		if c.header != "" {
+			h = append(h, c.header, "sh_live_not_a_key")
+		}
+		if r := get(nobody, c.method, c.path, map[string]any{}, h...); !strings.Contains(r.Body, c.says) {
+			t.Errorf("%s %s: %d %s", c.method, c.path, r.Status, r.Body)
+		}
+	}
 	get(ann, "PUT", "/v1/sites/mine", map[string]any{"files": map[string]string{"index.html": "x"}}, "Content-Type", "application/json")
 	if r := get(ann, "PUT", "/v1/sites/team-ann?owner=night", map[string]any{"files": map[string]string{"index.html": "<h1>Ann</h1>"}},
 		"Content-Type", "application/json"); r.Status != 200 {

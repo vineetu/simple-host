@@ -165,7 +165,7 @@
       "effects": [
         "At least one approved participant must exist; delete an unused event instead.",
         "The public record and results remain. Team sites are removed after the number of days in CURRENT SETTINGS (30 by default); events can be exempted by the platform. Entry edits and scoring stop; nobody can leave an Ended event.",
-        "After End, title, tagline, About, Rules, Prizes, conduct, time zone, dates, page style, colour, organiser details, and directory listing remain editable. An AI app connected to Simple Hack can still change team finding, team size and Judging closes, even though the screens disable them. Entry exclusion remains possible; scoring stays closed. Results can be republished from Home."
+        "After End, title, tagline, About, Rules, Prizes, conduct, time zone, dates, page style, colour and directory listing remain editable. An AI app connected to Simple Hack can still change team finding, team size and Judging closes, even though the screens disable them. Entry exclusion remains possible; scoring stays closed. Results can be republished from Home."
       ],
       "keywords": [
         "archive",
@@ -1428,30 +1428,6 @@
       ]
     },
     {
-      "id": "details",
-      "target": "o.details",
-      "label": "Organiser details",
-      "sources": [
-        "screens/organiser-run/Walkthrough.tsx"
-      ],
-      "explains": "Edit organiser identity, contact and planning details.",
-      "when": "Set or correct organiser details.",
-      "keywords": [
-        "purpose",
-        "expected participants",
-        "contact email",
-        "organisation"
-      ],
-      "related": [
-        "create",
-        "details.name",
-        "details.org",
-        "details.email",
-        "details.purpose",
-        "details.expected"
-      ]
-    },
-    {
       "id": "organisers",
       "target": "o.organisers",
       "label": "Organisers",
@@ -1651,18 +1627,6 @@
       "when": "Review pending applicants before End.",
       "options": [
         {
-          "label": "Everyone waiting (${pending.length})",
-          "means": "All pending people."
-        },
-        {
-          "label": "Applied (${appliedCount})",
-          "means": "Public applicants."
-        },
-        {
-          "label": "Join link (${linkCount})",
-          "means": "Pending shared-link sign-ups."
-        },
-        {
           "label": "Oldest first",
           "means": "Oldest registrations first."
         },
@@ -1678,7 +1642,7 @@
         "approve",
         "reject",
         "pending",
-        "application filters"
+        "application order"
       ],
       "related": [
         "signup"
@@ -2270,14 +2234,14 @@
       "sources": [
         "lib/client/hack.ts"
       ],
-      "explains": "Create an event at Not open yet with Title, Address, Starts, Ends (optional), Time zone and organiser details.",
+      "explains": "Create an event at Not open yet with Title, Address, Starts, Ends (optional) and Time zone.",
       "when": "Start planning a new event.",
       "effects": [
-        "Address is chosen at creation, not renamed through Website. Organiser details can be edited later."
+        "Address is chosen at creation, not renamed through Website."
       ],
       "limits": [
         "Address: 3–39 lowercase letters, digits or single hyphens, with no leading or trailing hyphen; available and not reserved.",
-        "Title: 1–120. Name: 1–100. Organisation: up to 120. Purpose: 1–1,000 characters. Expected participants: 1–100,000. Valid email required. End cannot precede start.",
+        "Title: 1–120 characters, on one line. End cannot precede start.",
         "An operator may limit events created per day per account (default 20) and active events per account (default no limit; 0 = no limit for either); admins and accounts listed in EVENT_LIMIT_EXEMPT are never limited."
       ],
       "keywords": [
@@ -2288,8 +2252,7 @@
       "related": [
         "basics",
         "times",
-        "timezone",
-        "details"
+        "timezone"
       ]
     },
     {
@@ -2623,81 +2586,6 @@
       "related": [
         "judging.mode",
         "assignments"
-      ]
-    },
-    {
-      "id": "details.name",
-      "target": "o.details",
-      "label": "Your name",
-      "sources": [
-        "screens/organiser-setup/settings-admin.tsx"
-      ],
-      "explains": "Name identifying the organiser on the public page.",
-      "limits": [
-        "1–100 characters."
-      ],
-      "related": [
-        "details"
-      ]
-    },
-    {
-      "id": "details.org",
-      "target": "o.details",
-      "label": "Organisation or community",
-      "sources": [
-        "screens/organiser-setup/settings-admin.tsx"
-      ],
-      "explains": "Optional public organiser organisation.",
-      "limits": [
-        "Up to 120 characters."
-      ],
-      "related": [
-        "details"
-      ]
-    },
-    {
-      "id": "details.email",
-      "target": "o.details",
-      "label": "Contact email",
-      "sources": [
-        "screens/organiser-setup/settings-admin.tsx"
-      ],
-      "explains": "A valid contact address for event administration.",
-      "limits": [
-        "Must be a valid email address."
-      ],
-      "related": [
-        "details"
-      ]
-    },
-    {
-      "id": "details.purpose",
-      "target": "o.details",
-      "label": "What the event is for",
-      "sources": [
-        "screens/organiser-setup/settings-admin.tsx"
-      ],
-      "explains": "Purpose information private to organisers and Simple Hack.",
-      "limits": [
-        "1–1,000 characters."
-      ],
-      "related": [
-        "details"
-      ]
-    },
-    {
-      "id": "details.expected",
-      "target": "o.details",
-      "label": "Expected participants",
-      "sources": [
-        "screens/organiser-setup/settings-admin.tsx"
-      ],
-      "explains": "An estimate of event attendance.",
-      "limits": [
-        "Integer 1–100,000."
-      ],
-      "related": [
-        "details"
       ]
     },
     {

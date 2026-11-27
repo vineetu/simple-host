@@ -57,7 +57,7 @@ func Mount(a *app.App) {
 func (h *handler) agentCode(w http.ResponseWriter, r *http.Request) error {
 	d := "https://" + h.a.Config.AppDomain
 	return web.Refuse(http.StatusGone, "agent_sign_in_retired", "Sign-in by code from an agent is retired. Connect "+h.a.Config.Brand.Name+" through MCP ("+d+
-		"/mcp), or create an API key at "+d+"/dashboard/account#keys and give it to your agent.")
+		"/mcp), or create an API key at "+d+h.a.Config.Brand.AccountPath+"#keys and give it to your agent.")
 }
 
 func normalEmail(s string) (string, error) {
@@ -258,7 +258,7 @@ func (h *handler) finish(w http.ResponseWriter, r *http.Request) error {
 	if err := h.a.People.StartSession(w, r, who.ID); err != nil {
 		return err
 	}
-	next := "/dashboard"
+	next := h.a.Config.Brand.Home
 	if n := kept.Get("n"); web.LocalPath(n) {
 		next = n
 	}

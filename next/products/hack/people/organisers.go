@@ -38,7 +38,7 @@ func (h *handler) inviteOrganiser(w http.ResponseWriter, r *http.Request) error 
 	if err := limits.Allow(r, invites, "event:"+x.Event.ID); err != nil {
 		return err
 	}
-	id, err := teams.Invite(r.Context(), h.a, x.Event.ID, x.Event.Name, x.PersonID, x.Email, in.Email, core.EventsURL(h.a))
+	id, err := teams.Invite(r.Context(), h.a, x.Event.ID, "to organise "+x.Event.Name, x.PersonID, x.Email, in.Email, core.EventsURL(h.a))
 	if err != nil {
 		return err
 	}

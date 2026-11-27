@@ -186,7 +186,7 @@ func (b *bake) mount(a *app.App) {
 		if err != nil {
 			return err
 		}
-		id, err := teams.Invite(r.Context(), a, team, r.PathValue("slug"), c.ID, c.Email, in.Email, "https://bake.test/shops")
+		id, err := teams.Invite(r.Context(), a, team, "to the team "+r.PathValue("slug"), c.ID, c.Email, in.Email, "https://bake.test/shops")
 		if err == nil {
 			web.JSON(w, http.StatusCreated, map[string]string{"id": id})
 		}

@@ -289,7 +289,8 @@ func (h *handler) authorize(w http.ResponseWriter, r *http.Request) error {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'")
-	return approvalPage.Execute(w, map[string]any{"App": name, "Email": who.Email, "Host": u.Host, "Fields": fields, "Brand": h.a.Config.Brand.Name})
+	return approvalPage.Execute(w, map[string]any{"App": name, "Email": who.Email, "Host": u.Host, "Fields": fields, "Brand": h.a.Config.Brand.Name,
+		"Account": h.a.Config.Brand.Account})
 }
 
 // approve is route 58 (POST): the person's answer on the approval page.
@@ -329,7 +330,7 @@ func (h *handler) approve(w http.ResponseWriter, r *http.Request) error {
 func (h *handler) disconnect(w http.ResponseWriter, r *http.Request) error {
 	c := web.CallerOf(r)
 	if c.ID == "" {
-		return web.Refuse(http.StatusUnauthorized, "sign_in", "Sign in to the dashboard first.")
+		return web.Refuse(http.StatusUnauthorized, "sign_in", "Sign in to the "+h.a.Config.Brand.Account+" first.")
 	}
 	if err := Disconnect(r.Context(), h.a.DB, c.ID, r.PathValue("id")); err != nil {
 		return err
@@ -390,7 +391,7 @@ button.yes { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
 </style></head><body><main>
 <h1>Connect {{.App}}?</h1>
 <p>{{.App}} will act as you ({{.Email}}) on {{.Brand}}. It can do anything you can: publish, change and delete your sites and their data.</p>
-<p class="small">It sends you back to {{.Host}}. You can disconnect it at any time in your dashboard.</p>
+<p class="small">It sends you back to {{.Host}}. You can disconnect it at any time in your {{.Account}}.</p>
 <form method="post" action="/oauth/authorize">
 {{range $k, $v := .Fields}}<input type="hidden" name="{{$k}}" value="{{$v}}">
 {{end}}<button class="yes" name="decision" value="approve">Connect</button><button name="decision" value="cancel">Cancel</button>

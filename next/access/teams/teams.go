@@ -98,7 +98,7 @@ func (h *handler) invite(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	c := web.CallerOf(r)
-	id, err := Invite(r.Context(), h.a, t.ID, t.Handle, c.ID, c.Email, in.Email, "https://"+h.a.Config.AppDomain+"/dashboard")
+	id, err := Invite(r.Context(), h.a, t.ID, "to the team "+t.Handle, c.ID, c.Email, in.Email, "https://"+h.a.Config.AppDomain+"/dashboard")
 	if err != nil {
 		return err
 	}
@@ -107,14 +107,14 @@ func (h *handler) invite(w http.ResponseWriter, r *http.Request) error {
 }
 
 // Invite records an invitation to the team and emails it: it makes nobody
-// a member. name is the team as the mail names it (Simple Host: its handle),
-// and acceptAt the address where the invited person signs in to accept. The
+// a member. to is what the person is invited to, as the mail says it after
+// "invited you" (Simple Host: "to the team <handle>"), and acceptAt the address where the invited person signs in to accept. The
 // mail says the program's brand. A product with its own teams calls it from
 // its own route, after its own checks: the caller has verified that the
 // inviter may invite to teamID. acceptAt must be a constant from the
 // program's configuration (its own domain), never a value from the request.
 // teamID must be a team (access.ErrNotTeam otherwise).
-func Invite(ctx context.Context, a *app.App, teamID, name, inviterID, inviterEmail, email, acceptAt string) (string, error) {
+func Invite(ctx context.Context, a *app.App, teamID, to, inviterID, inviterEmail, email, acceptAt string) (string, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if m, err := mail.ParseAddress(email); err != nil || m.Address != email {
 		return "", web.Refuse(http.StatusBadRequest, "bad_email", "Give a full email address, like name@example.com.")
@@ -132,9 +132,9 @@ func Invite(ctx context.Context, a *app.App, teamID, name, inviterID, inviterEma
 		return "", err
 	}
 	brand := a.Config.Brand.Name
-	text := inviterEmail + " invited you to the team " + name + " on " + brand + ".\n\n" +
+	text := inviterEmail + " invited you " + to + " on " + brand + ".\n\n" +
 		"To accept, sign in at " + acceptAt + " with this email address."
-	if err := a.Mail.Send(ctx, email, "You are invited to the team "+name+" on "+brand, text); err != nil {
+	if err := a.Mail.Send(ctx, email, "You are invited "+to+" on "+brand, text); err != nil {
 		return "", err
 	}
 	return id, nil

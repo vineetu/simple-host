@@ -23,13 +23,16 @@ func Mount(a *app.App) {
 	a.Routes.Platform.Handle("DELETE /v1/keys/{id}", web.Func(h.revoke))
 }
 
-var errSignIn = web.Refuse(http.StatusUnauthorized, "sign_in", "Sign in to the dashboard first.")
+// signIn is the refusal to a caller nobody signed in.
+func (h *handler) signIn() error {
+	return web.Refuse(http.StatusUnauthorized, "sign_in", "Sign in to the "+h.a.Config.Brand.Account+" first.")
+}
 
 // make is route 11: a named key, shown this once.
 func (h *handler) make(w http.ResponseWriter, r *http.Request) error {
 	c := web.CallerOf(r)
 	if c.ID == "" {
-		return errSignIn
+		return h.signIn()
 	}
 	var in struct{ Name string }
 	if err := web.Read(r, &in); err != nil {
@@ -51,7 +54,7 @@ func (h *handler) make(w http.ResponseWriter, r *http.Request) error {
 func (h *handler) revoke(w http.ResponseWriter, r *http.Request) error {
 	c := web.CallerOf(r)
 	if c.ID == "" {
-		return errSignIn
+		return h.signIn()
 	}
 	res, err := h.a.DB.ExecContext(r.Context(), `DELETE FROM keys WHERE id::text = $1 AND person_id = $2`, r.PathValue("id"), c.ID)
 	if err != nil {

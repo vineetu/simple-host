@@ -41,7 +41,8 @@ import (
 
 // Brand is Simple Hack on its domain.
 func Brand(domain string) app.Brand {
-	return app.Brand{Name: "Simple Hack", Support: "https://" + domain + "/get-started"}
+	return app.Brand{Name: "Simple Hack", Support: "https://" + domain + "/get-started",
+		Account: "Account page", AccountPath: "/account", Home: "/events"}
 }
 
 // Domain is Simple Hack's domain unless SH_APP_DOMAIN says otherwise.
@@ -74,9 +75,6 @@ func Config() app.Config {
 func Settings() core.Config {
 	c := core.Defaults()
 	c.ReplyTo = env("SH_HACK_REPLY_TO")
-	if l := env("OIDC_LABEL"); l != "" {
-		c.CompanyLabel = l
-	}
 	as := &c.Assistant
 	as.URL, as.Model, as.Effort = env("SH_HACK_ASSISTANT_URL"), env("SH_HACK_ASSISTANT_MODEL"), env("SH_HACK_ASSISTANT_EFFORT")
 	as.Key = env("SH_HACK_ASSISTANT_KEY")

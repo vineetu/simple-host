@@ -88,8 +88,7 @@ func stamp(t sql.NullTime) any {
 }
 
 // POST /v1/hack/events: a draft event, the caller its first organiser. A
-// taken name is refused with a free one to use. The create form's other
-// fields (organiser, organisation, purpose) are not kept: no card asks.
+// taken name is refused with a free one to use.
 func (h *handler) create(w http.ResponseWriter, r *http.Request) error {
 	c, err := signedIn(r)
 	if err != nil {

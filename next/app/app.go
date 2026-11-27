@@ -35,6 +35,12 @@ type Brand struct {
 	// Rebuilt is the last sentence of the refusal for a /v1/ address no
 	// route takes ("" for none).
 	Rebuilt string
+	// Account is the page where a person keeps their keys and connected
+	// apps, as a sentence names it after "the" or "your" ("dashboard"), and
+	// AccountPath its address on the program's own host.
+	Account, AccountPath string
+	// Home is where a sign-in with no return address lands.
+	Home string
 }
 
 // Slug is the brand's name as one lower-case word with hyphens
@@ -47,7 +53,8 @@ func (b Brand) Slug() string {
 // HostBrand is Simple Host's brand.
 var HostBrand = Brand{Name: "Simple Host", Support: "https://simple-host.app/support",
 	Mark:    `<span class="sh-mark"><span class="a">simple</span><i>-</i>host</span>`,
-	Rebuilt: "The service was rebuilt on 25 November 2026."}
+	Rebuilt: "The service was rebuilt on 25 November 2026.",
+	Account: "dashboard", AccountPath: "/dashboard/account", Home: "/dashboard"}
 
 // Config is everything the service reads at start. The URLs of outside
 // services point at the real ones in production and at fakes in tests.
@@ -76,6 +83,7 @@ type Config struct {
 	// CompanyClientID is empty). The same three URLs as Google.
 	CompanyClientID, CompanyClientSecret            string
 	CompanyAuthURL, CompanyTokenURL, CompanyUserURL string
+	CompanyLabel                                    string // the button's name for it (OIDC_LABEL)
 
 	// VAPIDKey is the browser push signing key: base64url of a P-256
 	// private key's 32 bytes (push is off when empty).
@@ -130,8 +138,9 @@ func FromEnv() Config {
 		ACMEBindings:    []string{"", env("ACME_EAB_GOOGLE", ""), env("ACME_EAB_ZEROSSL", "")},
 		CompanyClientID: env("COMPANY_CLIENT_ID", ""), CompanyClientSecret: env("COMPANY_CLIENT_SECRET", ""),
 		CompanyAuthURL: env("COMPANY_AUTH_URL", ""), CompanyTokenURL: env("COMPANY_TOKEN_URL", ""), CompanyUserURL: env("COMPANY_USER_URL", ""),
-		VAPIDKey:    env("SH_VAPID_KEY", ""),
-		AgentCatURL: env("SH_AGENTCAT_URL", "https://api.agentcat.com/v1/public/events/"), AgentCatProject: env("AGENTCAT_PROJECT_ID", ""),
+		CompanyLabel: env("OIDC_LABEL", "your company account"),
+		VAPIDKey:     env("SH_VAPID_KEY", ""),
+		AgentCatURL:  env("SH_AGENTCAT_URL", "https://api.agentcat.com/v1/public/events/"), AgentCatProject: env("AGENTCAT_PROJECT_ID", ""),
 		SelfHosted:  env("SH_SELF_HOSTED", "") == "1",
 		CountryFile: env("SH_COUNTRY_FILE", ""),
 		CFZoneID:    env("CF_ZONE_ID", ""), CFAPIToken: env("CF_API_TOKEN", ""), CFAPIURL: env("SH_CF_API_URL", "https://api.cloudflare.com/client/v4"),
@@ -183,7 +192,7 @@ func New(ctx context.Context, cfg Config, product ...string) (*App, error) {
 		conn.Close()
 		return nil, err
 	}
-	a := &App{Config: cfg, DB: conn, Routes: web.NewRoutes(), People: &access.People{DB: conn},
+	a := &App{Config: cfg, DB: conn, Routes: web.NewRoutes(), People: &access.People{DB: conn, Account: cfg.Brand.Account},
 		HTTP: &http.Client{Timeout: 15 * time.Second}, Guarded: guard.Client(10*time.Second, cfg.LoopbackOutbound),
 		Streaming: streaming(15*time.Second, 30*time.Second), Countries: geo.Open(cfg.CountryFile)}
 	a.Mail = mail.Mail{URL: cfg.MailURL, Key: cfg.MailKey, From: cfg.MailFrom, Client: a.HTTP}
@@ -244,7 +253,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	c, err := a.People.Caller(r, siteID)
 	if err != nil {
-		if err == access.ErrBadCredential && r.URL.Path == "/mcp" && mux == a.Routes.Platform && strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
+		if access.BadCredential(err) && r.URL.Path == "/mcp" && mux == a.Routes.Platform && strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
 			// an app token that does not work: the challenge that has the app connect again (RFC 6750)
 			w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token", error_description="The access token is invalid, expired or revoked", `+
 				`resource_metadata="https://`+a.Config.AppDomain+`/.well-known/oauth-protected-resource/mcp"`)

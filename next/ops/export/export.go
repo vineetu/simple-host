@@ -45,12 +45,12 @@ func Mount(a *app.App) {
 		err := a.DB.QueryRowContext(r.Context(), `SELECT id FROM exports WHERE token_hash = $1 AND status = 'ready' AND expires_at > now()`,
 			access.Hash(r.PathValue("token"))).Scan(&id)
 		if err == sql.ErrNoRows {
-			return web.Refuse(http.StatusNotFound, "download_gone", "This download has run out or does not exist. Ask for a new one in the dashboard.")
+			return web.Refuse(http.StatusNotFound, "download_gone", "This download has run out or does not exist. Ask for a new one in the "+a.Config.Brand.Account+".")
 		}
 		if err != nil {
 			return err
 		}
-		w.Header().Set("Content-Disposition", `attachment; filename="simple-host-data.zip"`)
+		w.Header().Set("Content-Disposition", `attachment; filename="`+a.Config.Brand.Slug()+`-data.zip"`)
 		w.Header().Set("Cache-Control", "no-store")
 		http.ServeFile(w, r, file(a, id))
 		return nil

@@ -65,7 +65,7 @@ func mountApp(a *app.App, r *core.Router) {
 		google = "1"
 	}
 	if a.Config.CompanyClientID != "" {
-		company = html.EscapeString(core.Conf().CompanyLabel)
+		company = html.EscapeString(a.Config.CompanyLabel)
 	}
 	shell = bytes.Replace(shell, []byte("</head>"), []byte(`<meta name="sh-google" content="`+google+`"><meta name="sh-company" content="`+company+`"></head>`), 1)
 	page := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
