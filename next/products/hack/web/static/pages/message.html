@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{message} · Simple Hack</title>
+<link rel="icon" href="/favicon.svg?v=c" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico?v=c" sizes="any">
+<link rel="stylesheet" href="/hack-event.css">
+<style>
+  /* Simple Hack's message page: no theme menu, no link to another service. The frame
+     is the public event page's (hack-event.css). */
+  .nf{padding:56px 0 40px;text-align:center}
+  .nf-code{font-size:40px;font-weight:var(--w-strong);color:var(--line-faint);margin:0 0 10px;font-variant-numeric:tabular-nums}
+  .nf h1{font-size:26px;margin:0 0 8px;font-weight:var(--w-strong)}
+  .nf p{font-size:16px;color:var(--line-soft);margin:0 0 24px}
+  .btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:var(--r-sm);padding:9px 16px;font:inherit;font-weight:var(--w-medium);text-decoration:none;cursor:pointer}
+  .btn-primary:hover{background:var(--accent-hover);color:#fff}
+  .nf form{display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:center}
+</style>
+</head>
+<body>
+<div class="pub">
+
+<header class="pub-top">
+  <a class="wordmark" href="/">simple<b>·</b>hack</a>
+  <span class="grow"></span>
+  <a class="btn quiet" href="/directory">Find a hackathon</a>
+</header>
+
+<main class="nf">
+  <div class="nf-code">{status}</div>
+  <h1>{message}</h1>
+  <p>{subtext}</p>
+  <a class="btn-primary" href="{back}">{label}</a>
+</main>
+
+<footer class="pub-foot">
+  <span>Made with Simple Hack</span>
+  <a href="/privacy.html">Privacy</a>
+  <a href="/terms">Terms</a>
+  <a href="/report">Report a page</a>
+</footer>
+
+</div>
+</body>
+</html>

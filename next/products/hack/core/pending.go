@@ -10,7 +10,6 @@ package core
 // (TestPlugs with HK3_INTEGRATION=1). Which later phase fills what:
 //
 //	results  (4A): gallery_open (no card asks for it: left for the scope gate)
-//	account  (4C): EmailUpdates
 //	every package: the 501 answer for its routes, until it mounts them
 
 import (
@@ -44,8 +43,6 @@ func unbuilt[T any](s *Setting[T], def T) {
 }
 
 func init() {
-	is(EmailUpdates, true) // on by default (card 16)
-
 	unbuilt(GalleryOpen, false)
 
 	notBuilt = func(r *Router) {
