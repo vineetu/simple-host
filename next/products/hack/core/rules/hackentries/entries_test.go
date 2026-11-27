@@ -6,64 +6,6 @@ import (
 	"testing"
 )
 
-func TestEvaluateEntryPresets(t *testing.T) {
-	full := model.EventEntry{
-		Title: "T", Problem: "P", Tagline: "Tag", Audience: "Aud",
-		Tools: []string{"Go"}, Maturity: "working", VideoURL: "https://example.com/v",
-	}
-	track := &model.EventTrack{ID: "trk1", Slug: "ai", Name: "AI"}
-
-	cases := []struct {
-		name      string
-		preset    string
-		e         model.EventEntry
-		siteLive  bool
-		hasTracks bool
-		track     *model.EventTrack
-		complete  bool
-		missing   []string
-	}{
-		{"build complete via video", "build", full, false, false, nil, true, nil},
-		{"build missing everything", "build", model.EventEntry{}, false, false, nil, false,
-			[]string{"title", "problem", "tagline", "tools", "maturity", "one_of"}},
-		{"build needs a track when the event has one", "build", full, false, true, nil, false, []string{"track"}},
-		{"build satisfied once a track is chosen", "build", full, false, true, track, true, nil},
-		{"build one_of satisfied by site instead of video", "build",
-			model.EventEntry{Title: "T", Problem: "P", Tagline: "Tag", Audience: "Aud", Tools: []string{"Go"}, Maturity: "working"},
-			true, false, nil, true, nil},
-		{"build one_of unmet: no video, site not live", "build",
-			model.EventEntry{Title: "T", Problem: "P", Tagline: "Tag", Audience: "Aud", Tools: []string{"Go"}, Maturity: "working"},
-			false, false, nil, false, []string{"one_of"}},
-		{"code requires code_url, audience optional", "code",
-			model.EventEntry{Title: "T", Problem: "P", Tagline: "Tag", Tools: []string{"Go"}, Maturity: "working", CodeURL: "https://example.com/c", VideoURL: "https://example.com/v"},
-			false, false, nil, true, nil},
-		{"code missing code_url and the one_of group", "code",
-			model.EventEntry{Title: "T", Problem: "P", Tagline: "Tag", Tools: []string{"Go"}, Maturity: "working"},
-			false, false, nil, false, []string{"code_url", "one_of"}},
-		{"ideas: tools and maturity optional, screenshot in the one_of group", "ideas",
-			model.EventEntry{Title: "T", Problem: "P", Tagline: "Tag", Audience: "Aud", HasScreenshot: true},
-			false, false, nil, true, nil},
-		{"ideas missing required and the one_of group", "ideas",
-			model.EventEntry{Title: "T"}, false, false, nil, false,
-			[]string{"problem", "tagline", "one_of"}},
-		{"title floor: empty title is always missing even under a lenient preset", "ideas",
-			model.EventEntry{Problem: "P", Tagline: "Tag", Audience: "Aud", HasScreenshot: true},
-			false, false, nil, false, []string{"title"}},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			fields := ExpandPreset(c.preset)
-			got := Evaluate(fields, c.e, c.siteLive, c.hasTracks, c.track)
-			if got.Complete != c.complete {
-				t.Fatalf("complete = %v, want %v (missing %v)", got.Complete, c.complete, got.Missing)
-			}
-			if !slices.Equal(got.Missing, c.missing) && !(len(got.Missing) == 0 && len(c.missing) == 0) {
-				t.Fatalf("missing = %v, want %v", got.Missing, c.missing)
-			}
-		})
-	}
-}
-
 // TestEvaluateEntryOneOfGroupSizes: an empty group never adds "one_of"; a
 // group of exactly one field behaves like that field being required; a
 // group of several is satisfied by any one of them.
@@ -96,26 +38,16 @@ func TestEvaluateEntryOneOfGroupSizes(t *testing.T) {
 // TestEntryRulesSummary: the one sentence organisers and participants read,
 // built server-side so every surface words it identically (section 3).
 func TestEntryRulesSummary(t *testing.T) {
-	if got := RulesSummary(ExpandPreset("build")); got != "a video or a published website" {
-		t.Fatalf("build summary = %q", got)
+	if got := RulesSummary(NormaliseRules(Default)); got != "a video or a published website" {
+		t.Fatalf("default summary = %q", got)
 	}
-	if got := RulesSummary(ExpandPreset("code")); got != "your code link, and a video or your website" {
+	code := NormaliseRules(map[string]string{"code_url": "required", "video_url": "one_of", "site": "one_of"})
+	if got := RulesSummary(code); got != "your code link, and a video or your website" {
 		t.Fatalf("code summary = %q", got)
 	}
-	if got := RulesSummary(ExpandPreset("ideas")); got != "a video or a published website or a screenshot" {
-		t.Fatalf("ideas summary = %q", got)
-	}
-	// SIM-382's two current presets.
-	if got := RulesSummary(ExpandPreset("video_or_website")); got != "a video or a published website" {
-		t.Fatalf("video_or_website summary = %q", got)
-	}
-	// video_url, site and code_url are all "required", not "one_of", so
-	// there is no one_of group -- each of the three is named individually
-	// instead (Codex review: the summary used to name only the code link
-	// and silently drop video/website, even though both are also
-	// required).
-	if got := RulesSummary(ExpandPreset("video_website_code")); got != "a video, your website, and your code link" {
-		t.Fatalf("video_website_code summary = %q", got)
+	all := NormaliseRules(map[string]string{"video_url": "required", "site": "required", "code_url": "required"})
+	if got := RulesSummary(all); got != "a video, your website, and your code link" {
+		t.Fatalf("all three summary = %q", got)
 	}
 	// Every evidence field off: nothing to show.
 	off := NormaliseRules(map[string]string{"video_url": "off", "site": "off", "code_url": "off", "screenshot": "off"})
@@ -127,8 +59,8 @@ func TestEntryRulesSummary(t *testing.T) {
 // TestEntryMissingMessageCanonicalOrder: missing fields read in
 // RuleFields order, with "one_of" (naming the event's own group) last.
 func TestEntryMissingMessageCanonicalOrder(t *testing.T) {
-	fields := ExpandPreset("ideas") // title, problem, tagline required; one_of group set
-	fields["audience"] = "required" // presets leave it optional (SIM-395); custom rules may require it
+	fields := NormaliseRules(map[string]string{"problem": "required", "tagline": "required", "audience": "required", "track": "required",
+		"video_url": "one_of", "site": "one_of", "screenshot": "one_of"})
 	check := Evaluate(fields, model.EventEntry{}, false, true, nil)
 	if !slices.Equal(check.Missing, []string{"title", "problem", "tagline", "audience", "track", "one_of"}) {
 		t.Fatalf("canonical order: %v", check.Missing)
@@ -177,93 +109,6 @@ func TestNormaliseEntryRulesDropsBad(t *testing.T) {
 	}
 	if nilOut["title"] != "required" {
 		t.Fatalf("nil input title = %q", nilOut["title"])
-	}
-}
-
-// TestEvaluateEntryCurrentPresets: SIM-382's two presets -- video_or_website
-// (the default, video/site one_of, code off) and video_website_code (all
-// three required, not one_of).
-func TestEvaluateEntryCurrentPresets(t *testing.T) {
-	full := model.EventEntry{
-		Title: "T", Problem: "P", Tagline: "Tag", Audience: "Aud",
-		Tools: []string{"Go"}, Maturity: "working", VideoURL: "https://example.com/v",
-	}
-	cases := []struct {
-		name     string
-		preset   string
-		e        model.EventEntry
-		siteLive bool
-		complete bool
-		missing  []string
-	}{
-		{"video_or_website complete via video", "video_or_website", full, false, true, nil},
-		{"video_or_website one_of satisfied by site instead of video", "video_or_website",
-			model.EventEntry{Title: "T", Problem: "P", Tagline: "Tag", Audience: "Aud", Tools: []string{"Go"}, Maturity: "working"},
-			true, true, nil},
-		{"video_or_website one_of unmet: no video, no live site", "video_or_website",
-			model.EventEntry{Title: "T", Problem: "P", Tagline: "Tag", Audience: "Aud", Tools: []string{"Go"}, Maturity: "working"},
-			false, false, []string{"one_of"}},
-		{"video_website_code: video alone is not enough, code and site also required", "video_website_code",
-			full, false, false, []string{"site", "code_url"}},
-		{"video_website_code: all three present, site live", "video_website_code",
-			model.EventEntry{Title: "T", Problem: "P", Tagline: "Tag", Audience: "Aud", Tools: []string{"Go"}, Maturity: "working", VideoURL: "https://example.com/v", CodeURL: "https://example.com/c"},
-			true, true, nil},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			fields := ExpandPreset(c.preset)
-			got := Evaluate(fields, c.e, c.siteLive, false, nil)
-			if got.Complete != c.complete {
-				t.Fatalf("complete = %v, want %v (missing %v)", got.Complete, c.complete, got.Missing)
-			}
-			if !slices.Equal(got.Missing, c.missing) && !(len(got.Missing) == 0 && len(c.missing) == 0) {
-				t.Fatalf("missing = %v, want %v", got.Missing, c.missing)
-			}
-		})
-	}
-}
-
-// TestPresetSettable: only the two current presets may be set going
-// forward; a legacy preset (still a valid stored/evaluated value via
-// PresetKnown) is not settable (SIM-382).
-func TestPresetSettable(t *testing.T) {
-	for _, p := range []string{"video_or_website", "video_website_code"} {
-		if !PresetSettable(p) {
-			t.Fatalf("%s should be settable", p)
-		}
-		if !PresetKnown(p) {
-			t.Fatalf("%s should be known", p)
-		}
-	}
-	for _, p := range []string{"build", "code", "ideas", "custom", "nonsense"} {
-		if PresetSettable(p) {
-			t.Fatalf("%s should not be settable", p)
-		}
-	}
-	for _, p := range []string{"build", "code", "ideas", "custom"} {
-		if !PresetKnown(p) {
-			t.Fatalf("%s should still be a known (legacy) stored value", p)
-		}
-	}
-	if PresetKnown("nonsense") {
-		t.Fatalf("nonsense should not be known")
-	}
-}
-
-// TestPresetsLeaveAudienceOptional: SIM-395 (owner, 2026-11-06). "Who it's
-// for" is Optional in every preset, so a card complete except for it is
-// complete: no "Missing:" line, checklist step or reminder names it.
-func TestPresetsLeaveAudienceOptional(t *testing.T) {
-	e := model.EventEntry{Title: "T", Problem: "P", Tagline: "S", Tools: []string{"Go"}, Maturity: "working", VideoURL: "https://example.com/v"}
-	for name := range Presets {
-		fields := ExpandPreset(name)
-		if fields["audience"] != "optional" {
-			t.Fatalf("preset %s: audience = %q, want optional", name, fields["audience"])
-		}
-		check := Evaluate(fields, e, true, false, nil)
-		if slices.Contains(check.Missing, "audience") {
-			t.Fatalf("preset %s: missing names audience: %v", name, check.Missing)
-		}
 	}
 }
 

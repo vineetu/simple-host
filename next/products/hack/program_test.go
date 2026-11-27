@@ -74,7 +74,7 @@ func TestNothingSaysSimpleHost(t *testing.T) {
 	})
 
 	// The API: built (the platform's) and not built yet (501), signed in and not.
-	r := get(org, "GET", "/v1/hack/events", nil)
+	r := get(org, "GET", "/v1/hack/not-a-route", nil)
 	if r.Status != 501 || !strings.Contains(r.Body, `"code":"not_built"`) {
 		t.Errorf("an unbuilt route: %d %s", r.Status, r.Body)
 	}
@@ -128,8 +128,13 @@ func TestNothingSaysSimpleHost(t *testing.T) {
 		t.Errorf("a taken-down team site: %d", r.Status)
 	}
 
-	// Simple Host's own surfaces are not served.
-	for _, p := range []string{"/", "/dashboard", "/install", "/llms.txt", "/setup", "/admin", "/manifest.webmanifest"} {
+	// Simple Hack's own home and llms.txt; Simple Host's own surfaces are not served.
+	for _, p := range []string{"/", "/llms.txt"} {
+		if r := get(org, "GET", p, nil); r.Status != 200 {
+			t.Errorf("GET %s: %d, want Simple Hack's own", p, r.Status)
+		}
+	}
+	for _, p := range []string{"/dashboard", "/install", "/setup", "/admin", "/manifest.webmanifest"} {
 		if r := get(org, "GET", p, nil); r.Status != 404 {
 			t.Errorf("GET %s: %d, want 404", p, r.Status)
 		}

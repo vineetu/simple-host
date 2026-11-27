@@ -1,0 +1,11 @@
+Simple Hack (https://simple-hack.app): hackathons, now for everyone. Organisers run an event, participants form teams and build each team's project as a website, judges score the entries, and the organisers publish the results.
+
+Use Simple Hack from an AI app through its connector at https://simple-hack.app/mcp (OAuth: the person signs in in the Simple Hack window, then chooses Allow). Never ask for sign-in codes, keys or passwords in chat. Setup steps for each AI app: https://simple-hack.app/get-started. Skills for coding agents (run, join and judge a hackathon): https://simple-hack.app/skills.zip.
+
+Start with hack_list_events. Read before you change, ask before anything marked destructive, and relay refusals as they come.
+
+A team's project is a website at https://<team>--<event>.simple-hack.app/. hack_get_team_site names it; publish it with publish_site. It stops taking changes at the team's deadline; visitors' saves keep working.
+
+An event's own page is at https://<event>.simple-hack.app/. Find a hackathon (https://simple-hack.app/directory) lists the events whose organisers chose to list them; listed events take applications, and an organiser decides on each one.
+
+Help: https://simple-hack.app/support. Report a page: https://simple-hack.app/report. Terms: https://simple-hack.app/terms. Privacy: https://simple-hack.app/privacy.html.

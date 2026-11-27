@@ -1,0 +1,102 @@
+package people_test
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"simplehost/products/hack/core"
+	"simplehost/products/hack/core/hacktest"
+)
+
+func want(t *testing.T, what string, status int, body string, wantStatus int, has string) {
+	t.Helper()
+	if status != wantStatus || !strings.Contains(body, has) {
+		t.Fatalf("%s: got %d %.500s, want %d with %q", what, status, body, wantStatus, has)
+	}
+}
+
+func field(t *testing.T, body, name string) string {
+	t.Helper()
+	var m map[string]any
+	if err := json.Unmarshal([]byte(body), &m); err != nil {
+		t.Fatalf("%s: %v", body, err)
+	}
+	s, _ := m[name].(string)
+	return s
+}
+
+// Card 3: with approval on, a new person waits and the organiser's approval
+// lets them in. A join link cannot be used without accepting the code of
+// conduct.
+func TestApprovalAndConduct(t *testing.T) {
+	k := hacktest.Start(t)
+	f := k.Event(t, "night", core.Open)
+	E := "/v1/hack/events/night"
+	r := k.Call(t, f.Organiser, "PUT", E+"/registration", map[string]any{"approval_required": true,
+		"questions": []map[string]any{{"id": "idea", "prompt": "What will you build?", "required": true}}})
+	want(t, "approval on", r.Status, r.Body, 200, `"approval_required":true`)
+	code := field(t, r.Body, "join_code")
+
+	ben := k.Person(t, "ben")
+	r = k.Call(t, ben, "GET", "/v1/hack/join/"+code, nil)
+	want(t, "preview", r.Status, r.Body, 200, `"waits":true`)
+	r = k.Call(t, ben, "POST", "/v1/hack/join/"+code, map[string]any{"answers": map[string]string{"idea": "A map"}})
+	want(t, "no code of conduct", r.Status, r.Body, 400, "accept_code_of_conduct")
+	r = k.Call(t, ben, "POST", "/v1/hack/join/"+code, map[string]any{"accept_coc": true, "answers": map[string]string{"idea": "A map"}})
+	want(t, "sign up", r.Status, r.Body, 200, `"status":"waiting"`)
+	r = k.Call(t, ben, "GET", E+"/teams", nil)
+	want(t, "waiting person sees no teams", r.Status, r.Body, 403, "application_waiting")
+
+	r = k.Call(t, f.Organiser, "GET", E+"/applications", nil)
+	want(t, "waiting list", r.Status, r.Body, 200, "A map")
+	r = k.Call(t, f.Organiser, "POST", E+"/applications/"+ben.ID+"/decision", map[string]string{"decision": "approved"})
+	want(t, "approve", r.Status, r.Body, 200, `"status":"in"`)
+	r = k.Call(t, ben, "GET", E+"/teams", nil)
+	want(t, "ben is in", r.Status, r.Body, 200, `"teams"`)
+}
+
+// PLAN 2A: an unlisted event refuses public sign-up; once listed, an
+// application waits even with approval off, and the event is in Find a
+// hackathon.
+func TestApplyOnlyListedAndAlwaysWaits(t *testing.T) {
+	k := hacktest.Start(t)
+	f := k.Event(t, "open-day", core.Open)
+	E := "/v1/hack/events/open-day"
+	cat := k.Person(t, "cat")
+	body := map[string]any{"accept_coc": true}
+	r := k.Call(t, cat, "POST", E+"/apply", body)
+	want(t, "unlisted", r.Status, r.Body, 403, "not_listed")
+
+	r = k.Call(t, f.Organiser, "PATCH", E+"/directory", map[string]bool{"listed": true})
+	want(t, "list", r.Status, r.Body, 200, `"listed":true`)
+	r = k.Call(t, cat, "GET", "/v1/hack/directory", nil)
+	want(t, "directory", r.Status, r.Body, 200, `"slug":"open-day"`)
+	r = k.Call(t, cat, "POST", E+"/apply", body)
+	want(t, "apply waits with approval off", r.Status, r.Body, 200, `"status":"waiting"`)
+}
+
+// PLAN 2A: a co-organiser is invited by email and accepts; they then run
+// the event. There is no revoke.
+func TestCoOrganiserInvite(t *testing.T) {
+	k := hacktest.Start(t)
+	f := k.Event(t, "duo", core.Draft)
+	dee := k.Person(t, "dee")
+	r := k.Call(t, f.Organiser, "POST", "/v1/hack/events/duo/organisers", map[string]string{"email": dee.Email})
+	want(t, "invite", r.Status, r.Body, 200, `"invited"`)
+	id := field(t, r.Body, "id")
+	m := k.Mail.To(dee.Email)
+	if len(m) == 0 || !strings.Contains(m[len(m)-1].Subject, "Simple Hack") || strings.Contains(m[len(m)-1].Text, "Simple Host") {
+		t.Fatalf("invitation mail: %+v", m)
+	}
+	r = k.Call(t, f.Judge, "POST", "/v1/hack/invites/"+id+"/accept", nil)
+	want(t, "another email", r.Status, r.Body, 404, "invitation_not_found")
+	r = k.Call(t, dee, "POST", "/v1/hack/invites/"+id+"/accept", nil)
+	want(t, "accept", r.Status, r.Body, 200, `"role":"organiser"`)
+	r = k.Call(t, dee, "GET", "/v1/hack/events/duo/registration", nil)
+	want(t, "dee organises", r.Status, r.Body, 200, "join_url")
+	if org, err := core.IsOrganiser(context.Background(), k.App.DB, f.Event.ID, dee.ID); err != nil || !org {
+		t.Fatalf("dee is not an organiser: %v", err)
+	}
+}

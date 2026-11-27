@@ -97,6 +97,12 @@ type (
 	}
 )
 
+// Shot is a team's screenshot and its type (Data nil when none).
+type Shot struct {
+	Data []byte
+	Type string
+}
+
 // The entry statuses (card 7).
 const (
 	EntryReady      = "ready"
@@ -114,6 +120,13 @@ type (
 	JudgeWork struct {
 		Teams        []string
 		Scored, Left int
+	}
+	// Score is one judge's points by criterion id and comment for a team,
+	// for a score that counts (results' comments and results sheet).
+	Score struct {
+		JudgeID, TeamID string
+		Points          map[string]int
+		Comment         string
 	}
 	// Progress is the event's judging progress: scores done and expected,
 	// and per team how many judges scored it.
@@ -173,6 +186,7 @@ var (
 	EntryStatuses = newFact[string, map[string]string]("entry statuses", "entries") // event id: team id -> status
 	Judgeable     = newFact[string, []string]("judgeable teams", "entries")         // past their deadline (or Judging on) and not excluded
 	Cards         = newFact[string, []Entry]("cards", "entries")                    // every entry of the event, for judges, results, the page
+	Screenshot    = newFact[string, Shot]("screenshot", "entries")                  // team id (results' entries zip)
 
 	// judging
 	Rubric          = newFact[string, []model.RubricCriterion]("rubric", "judging")
@@ -181,6 +195,7 @@ var (
 	JudgingProgress = newFact[string, Progress]("judging progress", "judging")
 	JudgingClosesAt = newFact[string, sql.NullTime]("judging closes at", "judging")
 	JudgingReady    = newFact[string, bool]("judging ready", "judging") // a rubric and at least one judge
+	Scores          = newFact[string, []Score]("scores", "judging")     // event id: the scores that count
 
 	// results
 	PublishedOf  = newFact[string, Published]("published results", "results")

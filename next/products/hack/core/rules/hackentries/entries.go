@@ -25,84 +25,14 @@ type EntryRules struct {
 	Fields map[string]string `json:"fields"`
 }
 
-// Presets is the Go table PUT .../entry-rules {preset} expands, and what a newly
-// created event starts on ("video_or_website"). An organiser can pick exactly
-// two presets, both naming what teams hand in:
-//   - Video or website (the default): everything on the card Required except
-//     Who it's for, Video and Website One of, Code Off, Screenshot Optional,
-//     video first.
-//   - Video, website and code link: everything on the card Required except
-//     Who it's for, Video, Website and Code link all Required (not One of),
-//     Screenshot Optional, website first.
-//
-// Description and Who it's for (audience) are Optional in every preset. Title
-// is always Required, and Track is ignored when the event has no tracks.
-//
-// "build", "code" and "ideas" stay here, unreachable from PresetSettable: an
-// event already on one of them (or on "custom") keeps working, since
-// LoadRules/ExpandPreset still expand it, but PutRules refuses to set any of
-// the four again.
-var Presets = map[string]map[string]string{
-	"video_or_website": {
-		"title": "required", "problem": "required", "tagline": "required",
-		"audience": "optional", "track": "required", "tools": "required", "maturity": "required",
-		"description": "optional", "video_url": "one_of", "site": "one_of", "code_url": "off", "screenshot": "optional",
-	},
-	"video_website_code": {
-		"title": "required", "problem": "required", "tagline": "required",
-		"audience": "optional", "track": "required", "tools": "required", "maturity": "required",
-		"description": "optional", "video_url": "required", "site": "required", "code_url": "required", "screenshot": "optional",
-	},
-	// Legacy, read-only from PutRules's point of view (see PresetSettable):
-	"build": {
-		"title": "required", "problem": "required", "tagline": "required",
-		"audience": "optional", "track": "required", "tools": "required", "maturity": "required",
-		"description": "optional", "video_url": "one_of", "site": "one_of", "code_url": "off", "screenshot": "optional",
-	},
-	"code": {
-		"title": "required", "problem": "required", "tagline": "required",
-		"audience": "optional", "track": "required", "tools": "required", "maturity": "required",
-		"description": "optional", "video_url": "one_of", "site": "one_of", "code_url": "required", "screenshot": "optional",
-	},
-	"ideas": {
-		"title": "required", "problem": "required", "tagline": "required",
-		"audience": "optional", "track": "required", "tools": "optional", "maturity": "optional",
-		"description": "optional", "video_url": "one_of", "site": "one_of", "code_url": "off", "screenshot": "one_of",
-	},
-}
-
-// PresetJudgeFirst is which evidence judges see first for each preset, applied
-// when an organiser picks the preset without naming judge_first.
-var PresetJudgeFirst = map[string]string{
-	"video_or_website": "video", "video_website_code": "site",
-	"build": "video", "code": "site", "ideas": "video",
-}
-
-// PresetOrder is the presets an organiser can pick, in display order.
-var PresetOrder = []string{"video_or_website", "video_website_code"}
-
-// PresetKnown reports whether a preset name is a supported stored value: the
-// two current presets, a legacy one an older event may carry, or "custom". Use
-// it to read a stored event; use PresetSettable to decide whether a PUT may set it.
-func PresetKnown(preset string) bool {
-	_, ok := Presets[preset]
-	return ok || preset == "custom"
-}
-
-// PresetSettable reports whether an organiser (or the connector) may set this
-// preset: only the two current ones. "build", "code", "ideas" and "custom" are
-// refused by PutRules with a message naming the two. An event already on one of
-// them keeps it until the organiser switches to a current preset or edits a
-// field, which demotes it to "custom".
-func PresetSettable(preset string) bool {
-	return preset == "video_or_website" || preset == "video_website_code"
-}
-
-// ExpandPreset is Presets[preset] normalised to every field, title forced
-// required. An unknown preset (including "custom") is every field optional,
-// title required; the caller then applies its own fields on top.
-func ExpandPreset(preset string) map[string]string {
-	return NormaliseRules(Presets[preset])
+// Default is the rules an event starts with, until its organisers set
+// their own (card 7: one list, no presets): the summary card required
+// except who it is for, a video or a published website, no code link, the
+// screenshot optional. The track counts only when the event has tracks.
+var Default = map[string]string{
+	"title": "required", "problem": "required", "tagline": "required",
+	"audience": "optional", "track": "required", "tools": "required", "maturity": "required",
+	"description": "optional", "video_url": "one_of", "site": "one_of", "code_url": "off", "screenshot": "optional",
 }
 
 // NormaliseRules fills every field (a missing key means "optional"), drops an
@@ -133,13 +63,13 @@ func MarshalRules(fields map[string]string) []byte {
 	return raw
 }
 
-// LoadRules parses an event's stored entry_rules, defaulting to every field
-// optional (title required) on a blank value.
+// LoadRules parses an event's stored entry rules; nothing stored is Default.
 func LoadRules(raw []byte) map[string]string {
-	var r EntryRules
-	if len(raw) > 0 {
-		_ = json.Unmarshal(raw, &r)
+	if len(raw) == 0 {
+		return NormaliseRules(Default)
 	}
+	var r EntryRules
+	_ = json.Unmarshal(raw, &r)
 	return NormaliseRules(r.Fields)
 }
 
@@ -194,9 +124,7 @@ func FieldPresent(field string, e model.EventEntry, siteLive bool, teamTrack *mo
 	}
 }
 
-// Evaluate is the only place that answers "is this entry complete":
-// entryCompleteness, queueReceipt, the CSV, listEntries, the judge queue, the
-// Home progress and the settle sweep all go through it. hasTracks false ignores
+// Evaluate is the only place that answers "is this entry complete". hasTracks false ignores
 // the "track" field even when the rules ask for it.
 func Evaluate(fields map[string]string, e model.EventEntry, siteLive, hasTracks bool, teamTrack *model.EventTrack) Check {
 	missing := []string{} // never null in JSON
@@ -284,12 +212,8 @@ func RulesSummary(fields map[string]string) string {
 	}
 }
 
-// SummaryFields are the summary-card lines progress.steps["summary"] counts:
-// problem, tagline, audience, track, tools, maturity, plus title when empty.
-var SummaryFields = []string{"title", "problem", "tagline", "audience", "track", "tools", "maturity"}
-
 // FieldWords names a field in plain words, for the "missing" list a client
-// renders and for progress.steps["summary"].missing. one_of is reworded
+// renders. one_of is reworded
 // per-event by MissingMessage; this is only the generic fallback.
 var FieldWords = map[string]string{
 	"title": "a project name", "problem": "the problem", "tagline": "the solution",
@@ -352,34 +276,4 @@ func NewlyShort(before, after Check) bool {
 // complete. (Entries also locks them at the deadline, card 7.)
 func RulesEditable(stage string) bool {
 	return stage == "draft" || stage == "open" || stage == "building"
-}
-
-func ModeSuffix(field string) string {
-	if OneOfFields[field] {
-		return " or one_of"
-	}
-	return ""
-}
-
-func FieldsEqual(a, b map[string]string) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for k, v := range a {
-		if b[k] != v {
-			return false
-		}
-	}
-	return true
-}
-
-func JoinNames(names []string) string {
-	switch len(names) {
-	case 0:
-		return ""
-	case 1:
-		return names[0]
-	default:
-		return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
-	}
 }

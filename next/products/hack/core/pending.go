@@ -9,27 +9,17 @@ package core
 // here. When this file holds only the package line, core.Pending() is empty
 // (TestPlugs with HK3_INTEGRATION=1). Which later phase fills what:
 //
-//	content  (4B): Tracks, EventLook, WebsiteMode, PageReady; theme ... coc_text
-//	people   (2A): SignupOf, Waiting, Answers; approval_required, applications_open, listed
-//	teams    (2A): TeamRules, OpenTeams, Looking; team_size_max, team_finding; TeamJoined, MemberLeft
-//	sites    (2B): TeamSiteState; TeamDeleted
-//	entries  (2B): EntryOf, EntryStatuses, Judgeable, Cards
-//	judging  (3A): Rubric, Standings, JudgeWorkOf, JudgingProgress, JudgingClosesAt, JudgingReady; judging_ends_at; StageChanged
-//	messages (3B): Announcements, Unread; StageChanged, ApplicationDecided
-//	results  (4A): PublishedOf, ResultsShown; submissions_public, gallery_open
-//	account  (4C): EmailUpdates
+//	results  (4A): gallery_open (no card asks for it: left for the scope gate)
 //	every package: the 501 answer for its routes, until it mounts them
 
 import (
 	"context"
 	"database/sql"
 	"net/http"
-	"time"
 
 	"simplehost/app"
 	"simplehost/core/db"
 	"simplehost/core/web"
-	"simplehost/products/hack/core/rules/model"
 )
 
 // none is a placeholder fact answering the zero value (nothing set).
@@ -53,59 +43,7 @@ func unbuilt[T any](s *Setting[T], def T) {
 }
 
 func init() {
-	none(Tracks)
-	none(EventLook)
-	is(WebsiteMode, "builtin")
-	none(PageReady)
-
-	is(SignupOf, Signup{Questions: []model.SignupQuestion{}, AcceptNewPeople: true})
-	none(Waiting)
-	none(Answers)
-
-	is(TeamRules, TeamRule{MaxTeamSize: 20, TeamFinding: true})
-	none(OpenTeams)
-	none(Looking)
-
-	none(TeamSiteState)
-
-	none(EntryOf)
-	none(EntryStatuses)
-	none(Judgeable)
-	none(Cards)
-
-	none(Rubric)
-	none(Standings)
-	none(JudgeWorkOf)
-	none(JudgingProgress)
-	none(JudgingClosesAt)
-	none(JudgingReady)
-
-	none(PublishedOf)
-	none(ResultsShown)
-
-	none(Announcements)
-	none(Unread)
-
-	is(EmailUpdates, true) // on by default (card 16)
-
-	for _, s := range []*Setting[string]{Theme, AccentColor, Tagline, About, RulesText, Prizes, CocText} {
-		unbuilt(s, "")
-	}
-	unbuilt(OverallPrizes, []string{})
-	unbuilt(Approval, false)
-	unbuilt(AcceptNewPeople, true)
-	unbuilt(Listed, false)
-	unbuilt(MaxTeamSize, 20)
-	unbuilt(TeamFinding, true)
-	unbuilt[*time.Time](JudgingCloses, nil)
-	unbuilt(SubmissionsPublic, false)
 	unbuilt(GalleryOpen, false)
-
-	StageChanged.waitFor("judging", "messages")
-	TeamJoined.waitFor("teams")
-	TeamDeleted.waitFor("sites")
-	MemberLeft.waitFor("teams")
-	ApplicationDecided.waitFor("messages")
 
 	notBuilt = func(r *Router) {
 		r.Extra("core", "/v1/hack/", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
