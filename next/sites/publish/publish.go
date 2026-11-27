@@ -41,7 +41,7 @@ func (h *handler) publish(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	defer done()
-	site, ownerID, err := h.target(r)
+	site, ownerID, name, err := h.target(r)
 	if err != nil {
 		return err
 	}
@@ -49,12 +49,12 @@ func (h *handler) publish(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	n, err := h.put(r, site, ownerID, files, r.URL.Query().Get("keep_other_files") == "true")
+	n, err := h.put(r, site, ownerID, name, files, r.URL.Query().Get("keep_other_files") == "true")
 	if err != nil {
 		return err
 	}
 	if site == nil {
-		site, err = h.a.Sites.Get(r.Context(), ownerID, r.PathValue("site"))
+		site, err = h.a.Sites.Get(r.Context(), ownerID, name)
 		if err != nil {
 			return err
 		}
@@ -67,34 +67,35 @@ func (h *handler) publish(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-// target is the site to publish to (nil when it is new) and its owner. The
-// caller must act for the owner: themselves, or the team named by ?owner=.
-// With the Resolve hook, its answer decides, a site not made yet included.
-func (h *handler) target(r *http.Request) (*sites.Site, string, error) {
+// target is the site to publish to (nil when it is new), its owner and its
+// name. The caller must act for the owner: themselves, or the team named by
+// ?owner=. With the Resolve hook, its answer decides, a site not made yet
+// included, and its name is the one made.
+func (h *handler) target(r *http.Request) (*sites.Site, string, string, error) {
 	site, err := h.a.Sites.Of(r)
 	if err == nil && site.ID == "" { // Resolve: not made yet, and the caller may make it
-		return nil, site.OwnerID, h.a.Sites.Manage(r, site)
+		return nil, site.OwnerID, site.Name, h.a.Sites.Manage(r, site)
 	}
 	if err == nil {
-		return site, site.OwnerID, h.a.Sites.Manage(r, site)
+		return site, site.OwnerID, site.Name, h.a.Sites.Manage(r, site)
 	}
 	if h.a.Sites.Resolve != nil {
-		return nil, "", err
+		return nil, "", "", err
 	}
 	if !errors.Is(err, web.NotFound) {
-		return nil, "", err
+		return nil, "", "", err
 	}
 	ownerID, err := h.a.Sites.OwnerOf(r)
 	if err != nil {
-		return nil, "", err
+		return nil, "", "", err
 	}
 	if ok, err := h.a.People.ActsFor(r.Context(), web.CallerOf(r), ownerID); err != nil || !ok {
 		if err == nil {
 			err = web.Refuse(http.StatusForbidden, "not_yours", "Only the team's members can publish its sites.")
 		}
-		return nil, "", err
+		return nil, "", "", err
 	}
-	return nil, ownerID, nil
+	return nil, ownerID, r.PathValue("site"), nil
 }
 
 // read turns the body into files (path -> contents), refusing as soon as
@@ -204,7 +205,7 @@ func read(w http.ResponseWriter, r *http.Request) (map[string][]byte, error) {
 // put writes files as the site's next version, with the live files not sent
 // when keep is set, and puts it live; a new site (nil) is made first. Nothing
 // changes unless all of it fits.
-func (h *handler) put(r *http.Request, site *sites.Site, ownerID string, sent map[string][]byte, keep bool) (int, error) {
+func (h *handler) put(r *http.Request, site *sites.Site, ownerID, name string, sent map[string][]byte, keep bool) (int, error) {
 	files := map[string][]byte{}
 	var total int64
 	for p, b := range sent {
@@ -256,7 +257,7 @@ func (h *handler) put(r *http.Request, site *sites.Site, ownerID string, sent ma
 	}
 	if site == nil {
 		var err error
-		if site, err = h.a.Sites.Create(r.Context(), ownerID, r.PathValue("site")); err != nil {
+		if site, err = h.a.Sites.Create(r.Context(), ownerID, name); err != nil {
 			return 0, err
 		}
 	}

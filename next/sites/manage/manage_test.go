@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"simplehost/core/testkit"
 	"simplehost/core/web"
@@ -50,6 +51,13 @@ func TestRollback(t *testing.T) {
 	olga := k.Person(t, "olga")
 	if err := manage.Rollback(web.WithCaller(httptest.NewRequest("PATCH", "/", nil), web.Caller{ID: olga.ID}), k.App, site, 4); err == nil {
 		t.Fatal("someone else rolled the site back")
+	}
+	// Publishing closed after the site was read: the change itself refuses.
+	if err := k.App.Sites.ClosePublishing(context.Background(), k.App.DB, site, time.Now().Add(-time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if err := manage.Rollback(r, k.App, site, 4); err == nil || !strings.Contains(err.Error(), "publishing_closed") {
+		t.Fatalf("rollback after the close: %v", err)
 	}
 }
 

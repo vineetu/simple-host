@@ -16,7 +16,11 @@ import (
 )
 
 // Message is one email the service sent.
-type Message struct{ To, Subject, Text string }
+type Message struct {
+	To, Subject, Text   string
+	From, HTML, ReplyTo string
+	Headers             map[string]string
+}
 
 // Mail is the fake Resend.
 type Mail struct {
@@ -26,16 +30,25 @@ type Mail struct {
 
 func (m *Mail) serve(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		To            []string
-		Subject, Text string
+		To                        []string
+		Subject, Text, From, HTML string
+		ReplyTo                   string `json:"reply_to"`
+		Headers                   map[string]string
 	}
 	json.NewDecoder(r.Body).Decode(&in)
 	m.mu.Lock()
 	for _, to := range in.To {
-		m.sent = append(m.sent, Message{to, in.Subject, in.Text})
+		m.sent = append(m.sent, Message{To: to, Subject: in.Subject, Text: in.Text, From: in.From, HTML: in.HTML, ReplyTo: in.ReplyTo, Headers: in.Headers})
 	}
 	m.mu.Unlock()
 	w.Write([]byte(`{"id":"test"}`))
+}
+
+// All is every email sent, oldest first.
+func (m *Mail) All() []Message {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]Message(nil), m.sent...)
 }
 
 // To is every email sent to an address, oldest first.

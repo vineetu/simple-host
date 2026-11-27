@@ -8,6 +8,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/lib/pq"
@@ -70,20 +71,17 @@ func Apply(ctx context.Context, conn *sql.DB, schemas ...string) error {
 			return fmt.Errorf("database schema is version %d, this program needs %d", v, Version)
 		}
 		for ; v < Version; v++ {
-			tx, err := conn.BeginTx(ctx, nil)
-			if err != nil {
-				return err
-			}
-			_, err = tx.ExecContext(ctx, upgrades[v])
-			if err == nil {
-				_, err = tx.ExecContext(ctx, `INSERT INTO schema_version (version) VALUES ($1)`, v+1)
-			}
-			if err == nil {
-				err = tx.Commit()
-			}
-			tx.Rollback()
-			if err != nil {
-				return fmt.Errorf("upgrade schema to version %d: %w", v+1, err)
+			// A short lock wait, tried a few times: an ALTER waiting behind a long
+			// transaction would hold every live request on that table behind it.
+			for try := 1; ; try++ {
+				err := upgrade(ctx, conn, v)
+				if err == nil {
+					break
+				}
+				if try == 5 || !strings.Contains(err.Error(), "lock timeout") {
+					return fmt.Errorf("upgrade schema to version %d: %w", v+1, err)
+				}
+				time.Sleep(time.Duration(try) * time.Second)
 			}
 		}
 		return nil
@@ -99,6 +97,25 @@ func Apply(ctx context.Context, conn *sql.DB, schemas ...string) error {
 		}
 	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO schema_version (version) VALUES ($1)`, Version); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// upgrade takes the database from version v to v+1 in one transaction.
+func upgrade(ctx context.Context, conn *sql.DB, v int) error {
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `SET LOCAL lock_timeout = '5s'`); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, upgrades[v]); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO schema_version (version) VALUES ($1)`, v+1); err != nil {
 		return err
 	}
 	return tx.Commit()

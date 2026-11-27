@@ -6,6 +6,7 @@ package manage
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log"
@@ -145,9 +146,19 @@ func Rollback(r *http.Request, a *app.App, site *sites.Site, n int) error {
 	if err := sites.PublishOpen(site.PublishClosed); err != nil {
 		return err
 	}
+	// The lock is checked again in the change itself, as Commit does: a
+	// close that lands after the read above still holds.
 	err := change(r, a, site, `UPDATE sites SET live_version = $2, changed_at = now() WHERE id = $1
+		AND (publish_closed_at IS NULL OR publish_closed_at > now())
 		AND EXISTS (SELECT 1 FROM versions WHERE site_id = $1 AND n = $2)`, n)
 	if errors.Is(err, errNoRow) {
+		var closed sql.NullTime
+		if err := a.DB.QueryRowContext(r.Context(), `SELECT publish_closed_at FROM sites WHERE id = $1`, site.ID).Scan(&closed); err != nil {
+			return err
+		}
+		if err := sites.PublishOpen(closed.Time); err != nil {
+			return err
+		}
 		return web.Refuse(http.StatusNotFound, "no_version", fmt.Sprintf("Version %d is not kept. Pick one of the site's listed versions.", n))
 	}
 	return err

@@ -2,6 +2,7 @@ package access
 
 import (
 	"context"
+	"errors"
 
 	"simplehost/core/db"
 )
@@ -11,16 +12,48 @@ import (
 // inside its own transaction. team_members stays the one record of who is in
 // a team.
 
-// AddMember puts person in team (nothing when they are in it already).
+// ErrNotTeam: AddMember was given an id that is not a team's.
+var ErrNotTeam = errors.New("not a team")
+
+// ErrLastMember: RemoveMember would leave the team with nobody in it. The
+// product decides what happens to the team instead.
+var ErrLastMember = errors.New("the last member of a team")
+
+// AddMember puts person in team (nothing when they are in it already). The
+// team must be a team: a member acts for it (ActsFor).
 func AddMember(ctx context.Context, q db.Q, teamID, personID string) error {
-	_, err := q.ExecContext(ctx, `INSERT INTO team_members (team_id, person_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, teamID, personID)
-	return err
+	res, err := q.ExecContext(ctx, `INSERT INTO team_members (team_id, person_id)
+		SELECT id, $2 FROM people WHERE id = $1 AND is_team ON CONFLICT DO NOTHING`, teamID, personID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		var team bool
+		if err := q.QueryRowContext(ctx, `SELECT is_team FROM people WHERE id = $1`, teamID).Scan(&team); err != nil || !team {
+			return ErrNotTeam
+		}
+	}
+	return nil
 }
 
-// RemoveMember takes person out of team (nothing when they are not in it).
+// RemoveMember takes person out of team (nothing when they are not in it),
+// never the last member.
 func RemoveMember(ctx context.Context, q db.Q, teamID, personID string) error {
-	_, err := q.ExecContext(ctx, `DELETE FROM team_members WHERE team_id = $1 AND person_id = $2`, teamID, personID)
-	return err
+	res, err := q.ExecContext(ctx, `DELETE FROM team_members WHERE team_id = $1 AND person_id = $2
+		AND EXISTS (SELECT 1 FROM team_members o WHERE o.team_id = $1 AND o.person_id <> $2)`, teamID, personID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		var in bool
+		if err := q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM team_members WHERE team_id = $1 AND person_id = $2)`, teamID, personID).Scan(&in); err != nil {
+			return err
+		}
+		if in {
+			return ErrLastMember
+		}
+	}
+	return nil
 }
 
 // Members is the ids of a team's members, first joined first.

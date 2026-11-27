@@ -30,20 +30,30 @@ type Message struct {
 	From, ReplyTo, To, Subject, Text, HTML, Unsubscribe string
 }
 
-// Send delivers a plain-text email. The HTML part is the same text, escaped.
+// ErrNotSent is Deliver's answer for an address under .invalid (an account
+// with no real email): nothing was sent, on purpose. A caller that mails
+// such accounts treats it as done.
+var ErrNotSent = errors.New("not sent: the address is under .invalid")
+
+// Send delivers a plain-text email to any address, as given. The HTML part
+// is the same text, escaped.
 func (m Mail) Send(ctx context.Context, to, subject, text string) error {
-	return m.Deliver(ctx, Message{To: to, Subject: subject, Text: text})
+	return m.send(ctx, Message{To: to, Subject: subject, Text: text})
 }
 
-// Deliver sends one message. An address under .invalid (an account with no
-// real email) is skipped. Each send logs one line, mail_send outcome=accepted
-// id=<id> or outcome=failed reason=<why>; the upstream answer body is never
-// logged or returned: it can echo the message.
+// Deliver sends one message. An address under .invalid is not sent to, and
+// the answer says so (ErrNotSent). Each send logs one line, mail_send
+// outcome=accepted id=<id> or outcome=failed reason=<why>; the upstream
+// answer body is never logged or returned: it can echo the message.
 func (m Mail) Deliver(ctx context.Context, msg Message) error {
 	if strings.HasSuffix(strings.ToLower(strings.TrimSpace(msg.To)), ".invalid") {
 		log.Printf("mail_send outcome=skipped reason=invalid_address")
-		return nil
+		return ErrNotSent
 	}
+	return m.send(ctx, msg)
+}
+
+func (m Mail) send(ctx context.Context, msg Message) error {
 	if m.Key == "" || m.URL == "" {
 		log.Printf("mail_send outcome=failed reason=not_configured")
 		return errors.New("mail is not configured (set RESEND_API_KEY)")
