@@ -22,6 +22,10 @@ import (
 // normalised_total (totals only when shown), deciding_mode, track, track_rank,
 // track_winner, prize.
 func init() {
+	core.PeoplesChoice.Provide("results", func(ctx context.Context, a *app.App, q db.Q, eventID string) (bool, error) {
+		s, err := setupOf(ctx, q, eventID)
+		return s.Voting, err
+	})
 	core.PublishedOf.Provide("results", func(ctx context.Context, a *app.App, q db.Q, eventID string) (core.Published, error) {
 		s, err := setupOf(ctx, q, eventID)
 		if err != nil || !s.published() {

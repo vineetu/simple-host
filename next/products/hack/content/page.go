@@ -114,6 +114,9 @@ func (h *handler) load(ctx context.Context, ev core.Event) (pageData, error) {
 		return d, err
 	}
 	d.AcceptNewPeople = su.AcceptNewPeople
+	if d.Voting, err = core.PeoplesChoice.Get(ctx, a, a.DB, ev.ID); err != nil {
+		return d, err
+	}
 	d.SignUpURL = signUpURL(core.Origin(a), ev, su)
 	ms, err := core.Members(ctx, a.DB, ev.ID, core.Participant)
 	if err != nil {

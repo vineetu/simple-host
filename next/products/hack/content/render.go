@@ -42,6 +42,7 @@ type pageData struct {
 	TakenDown                                  bool
 	TakenDownReason                            string
 	AcceptNewPeople                            bool
+	Voting                                     bool // people's choice is on
 	Submissions                                []submission
 	Tracks                                     []trackView
 	Results                                    *resultsView
@@ -316,7 +317,7 @@ func view(d pageData, now time.Time) eventView {
 			v.AnnouncementMore = append(v.AnnouncementMore, a)
 		}
 	}
-	in := stageInput{Stage: d.Stage, AppURL: d.AppURL, SignUpURL: d.SignUpURL, AcceptNewPeople: d.AcceptNewPeople, ResultsPublished: d.Results != nil}
+	in := stageInput{Stage: d.Stage, AppURL: d.AppURL, VoteURL: d.AppURL + "/e/" + d.Slug + "/vote", SignUpURL: d.SignUpURL, AcceptNewPeople: d.AcceptNewPeople, Voting: d.Voting, ResultsPublished: d.Results != nil}
 	if !d.Deadline.IsZero() {
 		dl := d.Deadline.In(loc)
 		abbr := zoneAbbr(dl, zone)
@@ -343,8 +344,9 @@ var stagePills = map[string]string{"draft": "Not open yet", "open": "Sign-up ope
 
 type stageInput struct {
 	Stage, AppURL, SignUpURL      string
+	VoteURL                       string
 	DeadlineNote, DeadlineHeading string
-	AcceptNewPeople               bool
+	AcceptNewPeople, Voting       bool
 	Countdown, DeadlinePassed     bool
 	ResultsPublished              bool
 }
@@ -386,7 +388,12 @@ func buildStageCard(in stageInput) *stageCard {
 		}
 		return c
 	case "judging":
-		return &stageCard{Kicker: "Judging is under way", Heading: "The judges are scoring every entry", Body: "Winners will be posted on this page."}
+		c := &stageCard{Kicker: "Judging is under way", Heading: "The judges are scoring every entry", Body: "Winners will be posted on this page."}
+		if in.Voting { // card 12: people's choice is open during Judging, for anyone signed in
+			c.Body = "Winners will be posted on this page. Pick the team you like best meanwhile: one vote each, and you can change it until judging ends."
+			c.Primary = &cta{Label: "Vote for your favourite", URL: in.VoteURL, Strong: true}
+		}
+		return c
 	case "results":
 		if in.ResultsPublished {
 			return nil

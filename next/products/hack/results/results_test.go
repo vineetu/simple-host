@@ -87,6 +87,7 @@ func TestPeoplesChoice(t *testing.T) {
 
 	want(t, "off", k.Call(t, visitor, "PUT", E+"/vote", map[string]string{"team": teams[1].Slug}), 409, "voting_off")
 	want(t, "on", k.Call(t, f.Organiser, "PUT", E+"/voting", map[string]bool{"enabled": true}), 200, `"status":"open"`)
+	want(t, "the event page asks for votes", k.Call(t, visitor, "GET", "/e/poll", nil), 200, "/e/poll/vote")
 	want(t, "vote", k.Call(t, visitor, "PUT", E+"/vote", map[string]string{"team": teams[1].Slug}), 200, `"changed":false`)
 	want(t, "change", k.Call(t, visitor, "PUT", E+"/vote", map[string]string{"team": teams[2].Slug}), 200, `"changed":true`)
 	want(t, "my vote", k.Call(t, visitor, "GET", E+"/my-vote", nil), 200, `"team":"`+teams[2].Slug+`"`)

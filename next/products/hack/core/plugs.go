@@ -200,6 +200,7 @@ var (
 
 	// results
 	PublishedOf  = newFact[string, Published]("published results", "results")
+	PeoplesChoice = newFact[string, bool]("people's choice on", "results") // event id: the event page's vote card
 	ResultsShown = newFact[string, ResultsView]("results view", "results")
 
 	// messages
