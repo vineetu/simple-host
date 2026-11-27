@@ -42,17 +42,19 @@ type Open =
   | { kind: "announce"; move: string; then?: () => Promise<void> };
 
 /** SetupSummary is the judging setup, read only, each line linking where it is changed (before Start judging). */
-function SetupSummary({ slug, onShort }: { slug: string; onShort?: (short: boolean) => void }) {
+function useSetup(slug: string) {
   const api = useHack();
-  const q = useQuery({
+  return useQuery({
     queryKey: ["judging-setup", slug],
     queryFn: async () => {
       const [s, dash] = await Promise.all([api.judging.settings(slug), api.judging.dashboard(slug)]);
-      const r = setupLines(slug, s as JudgingSettings, (dash as { coverage: Coverage }).coverage);
-      onShort?.(r.short);
-      return r;
+      return setupLines(slug, s as JudgingSettings, (dash as { coverage: Coverage }).coverage);
     },
   });
+}
+
+function SetupSummary({ slug }: { slug: string }) {
+  const q = useSetup(slug);
   if (q.isPending) return <p className="mt-3 text-sm text-ink-soft">Loading the judging setup…</p>;
   if (q.isError) return <p className="mt-3 text-sm text-bad">Could not load judging setup.</p>;
   return (
@@ -71,10 +73,12 @@ function SetupSummary({ slug, onShort }: { slug: string; onShort?: (short: boole
 function StagePicker({ d, onClose, onPick }: { d: OrgView; onClose: () => void; onPick: (stage: string) => Promise<void> }) {
   const ev = d.event;
   const { choices, initial } = stageChoices(ev.stage, ev.stages_offered as string[] | undefined);
+  // Read as the picker opens; whether the setup is short comes from it.
+  const setup = useSetup(ev.slug);
   const [target, setTarget] = useState(initial);
-  const [short, setShort] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const judging = target === "judging";
+  const short = setup.data ? setup.data.short : null;
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title="Change stage">
       <Label htmlFor="stage-pick">New stage</Label>
@@ -85,7 +89,6 @@ function StagePicker({ d, onClose, onPick }: { d: OrgView; onClose: () => void; 
         autoFocus
         onChange={(e) => {
           setTarget(e.target.value);
-          setShort(null);
         }}
       >
         {choices.map((s) => (
@@ -97,7 +100,7 @@ function StagePicker({ d, onClose, onPick }: { d: OrgView; onClose: () => void; 
       <p className="mt-3 rounded-field border-[1.5px] border-accent bg-accent-soft px-3 py-2 text-sm" role="status">
         {stageEffect(ev.stage, target)}
       </p>
-      {judging && <SetupSummary key={target} slug={ev.slug} onShort={setShort} />}
+      {judging && <SetupSummary slug={ev.slug} />}
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
         <Button
