@@ -11,7 +11,7 @@ package core
 //
 //	content  (4B): Tracks, EventLook, WebsiteMode, PageReady; theme ... coc_text
 //	messages (3B): Announcements, Unread; StageChanged, ApplicationDecided
-//	results  (4A): PublishedOf, ResultsShown; submissions_public, gallery_open
+//	results  (4A): gallery_open (no card asks for it: left for the scope gate)
 //	account  (4C): EmailUpdates
 //	every package: the 501 answer for its routes, until it mounts them
 
@@ -51,9 +51,6 @@ func init() {
 	is(WebsiteMode, "builtin")
 	none(PageReady)
 
-	none(PublishedOf)
-	none(ResultsShown)
-
 	none(Announcements)
 	none(Unread)
 
@@ -63,7 +60,6 @@ func init() {
 		unbuilt(s, "")
 	}
 	unbuilt(OverallPrizes, []string{})
-	unbuilt(SubmissionsPublic, false)
 	unbuilt(GalleryOpen, false)
 
 	StageChanged.waitFor("messages")
