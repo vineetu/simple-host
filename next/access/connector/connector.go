@@ -87,7 +87,7 @@ func (h *handler) resource(w http.ResponseWriter, r *http.Request) error {
 	}
 	web.JSON(w, http.StatusOK, map[string]any{"resource": res, "authorization_servers": []string{h.issuer},
 		"bearer_methods_supported": []string{"header"}, "scopes_supported": []string{scope},
-		"resource_name": "Simple Host", "resource_documentation": h.issuer + "/llms.txt"})
+		"resource_name": h.a.Config.Brand.Name, "resource_documentation": h.issuer + "/llms.txt"})
 	return nil
 }
 
