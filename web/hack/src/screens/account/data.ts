@@ -98,14 +98,7 @@ export type CreateForm = {
   start: string;
   end: string;
   tz: string;
-  organiser: string;
-  org: string;
-  email: string;
-  purpose: string;
-  n: string;
 };
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** createErrors is what is wrong with the form, field by field, in plain words (checked as it is submitted). */
 export function createErrors(f: CreateForm): Partial<Record<keyof CreateForm, string>> {
@@ -114,12 +107,6 @@ export function createErrors(f: CreateForm): Partial<Record<keyof CreateForm, st
   if (!f.slug.trim()) e.slug = "Choose an address.";
   if (!f.start) e.start = "Choose the day it starts.";
   else if (f.end && f.end < f.start) e.end = "It can't end before it starts.";
-  if (!f.organiser.trim()) e.organiser = "Enter your name.";
-  if (!f.email.trim()) e.email = "Enter an email people can contact you on.";
-  else if (!EMAIL.test(f.email.trim())) e.email = "That email address does not look right.";
-  if (!f.purpose.trim()) e.purpose = "Say in a line or two what the event is for.";
-  const n = f.n.trim();
-  if (!/^[1-9]\d*$/.test(n) || Number(n) > 100000) e.n = "Expected participants must be between 1 and 100000.";
   return e;
 }
 

@@ -3,15 +3,15 @@ import { applicationsOf, matchesRole, peopleOf, personBits, visibleApplications,
 import { linkFor, postedText, summary } from "./data-announcements";
 
 const apps: Application[] = [
-  { user_id: "a", display_name: "A", status: "pending", joined_via: "applied" },
-  { user_id: "b", display_name: "B", status: "pending", joined_via: "link" },
-  { user_id: "c", display_name: "C", status: "pending", joined_via: "applied" },
+  { user_id: "a", display_name: "A", status: "pending" },
+  { user_id: "b", display_name: "B", status: "pending" },
+  { user_id: "c", display_name: "C", status: "pending" },
 ];
 
 describe("people", () => {
-  it("filters and sorts applications", () => {
-    expect(visibleApplications(apps, { from: "link", sort: "oldest" }).map((a) => a.user_id)).toEqual(["b"]);
-    expect(visibleApplications(apps, { from: "applied", sort: "newest" }).map((a) => a.user_id)).toEqual(["c", "a"]);
+  it("sorts applications", () => {
+    expect(visibleApplications(apps, { sort: "oldest" }).map((a) => a.user_id)).toEqual(["a", "b", "c"]);
+    expect(visibleApplications(apps, { sort: "newest" }).map((a) => a.user_id)).toEqual(["c", "b", "a"]);
   });
   it("filters people by role", () => {
     const o: Person = { user_id: "x", role: "organiser" };

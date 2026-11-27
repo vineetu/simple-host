@@ -3087,15 +3087,6 @@
           "save": "Existing individual save conventions and stage locks"
         },
         {
-          "tab": "details",
-          "label": "Organiser details",
-          "url": "?s=settings&tab=details",
-          "holds": [
-            "Public organiser name, organisation, contact, private purpose, expected participants"
-          ],
-          "save": "Existing individual save conventions and stage locks"
-        },
-        {
           "tab": "organisers",
           "label": "Organisers",
           "url": "?s=settings&tab=organisers",

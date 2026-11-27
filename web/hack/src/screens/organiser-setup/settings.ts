@@ -2,7 +2,7 @@
 // lines, sign-up question ids, rule-change impact and the webhook words
 // (the old _settings-*.js tables).
 
-export const SETTINGS_TABS = ["signup", "teams", "entries", "judging", "results", "details", "organisers", "links", "notifications", "danger"] as const;
+export const SETTINGS_TABS = ["signup", "teams", "entries", "judging", "results", "organisers", "links", "notifications", "danger"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 export const TAB_LABEL: Record<SettingsTab, string> = {
   signup: "Sign-up",
@@ -10,7 +10,6 @@ export const TAB_LABEL: Record<SettingsTab, string> = {
   entries: "Entries",
   judging: "Judging",
   results: "Results",
-  details: "Organiser details",
   organisers: "Organisers",
   links: "Links",
   notifications: "Notifications",

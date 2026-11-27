@@ -110,7 +110,6 @@ func Compose(a *app.App) {
 	signin.Mount(a)
 	keys.Mount(a)
 	connector.Mount(a)
-	connector.MountRevoke(a)
 	connector.MountDisconnect(a)
 	visitors.Mount(a)
 	api.Mount(a)

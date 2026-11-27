@@ -1,11 +1,10 @@
 // People (/e/{slug}/manage?s=people): applications waiting on the organiser
-// (with filters once anything waits), then everyone in the event with a role
+// (with a sort once anything waits), then everyone in the event with a role
 // filter and Remove. Approve is one press; Reject and Remove ask first, since
 // they reach the person and cannot be undone here.
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge } from "@kit/components/ui/badge";
 import { Button } from "@kit/components/ui/button";
 import { AskDialog } from "@kit/components/ui/dialog";
 import { Label, NativeSelect } from "@kit/components/ui/input";
@@ -24,7 +23,6 @@ import type { ScreenProps } from "@/routes/registry";
 import { errText, useRefreshEvent } from "./common";
 import {
   applicationsOf,
-  filtersActive,
   matchesRole,
   NO_FILTERS,
   peopleOf,
@@ -47,10 +45,7 @@ function ApplicationCard({ a, tz, locked, onApprove, onReject }: { a: Applicatio
   return (
     <li className={box}>
       <h3 className="type-section">{a.display_name}</h3>
-      <p className="mt-0.5 text-sm text-ink-soft">
-        {a.email ? a.email + " · " : ""}
-        <Badge>{a.joined_via === "link" ? "Join link" : "Applied"}</Badge>
-      </p>
+      {a.email && <p className="mt-0.5 text-sm text-ink-soft">{a.email}</p>}
       <p className="mt-1 text-sm text-ink-soft">Applied {dateTime(a.joined_at, tz)}</p>
       {(a.answers || []).length > 0 && (
         <dl className="mt-3">
@@ -81,9 +76,7 @@ function ApplicationCard({ a, tz, locked, onApprove, onReject }: { a: Applicatio
   );
 }
 
-function Filters({ pending, f, set }: { pending: Application[]; f: AppFilters; set: (f: AppFilters) => void }) {
-  const applied = pending.filter((a) => a.joined_via !== "link").length;
-  const link = pending.length - applied;
+function Filters({ f, set }: { f: AppFilters; set: (f: AppFilters) => void }) {
   const sel = (id: string, label: string, value: string, onChange: (v: string) => void, options: [string, string][]) => (
     <div className="min-w-0">
       <Label htmlFor={id}>{label}</Label>
@@ -98,11 +91,6 @@ function Filters({ pending, f, set }: { pending: Application[]; f: AppFilters; s
   );
   return (
     <div className="mb-4 grid grid-cols-2 gap-3 md:max-w-card">
-      {sel("app-filter-from", "From", f.from, (v) => set({ ...f, from: v as AppFilters["from"] }), [
-        ["all", `Everyone waiting (${pending.length})`],
-        ["applied", `Applied (${applied})`],
-        ["link", `Join link (${link})`],
-      ])}
       {sel("app-filter-sort", "Sort", f.sort, (v) => set({ ...f, sort: v as AppFilters["sort"] }), [
         ["oldest", "Oldest first"],
         ["newest", "Newest first"],
@@ -191,19 +179,12 @@ export default function People({ match }: ScreenProps) {
           <Section title="Applications">
             {pending.length ? (
               <>
-                <Filters pending={pending} f={f} set={setF} />
-                {shown.length ? (
-                  <ul className="m-0 grid list-none gap-3 p-0" aria-label="Applications waiting">
-                    {shown.map((a) => (
-                      <ApplicationCard key={a.user_id} a={a} tz={tz} locked={!!lock} onApprove={() => decide(a, "approved")} onReject={() => setReject(a)} />
-                    ))}
-                  </ul>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-3 rounded-field border border-rule bg-card px-4 py-3">
-                    <span className="text-ink-soft">Nobody waiting matches these filters.</span>
-                    {filtersActive(f) && <Button onClick={() => setF(NO_FILTERS)}>Clear filters</Button>}
-                  </div>
-                )}
+                <Filters f={f} set={setF} />
+                <ul className="m-0 grid list-none gap-3 p-0" aria-label="Applications waiting">
+                  {shown.map((a) => (
+                    <ApplicationCard key={a.user_id} a={a} tz={tz} locked={!!lock} onApprove={() => decide(a, "approved")} onReject={() => setReject(a)} />
+                  ))}
+                </ul>
               </>
             ) : (
               <p className="rounded-field border border-rule bg-card px-4 py-3 text-ink-soft">

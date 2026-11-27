@@ -1063,22 +1063,6 @@ export const navigation = {
       "action_label": "Edit"
     },
     {
-      "id": "o.details",
-      "kind": "setting",
-      "label": "Organiser details",
-      "role": "organiser",
-      "screen": "organiser-settings",
-      "section": "settings",
-      "tab": "details",
-      "anchor": null,
-      "href_pattern": "/e/{slug}/manage?s=settings&tab=details",
-      "nav": false,
-      "order": 510,
-      "group": "Set up",
-      "settings_group": "event",
-      "action_label": "Edit"
-    },
-    {
       "id": "o.organisers",
       "kind": "setting",
       "label": "Organisers",
@@ -2011,10 +1995,6 @@ export const navigation = {
       {
         "id": "results",
         "label": "Results"
-      },
-      {
-        "id": "details",
-        "label": "Organiser details"
       },
       {
         "id": "organisers",

@@ -50,11 +50,6 @@ export const nameFree = (call: Call, slug: string) => call<{ available?: boolean
 export type CreateEvent = {
   slug: string;
   title: string;
-  organiser_name: string;
-  organisation: string;
-  contact_email: string;
-  purpose: string;
-  expected_participants: number;
   starts_at: string;
   ends_at?: string;
   time_zone: string;

@@ -11,7 +11,7 @@ import type { EventDetail } from "@/lib/client";
 import type { ScreenProps } from "@/routes/registry";
 import { useTab } from "./common";
 import { HASH_TAB, SETTINGS_TABS, TAB_LABEL, type SettingsTab } from "./settings";
-import { DetailsTab, LinksTab, OrganisersTab } from "./settings-admin";
+import { LinksTab, OrganisersTab } from "./settings-admin";
 import { DangerTab } from "./settings-danger";
 import { EntriesTab } from "./settings-entries";
 import { JudgingTab } from "./settings-judging";
@@ -27,7 +27,6 @@ const BODY: Record<SettingsTab, ComponentType<TabProps>> = {
   entries: EntriesTab,
   judging: JudgingTab,
   results: ResultsTab,
-  details: DetailsTab,
   organisers: OrganisersTab,
   links: LinksTab,
   notifications: NotificationsTab,

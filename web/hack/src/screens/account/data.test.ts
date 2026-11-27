@@ -3,7 +3,7 @@ import { accountErr, ago, appRows, createErrors, keyLine, slugify, stepsFor } fr
 import { zoneAbbr, zoneOptions } from "@/lib/time";
 import { ApiError } from "@kit/api/call";
 
-const form = { title: "T", slug: "t-1", start: "2027-01-10", end: "", tz: "UTC", organiser: "A", org: "", email: "a@example.com", purpose: "p", n: "60" };
+const form = { title: "T", slug: "t-1", start: "2027-01-10", end: "", tz: "UTC" };
 
 describe("Account", () => {
   it("keeps internal ids out of refusals", () => {
@@ -46,9 +46,8 @@ describe("Create event", () => {
   });
   it("checks the form field by field", () => {
     expect(createErrors(form)).toEqual({});
-    expect(Object.keys(createErrors({ ...form, title: " ", slug: "", start: "", organiser: "", email: "x", purpose: "", n: "0" }))).toEqual(["title", "slug", "start", "organiser", "email", "purpose", "n"]);
+    expect(Object.keys(createErrors({ ...form, title: " ", slug: "", start: "" }))).toEqual(["title", "slug", "start"]);
     expect(createErrors({ ...form, end: "2027-01-01" }).end).toBe("It can't end before it starts.");
-    expect(createErrors({ ...form, n: "100001" }).n).toBe("Expected participants must be between 1 and 100000.");
   });
   it("labels time zones with their short name and offset", () => {
     const d = new Date("2026-11-20T10:00:00Z");

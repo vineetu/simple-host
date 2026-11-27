@@ -1,11 +1,11 @@
 // Create event (/events/new): the least needed to make a draft event (title
 // first, which fills in the address with a live availability check; then
-// dates, time zone, organiser, contact, purpose, size). Everything stays
+// dates and time zone). Everything stays
 // filled through a refusal; an address refusal is said under the address.
 // Created, it opens the event's organiser Overview.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@kit/components/ui/button";
-import { Field, FieldMessage, Input, NativeSelect, Textarea } from "@kit/components/ui/input";
+import { Field, FieldMessage, Input, NativeSelect } from "@kit/components/ui/input";
 import { PageTitle } from "@kit/components/ui/page-shell";
 import { clearUnsaved, useUnsaved } from "@kit/guard/unsaved";
 import { useHack } from "@/lib/client";
@@ -20,7 +20,7 @@ export default function CreateEvent() {
   const go = useGo();
   const tz = useMemo(browserZone, []);
   const zones = useMemo(() => zoneOptions(tz), [tz]);
-  const [f, setF] = useState<CreateForm>({ title: "", slug: "", start: "", end: "", tz, organiser: "", org: "", email: "", purpose: "", n: "60" });
+  const [f, setF] = useState<CreateForm>({ title: "", slug: "", start: "", end: "", tz });
   const [errs, setErrs] = useState<Partial<Record<keyof CreateForm, string>>>({});
   const [formErr, setFormErr] = useState("");
   const [check, setCheck] = useState<Check>({ text: "yourname." + site.host() });
@@ -82,11 +82,6 @@ export default function CreateEvent() {
       const r = await api.hack.createEvent({
         slug: f.slug.trim().toLowerCase(),
         title: f.title.trim(),
-        organiser_name: f.organiser.trim(),
-        organisation: f.org.trim(),
-        contact_email: f.email.trim(),
-        purpose: f.purpose.trim(),
-        expected_participants: Number(f.n.trim()),
         starts_at: f.start,
         time_zone: f.tz,
         ...(f.end ? { ends_at: f.end } : {}),
@@ -150,21 +145,6 @@ export default function CreateEvent() {
               </option>
             ))}
           </NativeSelect>
-        </Field>
-        <Field id="new-organiser" label="Your name" error={errs.organiser}>
-          <Input {...field("organiser")} maxLength={100} autoComplete="name" />
-        </Field>
-        <Field id="new-org" label="Organisation (optional)" error={errs.org}>
-          <Input {...field("org")} maxLength={120} placeholder="Company, college or group, optional" />
-        </Field>
-        <Field id="new-email" label="Contact email" error={errs.email}>
-          <Input {...field("email")} type="email" autoComplete="email" />
-        </Field>
-        <Field id="new-purpose" label="Purpose" error={errs.purpose}>
-          <Textarea {...field("purpose")} maxLength={1000} />
-        </Field>
-        <Field id="new-n" label="Expected participants" error={errs.n}>
-          <Input {...field("n")} type="number" min={1} max={100000} inputMode="numeric" className="max-w-48" />
         </Field>
         {formErr && <FieldMessage tone="bad">{formErr}</FieldMessage>}
         <Button type="submit" className="mt-3" disabled={busy}>

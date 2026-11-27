@@ -1,101 +1,26 @@
-// Settings → Organiser details, Organisers (co-organisers invited by email,
+// Settings → Organisers (co-organisers invited by email,
 // and removal) and Links (the join and judge links).
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AskDialog } from "@kit/components/ui/dialog";
 import { Button } from "@kit/components/ui/button";
 import { CopyButton } from "@kit/components/ui/copy";
 import { EmptyState } from "@kit/components/ui/empty-state";
-import { Field, Input, Textarea } from "@kit/components/ui/input";
+import { Field, Input } from "@kit/components/ui/input";
 import { useToast } from "@kit/components/ui/toast";
 import { useHack } from "@/lib/client";
 import { useMe } from "@/app/data";
 import { Failed } from "@/app/states";
 import type { TabProps } from "./Settings";
-import { errorText, Panel, SaveFoot, useRefreshEvent } from "./common";
+import { errorText, Panel, useRefreshEvent } from "./common";
 import { locks, TabLoading, useAnchor } from "./settings-ui";
-import { useUnsaved } from "@kit/guard/unsaved";
 import { LockNote } from "@/shared/locks";
 
 type Org = {
-  organiser_name?: string;
-  organisation?: string;
-  contact_email?: string;
-  purpose?: string;
-  expected_participants?: number | null;
   join_url?: string;
   judge_url?: string;
 };
 const org = (d: TabProps["d"]) => (d.organiser || {}) as Org;
-
-export function DetailsTab({ d }: TabProps) {
-  const api = useHack();
-  const toast = useToast();
-  const slug = d.event.slug;
-  const refresh = useRefreshEvent(slug);
-  // The service keeps these editable after the event ends; only an inspection stops them.
-  const lock = locks(d).admin;
-  const o = org(d);
-  const saved = { name: o.organiser_name || "", org: o.organisation || "", email: o.contact_email || "", purpose: o.purpose || "", n: o.expected_participants == null ? "" : String(o.expected_participants) };
-  const key = JSON.stringify(saved);
-  const [f, setF] = useState(saved);
-  const [errs, setErrs] = useState<Record<string, string>>({});
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => setF(saved), [key]);
-  const dirty = JSON.stringify(f) !== key;
-  useUnsaved(dirty);
-  const save = async () => {
-    const e: Record<string, string> = {};
-    if (!/^[1-9]\d*$/.test(f.n.trim()) || Number(f.n) > 100000) e.n = "Expected participants must be between 1 and 100000.";
-    if (f.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) e.email = "Enter an email address like name@example.com.";
-    setErrs(e);
-    if (Object.keys(e).length) return;
-    setBusy(true);
-    setError("");
-    try {
-      await api.event.update(slug, { organiser_name: f.name, organisation: f.org, contact_email: f.email, purpose: f.purpose, expected_participants: Number(f.n) });
-      await refresh();
-      toast("Saved");
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <>
-      <LockNote reason={lock} />
-      <Panel title="Organiser details">
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save();
-          }}
-        >
-          <Field id="set-name" label="Your name" hint="Shown on the event page.">
-            <Input id="set-name" maxLength={100} value={f.name} disabled={!!lock} onChange={(e) => setF({ ...f, name: e.target.value })} />
-          </Field>
-          <Field id="set-org" label="Organisation or community">
-            <Input id="set-org" maxLength={120} value={f.org} disabled={!!lock} onChange={(e) => setF({ ...f, org: e.target.value })} />
-          </Field>
-          <Field id="set-email" label="Contact email" error={errs.email}>
-            <Input id="set-email" type="email" value={f.email} disabled={!!lock} onChange={(e) => setF({ ...f, email: e.target.value })} aria-invalid={!!errs.email} />
-          </Field>
-          <Field id="set-purpose" label="What the event is for" hint="Only you and Simple Hack see this.">
-            <Textarea id="set-purpose" maxLength={1000} value={f.purpose} disabled={!!lock} onChange={(e) => setF({ ...f, purpose: e.target.value })} />
-          </Field>
-          <Field id="set-n" label="Expected participants" error={errs.n}>
-            <Input id="set-n" type="number" inputMode="numeric" min={1} max={100000} value={f.n} disabled={!!lock} onChange={(e) => setF({ ...f, n: e.target.value })} className="max-w-40" aria-invalid={!!errs.n} />
-          </Field>
-          <SaveFoot dirty={dirty} busy={busy} disabled={!!lock} error={error} onDiscard={() => setF(saved)} />
-        </form>
-      </Panel>
-    </>
-  );
-}
 
 type Person = { user_id: string; name?: string; email?: string };
 type Ask = { remove: Person } | null;

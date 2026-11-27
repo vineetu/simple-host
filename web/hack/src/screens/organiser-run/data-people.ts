@@ -6,7 +6,6 @@ export type Application = {
   display_name: string;
   email?: string;
   status: "pending" | "approved" | "rejected" | string;
-  joined_via?: "link" | "applied" | string;
   joined_at?: string;
   answers?: { prompt: string; answer?: string }[];
 };
@@ -56,16 +55,12 @@ export function matchesRole(p: Person, f: RoleFilter): boolean {
   }
 }
 
-export type AppFilters = { from: "all" | "applied" | "link"; sort: "oldest" | "newest" };
-export const NO_FILTERS: AppFilters = { from: "all", sort: "oldest" };
+export type AppFilters = { sort: "oldest" | "newest" };
+export const NO_FILTERS: AppFilters = { sort: "oldest" };
 
-export const filtersActive = (f: AppFilters) => f.from !== "all" || f.sort !== "oldest";
-
-/** visibleApplications is the waiting list through the filters (the API gives them oldest first; newest is that reversed). */
+/** visibleApplications is the waiting list in the chosen order (the API gives them oldest first; newest is that reversed). */
 export function visibleApplications(pending: Application[], f: AppFilters): Application[] {
-  let out = pending.slice();
-  if (f.from === "applied") out = out.filter((a) => a.joined_via !== "link");
-  else if (f.from === "link") out = out.filter((a) => a.joined_via === "link");
+  const out = pending.slice();
   if (f.sort === "newest") out.reverse();
   return out;
 }
