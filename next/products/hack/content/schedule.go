@@ -127,3 +127,35 @@ func timedRows(free []ScheduleItem, fixed []FixedRow, loc *time.Location) []time
 	}
 	return rows
 }
+
+// cuePoint is how long a row with no end stays "now".
+const cuePoint = 15 * time.Minute
+
+// dueCues is, per move a row asks for (ScheduleMoves), the latest-starting
+// timed row that asks for it and whose time has come (the first wins a
+// tie): the organisers' own rows and the fixed ones (R3). Nothing moves by
+// itself; Home only names the row.
+func dueCues(items []ScheduleItem, fixed []FixedRow, loc *time.Location, now time.Time) map[string]core.Cue {
+	best := map[string]timedRow{}
+	for _, r := range timedRows(items, fixed, loc) {
+		if _, ok := ScheduleMoves[r.prompt]; !ok || r.AllDay || r.Start.After(now) {
+			continue
+		}
+		if b, ok := best[r.prompt]; !ok || r.Start.After(b.Start) {
+			best[r.prompt] = r
+		}
+	}
+	out := map[string]core.Cue{}
+	for move, r := range best {
+		key := r.key
+		if key == "" {
+			key = "row"
+		}
+		isNow := now.Before(r.Start.Add(cuePoint))
+		if r.HasEnd {
+			isNow = now.Before(r.End)
+		}
+		out[move] = core.Cue{Key: key, Title: r.Title, StartAt: r.Start.UTC().Format(time.RFC3339), Now: isNow}
+	}
+	return out
+}

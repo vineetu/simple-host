@@ -49,6 +49,8 @@ type step struct {
 	TargetID       string `json:"target_id,omitempty"`
 	Link           *link  `json:"link"`
 	DeadlinePassed bool   `json:"deadline_passed,omitempty"`
+	// Cue is the schedule row that asks for this move now (R3), if any.
+	Cue *core.Cue `json:"cue,omitempty"`
 }
 
 type checklist struct {
@@ -118,6 +120,24 @@ func readFacts(ctx context.Context, a *app.App, q db.Q, ev core.Event) (facts, e
 	f.accept, f.listed = su.AcceptNewPeople, su.Listed
 	f.page, err = core.PageReady.Get(ctx, a, q, ev.ID)
 	return f, err
+}
+
+// cue puts on the next step the schedule row that asks for its move (R3).
+func cue(ctx context.Context, a *app.App, ev core.Event, s *step) error {
+	if s == nil {
+		return nil
+	}
+	move := s.Stage
+	if s.Kind == "publish_results" {
+		move = s.Kind
+	} else if s.Kind != "stage" {
+		return nil
+	}
+	cues, err := core.DueCues.Get(ctx, a, a.DB, ev.ID)
+	if c, ok := cues[move]; ok {
+		s.Cue = &c
+	}
+	return err
 }
 
 // organiserList is the organiser's checklist and next step.

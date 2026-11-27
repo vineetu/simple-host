@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"simplehost/core/testkit"
 	"simplehost/products/hack/core"
@@ -109,10 +110,19 @@ func TestNextStep(t *testing.T) {
 	}
 	r = k.Call(t, org, "PUT", E+"/rubric", map[string]any{"criteria": []map[string]any{{"name": "Idea", "weight": 100, "max_points": 10}}})
 	want(t, "rubric", r.Status, r.Body, 200, "Idea")
+	// A schedule row that asks to open sign-up, and has started, is the
+	// next step's cue (R3).
+	start := time.Now().Add(-5 * time.Minute).UTC()
+	r = k.Call(t, org, "PUT", E+"/content", map[string]any{"schedule": []map[string]any{{"title": "Kickoff",
+		"start_at": start.Format(time.RFC3339), "end_at": start.Add(time.Hour).Format(time.RFC3339), "prompt": "open"}}})
+	want(t, "schedule", r.Status, r.Body, 200, "Kickoff")
 	r = k.Call(t, org, "GET", E, nil)
 	n := next(t, r.Body)
 	if n["item_id"] != "o.open" || n["kind"] != "stage" || n["stage"] != "open" || !strings.Contains(n["does"].(string), "join link") {
 		t.Fatalf("next step after the rubric: %v", n)
+	}
+	if c, _ := n["cue"].(map[string]any); c["title"] != "Kickoff" || c["key"] != "row" || c["now"] != true {
+		t.Fatalf("the schedule cue: %v", n["cue"])
 	}
 	r = k.Call(t, org, "POST", E+"/stage", map[string]any{"stage": n["stage"]})
 	want(t, "press "+n["label"].(string), r.Status, r.Body, 200, `"stage":"open"`)

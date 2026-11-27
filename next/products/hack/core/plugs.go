@@ -38,6 +38,15 @@ type (
 	// PageFilled is which optional parts of the event page are filled (the
 	// checklist reads them).
 	PageFilled struct{ About, Schedule, Prizes, FAQ, Sponsors bool }
+	// Cue is a schedule row whose time has come and that asks for a move
+	// (R3): Home's next step names it ("Kickoff is now. Start building?").
+	// Key is a fixed row's key, or "row" for the organisers' own.
+	Cue struct {
+		Key     string `json:"key"`
+		Title   string `json:"title"`
+		StartAt string `json:"start_at"`
+		Now     bool   `json:"now"`
+	}
 )
 
 // people's facts.
@@ -168,6 +177,7 @@ var (
 	EventLook   = newFact[string, Look]("event look", "content")
 	WebsiteMode = newFact[string, string]("website mode", "content") // builtin or custom
 	PageReady   = newFact[string, PageFilled]("page filled", "content")
+	DueCues     = newFact[string, map[string]Cue]("due schedule cues", "content") // event id: move -> its latest due row
 
 	// people
 	SignupOf = newFact[string, Signup]("sign-up", "people")

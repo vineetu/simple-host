@@ -113,6 +113,9 @@ func (h *handler) organiserView(ctx context.Context, x core.Access, out map[stri
 	}
 	cl := organiserList(f, ev.Deadline.Valid && !core.Now().Before(ev.Deadline.Time))
 	resolve(&cl, a, ev.Slug)
+	if err := cue(ctx, a, ev, cl.Next); err != nil {
+		return err
+	}
 	su, err := core.SignupOf.Get(ctx, a, a.DB, ev.ID)
 	if err != nil {
 		return err

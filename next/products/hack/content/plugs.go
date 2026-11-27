@@ -40,6 +40,21 @@ func init() {
 		p, err := read(ctx, q, eventID)
 		return filled(p), err
 	})
+	core.DueCues.Provide("content", func(ctx context.Context, a *app.App, q db.Q, eventID string) (map[string]core.Cue, error) {
+		ev, err := core.EventByID(ctx, q, eventID)
+		if err != nil {
+			return nil, err
+		}
+		p, err := read(ctx, q, eventID)
+		if err != nil {
+			return nil, err
+		}
+		in := fixedInputs{Event: ev, Organiser: true}
+		if in.JudgingCloses, err = core.JudgingClosesAt.Get(ctx, a, q, eventID); err != nil {
+			return nil, err
+		}
+		return dueCues(p.Doc.Schedule, fixedSchedule(in), location(ev), core.Now()), nil
+	})
 
 	words(core.Tagline, "tagline", 0, 200, true, func(p Page) string { return p.Tagline })
 	words(core.About, "about", 0, 10000, false, func(p Page) string { return p.About })
