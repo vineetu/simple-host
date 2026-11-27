@@ -453,7 +453,7 @@ func sponsorViews(ss []Sponsor) []sponsorView {
 func announcementLines(as []announcementIn, loc *time.Location) []announcementLine {
 	var out []announcementLine
 	for _, a := range as {
-		out = append(out, announcementLine{Body: a.Text, When: a.At.In(loc).Format("2 Jan 2006"), Pinned: a.Pinned,
+		out = append(out, announcementLine{Title: a.Title, Body: a.Text, When: a.At.In(loc).Format("2 Jan 2006"), Pinned: a.Pinned,
 			BodyHTML: template.HTML(hackevents.AnnouncementHTML(a.Text))})
 	}
 	return out
@@ -461,6 +461,7 @@ func announcementLines(as []announcementIn, loc *time.Location) []announcementLi
 
 // announcementIn is an announcement as messages gives it.
 type announcementIn struct {
+	Title  string
 	Text   string
 	At     time.Time
 	Pinned bool

@@ -122,9 +122,8 @@ func TestAnnouncement(t *testing.T) {
 	if n := unread(t, k, f.Event, f.Participant); n != 1 {
 		t.Fatalf("participant's home shows %d unread", n)
 	}
-	public, err := core.Announcements.Get(context.Background(), k.App, k.App.DB, f.Event.ID)
-	if err != nil || len(public) != 1 || !strings.Contains(public[0].Text, "zoom.us") {
-		t.Fatalf("public page: %+v %v", public, err)
+	if r := k.Call(t, f.Participant, "GET", "/e/kick", nil); !strings.Contains(r.Body, "Kickoff") || !strings.Contains(r.Body, "zoom.us") {
+		t.Fatalf("public page: %d %s", r.Status, r.Body)
 	}
 	sweep(t, k)
 	if m := mails(t, k, f.Participant, "https://zoom.us/j/123"); len(m) != 1 || !strings.Contains(m[0].Subject, "Kickoff") || !strings.Contains(m[0].Text, "https://kick.simple-hack.app/") {

@@ -135,7 +135,7 @@ func (h *handler) load(ctx context.Context, ev core.Event) (pageData, error) {
 	}
 	var in []announcementIn
 	for _, x := range as {
-		in = append(in, announcementIn{Text: x.Text, At: x.At, Pinned: x.Pinned})
+		in = append(in, announcementIn{Title: x.Title, Text: x.Text, At: x.At, Pinned: x.Pinned})
 	}
 	loc, _ := eventLocation(ev.TimeZone)
 	d.Announcements = announcementLines(in, loc)
@@ -338,7 +338,7 @@ func (h *handler) public(w http.ResponseWriter, r *http.Request) error {
 	}
 	anns := []map[string]any{}
 	for _, a := range d.Announcements {
-		anns = append(anns, map[string]any{"body": a.Body, "body_html": string(a.BodyHTML), "pinned": a.Pinned})
+		anns = append(anns, map[string]any{"title": a.Title, "body": a.Body, "body_html": string(a.BodyHTML), "pinned": a.Pinned})
 	}
 	subs := []map[string]any{}
 	for _, s := range d.Submissions {

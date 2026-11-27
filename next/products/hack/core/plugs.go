@@ -155,7 +155,7 @@ type (
 type (
 	// Announcement is one of the event's announcements, the pinned first.
 	Announcement struct {
-		ID, Text string
+		ID, Title, Text string
 		Pinned   bool
 		At       time.Time
 	}

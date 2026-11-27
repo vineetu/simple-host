@@ -17,7 +17,7 @@ func init() {
 		xs, err := list(ctx, q, eventID, "")
 		out := make([]core.Announcement, 0, len(xs))
 		for _, x := range xs {
-			out = append(out, core.Announcement{ID: x.ID, Text: x.Body, Pinned: x.Pinned, At: x.CreatedAt})
+			out = append(out, core.Announcement{ID: x.ID, Title: x.Title, Text: x.Body, Pinned: x.Pinned, At: x.CreatedAt})
 		}
 		return out, err
 	})
