@@ -151,6 +151,10 @@ type App struct {
 	// HTTP is for the service's own outbound calls (DNS, Google, ACME,
 	// AgentCat). Guarded is for addresses a browser hands us (push).
 	HTTP, Guarded *http.Client
+	// Streaming is HTTP for an answer streamed for minutes (an AI app's
+	// reply): no total timeout, but the headers within 15 seconds and never
+	// 30 seconds without a byte; the caller's context sets the deadline.
+	Streaming *http.Client
 	// Countries is the one country lookup (nil: no file, every address "").
 	Countries *geo.Countries
 }
@@ -176,7 +180,7 @@ func New(ctx context.Context, cfg Config, product ...string) (*App, error) {
 	}
 	a := &App{Config: cfg, DB: conn, Routes: web.NewRoutes(), People: &access.People{DB: conn},
 		HTTP: &http.Client{Timeout: 15 * time.Second}, Guarded: guard.Client(10*time.Second, cfg.LoopbackOutbound),
-		Countries: geo.Open(cfg.CountryFile)}
+		Streaming: streaming(15*time.Second, 30*time.Second), Countries: geo.Open(cfg.CountryFile)}
 	a.Mail = mail.Mail{URL: cfg.MailURL, Key: cfg.MailKey, From: cfg.MailFrom, Client: a.HTTP}
 	if a.Sites, err = sites.New(conn, a.People, cfg.DataDir, cfg.AppDomain, cfg.SiteDomain, cfg.PasscodeKey); err != nil {
 		conn.Close()
