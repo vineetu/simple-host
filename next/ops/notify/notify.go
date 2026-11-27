@@ -225,7 +225,8 @@ func Feed(ctx context.Context, a *app.App, personID string, after int64) ([]Even
 
 // stream is the AI app's event stream (MCP, GET /mcp): each event as a
 // notifications/message, with its id so a reconnect (Last-Event-ID) misses
-// nothing. Without Last-Event-ID it starts from now.
+// nothing. Without Last-Event-ID it starts from now. It ends when the
+// caller's key or token stops working (checked every 10 s).
 func (h *handler) stream(w http.ResponseWriter, r *http.Request) error {
 	c := web.CallerOf(r)
 	if c.ID == "" {
@@ -245,7 +246,16 @@ func (h *handler) stream(w http.ResponseWriter, r *http.Request) error {
 	if flusher != nil {
 		flusher.Flush()
 	}
+	checked := time.Now()
 	for {
+		// The key or app token is checked again every 10 s, read-only: one
+		// revoked or disconnected, or a suspended person, ends the stream.
+		if time.Since(checked) >= 10*time.Second {
+			if ok, err := h.a.People.StillValid(r, c.ID); err != nil || !ok {
+				return nil
+			}
+			checked = time.Now()
+		}
 		events, err := Feed(r.Context(), h.a, c.ID, after)
 		if err != nil {
 			return nil // the stream ends; the app reconnects with Last-Event-ID
