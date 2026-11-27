@@ -31,7 +31,7 @@ Events move through Draft, Sign-up open, Building, Judging, Results and Ended. `
 
 **Entries and time.** `hack_get_entries` shows each entry as ready, missing, incomplete or excluded. An incomplete entry is still judged. `hack_set_entry_excluded` takes it out after you confirm. `hack_set_team_deadline` gives one team extra time, and an empty value gives back the event's. Extra time ends once Judging has begun. A team's website stops taking changes at its deadline. `hack_take_down_team_site` takes a site down for bad content, with a reason. Ask first.
 
-**Talking.** `hack_post_announcement` posts to everyone. `email_participants` also emails people with email updates on. Ask before emailing. `hack_edit_announcement` does not email again. `hack_delete_announcement` removes one. Each team has one thread with the organisers: `hack_get_team_messages` reads it and `hack_message_team` writes to one or more teams. Reminders are fixed: teams 24 hours and 1 hour before their deadline if something required is missing, and judges 24 hours before judging ends. Choose no times.
+**Talking.** `hack_post_announcement` posts to everyone. `email_participants` also emails people with email updates on. Ask before emailing. `hack_edit_announcement` does not email again. `hack_delete_announcement` removes one. Each team has one thread with the organisers: `hack_get_team_messages` reads it and `hack_message_team` writes to one or more teams. Reminders are fixed: teams 24 hours and 1 hour before their deadline if something required is missing, and judges 24 hours before judging ends. Choose no times. `hack_set_reminders` turns them off or on for the event.
 
 **The event website.** The built-in page needs nothing. For your own page, use `hack_get_event` for the site name and publish with `publish_site`, giving that site and the event as owner. Switch with `hack_set_event_website_mode`. The built-in page keeps your files. Use the address `publish_site` returns, and never write one yourself.
 
@@ -39,7 +39,7 @@ Events move through Draft, Sign-up open, Building, Judging, Results and Ended. `
 
 `hack_assign_judges` plans who judges which team: preview, confirm, then `apply`, or send hand edits as `grid`. It refuses if scores would stop counting and says how many. Set track panels in `hack_set_judging_settings`. `hack_set_conflict` declares a conflict for any judge. `hack_get_judging_dashboard` shows progress with no totals. Moving to Judging notifies every judge. Set `judging_ends_at` so they get a reminder. To judge yourself, tick `organiser_judges` and use `judge-hackathon`.
 
-From Judging on, `hack_list_submissions` shows every team's card and site, with no scores. People's choice is open to anyone signed in during Judging: `hack_get_voting` shows the ballot. The count is hidden until you publish.
+From Judging on, `hack_list_submissions` shows every team's card and site, with no scores. People's choice is open to anyone signed in during Judging: `hack_set_peoples_choice` turns it on or off, and `hack_get_voting` shows the ballot. The count is hidden until you publish.
 
 In Results, `hack_preview_results` shows the standings and tie groups. A tie may stand, so equal teams share a place and publishing is never blocked. Give `rank_overrides` only for the tie groups you choose to order, each team with its own place. `hack_set_results_view` chooses winners or full ranking, totals, and whether entries are public. Ask, then `hack_publish_results`. You can publish again after a fix. Moving to the Results stage publishes nothing.
 
@@ -53,4 +53,4 @@ Ask first before opening sign-up or emailing people. The same goes for new join 
 
 **Leaving.** `hack_leave_event` says what happened. A departed judge's scores keep counting. `hack_delete_former_judge_scores` removes them, after you ask.
 
-The Ask helper and webhooks are set on the website, not through this connector.
+Webhooks call your own server when a visitor saves something on a site: `hack_get_webhooks`, `hack_add_webhook` (its signing secret is shown once) and `hack_remove_webhook`, for the event's own site. Pause, test and the delivery log are on the website. The Ask helper is on the website only.
