@@ -1,31 +1,20 @@
-// Signing in, exactly as the old app does it (products/hack/webassets/static/hack/app.js):
-// the account's API key lives in this browser's localStorage ("apiKey") and goes
-// out as X-API-Key; POST /v1/sso/session binds the browser's SSO cookie to it so
-// team and event sites sign the person in too. Sign-in is its own screen
-// (/signin, screens/public/SignIn.tsx); this app sends people there and back with ?next.
+// Signing in is the platform's: its session cookie (which this page cannot
+// read) and the X-SH-CSRF header on writes (lib/call.ts). No key is kept in
+// this browser. Sign-in is its own screen (/signin, screens/public/SignIn.tsx);
+// this app sends people there and back with ?next.
 
-const KEY = "apiKey";
 const NEXT_KEY = "sh-hack-next";
-
-export function apiKey(): string {
-  try {
-    return localStorage.getItem(KEY) || "";
-  } catch {
-    return "";
-  }
-}
-
-/** startSSO refreshes this browser's SSO cookie from the key (once per page load, as the old app does). */
-export function startSSO(): void {
-  const key = apiKey();
-  if (!key) return;
-  fetch("/v1/sso/session", { method: "POST", headers: { "X-API-Key": key, "Content-Type": "application/json" } }).catch(() => {});
-}
 
 /** joinPath is a link page that works signed out (join, judge, organiser and team links, apply). */
 export function joinPath(path: string): boolean {
   const p = path.replace(/\/+$/, "");
   return /^\/(join|judge|organiser|team)\/[^/]+$/.test(p) || /^\/e\/[^/]+\/apply$/.test(p);
+}
+
+/** worksSignedOut is a screen that stays put when nobody is signed in: the link pages, sign-in and People's choice. */
+export function worksSignedOut(path: string): boolean {
+  const p = path.replace(/\/+$/, "");
+  return joinPath(p) || p === "/signin" || /^\/e\/[^/]+\/vote$/.test(p);
 }
 
 /** safeNext is a same-origin path to come back to after signing in, or "". */
@@ -63,20 +52,8 @@ export function goSignIn(): void {
   location.assign(arrival("/signin?next=" + encodeURIComponent(next)));
 }
 
-/** forget drops what this browser keeps for the signed-in person: the key and the assistant's chats. */
+/** forget drops what this browser keeps for the signed-in person: the assistant's chats. */
 export function forget(): void {
-  for (const k of [KEY, "sh-email-nonce"])
-    try {
-      localStorage.removeItem(k);
-    } catch {
-      /* storage blocked */
-    }
-  for (const k of ["sh-google-nonce", "sh-connect-nonce"])
-    try {
-      sessionStorage.removeItem(k);
-    } catch {
-      /* storage blocked */
-    }
   try {
     const stale: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
@@ -89,10 +66,18 @@ export function forget(): void {
   }
 }
 
-/** signedOut is what a refused key does: forget it, then sign in again (a link page stays put). */
+/** dropOldKey removes the account key the old app kept in this browser ("apiKey"), so none stays behind. */
+export function dropOldKey(): void {
+  try {
+    localStorage.removeItem("apiKey");
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/** signedOut is what a refused session does: sign in again (a page that works signed out stays put). */
 export function signedOut(): void {
-  forget();
-  if (joinPath(location.pathname)) return;
+  if (worksSignedOut(location.pathname)) return;
   goSignIn();
 }
 

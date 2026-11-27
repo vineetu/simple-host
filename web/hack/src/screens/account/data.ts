@@ -1,7 +1,7 @@
 // Account and Create event: the plain logic (account.js, connect-steps.js,
 // organiser-create-event.js, _orgA-util.js), kept free of React for the tests.
 import type { ApiError } from "@kit/api/call";
-import type { Account, Connection, Identity } from "@/lib/client/me";
+import type { App, Key } from "@/lib/client/me";
 import type { ConnectApp, ConnectStep } from "@/lib/client/hack";
 
 /** site is where this app runs. The catalogue pins it so its pictures do not depend on the port it is served from. */
@@ -29,36 +29,10 @@ export function errText(e: unknown, fallback = "Something went wrong."): string 
   return err?.message || fallback;
 }
 
-/** Words is how the account is named on this screen (account.js paintAccount). */
-export type Words = {
-  /** The account's identifying word: what Delete asks to type, and what Google linking names. */
-  email: string;
-  /** What DELETE /v1/me is sent as confirm (the handle when there is one). */
-  confirm: string;
-  /** A real address to show on the Email part, or "". */
-  realEmail: string;
-  login: string;
-};
-
-export function words(me: Account): Words {
-  const email = String(me.login || me.email || me.username || "");
-  const username = String(me.username || "");
-  return {
-    email,
-    confirm: me.handle ? String(me.handle) : email,
-    realEmail: String(me.email || (username.includes("@") ? username : "")),
-    login: String(me.login || ""),
-  };
-}
-
-/** canOpen is false for a team key, the platform admin, or a key with no person behind it: they see a note instead. */
-export const canOpen = (me: Account) => !(me.team || me.username === "admin" || !(me.username || me.email));
-
-/** accountErr is a refusal's sentence with the account's internal names taken out (account.js accountErr). */
-export function accountErr(e: unknown, w: Words | null, fallback = "Something went wrong"): string {
+/** accountErr is a refusal's sentence with internal ids taken out (account.js accountErr). */
+export function accountErr(e: unknown, fallback = "Something went wrong"): string {
   const err = e as Partial<ApiError>;
-  let msg = (err?.status ?? 0) > 0 && err?.message ? err.message : err?.status === 0 ? "Cannot reach the server." : fallback;
-  if (w && w.confirm && w.confirm !== w.email && msg.includes(w.confirm)) msg = msg.split(w.confirm).join("your account");
+  const msg = (err?.status ?? 0) > 0 && err?.message ? err.message : err?.status === 0 ? "Cannot reach the server." : fallback;
   return msg.replace(/\bu-[0-9a-f]{4,}\b/gi, "your account");
 }
 
@@ -76,29 +50,26 @@ export function ago(iso: string | undefined, now = Date.now()): string {
   return d + " day" + (d === 1 ? "" : "s") + " ago";
 }
 
-/** providerName is who a linked sign-in is from. */
-export const providerName = (i: Identity, oidcLabel: string) =>
-  i.provider === "github" ? "GitHub" : i.provider === "oidc" ? oidcLabel || "your company account" : "Google";
-
-/** identityLine is a linked sign-in's sentence. */
-export function identityLine(i: Identity, who: string, linked: string): string {
-  let line = who + " sign-in: " + (i.email || "no email shared");
-  if (linked) line += ", linked " + linked;
-  return line + ". This " + who + " account can sign in to yours.";
+/** appRows is the connected AI apps, most recently connected first, each with its line. */
+export function appRows(list: App[], now = Date.now()): { app: App; name: string; line: string }[] {
+  const at = (a: App) => new Date(a.connected_at || 0).getTime() || 0;
+  return list
+    .slice()
+    .sort((a, b) => at(b) - at(a))
+    .map((app) => {
+      const when = ago(app.connected_at, now);
+      return { app, name: app.name || "An AI app", line: when ? "Connected " + when : "" };
+    });
 }
 
-/** connections sorts the AI apps most recently used first and names each (with its device when two share a name). */
-export function connectionRows(list: Connection[], now = Date.now()): { c: Connection; name: string; line: string }[] {
-  const at = (c: Connection) => new Date(c.last_used_at || c.connected_at || 0).getTime() || 0;
-  const sorted = list.slice().sort((a, b) => at(b) - at(a));
-  return sorted.map((c) => {
-    const app = c.name || "an AI app";
-    const name = c.device && sorted.filter((o) => (o.name || "an AI app") === app).length > 1 ? app + " (" + c.device + ")" : app;
-    const teams = (c.teams || []).map((t) => t.team + " in " + t.event);
-    const teamNames = teams.length < 2 ? teams[0] : teams.slice(0, -1).join(", ") + " and " + teams[teams.length - 1];
-    const used = ago(c.last_used_at, now);
-    return { c, name, line: (used ? "Last used " + used + " · " : "") + (teams.length ? "Publishes to " + teamNames : "Hasn't picked a team yet") };
-  });
+/** keyLine is a named key's line: its last four characters, when it was made and last used. */
+export function keyLine(k: Key, now = Date.now()): string {
+  const parts = ["Ends in " + k.last4];
+  const made = ago(k.created_at, now);
+  if (made) parts.push("made " + made);
+  const used = ago(k.last_used_at || undefined, now);
+  parts.push(used ? "last used " + used : "never used");
+  return parts.join(" · ");
 }
 
 /** stepsFor is one app's connect steps: the hosted directory path on the hosted instance, with the by-address fallback after it (connect-steps.js). */
@@ -107,54 +78,6 @@ export function stepsFor(app: ConnectApp, origin: string): (ConnectStep & { fall
   const steps: (ConnectStep & { fallback?: string })[] = ((hosted && app.connect_hosted) || app.connect || []).map((s) => ({ ...s }));
   if (hosted && app.fallback && steps.length) steps[steps.length - 1].fallback = app.fallback;
   return steps;
-}
-
-// ---- Google linking: the old app's sign-in mechanics, unchanged (app.js saveNext/startOAuthProvider) ----
-
-const NEXT_KEY = "sh-hack-next";
-const GOOGLE_NONCE = "sh-google-nonce";
-
-function b64url(bytes: Uint8Array): string {
-  let s = "";
-  bytes.forEach((b) => (s += String.fromCharCode(b)));
-  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-export async function nonceHash(n: string): Promise<string> {
-  return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(n))));
-}
-
-type Arrival = { url: (u: string) => string };
-const arrival = (u: string) => ((window as unknown as { SHArrival?: Arrival }).SHArrival?.url(u) ?? u);
-
-/**
- * linkGoogle leaves for Google with /account as where to come back to. It is
- * signing in with Google: the server attaches the Google account to whichever
- * account its verified email matches. Returns false when the browser blocks
- * the storage the return trip needs (nothing happens then).
- */
-export async function linkGoogle(oauthStart: (provider: string, returnTo: string) => string): Promise<boolean> {
-  try {
-    sessionStorage.setItem(NEXT_KEY, "/account");
-  } catch {
-    /* storage blocked */
-  }
-  try {
-    localStorage.setItem(NEXT_KEY, JSON.stringify({ path: "/account", exp: Date.now() + 30 * 60 * 1000 }));
-  } catch {
-    /* storage blocked */
-  }
-  const r = new Uint8Array(32);
-  crypto.getRandomValues(r);
-  const n = b64url(r);
-  try {
-    sessionStorage.setItem(GOOGLE_NONCE, n);
-  } catch {
-    return false;
-  }
-  const hash = await nonceHash(n);
-  location.assign(oauthStart("google", arrival(location.origin + "/?cn=" + hash)));
-  return true;
 }
 
 // ---- Create event ----

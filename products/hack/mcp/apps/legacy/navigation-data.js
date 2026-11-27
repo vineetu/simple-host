@@ -1165,22 +1165,6 @@ export const navigation = {
       "action_label": "Edit"
     },
     {
-      "id": "o.handover",
-      "kind": "setting",
-      "label": "Hand over event",
-      "role": "organiser",
-      "screen": "organiser-settings",
-      "section": "settings",
-      "tab": "danger",
-      "anchor": "leave",
-      "href_pattern": "/e/{slug}/manage?s=settings&tab=danger#leave",
-      "nav": false,
-      "order": 560,
-      "group": "Set up",
-      "settings_group": "event",
-      "action_label": "Edit"
-    },
-    {
       "id": "o.delete",
       "kind": "setting",
       "label": "Delete event",

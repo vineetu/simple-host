@@ -1,17 +1,17 @@
-// Connected AI apps (Account): every app connected to the account, most
-// recently used first, with Disconnect; under them the same per-app connect
+// Connected AI apps (Account): every app connected to the account (from
+// GET /v1/me), newest first, with Disconnect; under them the same per-app connect
 // steps as /get-started (hack-connect-steps.json), in a disclosure that is
 // open while nothing is connected (account.js loadConnectCard).
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@kit/components/ui/button";
-import { FieldMessage } from "@kit/components/ui/input";
 import { Section } from "@kit/components/ui/page-shell";
 import { Skeleton } from "@kit/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kit/components/ui/tabs";
 import { useHack } from "@/lib/client";
 import type { ConnectApp, ConnectStep } from "@/lib/client/hack";
-import { accountErr, connectionRows, site, stepsFor, type Words } from "./data";
+import type { Me } from "@/lib/client/me";
+import { appRows, site, stepsFor } from "./data";
 import type { Ask } from "./Ask";
 import { CopyRow } from "@/shared/CopyRow";
 
@@ -85,36 +85,22 @@ function Steps() {
   );
 }
 
-export function ConnectApps({ w, ask }: { w: Words; ask: Ask }) {
+export function ConnectApps({ me, ask }: { me: Me; ask: Ask }) {
   const api = useHack();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["connections"], queryFn: () => api.me.connectionList() });
   const [userOpen, setUserOpen] = useState<boolean | null>(null);
-  const rows = q.data ? connectionRows(q.data) : [];
-  const state = q.isPending ? "loading" : q.isError ? "error" : rows.length ? "connected" : "none";
-  const open = userOpen ?? (state === "none" || state === "error");
+  const rows = appRows(me.apps || []);
+  const open = userOpen ?? !rows.length;
 
   return (
     <Section title="Connected AI apps">
-      {state === "loading" && (
-        <div role="status" aria-busy="true" aria-label="Loading connected apps">
-          <Skeleton className="h-14 w-full" />
-        </div>
-      )}
-      {state === "error" && (
-        <div className="flex flex-wrap items-center gap-3">
-          <FieldMessage tone="bad">{accountErr(q.error, w, "Could not load connected apps")}</FieldMessage>
-          <Button onClick={() => q.refetch()}>Try again</Button>
-        </div>
-      )}
-      {state === "none" && <p className="text-ink-soft">None yet.</p>}
-      {state === "connected" && (
+      {rows.length ? (
         <ul aria-label="Connected AI apps" className="m-0 list-none rounded-wobble border border-rule bg-card px-3 py-1">
-          {rows.map(({ c, name, line }) => (
-            <li key={c.client_id} className="flex min-h-14 flex-wrap items-center gap-3 border-b border-rule px-1 py-2 last:border-b-0">
+          {rows.map(({ app, name, line }) => (
+            <li key={app.id} className="flex min-h-14 flex-wrap items-center gap-3 border-b border-rule px-1 py-2 last:border-b-0">
               <span className="min-w-0 flex-[1_1_14rem]">
                 <span className="block font-semibold">{name}</span>
-                <span className="block text-sm text-ink-soft">{line}</span>
+                {line && <span className="block text-sm text-ink-soft">{line}</span>}
               </span>
               <Button
                 variant="danger"
@@ -124,8 +110,8 @@ export function ConnectApps({ w, ask }: { w: Words; ask: Ask }) {
                     confirmLabel: "Disconnect",
                     danger: true,
                     run: async () => {
-                      await api.me.removeConnection(c.client_id);
-                      await qc.invalidateQueries({ queryKey: ["connections"] });
+                      await api.me.disconnect(app.id);
+                      await qc.invalidateQueries({ queryKey: ["me"] });
                     },
                     failed: "Could not disconnect app",
                   })
@@ -136,10 +122,12 @@ export function ConnectApps({ w, ask }: { w: Words; ask: Ask }) {
             </li>
           ))}
         </ul>
+      ) : (
+        <p className="text-ink-soft">None yet.</p>
       )}
       <details open={open} onToggle={(e) => setUserOpen((e.target as HTMLDetailsElement).open)} className="mt-4">
         <summary className="flex min-h-11 cursor-pointer items-center font-medium text-accent">
-          {state === "connected" ? "Connect another app" : "Connect an AI app"}
+          {rows.length ? "Connect another app" : "Connect an AI app"}
         </summary>
         {open && <Steps />}
       </details>

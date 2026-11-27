@@ -37,12 +37,7 @@ function At({ url }: { url: string }) {
   return <RouterProvider router={router} />;
 }
 
-// Every entry is signed in unless it clears the key in before().
-try {
-  localStorage.setItem("apiKey", "catalogue");
-} catch {
-  /* storage blocked */
-}
+// Every entry is signed in (fixtures' GET /v1/me) unless its answers refuse GET /v1/me.
 // Lazy screens load before the entry mounts, so the steps wait only for the API.
 void Promise.all(Object.values(registry).map((d) => d.load())).then(() =>
   mountCatalogue(entries, (e, call, client) => (

@@ -7,12 +7,18 @@ import { site } from "./data";
 site.origin = () => "https://simple-hack.app";
 site.host = () => "simple-hack.app";
 
-const ME = { ...me, username: "siti@example.com", has_password: true, login: "siti", signin_alerts: true };
-const KEY_ONLY = { id: "u-key", username: "siti-key", display_name: "Siti Rahma" };
-const IDS = "/v1/me/identities";
-const CONNS = "/v1/me/connections";
+const ME = {
+  ...me,
+  keys: [
+    { id: "k1", name: "deploy script", last4: "7e6f", created_at: "2026-10-03T08:00:00Z", last_used_at: "2026-11-19T10:00:00Z" },
+    { id: "k2", name: "laptop CLI", last4: "a0b9", created_at: "2026-11-01T08:00:00Z", last_used_at: null },
+  ],
+  apps: [
+    { id: "g1", name: "Claude", connected_at: "2026-11-18T08:00:00Z" },
+    { id: "g2", name: "ChatGPT", connected_at: "2026-11-02T10:00:00Z" },
+  ],
+};
 const PREFS = "/v1/hack/preferences";
-const PROVIDERS = "/v1/auth/oauth/providers";
 
 const steps = {
   apps: [
@@ -37,15 +43,7 @@ const steps = {
 
 const base = {
   "/v1/me": ME,
-  [IDS]: { identities: [{ id: "i1", provider: "google", email: "siti.rahma@gmail.com", linked_at: "2026-10-03T08:00:00Z" }] },
-  [CONNS]: {
-    connections: [
-      { client_id: "c1", name: "Claude", device: "Mac", last_used_at: "2026-11-20T08:00:00Z", teams: [{ team: "Lumbung", event: "Jakarta AI Night" }] },
-      { client_id: "c2", name: "ChatGPT", last_used_at: "2026-11-17T10:00:00Z" },
-    ],
-  },
   [PREFS]: { email_updates: true, email_possible: true },
-  [PROVIDERS]: { providers: ["google"], email_enabled: true },
   "/hack-connect-steps.json": steps,
 };
 const acct = (o: Record<string, unknown> = {}) => api({ ...base, ...o });
@@ -53,90 +51,67 @@ const acct = (o: Record<string, unknown> = {}) => api({ ...base, ...o });
 export const entries: Entry[] = [
   { id: "account.loading", title: "Account: loading", url: "/account", api: acct({ "/v1/me": "pending" }) },
   { id: "account.error", title: "Account: did not load", url: "/account", api: acct({ "/v1/me": refuse(500, "error", "Something went wrong. Try again.") }) },
-  { id: "account.not-a-person", title: "Account: a team key or the platform admin", url: "/account", api: acct({ "/v1/me": { username: "admin" } }) },
   { id: "account.leave-unsaved", title: "Account: leaving with an unsaved name asks first", url: "/account", api: acct(), steps: [{ fill: ["#acct-name", "Siti R."] }, { click: "text=Your events" }] },
-  { id: "account.loaded", title: "Account: profile (name, email, password, delete)", url: "/account", api: acct() },
-  { id: "account.key-only", title: "Account: a key-only account, no email address", url: "/account", api: acct({ "/v1/me": KEY_ONLY }) },
+  { id: "account.loaded", title: "Account: profile (name, email, download, delete)", url: "/account", api: acct() },
   {
     id: "account.name-refused",
     title: "Account: the name is refused, said under it",
     url: "/account",
-    api: acct({ "PATCH /v1/me": refuse(400, "invalid_display_name", "Enter your name on one line, without special formatting.") }),
+    api: acct({ "PATCH /v1/owners/me": refuse(400, "bad_name", "Give a name on one line, up to 100 characters.") }),
     steps: [{ fill: ["#acct-name", "Siti <b>"] }, { click: "text=Save" }],
   },
-  { id: "account.email-change", title: "Account: change email, the new address", url: "/account", api: acct(), steps: [{ click: "text=Change email" }] },
   {
-    id: "account.email-codes",
-    title: "Account: change email, the two codes",
+    id: "account.download",
+    title: "Account: download my data, on its way by email",
     url: "/account",
-    api: acct({ "POST /v1/me/email": { email: "siti.new@example.com", current_email: "siti@example.com" } }),
-    steps: [{ click: "text=Change email" }, { fill: ["#acct-email-input", "siti.new@example.com"] }, { click: "text=Send codes" }],
-  },
-  {
-    id: "account.email-codes-missing",
-    title: "Account: change email, codes not filled in",
-    url: "/account",
-    api: acct({ "POST /v1/me/email": { email: "siti.new@example.com", current_email: "siti@example.com" } }),
-    steps: [{ click: "text=Change email" }, { fill: ["#acct-email-input", "siti.new@example.com"] }, { click: "text=Send codes" }, { fill: ["#acct-code", "12"] }, { click: "text=Change email" }],
-  },
-  {
-    id: "account.password-mismatch",
-    title: "Account: password, the new ones do not match",
-    url: "/account",
-    api: acct(),
-    steps: [{ fill: ["#acct-password-current", "old-password"] }, { fill: ["#acct-password-new", "new-password-1"] }, { fill: ["#acct-password-confirm", "new-password-2"] }, { click: "text=Change password" }],
+    api: acct({ "POST /v1/me/export": { status: "queued", says: "We are making it. You will get an email with a link when it is ready." } }),
+    steps: [{ click: "text=Download my data" }],
   },
   { id: "account.delete", title: "Account: delete, type to confirm", url: "/account", api: acct(), steps: [{ click: "text=Delete account" }] },
   {
     id: "account.delete-blocked",
-    title: "Account: delete refused while organising",
+    title: "Account: delete refused while the only organiser",
     url: "/account",
-    api: acct({ "DELETE /v1/me": refuse(409, "organiser_active", "You're organising Green Campus Hack. End it or hand it over first.") }),
-    steps: [{ click: "text=Delete account" }, { fill: ["#acct-delete-input", "siti"] }, { click: "[role=dialog] button[type=submit]" }],
+    api: acct({ "DELETE /v1/me": refuse(409, "only_organiser", "You're the only organiser of Green Campus Hack. End it, or invite another organiser first.") }),
+    steps: [{ click: "text=Delete account" }, { fill: ["#acct-delete-input", "siti@example.com"] }, { click: "[role=dialog] button[type=submit]" }],
   },
   {
     id: "account.deleted",
     title: "Account: deleted",
     url: "/account",
     api: acct({ "DELETE /v1/me": {} }),
-    steps: [{ click: "text=Delete account" }, { fill: ["#acct-delete-input", "siti"] }, { click: "[role=dialog] button[type=submit]" }],
+    steps: [{ click: "text=Delete account" }, { fill: ["#acct-delete-input", "siti@example.com"] }, { click: "[role=dialog] button[type=submit]" }],
   },
-  { id: "account.sign-in", title: "Account: sign-in, Google linked", url: "/account#sign-in", api: acct() },
-  { id: "account.sign-in-none", title: "Account: sign-in, nothing linked, Link Google", url: "/account#sign-in", api: acct({ [IDS]: { identities: [] } }) },
-  { id: "account.sign-in-loading", title: "Account: sign-in, linked sign-ins loading", url: "/account#sign-in", api: acct({ [IDS]: "pending" }) },
-  { id: "account.sign-in-error", title: "Account: sign-in, linked sign-ins did not load", url: "/account#sign-in", api: acct({ [IDS]: refuse(500, "error", "Something went wrong. Try again.") }) },
-  { id: "account.link-google", title: "Account: link Google, asked first", url: "/account#sign-in", api: acct({ [IDS]: { identities: [] } }), steps: [{ click: "text=Link Google" }] },
-  { id: "account.unlink", title: "Account: unlink Google, asked first", url: "/account#sign-in", api: acct(), steps: [{ click: "text=Unlink" }] },
-  { id: "account.new-key", title: "Account: make a new key, asked first", url: "/account#sign-in", api: acct(), steps: [{ click: "text=New key" }] },
+  { id: "account.sign-in", title: "Account: sign-in, named keys", url: "/account#sign-in", api: acct() },
+  { id: "account.keys-none", title: "Account: sign-in, no keys yet", url: "/account#sign-in", api: acct({ "/v1/me": { ...ME, keys: [] } }) },
   {
     id: "account.new-key-shown",
-    title: "Account: the new key, shown once",
+    title: "Account: a new key, shown once",
     url: "/account#sign-in",
-    api: acct({ "POST /v1/me/api-key/rotate": { api_key: "sh_live_8f2c1d9e4b7a6c5d3e2f1a0b9c8d7e6f" } }),
-    steps: [{ click: "text=New key" }, { click: "[role=dialog] button[type=submit]" }],
+    api: acct({ "POST /v1/keys": { id: "k3", name: "agent", key: "sh_live_8f2c1d9e4b7a6c5d3e2f1a0b9c8d7e6f", last4: "7e6f" } }),
+    steps: [{ fill: ["#acct-key-name", "agent"] }, { click: "text=Make key" }],
   },
+  { id: "account.key-revoke", title: "Account: revoke a key, asked first", url: "/account#sign-in", api: acct(), steps: [{ click: "text=Revoke" }] },
   { id: "account.sign-out-everywhere", title: "Account: sign out everywhere, asked first", url: "/account#sign-in", api: acct(), steps: [{ click: "text=Sign out everywhere" }] },
-  { id: "account.apps-loading", title: "Account: AI apps loading", url: "/account#apps", api: acct({ [CONNS]: "pending" }) },
-  { id: "account.apps-none", title: "Account: no AI apps, the steps open", url: "/account#apps", api: acct({ [CONNS]: { connections: [] } }) },
+  { id: "account.apps-none", title: "Account: no AI apps, the steps open", url: "/account#apps", api: acct({ "/v1/me": { ...ME, apps: [] } }) },
   { id: "account.apps-connected", title: "Account: connected AI apps", url: "/account#apps", api: acct() },
-  { id: "account.apps-error", title: "Account: AI apps did not load", url: "/account#apps", api: acct({ [CONNS]: refuse(500, "error", "Something went wrong. Try again.") }) },
   {
     id: "account.apps-other",
     title: "Account: connect steps, other AI apps",
     url: "/account#apps",
-    api: acct({ [CONNS]: { connections: [] } }),
+    api: acct({ "/v1/me": { ...ME, apps: [] } }),
     steps: [{ click: "text=Other AI apps" }],
   },
   { id: "account.apps-disconnect", title: "Account: disconnect an app, asked first", url: "/account#apps", api: acct(), steps: [{ click: "text=Disconnect" }] },
-  { id: "account.emails-on", title: "Account: email preferences on", url: "/account#emails", api: acct() },
-  { id: "account.emails-off", title: "Account: email preferences off", url: "/account#emails", api: acct({ "/v1/me": { ...ME, signin_alerts: false }, [PREFS]: { email_updates: false, email_possible: true } }) },
-  { id: "account.emails-key-only", title: "Account: email preferences, no address", url: "/account#emails", api: acct({ "/v1/me": KEY_ONLY, [PREFS]: { email_updates: true, email_possible: false } }) },
+  { id: "account.emails-on", title: "Account: email updates on", url: "/account#emails", api: acct() },
+  { id: "account.emails-off", title: "Account: email updates off", url: "/account#emails", api: acct({ [PREFS]: { email_updates: false, email_possible: true } }) },
+  { id: "account.emails-key-only", title: "Account: email updates, no address", url: "/account#emails", api: acct({ [PREFS]: { email_updates: true, email_possible: false } }) },
   {
     id: "account.emails-saved",
-    title: "Account: a preference saved, with Undo",
+    title: "Account: email updates saved, with Undo",
     url: "/account#emails",
     api: acct({ "PATCH /v1/hack/preferences": { email_updates: false, email_possible: true } }),
-    steps: [{ click: "input[type=checkbox]@1" }],
+    steps: [{ click: "input[type=checkbox]" }],
   },
 
   // Create event

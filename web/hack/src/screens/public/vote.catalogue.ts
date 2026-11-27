@@ -3,7 +3,7 @@ import { refuse, type Entry } from "@kit/catalogue/harness";
 import { api } from "@/catalogue/fixtures";
 import type { Ballot } from "@/lib/client/voting";
 
-const out = () => localStorage.removeItem("apiKey");
+const OUT = { "/v1/me": refuse(401, "sign_in", "Sign in first.") }; // nobody signed in
 const V = "/v1/hack/events/jakarta-ai-night/vote";
 const MY = "/v1/hack/events/jakarta-ai-night/my-vote";
 const options: Ballot["options"] = [
@@ -25,7 +25,7 @@ const url = "/e/jakarta-ai-night/vote";
 
 export const entries: Entry[] = [
   { id: "public-vote.loading", title: "People's choice: loading", url, api: api({ [V]: "pending" }) },
-  { id: "public-vote.signed-out", title: "People's choice: open, signed out", url, api: api({ [V]: ballot({}) }), before: out },
+  { id: "public-vote.signed-out", title: "People's choice: open, signed out", url, api: api({ ...OUT, [V]: ballot({}) }) },
   { id: "public-vote.open", title: "People's choice: open, one vote cast, own team marked", url, api: api({ [V]: ballot({}), [MY]: { team: "ojek-ai", eligible: true, own_team: "lumbung" } }) },
   { id: "public-vote.ineligible", title: "People's choice: open, this person may not vote", url, api: api({ [V]: ballot({}), [MY]: { eligible: false } }) },
   { id: "public-vote.check-failed", title: "People's choice: could not check the vote", url, api: api({ [V]: ballot({}), [MY]: refuse(500, "error", "Something went wrong. Try again.") }) },
@@ -41,7 +41,7 @@ export const entries: Entry[] = [
     }),
   },
   { id: "public-vote.off", title: "People's choice: not on for this event", url, api: api({ [V]: ballot({ status: "off", options: [], opens_at: null, closes_at: null }) }) },
-  { id: "public-vote.error", title: "People's choice: unavailable", url, api: api({ [V]: refuse(404, "not_found", "Voting isn't set up for this event.") }), before: out },
+  { id: "public-vote.error", title: "People's choice: unavailable", url, api: api({ ...OUT, [V]: refuse(404, "not_found", "Voting isn't set up for this event.") }) },
   {
     id: "public-vote.voted",
     title: "People's choice: after voting, the toast",

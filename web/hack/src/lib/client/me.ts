@@ -1,26 +1,20 @@
-// Me: the signed-in account (profile, email, password, Google links, key, AI apps, delete).
+// Me: the signed-in account on the platform's routes (me, name, keys,
+// connected apps, download my data) and Hack's DELETE /v1/me.
 import type { Call } from "@kit/api/call";
 import { seg, type Untyped } from "./_e";
 
-export type Me = { id?: string; email?: string; display_name?: string; login?: string; username?: string; operator?: boolean } & Untyped;
-export const get = (call: Call) => call<Me>("GET", "/v1/me");
-export const update = (call: Call, body: Untyped) => call<Me>("PATCH", "/v1/me", body);
-export const remove = (call: Call, body: Untyped = {}) => call<Untyped>("DELETE", "/v1/me", body);
-export const changeEmail = (call: Call, email: string) => call<Untyped>("POST", "/v1/me/email", { email });
-export const verifyEmail = (call: Call, body: Untyped) => call<Untyped>("POST", "/v1/me/email/verify", body);
-export const setPassword = (call: Call, body: Untyped) => call<Untyped>("POST", "/v1/me/password", body);
-export const identities = (call: Call) => call<Untyped>("GET", "/v1/me/identities");
-export const removeIdentity = (call: Call, id: string) => call<Untyped>("DELETE", "/v1/me/identities/" + seg(id));
-export const rotateKey = (call: Call) => call<{ api_key: string } & Untyped>("POST", "/v1/me/api-key/rotate");
-export const connections = (call: Call) => call<Untyped>("GET", "/v1/me/connections");
-export const removeConnection = (call: Call, id: string) => call<Untyped>("DELETE", "/v1/me/connections/" + seg(id));
+/** Key is one of the person's named keys (never the key itself). */
+export type Key = { id: string; name: string; last4: string; created_at?: string; last_used_at?: string | null };
+/** App is one connected AI app. */
+export type App = { id: string; name: string; connected_at?: string };
+/** Me is GET /v1/me as this app reads it. login and username are the old server's names, which the platform never sends;
+ *  screens outside sign-in and account still fall back to them. */
+export type Me = { id?: string; email?: string; handle?: string; display_name?: string; operator?: boolean; keys?: Key[]; apps?: App[]; login?: string; username?: string } & Untyped;
 
-// Account screen (screens/account): the payloads it reads.
-/** GET /v1/me as the Account screen reads it. */
-export type Account = Me & { handle?: string; email?: string; has_password?: boolean; signin_alerts?: boolean; team?: unknown };
-export type Identity = { id?: string; provider?: string; email?: string; linked_at?: string };
-export type Connection = { client_id: string; name?: string; device?: string; last_used_at?: string; connected_at?: string; teams?: { team: string; event: string }[] };
-export const identityList = async (call: Call) => ((await call<{ identities?: Identity[] }>("GET", "/v1/me/identities")).identities || []);
-export const connectionList = async (call: Call) => ((await call<{ connections?: Connection[] }>("GET", "/v1/me/connections")).connections || []);
-export const requestEmailChange = (call: Call, email: string) => call<{ email?: string; current_email?: string }>("POST", "/v1/me/email", { email });
-export const confirmEmailChange = (call: Call, code: string, current_code: string) => call<{ email?: string; username?: string }>("POST", "/v1/me/email/verify", { code, current_code });
+export const get = (call: Call) => call<Me>("GET", "/v1/me");
+export const rename = (call: Call, display_name: string) => call<{ display_name?: string }>("PATCH", "/v1/owners/me", { display_name });
+export const remove = (call: Call) => call<Untyped>("DELETE", "/v1/me");
+export const makeKey = (call: Call, name: string) => call<Key & { key: string }>("POST", "/v1/keys", { name });
+export const revokeKey = (call: Call, id: string) => call<Untyped>("DELETE", "/v1/keys/" + seg(id));
+export const disconnect = (call: Call, id: string) => call<Untyped>("DELETE", "/v1/me/apps/" + seg(id));
+export const download = (call: Call) => call<{ status?: string; says?: string }>("POST", "/v1/me/export");

@@ -15,18 +15,18 @@ import { useToast } from "@kit/components/ui/toast";
 import type { ApiError } from "@kit/api/call";
 import { useHack } from "@/lib/client";
 import { possessive, safeHref } from "@/lib/labels";
-import { apiKey } from "@/lib/session";
 import { zonedDate } from "@/lib/time";
 import type { ScreenProps } from "@/routes/registry";
 import { ineligible, intro } from "./vote";
 import { PublicFoot } from "./PublicFoot";
+import { useMe } from "@/app/data";
 
 export default function Vote({ match }: ScreenProps) {
   const slug = match.slug!;
   const api = useHack();
   const qc = useQueryClient();
   const toast = useToast();
-  const signedIn = !!apiKey();
+  const signedIn = useMe().isSuccess;
   const [busy, setBusy] = useState("");
   const ballot = useQuery({ queryKey: ["ballot", slug], queryFn: () => api.voting.ballotOf(slug) });
   const status = ballot.data?.status || "";

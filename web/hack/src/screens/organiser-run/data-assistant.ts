@@ -5,7 +5,7 @@
 // italic, and links only into this event or the skills), the SSE reader,
 // and the one place a question goes out (transport, which the catalogue
 // swaps for a fake stream).
-import { apiKey } from "@/lib/session";
+import { headers } from "@/lib/call";
 
 export type Msg = { role: "user" | "assistant"; content: string };
 
@@ -203,13 +203,10 @@ export async function readSSE(body: ReadableStream<Uint8Array>, onEvent: (e: Str
   }
 }
 
-/** transport.send posts a question list (POST E/assistant, signed with the key). The catalogue replaces send with a fake stream. */
+/** transport.send posts a question list (POST E/assistant, on the session cookie). The catalogue replaces send with a fake stream. */
 export const transport = {
   send(path: string, body: unknown, signal: AbortSignal): Promise<Response> {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    const k = apiKey();
-    if (k) headers["X-API-Key"] = k;
-    return fetch(path, { method: "POST", headers, body: JSON.stringify(body), signal });
+    return fetch(path, { method: "POST", credentials: "same-origin", headers: headers("application/json"), body: JSON.stringify(body), signal });
   },
 };
 

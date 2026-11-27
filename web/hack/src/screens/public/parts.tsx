@@ -1,6 +1,6 @@
 // What the link pages share: their header, the code of conduct, the name
-// line, the signed-out step, and how they load (a stale key on a link page
-// is dropped and the page loads again signed out, as app.js signedOut does).
+// line, the signed-out step, and how they load (a refused session on a link
+// page loads it again, signed out).
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@kit/components/ui/button";
@@ -10,11 +10,11 @@ import { Notice } from "@kit/components/ui/notice";
 import { Skeleton } from "@kit/components/ui/skeleton";
 import type { ApiError } from "@kit/api/call";
 import { useHack, type EventRow, type Me } from "@/lib/client";
-import { apiKey, goSignIn } from "@/lib/session";
+import { goSignIn } from "@/lib/session";
 
 export const eventPage = (slug?: string) => "/e/" + encodeURIComponent(slug || "");
 
-/** useLink loads a link page's answer; a refused key is forgotten and the page asks again, signed out. */
+/** useLink loads a link page's answer; after a refused session it asks again, signed out. */
 export function useLink<T>(key: unknown[], load: () => Promise<T>) {
   return useQuery({
     queryKey: ["link", ...key],
@@ -30,13 +30,13 @@ export function useLink<T>(key: unknown[], load: () => Promise<T>) {
   });
 }
 
-/** useAccount is the signed-in person and their events (nothing is asked for signed out). */
+/** useAccount is the signed-in person and their events (GET /v1/me answers whether anyone is signed in). */
 export function useAccount() {
   const api = useHack();
-  const on = !!apiKey();
-  const me = useQuery<Me>({ queryKey: ["me"], queryFn: () => api.me.get(), enabled: on, staleTime: 60_000 });
+  const me = useQuery<Me>({ queryKey: ["me"], queryFn: () => api.me.get(), staleTime: 60_000 });
+  const on = me.isSuccess;
   const events = useQuery<EventRow[]>({ queryKey: ["events"], queryFn: () => api.hack.events(), enabled: on });
-  return { signedIn: on, me: me.data, events: events.data, ready: !on || (!me.isPending && !events.isPending) };
+  return { signedIn: on, me: me.data, events: events.data, ready: !me.isPending && (!on || !events.isPending) };
 }
 
 export function LinkLoading({ label }: { label: string }) {
