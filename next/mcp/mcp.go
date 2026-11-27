@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"math/big"
+	"mime"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -306,6 +307,21 @@ func (c *Call) Do(method, path string, body any) (any, error) {
 	return v, err
 }
 
+// DoFile is Do for a route that answers a file (an export, an image): its
+// bytes, content type and suggested name as they are. A row answering one
+// builds its own result from it (method "" in Route).
+func (c *Call) DoFile(method, path string, body any) (File, error) {
+	rec, _, err := c.h.do(c.r, method, path, body)
+	if err != nil {
+		return File{}, err
+	}
+	f := File{Bytes: rec.Body.Bytes(), Type: rec.Header().Get("Content-Type")}
+	if _, p, err := mime.ParseMediaType(rec.Header().Get("Content-Disposition")); err == nil {
+		f.Name = p["filename"]
+	}
+	return f, nil
+}
+
 func (c *Call) str(k string) string {
 	switch v := c.args[k].(type) {
 	case nil:
@@ -454,10 +470,13 @@ func result(v any) map[string]any {
 // observe, when set (tests only), sees every route a tool call replays.
 var observe func(method, pattern string, body any)
 
-// file is a route body sent as it is (a stored file), not as JSON.
-type file struct {
-	bytes []byte
-	ctype string
+// File is a body sent or answered as it is, not as JSON: a stored file, an
+// image. A row's Route returns one as its body to send bytes with their
+// type; DoFile reads a route's answer as one.
+type File struct {
+	Bytes []byte
+	Type  string
+	Name  string // the file name the route's Content-Disposition suggests ("" for none)
 }
 
 // do sends one request through the platform's own routes as the caller. A
@@ -465,8 +484,8 @@ type file struct {
 func (h *server) do(r *http.Request, method, path string, body any) (rec *httptest.ResponseRecorder, v any, err error) {
 	var rd io.Reader = http.NoBody
 	ctype := "application/json"
-	if f, ok := body.(file); ok {
-		rd, ctype = bytes.NewReader(f.bytes), f.ctype
+	if f, ok := body.(File); ok {
+		rd, ctype = bytes.NewReader(f.Bytes), f.Type
 	} else if body != nil {
 		b, _ := json.Marshal(body)
 		rd = bytes.NewReader(b)

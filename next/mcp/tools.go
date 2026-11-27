@@ -458,7 +458,7 @@ var HostTools = []Tool{
 			if err != nil {
 				return "", "", nil, web.Refuse(http.StatusBadRequest, "bad_base64", "Send content_base64 as standard base64.")
 			}
-			return "PUT", p, file{b, c.or("content_type", "application/octet-stream")}, nil
+			return "PUT", p, File{Bytes: b, Type: c.or("content_type", "application/octet-stream")}, nil
 		}},
 	{Name: "delete_file", Title: "Delete a stored file",
 		About:  "Delete one file from a namespace's file store, with your rights. Cannot be undone. Ask first.",
