@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	access "simplehost/access/core"
 	"simplehost/access/keys"
 	"simplehost/access/signin"
 	"simplehost/access/teams"
@@ -28,8 +29,17 @@ func sendEvery(t *testing.T, k *testkit.Kit, base, acceptAt string) []testkit.Me
 	if acceptAt == "" {
 		testkit.Call(t, k.Browser(), "POST", base+"/v1/teams", map[string]string{"handle": "studio"}, "X-API-Key", nina.Key)
 		testkit.Call(t, k.Browser(), "POST", base+"/v1/teams/studio/invites", map[string]string{"email": "ben@example.com"}, "X-API-Key", nina.Key)
-	} else if _, err := teams.Invite(ctx, a, nina.ID, "studio", nina.ID, nina.Email, "ben@example.com", acceptAt); err != nil {
-		t.Fatal(err)
+	} else {
+		team, err := access.NewTeam(ctx, a.DB, "studio")
+		if err == nil {
+			err = access.AddMember(ctx, a.DB, team, nina.ID)
+		}
+		if err == nil {
+			_, err = teams.Invite(ctx, a, team, "studio", nina.ID, nina.Email, "ben@example.com", acceptAt)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 	testkit.Call(t, k.Browser(), "POST", base+"/v1/me/export", map[string]any{}, "X-API-Key", nina.Key)
 	if made, err := export.Next(ctx, a); !made || err != nil {

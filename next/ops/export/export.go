@@ -185,7 +185,8 @@ func ZipPut(z *zip.Writer) Put {
 // WriteSite puts one site into an archive under prefix, as "download my
 // data" holds each site: files/ (version, its live one), data/ (its saved
 // data, one <namespace>.sqlite each) and stored/ (its file stores). A
-// product's own archive of a site calls it with its own prefix and Put.
+// product's own archive of a site calls it with its own prefix and Put,
+// after verifying that the caller may read siteID; WriteSite checks nothing.
 func WriteSite(a *app.App, put Put, prefix, siteID string, version int) error {
 	site := filepath.Join(a.Config.DataDir, "sites", siteID)
 	for _, d := range [][2]string{{"files/", a.Sites.VersionDir(siteID, version)}, {"data/", filepath.Join(site, "data")}, {"stored/", filepath.Join(site, "files")}} {

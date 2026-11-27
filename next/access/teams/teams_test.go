@@ -3,8 +3,10 @@ package teams_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 
+	access "simplehost/access/core"
 	"simplehost/access/teams"
 	"simplehost/core/testkit"
 	"simplehost/sites/publish"
@@ -72,5 +74,24 @@ func TestInviteOnlyForItsEmail(t *testing.T) {
 	}
 	if r := call(t, k, ben, "POST", "/v1/invites/"+invite+"/accept", nil); r.Status != 200 {
 		t.Fatalf("the invited email accepts: %d %s", r.Status, r.Body)
+	}
+}
+
+// An invitation names a team: a person's id is refused by Invite, and an
+// invitation row pointing at a person adds nobody on Accept.
+func TestInviteOnlyToATeam(t *testing.T) {
+	k := testkit.Start(t, teams.Mount)
+	ana, ben := k.Person(t, "ana"), k.Person(t, "ben")
+	ctx := context.Background()
+	if _, err := teams.Invite(ctx, k.App, ana.ID, "ana", ana.ID, ana.Email, ben.Email, "https://simple-host.app/dashboard"); !errors.Is(err, access.ErrNotTeam) {
+		t.Fatalf("invite to a person: %v", err)
+	}
+	k.Exec(t, `INSERT INTO team_invites (team_id, email, invited_by) VALUES ($1, $2, $1)`, ana.ID, ben.Email)
+	open, _ := teams.Pending(ctx, k.App.DB, ben.Email)
+	if len(open) != 1 {
+		t.Fatalf("pending %v", open)
+	}
+	if _, err := teams.Accept(ctx, k.App.DB, open[0].ID, ben.ID, ben.Email); !errors.Is(err, access.ErrNotTeam) {
+		t.Fatalf("accept into a person: %v", err)
 	}
 }

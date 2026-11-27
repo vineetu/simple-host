@@ -110,11 +110,20 @@ func (h *handler) invite(w http.ResponseWriter, r *http.Request) error {
 // a member. name is the team as the mail names it (Simple Host: its handle),
 // and acceptAt the address where the invited person signs in to accept. The
 // mail says the program's brand. A product with its own teams calls it from
-// its own route, after its own checks.
+// its own route, after its own checks: the caller has verified that the
+// inviter may invite to teamID. acceptAt must be a constant from the
+// program's configuration (its own domain), never a value from the request.
+// teamID must be a team (access.ErrNotTeam otherwise).
 func Invite(ctx context.Context, a *app.App, teamID, name, inviterID, inviterEmail, email, acceptAt string) (string, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if m, err := mail.ParseAddress(email); err != nil || m.Address != email {
 		return "", web.Refuse(http.StatusBadRequest, "bad_email", "Give a full email address, like name@example.com.")
+	}
+	var team bool
+	if err := a.DB.QueryRowContext(ctx, `SELECT is_team FROM people WHERE id::text = $1`, teamID).Scan(&team); err == sql.ErrNoRows || err == nil && !team {
+		return "", access.ErrNotTeam
+	} else if err != nil {
+		return "", err
 	}
 	var id string
 	err := a.DB.QueryRowContext(ctx, `INSERT INTO team_invites (team_id, email, invited_by) VALUES ($1, $2, $3) RETURNING id`,
@@ -158,7 +167,9 @@ func (h *handler) accept(w http.ResponseWriter, r *http.Request) error {
 // Accept makes the person a member of the team the open invitation id is
 // for, and spends it; it answers the team's id. Only the invited email may:
 // another is refused, and an unknown or spent invitation is web.NotFound.
-// Run it in a transaction (tx), with the product's own checks.
+// Run it in a transaction (tx), with the product's own checks; personID and
+// personEmail are the signed-in caller's own. An invitation whose id is not
+// a team adds nobody (access.ErrNotTeam), as access.AddMember.
 func Accept(ctx context.Context, tx db.Q, id, personID, personEmail string) (string, error) {
 	var teamID, email string
 	err := tx.QueryRowContext(ctx, `SELECT team_id, email FROM team_invites WHERE id::text = $1 AND accepted_at IS NULL FOR UPDATE`, id).Scan(&teamID, &email)
@@ -171,7 +182,7 @@ func Accept(ctx context.Context, tx db.Q, id, personID, personEmail string) (str
 	if !strings.EqualFold(email, personEmail) {
 		return "", web.Refuse(http.StatusForbidden, "invite_for_another_email", "This invitation was sent to another email address. Sign in with that address to accept it.")
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO team_members (team_id, person_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, teamID, personID); err != nil {
+	if err := access.AddMember(ctx, tx, teamID, personID); err != nil {
 		return "", err
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE team_invites SET accepted_at = now() WHERE id::text = $1`, id); err != nil {
@@ -188,7 +199,8 @@ type Invitation struct {
 }
 
 // Pending is the open invitations to email, oldest first, leaving out
-// teams the person is in already.
+// teams the person is in already. email must be the signed-in caller's own
+// (web.CallerOf(r).Email), never one the request names.
 func Pending(ctx context.Context, q db.Q, email string) ([]Invitation, error) {
 	rows, err := q.QueryContext(ctx, `SELECT i.id, i.team_id, i.created_at FROM team_invites i WHERE i.email = $1 AND i.accepted_at IS NULL
 		AND NOT EXISTS (SELECT 1 FROM team_members m JOIN people p ON p.id = m.person_id WHERE m.team_id = i.team_id AND lower(p.email) = $1)

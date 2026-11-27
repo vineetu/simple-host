@@ -57,7 +57,9 @@ type Erased struct {
 // it in its transaction, after cleaning or before cleaning its own rows by
 // what it returns): their sites with their saved data, keys, sign-ins and
 // app connections, and every team they are the only member of, with its
-// sites. Handles are retired. Call Done once tx commits.
+// sites. Handles are retired. Call Done once tx commits. The caller has
+// verified that personID is the signed-in person deleting their own account
+// (or the operator); Person checks nothing.
 func Person(ctx context.Context, tx db.Q, personID string) (Erased, error) {
 	// The teams only this person is in go with them.
 	gone := Erased{Owners: []string{personID}}

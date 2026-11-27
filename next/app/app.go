@@ -154,6 +154,11 @@ type App struct {
 	// Streaming is HTTP for an answer streamed for minutes (an AI app's
 	// reply): no total timeout, but the headers within 15 seconds and never
 	// 30 seconds without a byte; the caller's context sets the deadline.
+	// It has no destination restrictions and follows redirects, so only a
+	// fixed endpoint from the program's configuration may be called with it.
+	// An address a person supplied (an organiser's webhook URL) goes through
+	// Guarded, or the caller checks it for private addresses and redirect
+	// targets itself.
 	Streaming *http.Client
 	// Countries is the one country lookup (nil: no file, every address "").
 	Countries *geo.Countries
