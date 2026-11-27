@@ -122,14 +122,13 @@ export const entries: Entry[] = [
   { id: "public-apply.signed-out", title: "Apply: signed out", url: "/e/kopi-fest/apply", api: applyOut(), before: signedOut },
   { id: "public-apply.form", title: "Apply: the form", url: "/e/kopi-fest/apply", api: apply() },
   { id: "public-apply.form-no-name", title: "Apply: the account has no name yet", url: "/e/kopi-fest/apply", api: apply({ account_name: "" }, noName) },
-  { id: "public-apply.under-18", title: "Apply: under 18 chosen, the guardian note", url: "/e/kopi-fest/apply", api: apply({ signup_questions: [] }), steps: [{ click: "[aria-label='Under 18']" }] },
   { id: "public-apply.form-errors", title: "Apply: sent with nothing filled in", url: "/e/kopi-fest/apply", api: apply({ account_name: "" }, noName), steps: [{ click: "text=Send application" }] },
   {
     id: "public-apply.server-field-error",
-    title: "Apply: the server refuses the country",
+    title: "Apply: the server refuses the name",
     url: "/e/kopi-fest/apply",
-    api: apply({ signup_questions: [] }, { ["POST " + APPLY]: refuse(400, "invalid_country", "Choose a country from the list.") }),
-    steps: [agree, { click: "text=Send application" }],
+    api: apply({ account_name: "", signup_questions: [] }, { ...noName, ["POST " + APPLY]: refuse(400, "invalid_display_name", "Use a name of 1 to 80 characters.") }),
+    steps: [{ fill: ["#ap-name", "S"] }, agree, { click: "text=Send application" }],
   },
   {
     id: "public-apply.too-many-tries",

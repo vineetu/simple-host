@@ -100,7 +100,7 @@ function Invitations() {
   const toast = useToast();
   const go = useGo();
   // Left out quietly when it fails: the event rows still work.
-  const q = useQuery({ queryKey: ["organiser-invitations"], queryFn: () => api.hack.invitations() });
+  const q = useQuery({ queryKey: ["organiser-invitations"], queryFn: () => api.people.invitations() });
   const [busy, setBusy] = useState("");
   const rows = q.data || [];
   if (!rows.length) return null;

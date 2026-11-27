@@ -68,7 +68,8 @@ export const paths = {
   oauthStart: auth.oauthStart,
 };
 
-export type { EventRow, Invitation, Need, Role, Stage } from "./hack";
+export type { EventRow, Need, Role, Stage } from "./hack";
+export type { Invitation } from "./people";
 export type { EventDetail, LeavePreview } from "./event";
 export type { EntryCard, Submission } from "./entries";
 export type { Me } from "./me";

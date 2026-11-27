@@ -26,8 +26,6 @@ export type EventRow = {
   /** What waits on the person in this event. */
   needs_you?: Need[];
 };
-/** A co-organiser invitation waiting for the signed-in person (GET /v1/hack/events). */
-export type Invitation = { id: string; event?: string; title?: string; invited_by?: string };
 
 /** A thing waiting on the person (an event row's and an event's needs_you). */
 export type Need = { id?: string; kind: string; text: string; section?: string; team?: string; count?: number; dismissable?: boolean };
@@ -35,11 +33,6 @@ export type Need = { id?: string; kind: string; text: string; section?: string; 
 export const events = async (call: Call) => {
   const r = await call<EventRow[] | { events: EventRow[] }>("GET", "/v1/hack/events");
   return Array.isArray(r) ? r : r.events || [];
-};
-/** invitations are the co-organiser invitations that come with the event list. */
-export const invitations = async (call: Call) => {
-  const r = await call<EventRow[] | { invitations?: Invitation[] }>("GET", "/v1/hack/events");
-  return Array.isArray(r) ? [] : r.invitations || [];
 };
 export const create = (call: Call, body: Untyped) => call<Untyped>("POST", "/v1/hack/events", body);
 export const nameCheck = (call: Call, slug: string) => call<Untyped>("GET", "/v1/hack/names/" + seg(slug));
