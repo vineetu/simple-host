@@ -1,0 +1,42 @@
+# Today's known front-end exceptions to scripts/arch-web/check.py, recorded 2026-11-26.
+# "rule | key | count | reason". A count may only go down. Never add a line without a reason
+# and the owner's rule that permits it (ARCHITECTURE.md, "When a change does not fit").
+
+areas | web/hack/src/app/Screen.tsx -> hack/organiser-run | 1 | the event frame opens the Ask assistant from organiser-run; the panel belongs in src/shared/
+areas | web/hack/src/screens/entry/Entry.tsx -> hack/team | 2 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
+areas | web/hack/src/screens/entry/Entry.tsx -> hack/website | 1 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
+areas | web/hack/src/screens/entry/catalogue.ts -> hack/team | 1 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
+areas | web/hack/src/screens/entry/data.ts -> hack/team | 1 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
+areas | web/hack/src/screens/website/Hooks.tsx -> hack/team | 1 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
+areas | web/hack/src/screens/website/Website.tsx -> hack/entry | 1 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
+areas | web/hack/src/screens/website/Website.tsx -> hack/team | 2 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
+areas | web/hack/src/screens/website/catalogue.ts -> hack/team | 1 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
+areas | web/hack/src/screens/website/data.ts -> hack/team | 1 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
+fetch | web/hack/src/lib/session.ts | 1 | starts the browser session from the key (POST /v1/sso/session); belongs in src/lib/client/auth.ts
+fetch | web/hack/src/screens/organiser-run/data-assistant.ts | 1 | the assistant streams (SSE); the client needs a streaming call, then this goes
+fetch | web/hack/src/screens/organiser-setup/common.tsx | 1 | uploads bytes (icon, zip) with progress; the client needs a bytes call, then this goes
+fetch | web/hack/src/screens/website/upload.ts | 1 | uploads bytes (icon, zip) with progress; the client needs a bytes call, then this goes
+fetch | web/host/src/screens/admin/Growth.tsx | 1 | loads the world map picture, not the API
+fetch | web/host/src/screens/upload/data.ts | 1 | the upload page runs signed out with a link token; belongs in src/lib/api.ts as a token call
+screens | web/host/src/screens/admin | 1 | Host areas were built before the catalogue-per-area rule; their states are in src/catalogue/*.ts
+screens | web/host/src/screens/dashboard | 1 | Host areas were built before the catalogue-per-area rule; their states are in src/catalogue/*.ts
+screens | web/host/src/screens/signin | 1 | Host areas were built before the catalogue-per-area rule; their states are in src/catalogue/*.ts
+screens | web/host/src/screens/upload | 1 | Host areas were built before the catalogue-per-area rule; their states are in src/catalogue/*.ts
+tokens | web/hack/src/app/marks.tsx: colour | 1 | the Simple Hack mark (logo) is a drawing with its own colours and size
+tokens | web/hack/src/app/marks.tsx: font size | 1 | the Simple Hack mark (logo) is a drawing with its own colours and size
+tokens | web/hack/src/catalogue/fixtures.ts: colour | 5 | catalogue fixtures and harness, not shipped screens
+tokens | web/hack/src/catalogue/main.tsx: colour | 2 | catalogue fixtures and harness, not shipped screens
+tokens | web/hack/src/lib/labels.ts: colour | 4 | organiser-chosen accent colours and contrast maths: data, not chrome
+tokens | web/hack/src/screens/organiser-run/Moves.tsx: font size | 1 | one size outside the type roles; should be a role (type-label, type-section)
+tokens | web/hack/src/screens/organiser-run/Results.tsx: font size | 1 | one size outside the type roles; should be a role (type-label, type-section)
+tokens | web/hack/src/screens/organiser-setup/eventpage-data.ts: colour | 1 | organiser-chosen accent colours and contrast maths: data, not chrome
+tokens | web/hack/src/screens/organiser-setup/eventpage-look.tsx: colour | 2 | organiser-chosen accent colours and contrast maths: data, not chrome
+tokens | web/hack/src/styles/hack-event.css: colour | 17 | the built-in event page's own themes (organiser-chosen looks), not app chrome
+tokens | web/hack/src/styles/hack-event.css: font size | 36 | the built-in event page's own themes (organiser-chosen looks), not app chrome
+tokens | web/host/src/catalogue/main.tsx: colour | 2 | catalogue fixtures and harness, not shipped screens
+tokens | web/host/src/screens/admin/Users.tsx: font size | 1 | one size outside the type roles; should be a role (type-label, type-section)
+tokens | web/host/src/screens/signin/SignIn.tsx: colour | 4 | provider (Google) button colours are the provider's, plus one size; tokens for the rest
+tokens | web/host/src/screens/signin/SignIn.tsx: font size | 1 | provider (Google) button colours are the provider's, plus one size; tokens for the rest
+tokens | web/host/src/styles/pages.css: font size | 2 | server-written pages (gates, status) set two sizes; should take the type roles
+tokens | web/kit/components/ui/data-table.tsx: font size | 1 | one size outside the type roles; should be a role (type-label, type-section)
+tokens | web/kit/components/ui/page-shell.tsx: font size | 2 | the wordmark size, owner-approved (next/web/DESIGN.md)

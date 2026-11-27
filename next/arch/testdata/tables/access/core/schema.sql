@@ -1,0 +1,1 @@
+CREATE TABLE people (id TEXT PRIMARY KEY);

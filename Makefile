@@ -186,3 +186,16 @@ hack-web-accept: hack-web-deps hack-web-pages
 # rebuilt screens at both widths. Pictures land in web/hack/test-results/real.
 hack-web-real: hack-web-deps
 	$(HACK_NPM) run hack:real
+
+# The architecture guards (ARCHITECTURE.md): the Go rules over next/ and the
+# front-end rules over web/. Seconds; no database, no browser. Each failure
+# names the rule, the file and line, and the ARCHITECTURE.md recipe.
+.PHONY: arch-check
+arch-check:
+	cd next && go test ./arch -count=1
+	python3 scripts/arch-web/check.py --self-test
+	python3 scripts/arch-web/check.py
+
+ready: arch-check
+check: arch-check
+hack-web-check: arch-check

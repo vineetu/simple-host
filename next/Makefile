@@ -44,3 +44,10 @@ web-accept: web-deps web-pages
 # ../web/host/test-results/real.
 web-real: web-deps
 	$(NPM) run host:real
+
+# The architecture guards, from the repository root (ARCHITECTURE.md).
+.PHONY: arch-check
+arch-check:
+	$(MAKE) -C .. arch-check
+
+web-check: arch-check

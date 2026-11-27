@@ -1,0 +1,67 @@
+# Today's known exceptions to the architecture guard (arch_test.go), recorded 2026-11-26, cut to this tree 2026-11-27.
+# "rule | key | count | reason". A count may only go down: a new violation fails, and a fixed
+# one fails until its count is lowered or its line deleted. Never add a line without a reason
+# and the owner's rule that permits it (ARCHITECTURE.md, "When a change does not fit").
+
+# brand
+brand | access/core/access.go | 1 | reserved-name refusal names Simple Host; should say the brand (a.Config.Brand.Name)
+brand | compat/compat.go | 1 | compat is temporary (goes 2026-12-25); not fixed, deleted
+brand | compat/notice.go | 2 | compat is temporary (goes 2026-12-25); not fixed, deleted
+brand | compat/routes.go | 1 | compat is temporary (goes 2026-12-25); not fixed, deleted
+brand | compat/shapes.go | 1 | compat is temporary (goes 2026-12-25); not fixed, deleted
+brand | compat/tools.go | 4 | compat is temporary (goes 2026-12-25); not fixed, deleted
+brand | mcp/mcp.go | 1 | Simple Host's own tool table and instructions (mcp.HostTable); should go through a.Branded so a picked row never leaks
+brand | mcp/tools.go | 2 | Simple Host's own tool table and instructions (mcp.HostTable); should go through a.Branded so a picked row never leaks
+brand | ops/notify/push.go | 1 | VAPID contact is fixed to hello@simple-host.app; should be the brand sender (Config.MailFrom)
+
+# env
+env | compat: os.Getenv | 2 | compat is temporary (goes 2026-12-25); not fixed, deleted
+
+# layers
+layers | access/visitors -> sites/core | 1 | visitor sign-in needs the site it signs in to; belongs in sites/ (or the hop in access/core)
+layers | mcp -> compat | 1 | compat is temporary (goes 2026-12-25); not fixed, deleted
+
+# product-words
+product-words | access/core: hack | 1 | reserved names list includes simplehack/simple-hack; a product should add its own reserved names
+
+# size-file
+size-file | cmd/sh-copy/disk.go | 1 | one-time copy program; deleted after the switch
+size-file | compat/routes.go | 1 | compat is temporary (goes 2026-12-25); not fixed, deleted
+size-file | mcp/tools.go | 1 | Simple Host's 26-row tool table in one file; split per family (sites, data, access) when next touched
+
+# tables
+tables | compat -> names | 1 | compat is temporary (goes 2026-12-25); not fixed, deleted
+tables | compat -> people | 1 | compat is temporary (goes 2026-12-25); not fixed, deleted
+tables | compat creates compat_calls | 1 | compat is temporary (goes 2026-12-25); not fixed, deleted
+tables | data/core -> notify_rules | 1 | data change checks whether a rule watches (ops table) by SQL; should ask ops/notify or core/db
+tables | ops/admin -> hostnames | 1 | operator report reads across tables (PRINCIPLES tie-break: reports may read, never write)
+tables | ops/admin -> keys | 1 | operator report reads across tables (PRINCIPLES tie-break: reports may read, never write)
+tables | ops/admin -> names | 5 | operator report reads across tables (PRINCIPLES tie-break: reports may read, never write)
+tables | ops/admin -> owner_addresses | 1 | operator report reads across tables (PRINCIPLES tie-break: reports may read, never write)
+tables | ops/admin -> people | 6 | operator report reads across tables (PRINCIPLES tie-break: reports may read, never write)
+tables | ops/admin -> reports | 1 | operator report reads across tables (PRINCIPLES tie-break: reports may read, never write)
+tables | ops/admin -> sessions | 1 | operator report reads across tables (PRINCIPLES tie-break: reports may read, never write)
+tables | ops/admin -> sites | 5 | operator report reads across tables (PRINCIPLES tie-break: reports may read, never write)
+tables | ops/admin -> stats_daily | 2 | operator report reads across tables (PRINCIPLES tie-break: reports may read, never write)
+tables | ops/admin -> versions | 3 | operator report reads across tables (PRINCIPLES tie-break: reports may read, never write)
+tables | ops/erase -> sites | 1 | cross-module workflow reads another module's table by SQL; should call that module's functions
+tables | ops/erase -> team_members | 1 | cross-module workflow reads another module's table by SQL; should call that module's functions
+tables | ops/export -> names | 1 | cross-module workflow reads another module's table by SQL; should call that module's functions
+tables | ops/export -> sites | 1 | cross-module workflow reads another module's table by SQL; should call that module's functions
+tables | ops/export -> team_members | 1 | cross-module workflow reads another module's table by SQL; should call that module's functions
+tables | ops/holds -> people | 2 | cross-module workflow reads another module's table by SQL; should call that module's functions
+tables | ops/holds -> reports | 2 | cross-module workflow reads another module's table by SQL; should call that module's functions
+tables | ops/holds -> sites | 2 | cross-module workflow reads another module's table by SQL; should call that module's functions
+tables | ops/idle -> people | 1 | cross-module workflow reads another module's table by SQL; should call that module's functions
+tables | ops/idle -> sites | 4 | cross-module workflow reads another module's table by SQL; should call that module's functions
+tables | ops/idle -> team_members | 1 | cross-module workflow reads another module's table by SQL; should call that module's functions
+tables | ops/notify -> team_members | 2 | cross-module workflow reads another module's table by SQL; should call that module's functions
+tables | sites/core -> names | 3 | site addresses read the names table (Access) in one statement; busy-path exception candidate (PRINCIPLES tie-break 1)
+tables | sites/core -> people | 1 | display joins a site row with its owner or viewer from people in one statement; should be a named busy-path exception or a lookup
+tables | sites/locks -> people | 1 | display joins a site row with its owner or viewer from people in one statement; should be a named busy-path exception or a lookup
+tables | sites/locks -> visitor_sessions | 1 | site locks clear visitor sessions (Access) by SQL; should call an access/core function
+tables | sites/locks -> visitor_signins | 1 | site locks clear visitor sessions (Access) by SQL; should call an access/core function
+tables | sites/manage -> names | 1 | site addresses read the names table (Access) in one statement; busy-path exception candidate (PRINCIPLES tie-break 1)
+tables | sites/manage -> team_members | 1 | sites owned by a team the caller is in, by SQL; should call access.TeamsOf
+tables | sites/shortnames -> names | 1 | site addresses read the names table (Access) in one statement; busy-path exception candidate (PRINCIPLES tie-break 1)
+

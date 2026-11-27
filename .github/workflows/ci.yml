@@ -60,3 +60,14 @@ jobs:
 
       - name: make check-release
         run: make check-release
+
+  # The architecture guards alone (ARCHITECTURE.md): seconds, no database.
+  arch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: next/go.mod
+          cache: false
+      - run: make arch-check

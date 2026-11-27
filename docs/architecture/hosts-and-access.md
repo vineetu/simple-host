@@ -1,6 +1,6 @@
 # Hosts and access
 
-The host dispatcher and package map are in [ARCHITECTURE.md](../../ARCHITECTURE.md#hosts-and-how-a-request-flows).
+The host dispatcher and package map are in [the root module guide](root-module.md#hosts-and-how-a-request-flows).
 This guide covers the contracts shared by routing, TLS, account and visitor identity, and request
 accounting. Paths below are repository paths; `host/handler/` is abbreviated as `handler/`.
 Exact endpoints are in [routes](../generated/routes.md); settings are in [configuration](../configuration.md).
@@ -263,7 +263,7 @@ from that snapshot. The policy window is empty-to-full refill time, not a fixed 
 
 Analytics exclude query strings from the access log, since queries can carry emails or tokens
 (`deploy/prod/nginx-analytics-logformat.conf`); local GeoIP and hashed/truncated analytics identity
-rules remain in [ARCHITECTURE.md](../../ARCHITECTURE.md#invariants-and-traps).
+rules remain in [the root module guide](root-module.md#invariants-and-traps).
 
 ### Profile listing and search engines
 
