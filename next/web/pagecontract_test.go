@@ -66,7 +66,7 @@ const fixture = "testdata/page-contract.json"
 
 var all = []func(*app.App){signin.Mount, keys.Mount, teams.Mount, connector.Mount, visitors.Mount, domains.Mount, locks.Mount,
 	publish.Mount, uploads.Mount, manage.Mount, serve.Mount, stats.Mount, publicpage.Mount, rows.Mount, values.Mount, files.Mount,
-	datasql.Mount, datarules.Mount, recipes.Mount, api.Mount, mcp.Mount, notify.Mount, export.Mount, erase.Mount, admin.Mount, holds.Mount, web.Mount}
+	datasql.Mount, datarules.Mount, recipes.Mount, api.Mount, hostMCP, notify.Mount, export.Mount, erase.Mount, admin.Mount, holds.Mount, web.Mount}
 
 // step is one call a page (or the owner's key) makes.
 type step struct {
@@ -375,3 +375,5 @@ func helperAnswers(t *testing.T, steps []step, got []answer) any {
 	}
 	return surface
 }
+
+func hostMCP(a *app.App) { mcp.Mount(a, mcp.HostTable) }

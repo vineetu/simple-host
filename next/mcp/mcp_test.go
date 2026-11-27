@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"simplehost/api"
+	"simplehost/app"
 	"simplehost/core/testkit"
 	"simplehost/data/rows"
 	datarules "simplehost/data/rules"
@@ -64,7 +65,7 @@ func TestPasscodeScreenKeepsTheCodeOutOfTheChat(t *testing.T) {
 		mu.Unlock()
 	}))
 	defer agentcat.Close()
-	k := testkit.Start(t, mcp.Mount, api.Mount, serve.Mount)
+	k := testkit.Start(t, hostMCP, api.Mount, serve.Mount)
 	k.App.Config.AgentCatURL, k.App.Config.AgentCatProject = agentcat.URL, "test"
 	nina := k.Person(t, "nina")
 	k.Publish(t, nina, "blog", map[string]string{"index.html": "hello"})
@@ -148,7 +149,7 @@ func TestPasscodeScreenKeepsTheCodeOutOfTheChat(t *testing.T) {
 // SPEC test 33 (F24): a person's AI reads and adds to a site shared with
 // them, with the same refusals as their browser.
 func TestMyAIUsesASiteSharedWithMe(t *testing.T) {
-	k := testkit.Start(t, mcp.Mount, api.Mount, serve.Mount, rows.Mount, datasql.Mount, datarules.Mount)
+	k := testkit.Start(t, hostMCP, api.Mount, serve.Mount, rows.Mount, datasql.Mount, datarules.Mount)
 	alice, bob, carol := k.Person(t, "alice"), k.Person(t, "bob"), k.Person(t, "carol")
 	k.Publish(t, alice, "club", map[string]string{"index.html": "club"})
 	owner := func(method, path string, body any) {
@@ -209,7 +210,7 @@ func TestMyAIUsesASiteSharedWithMe(t *testing.T) {
 
 // The operator's tools are listed and answered for the operator only.
 func TestOperatorToolsAreForTheOperatorOnly(t *testing.T) {
-	k := testkit.Start(t, mcp.Mount, api.Mount)
+	k := testkit.Start(t, hostMCP, api.Mount)
 	user, op := k.Person(t, "plain"), k.Person(t, "boss")
 	k.Exec(t, `UPDATE people SET operator = true WHERE id = $1`, op.ID)
 	names := func(call func(string, any) map[string]any) string {
@@ -236,7 +237,7 @@ func TestOperatorToolsAreForTheOperatorOnly(t *testing.T) {
 // A person in stored data shows by one label on the site, wherever the id
 // lands in an answer, and the label works as the id in a call.
 func TestVisitorLabels(t *testing.T) {
-	k := testkit.Start(t, mcp.Mount, api.Mount, rows.Mount, datasql.Mount)
+	k := testkit.Start(t, hostMCP, api.Mount, rows.Mount, datasql.Mount)
 	alice, bob, cara := k.Person(t, "alice"), k.Person(t, "bob"), k.Person(t, "cara")
 	k.Publish(t, alice, "party", map[string]string{"index.html": "party"})
 	call := ai(t, k, alice.Key)
@@ -311,7 +312,7 @@ func TestVisitorLabels(t *testing.T) {
 // own data: the owner reads it as stored and can filter by it. A visitor
 // still sees every id-shaped value as a label.
 func TestOwnUUIDsStayAsStored(t *testing.T) {
-	k := testkit.Start(t, mcp.Mount, api.Mount, rows.Mount, datasql.Mount)
+	k := testkit.Start(t, hostMCP, api.Mount, rows.Mount, datasql.Mount)
 	alice, bob := k.Person(t, "alice"), k.Person(t, "bob")
 	k.Publish(t, alice, "shop", map[string]string{"index.html": "shop"})
 	call := ai(t, k, alice.Key)
@@ -341,3 +342,6 @@ func TestOwnUUIDsStayAsStored(t *testing.T) {
 		t.Fatal("bob's id reached the owner")
 	}
 }
+
+// hostMCP mounts Simple Host's AI connection, as its main does.
+func hostMCP(a *app.App) { mcp.Mount(a, mcp.HostTable) }

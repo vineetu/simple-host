@@ -33,7 +33,8 @@ func Mount(a *app.App) {
 }
 
 // start is route 35: remember a nonce on this host and go to the platform's
-// sign-in page with a hop naming this site, this host and where to return.
+// sign-in page (a.HopPage) with a hop naming this site, this host and where
+// to return.
 func (h *handler) start(w http.ResponseWriter, r *http.Request) error {
 	site := sites.PlaceOf(r).Site
 	back := r.URL.Query().Get("return")
@@ -46,7 +47,7 @@ func (h *handler) start(w http.ResponseWriter, r *http.Request) error {
 	nonce := access.NewSecret("")
 	access.SetCookie(w, r, "sh_vnonce", nonce, hopLife)
 	hop := access.SealHop(access.Hop{Site: site.ID, Host: web.Host(r), Return: back, Nonce: access.Hash(nonce)}, hopLife)
-	http.Redirect(w, r, "https://"+h.a.Config.AppDomain+"/signin?hop="+url.QueryEscape(hop), http.StatusFound)
+	http.Redirect(w, r, "https://"+h.a.Config.AppDomain+h.a.HopPage+"?hop="+url.QueryEscape(hop), http.StatusFound)
 	return nil
 }
 

@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"testing"
 
+	"simplehost/app"
 	"simplehost/core/web"
 	sites "simplehost/sites/core"
 )
@@ -42,6 +43,7 @@ func TestWriteGatePages(t *testing.T) {
 		{"gate-notfound", "", 0, "", nil},
 	}
 	style := regexp.MustCompile(`(?s)<style>.*</style>`)
+	s := &sites.Sites{Brand: app.HostBrand.Name, Mark: app.HostBrand.Mark}
 	for _, p := range pages {
 		r := httptest.NewRequest("GET", "https://club--ana.simple-host.site/menu", nil)
 		if p.who != nil {
@@ -49,9 +51,9 @@ func TestWriteGatePages(t *testing.T) {
 		}
 		w := httptest.NewRecorder()
 		if p.d == "" {
-			sites.NotFoundPage(w, r)
+			s.NotFoundPage(w, r)
 		} else {
-			sites.GatePage(w, r, p.d, p.status, p.note)
+			s.GatePage(w, r, p.d, p.status, p.note)
 		}
 		html := style.ReplaceAllString(w.Body.String(), `<link rel="stylesheet" href="/pages.css">`)
 		if err := os.WriteFile(filepath.Join(dir, p.name+".html"), []byte(html), 0o644); err != nil {

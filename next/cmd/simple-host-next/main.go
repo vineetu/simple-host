@@ -99,7 +99,7 @@ func mount(a *app.App) {
 	datarules.Mount(a)
 	recipes.Mount(a)
 	api.Mount(a)
-	mcp.Mount(a)
+	mcp.Mount(a, mcp.HostTable)
 	notify.Mount(a)
 	export.Mount(a)
 	erase.Mount(a)

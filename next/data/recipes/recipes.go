@@ -38,7 +38,7 @@ func Mount(a *app.App) {
 		if err != nil {
 			return err
 		}
-		web.JSON(w, http.StatusOK, map[string]string{"topic": r.PathValue("topic"), "text": text})
+		web.JSON(w, http.StatusOK, map[string]string{"topic": r.PathValue("topic"), "text": a.Branded(text)})
 		return nil
 	}))
 }

@@ -52,7 +52,7 @@ func (h *handler) unlock(w http.ResponseWriter, r *http.Request) error {
 	if err := limits.Allow(r, limits.PasscodeTries, site.ID+"|"+limits.Address(r)); err != nil {
 		ref := err.(*web.Refusal)
 		w.Header().Set("Retry-After", strconv.Itoa(ref.RetryAfter))
-		sites.GatePage(w, r, sites.NeedCode, http.StatusTooManyRequests, ref.Fix)
+		h.a.Sites.GatePage(w, r, sites.NeedCode, http.StatusTooManyRequests, ref.Fix)
 		return nil
 	}
 	code, err := h.a.Sites.OpenPasscode(site)
@@ -63,7 +63,7 @@ func (h *handler) unlock(w http.ResponseWriter, r *http.Request) error {
 	real := sha256.Sum256([]byte(code))
 	if subtle.ConstantTimeCompare(try[:], real[:]) != 1 {
 		time.Sleep(wrongTryDelay)
-		sites.GatePage(w, r, sites.NeedCode, http.StatusUnauthorized, "That passcode is not right. Check it and try again.")
+		h.a.Sites.GatePage(w, r, sites.NeedCode, http.StatusUnauthorized, "That passcode is not right. Check it and try again.")
 		return nil
 	}
 	h.a.Sites.SetUnlocked(w, r, site)
@@ -88,17 +88,17 @@ func (h *handler) askAccess(w http.ResponseWriter, r *http.Request) error {
 		return nil
 	case sites.AskAccess:
 	default:
-		sites.GatePage(w, r, d, 0, "")
+		h.a.Sites.GatePage(w, r, d, 0, "")
 		return nil
 	}
 	if err := limits.Allow(r, limits.AccessAsks, site.ID+"|"+web.CallerOf(r).ID); err != nil {
-		sites.GatePage(w, r, d, http.StatusTooManyRequests, err.(*web.Refusal).Fix)
+		h.a.Sites.GatePage(w, r, d, http.StatusTooManyRequests, err.(*web.Refusal).Fix)
 		return nil
 	}
 	if err := db.Event(r.Context(), h.a.DB, "access", site.OwnerID, site.ID, map[string]string{"email": web.CallerOf(r).Email, "site": site.Name}); err != nil {
 		return err
 	}
-	sites.GatePage(w, r, d, http.StatusOK, "We told the owner. You can open the site once they add you.")
+	h.a.Sites.GatePage(w, r, d, http.StatusOK, "We told the owner. You can open the site once they add you.")
 	return nil
 }
 

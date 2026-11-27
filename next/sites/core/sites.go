@@ -42,6 +42,27 @@ type Sites struct {
 	AppDomain, SiteDomain string
 	Cloudflare            *Cloudflare // nil: no Cloudflare in front
 	keys                  passcodeKeys
+	// Brand is the program's name and Mark its gate-page drawing (gate.go).
+	Brand, Mark string
+	// WildcardRequests is the folder WantWildcard writes certificate
+	// requests into ("" when the program asks for none).
+	WildcardRequests string
+
+	// The three address hooks a product sets (unset: the platform's own
+	// shapes, owners and addresses, as Simple Host uses them).
+	//
+	// Places answers hosts under the brand domain (<x>.<AppDomain>) instead
+	// of the platform's shapes (handle addresses, short names, owner pages);
+	// false means no such host. Own domains still go through the platform.
+	Places func(ctx context.Context, host string) (Place, bool, error)
+	// Resolve is the site a platform route's {site} and ?owner= mean, after
+	// the product's own checks, for every platform route (Of). Its Managed
+	// answer is what Manage trusts. A site not made yet comes back with no
+	// ID, its OwnerID and Managed set, when the caller may make it.
+	Resolve func(r *http.Request, name, owner string) (*Site, error)
+	// Address is the address of a site the product names ("" for the
+	// platform's own shape), so every answer, tool and mail gives it.
+	Address func(site *Site) string
 
 	mu    sync.Mutex
 	cache map[string]Place
@@ -71,6 +92,11 @@ type Site struct {
 	Access         string // "open", "passcode" or "viewers"
 	PasscodeEnc    []byte
 	PasscodeGen    int
+	// PublishClosed is when publishing stopped (zero: open): no new version
+	// goes live after it. Saved data is not affected.
+	PublishClosed time.Time
+	// Managed: Resolve says the caller may manage the site.
+	Managed bool
 }
 
 // Place is what a host name answers for: a site, or the public page of a
@@ -81,10 +107,13 @@ type Place struct {
 	Site     *Site
 	Owner    *access.Person
 	Redirect string
+	// Product: a page of the product itself (Places), answered by its routes
+	// on Routes.Page; Site, when set, is the site it belongs to.
+	Product bool
 }
 
 const siteColumns = `s.id, s.owner_id, COALESCE(n.name, ''), COALESCE(a.app_shape, false), o.suspended_at IS NOT NULL,
-	s.name, s.live_version, s.listed, s.offline, s.taken_down_at IS NOT NULL, s.access, s.passcode_enc, s.passcode_gen
+	s.name, s.live_version, s.listed, s.offline, s.taken_down_at IS NOT NULL, s.access, s.passcode_enc, s.passcode_gen, s.publish_closed_at
 	FROM sites s JOIN people o ON o.id = s.owner_id
 	LEFT JOIN names n ON n.person_id = o.id AND n.kind = 'handle' AND n.retired_at IS NULL
 	LEFT JOIN owner_addresses a ON a.owner_id = o.id
@@ -92,11 +121,13 @@ const siteColumns = `s.id, s.owner_id, COALESCE(n.name, ''), COALESCE(a.app_shap
 
 func (s *Sites) one(ctx context.Context, where string, args ...any) (*Site, error) {
 	x := &Site{}
+	var closed sql.NullTime
 	err := s.DB.QueryRowContext(ctx, `SELECT `+siteColumns+where, args...).Scan(&x.ID, &x.OwnerID, &x.OwnerHandle, &x.AppShape,
-		&x.OwnerSuspended, &x.Name, &x.LiveVersion, &x.Listed, &x.Offline, &x.TakenDown, &x.Access, &x.PasscodeEnc, &x.PasscodeGen)
+		&x.OwnerSuspended, &x.Name, &x.LiveVersion, &x.Listed, &x.Offline, &x.TakenDown, &x.Access, &x.PasscodeEnc, &x.PasscodeGen, &closed)
 	if err == sql.ErrNoRows {
 		return nil, web.NotFound
 	}
+	x.PublishClosed = closed.Time
 	return x, err
 }
 
@@ -124,6 +155,13 @@ func (s *Sites) ByID(ctx context.Context, id string) (*Site, error) {
 // down, suspended) never is: the site or owner row is read fresh every time.
 func (s *Sites) Lookup(ctx context.Context, host string) (Place, error) {
 	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	if s.Places != nil && strings.HasSuffix(host, "."+s.AppDomain) { // the product's own address shapes, never kept
+		p, ok, err := s.Places(ctx, host)
+		if err == nil && !ok {
+			err = web.NotFound
+		}
+		return p, err
+	}
 	s.mu.Lock()
 	p, ok := s.cache[host]
 	gen := s.gen
@@ -273,6 +311,9 @@ func (s *Sites) Of(r *http.Request) (*Site, error) {
 	if p := PlaceOf(r); p.Site != nil {
 		return p.Site, nil
 	}
+	if s.Resolve != nil {
+		return s.Resolve(r, r.PathValue("site"), r.URL.Query().Get("owner"))
+	}
 	ownerID, err := s.OwnerOf(r)
 	if err != nil {
 		return nil, err
@@ -296,6 +337,9 @@ func (s *Sites) OwnerOf(r *http.Request) (string, error) {
 // Manage refuses unless the caller may manage the site: its owner, a member
 // of the owning team, or the operator.
 func (s *Sites) Manage(r *http.Request, site *Site) error {
+	if s.Resolve != nil && site.Managed {
+		return nil
+	}
 	ok, err := s.People.ActsFor(r.Context(), web.CallerOf(r), site.OwnerID)
 	if err != nil || ok {
 		return err
@@ -366,7 +410,8 @@ func (d Decision) Err() error {
 }
 
 // Create makes an empty site for an owner who has a handle. The name must fit
-// next to the handle in one 63-character label.
+// next to the handle in one 63-character label. With the Address hook set,
+// the product gives the address, so the owner needs no handle.
 func (s *Sites) Create(ctx context.Context, ownerID, name string) (*Site, error) {
 	if err := access.ValidName(name); err != nil {
 		return nil, err
@@ -375,10 +420,10 @@ func (s *Sites) Create(ctx context.Context, ownerID, name string) (*Site, error)
 	if err != nil {
 		return nil, err
 	}
-	if o.Handle == "" {
+	if o.Handle == "" && s.Address == nil {
 		return nil, web.Refuse(http.StatusConflict, "no_handle", "Pick a handle first. Sites live under it.")
 	}
-	if len(name)+2+len(o.Handle) > 63 {
+	if len(name)+2+len(o.Handle) > 63 && s.Address == nil {
 		return nil, web.Refuse(http.StatusBadRequest, "name_too_long", fmt.Sprintf("Use a site name of at most %d characters.", 61-len(o.Handle)))
 	}
 	_, err = s.DB.ExecContext(ctx, `INSERT INTO sites (owner_id, name) VALUES ($1, $2) ON CONFLICT DO NOTHING`, ownerID, name)
@@ -420,7 +465,11 @@ func (s *Sites) Commit(ctx context.Context, site *Site, dir, authorID string) (i
 		return 0, err
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM sites WHERE id = $1 FOR UPDATE`, site.ID); err != nil { // lock first: the max below then sees a concurrent publish
+	var closed sql.NullTime // lock first: the max below then sees a concurrent publish
+	if err := tx.QueryRowContext(ctx, `SELECT publish_closed_at FROM sites WHERE id = $1 FOR UPDATE`, site.ID).Scan(&closed); err != nil {
+		return 0, err
+	}
+	if err := PublishOpen(closed.Time); err != nil {
 		return 0, err
 	}
 	var n int
@@ -498,6 +547,11 @@ func (s *Sites) Rehome(ctx context.Context, q db.Q, ownerID string) error {
 
 // URL is the site's own address, the one a tool returns.
 func (s *Sites) URL(site *Site) string {
+	if s.Address != nil {
+		if u := s.Address(site); u != "" {
+			return u
+		}
+	}
 	if site.AppShape {
 		return "https://" + site.Name + "." + site.OwnerHandle + "." + s.AppDomain + "/"
 	}
@@ -517,4 +571,45 @@ func Partner(host string) string {
 		return "www." + host
 	}
 	return ""
+}
+
+// PublishOpen refuses once closed (not zero) has passed: no new version goes
+// live after a site's publishing closed.
+func PublishOpen(closed time.Time) error {
+	if closed.IsZero() || time.Now().Before(closed) {
+		return nil
+	}
+	return web.Refuse(http.StatusForbidden, "publishing_closed", "Publishing closed at "+closed.UTC().Format("2 January 2006, 15:04 UTC")+".")
+}
+
+// ClosePublishing sets when the site's publishing closes (zero: open again).
+// Saved data is not affected.
+func (s *Sites) ClosePublishing(ctx context.Context, q db.Q, site *Site, at time.Time) error {
+	var v any
+	if !at.IsZero() {
+		v = at
+	}
+	_, err := q.ExecContext(ctx, `UPDATE sites SET publish_closed_at = $2 WHERE id = $1`, site.ID, v)
+	return err
+}
+
+// WantWildcard asks for a wildcard certificate for *.<name>.<AppDomain>:
+// an empty request file named name in WildcardRequests, which the root
+// helper that issues certificates reads. Nothing when WildcardRequests is
+// "", or when the request is there already.
+func (s *Sites) WantWildcard(name string) error {
+	if s.WildcardRequests == "" {
+		return nil
+	}
+	if err := access.ValidName(name); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(filepath.Join(s.WildcardRequests, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if errors.Is(err, os.ErrExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return f.Close()
 }

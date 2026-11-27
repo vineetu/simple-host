@@ -49,18 +49,59 @@ func Mount(a *app.App) {
 	p.Handle("GET /sw.js", cw.Func(h.appFile))
 	p.Handle("GET /manifest.webmanifest", cw.Func(h.appFile))
 	p.Handle("GET /pages.css", cw.Func(h.appFile))
-	p.Handle("GET /auth.js", cw.Func(h.helper))
 	// The old service's docs were many pages under /docs/; old skills and
 	// search results still link there. They are one page now.
 	p.Handle("GET /docs/{rest...}", http.RedirectHandler("/docs", http.StatusMovedPermanently))
 	p.Handle("GET /skills.zip", cw.Func(h.skillSet))
-	p.Handle("GET /upload/{token}", cw.Func(h.picker))
 	p.Handle("GET /setup", cw.Func(h.setupPage))
 	p.Handle("POST /setup", cw.Func(h.setup))
-	a.Routes.Site.Handle("GET /_sh/page.js", cw.Func(h.helper))
+	h.siteHelper()
+	h.uploadPage()
 	if a.Config.SelfHosted {
 		h.setupCode() // printed to the log at the first start
 	}
+}
+
+// MountSiteHelper adds only the page helper: /_sh/page.js on every site
+// address, /auth.js on the program's own, and the spam-check frame the
+// helper shows. A product that hides Simple Host's pages mounts this.
+func MountSiteHelper(a *app.App) {
+	h := &handler{a: a}
+	h.siteHelper()
+	a.Routes.Platform.Handle("GET /spam-check", cw.Func(h.spamCheck))
+}
+
+// MountUploadPage adds only the photo and archive picker behind an upload
+// link (GET /upload/{token}, which create_upload_link answers with), with
+// the app files and the photo shrinker it loads.
+func MountUploadPage(a *app.App) {
+	h := &handler{a: a}
+	h.uploadPage()
+	p := a.Routes.Platform
+	p.Handle("GET /app/{file...}", cw.Func(h.appFile))
+	p.Handle("GET /assets/photo-process.js", cw.Func(func(w http.ResponseWriter, r *http.Request) error {
+		return serve(w, r, "assets/photo-process.js", "public, max-age=3600")
+	}))
+	p.Handle("GET /assets/photo-codecs/{file...}", cw.Func(func(w http.ResponseWriter, r *http.Request) error {
+		return serve(w, r, "assets/photo-codecs/"+r.PathValue("file"), "public, max-age=3600")
+	}))
+}
+
+func (h *handler) siteHelper() {
+	h.a.Routes.Platform.Handle("GET /auth.js", cw.Func(h.helper))
+	h.a.Routes.Site.Handle("GET /_sh/page.js", cw.Func(h.helper))
+}
+
+func (h *handler) uploadPage() {
+	h.a.Routes.Platform.Handle("GET /upload/{token}", cw.Func(h.picker))
+}
+
+// branded is a platform file as the program's brand says it (App.Branded).
+func (h *handler) branded(b []byte) []byte {
+	if h.a.Config.Brand.Name == app.HostBrand.Name {
+		return b
+	}
+	return []byte(h.a.Branded(string(b)))
 }
 
 // pages are the static pages under /{page}; appPages are the owner app's.
@@ -135,7 +176,7 @@ func (h *handler) app(w http.ResponseWriter, r *http.Request, cache string) erro
 		review = "1"
 	}
 	body = bytes.Replace(body, []byte("__SH_REVIEW__"), []byte(review), 1)
-	w.Write(bytes.Replace(body, []byte("__SH_GOOGLE__"), []byte(google), 1))
+	w.Write(h.branded(bytes.Replace(body, []byte("__SH_GOOGLE__"), []byte(google), 1)))
 	return nil
 }
 
@@ -156,6 +197,9 @@ func (h *handler) appFile(w http.ResponseWriter, r *http.Request) error {
 	}
 	if strings.HasSuffix(name, ".webmanifest") {
 		w.Header().Set("Content-Type", "application/manifest+json")
+	}
+	if !strings.HasSuffix(name, ".png") && !strings.HasSuffix(name, ".woff2") {
+		body = h.branded(body)
 	}
 	w.Header().Set("Cache-Control", cache)
 	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(body))
@@ -199,7 +243,7 @@ func (h *handler) helper(w http.ResponseWriter, r *http.Request) error {
 	if !cw.HTTPS(r) {
 		scheme = "http://"
 	}
-	body = bytes.ReplaceAll(body, []byte("__SH_APP__"), []byte(scheme+h.a.Config.AppDomain))
+	body = h.branded(bytes.ReplaceAll(body, []byte("__SH_APP__"), []byte(scheme+h.a.Config.AppDomain)))
 	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 	w.Header().Set("Cache-Control", "public, max-age=300")
 	w.Header().Set("Access-Control-Allow-Origin", "*")

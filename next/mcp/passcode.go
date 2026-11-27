@@ -27,11 +27,11 @@ var b64 = base64.RawURLEncoding
 // passcodeStep is one of the screen's tools (tools.go): begin
 // (passcode_screen_open: the site's state and the service's key), show, set
 // (a sealed passcode) or generate.
-func passcodeStep(action string) func(c *call) (string, string, any, error) {
-	return func(c *call) (string, string, any, error) { return passcodeScreen(c, action) }
+func passcodeStep(action string) func(c *Call) (string, string, any, error) {
+	return func(c *Call) (string, string, any, error) { return passcodeScreen(c, action) }
 }
 
-func passcodeScreen(c *call, action string) (string, string, any, error) {
+func passcodeScreen(c *Call, action string) (string, string, any, error) {
 	p, err := c.site("", nil)
 	if err != nil {
 		return "", "", nil, err

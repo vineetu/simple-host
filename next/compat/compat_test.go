@@ -17,7 +17,6 @@ import (
 	datarules "simplehost/data/rules"
 	datasql "simplehost/data/sql"
 	"simplehost/data/values"
-	"simplehost/mcp"
 	"simplehost/sites/manage"
 	"simplehost/sites/publish"
 	"simplehost/sites/serve"
@@ -30,7 +29,7 @@ const platform = "https://simple-host.app"
 // start is the service with compat in front, as main serves it, and a
 // client that reaches it at any address.
 func start(t *testing.T) (*testkit.Kit, *http.Client) {
-	k := testkit.Start(t, publish.Mount, manage.Mount, serve.Mount, rows.Mount, values.Mount, datasql.Mount, datarules.Mount, recipes.Mount, api.Mount, mcp.Mount, web.Mount, uploads.Mount, files.Mount)
+	k := testkit.Start(t, publish.Mount, manage.Mount, serve.Mount, rows.Mount, values.Mount, datasql.Mount, datarules.Mount, recipes.Mount, api.Mount, hostMCP, web.Mount, uploads.Mount, files.Mount)
 	srv := httptest.NewServer(compat.Wrap(k.App, k.App))
 	t.Cleanup(srv.Close)
 	return k, &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {

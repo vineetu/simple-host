@@ -28,11 +28,18 @@ import (
 
 type handler struct{ a *app.App }
 
-// Mount adds routes 6, 7, 23 and 24.
+// Mount adds routes 6 and 7 (me, an owner's settings), and MountSites.
 func Mount(a *app.App) {
 	h := &handler{a}
 	a.Routes.Platform.Handle("GET /v1/me", web.Func(h.me))
 	a.Routes.Platform.Handle("PATCH /v1/owners/{owner}", web.Func(h.owner))
+	MountSites(a)
+}
+
+// MountSites adds routes 23 and 24: everything about one site, and changing
+// it. A product with its own account routes mounts only these.
+func MountSites(a *app.App) {
+	h := &handler{a}
 	a.Routes.Platform.Handle("GET /v1/sites/{site}", web.Func(h.site))
 	a.Routes.Platform.Handle("PATCH /v1/sites/{site}", web.Func(h.change))
 }

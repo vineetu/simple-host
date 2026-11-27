@@ -22,9 +22,37 @@ import (
 	sites "simplehost/sites/core"
 )
 
+// Brand is who the program is to the people who use it: the name every
+// page, mail, refusal and tool text says. Its domain is Config.AppDomain and
+// its mail sender Config.MailFrom, each stored once. A product program sets
+// its own; FromEnv gives Simple Host's.
+type Brand struct {
+	Name    string // "Simple Host"
+	Support string // where a person gets help, a full address
+	// Mark is the name as the small "Hosted on" line of gate pages draws it
+	// (HTML); "" draws Name as plain text.
+	Mark string
+	// Rebuilt is the last sentence of the refusal for a /v1/ address no
+	// route takes ("" for none).
+	Rebuilt string
+}
+
+// Slug is the brand's name as one lower-case word with hyphens
+// ("simple-host"): the in-chat screens' ui:// addresses and the DNS proof
+// record of an own domain.
+func (b Brand) Slug() string {
+	return strings.ReplaceAll(strings.ToLower(strings.TrimSpace(b.Name)), " ", "-")
+}
+
+// HostBrand is Simple Host's brand.
+var HostBrand = Brand{Name: "Simple Host", Support: "https://simple-host.app/support",
+	Mark:    `<span class="sh-mark"><span class="a">simple</span><i>-</i>host</span>`,
+	Rebuilt: "The service was rebuilt on 25 November 2026."}
+
 // Config is everything the service reads at start. The URLs of outside
 // services point at the real ones in production and at fakes in tests.
 type Config struct {
+	Brand       Brand
 	Addr        string // where to listen (127.0.0.1:8095)
 	DatabaseURL string
 	DataDir     string // /srv/simple-host-next
@@ -67,6 +95,9 @@ type Config struct {
 	// The plugin reviewer's one password sign-in (access/signin/review.go):
 	// off unless both are set.
 	ReviewEmail, ReviewPasswordHash string
+	// WildcardRequests is the folder of wildcard certificate requests the
+	// root helper reads (Sites.WantWildcard); "" asks for none.
+	WildcardRequests string
 }
 
 // FromEnv reads the config from the environment, with production defaults.
@@ -78,6 +109,7 @@ func FromEnv() Config {
 		return def
 	}
 	return Config{
+		Brand:              HostBrand,
 		Addr:               env("SH_ADDR", "127.0.0.1:8095"),
 		DatabaseURL:        env("DATABASE_URL", ""),
 		DataDir:            env("SH_DATA_DIR", "/srv/simple-host-next"),
@@ -107,6 +139,7 @@ func FromEnv() Config {
 		CountryFile: env("SH_COUNTRY_FILE", ""),
 		CFZoneID:    env("CF_ZONE_ID", ""), CFAPIToken: env("CF_API_TOKEN", ""), CFAPIURL: env("SH_CF_API_URL", "https://api.cloudflare.com/client/v4"),
 		ReviewEmail: env("SH_REVIEW_EMAIL", ""), ReviewPasswordHash: env("SH_REVIEW_PASSWORD_HASH", ""),
+		WildcardRequests: env("SH_WILDCARD_REQUESTS", ""),
 	}
 }
 
@@ -124,11 +157,19 @@ type App struct {
 	HTTP, Guarded *http.Client
 	// Countries is the one country lookup (nil: no file, every address "").
 	Countries *geo.Countries
+	// HopPage is the platform page a site's visitor sign-in goes to with its
+	// hop: Simple Host's /signin, or the hop page signin.MountHop adds for a
+	// product with its own sign-in page.
+	HopPage string
 }
 
 // New opens the database, creates the tables on an empty one, and builds
 // the cores. Features are mounted on a.Routes afterwards.
-func New(ctx context.Context, cfg Config) (*App, error) {
+//
+// A product passes its own schema as product: product[0] is its tables,
+// each later entry one change to them, in order. Each is applied once, at
+// the first start that has it, and recorded in product_schema(n).
+func New(ctx context.Context, cfg Config, product ...string) (*App, error) {
 	conn, err := db.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return nil, err
@@ -137,14 +178,23 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 		conn.Close()
 		return nil, err
 	}
+	if err := db.ApplyProduct(ctx, conn, product); err != nil {
+		conn.Close()
+		return nil, err
+	}
 	a := &App{Config: cfg, DB: conn, Routes: web.NewRoutes(), People: &access.People{DB: conn},
 		HTTP: &http.Client{Timeout: 15 * time.Second}, Guarded: guard.Client(10*time.Second, cfg.LoopbackOutbound),
-		Countries: geo.Open(cfg.CountryFile)}
+		Countries: geo.Open(cfg.CountryFile), HopPage: "/signin"}
 	a.Mail = mail.Mail{URL: cfg.MailURL, Key: cfg.MailKey, From: cfg.MailFrom, Client: a.HTTP}
+	a.People.SignIn = access.SignIn{Mail: a.Mail, Brand: cfg.Brand.Name, Domain: cfg.AppDomain, HTTP: a.HTTP, Providers: map[string]access.Provider{
+		"google": {ID: cfg.GoogleClientID, Secret: cfg.GoogleClientSecret, AuthURL: cfg.GoogleAuthURL, TokenURL: cfg.GoogleTokenURL, UserURL: cfg.GoogleUserURL},
+		"company": {ID: cfg.CompanyClientID, Secret: cfg.CompanyClientSecret, AuthURL: cfg.CompanyAuthURL,
+			TokenURL: cfg.CompanyTokenURL, UserURL: cfg.CompanyUserURL}}}
 	if a.Sites, err = sites.New(conn, a.People, cfg.DataDir, cfg.AppDomain, cfg.SiteDomain, cfg.PasscodeKey); err != nil {
 		conn.Close()
 		return nil, err
 	}
+	a.Sites.Brand, a.Sites.Mark, a.Sites.WildcardRequests = cfg.Brand.Name, cfg.Brand.Mark, cfg.WildcardRequests
 	if cfg.CFZoneID != "" && cfg.CFAPIToken != "" {
 		a.Sites.Cloudflare = &sites.Cloudflare{URL: cfg.CFAPIURL, Zone: cfg.CFZoneID, Token: cfg.CFAPIToken, Client: a.Guarded}
 	}
@@ -176,7 +226,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p, err := a.Sites.Lookup(r.Context(), web.Host(r))
 		k.place = p
 		if err == web.NotFound && pageView(r) && strings.Contains(r.Header.Get("Accept"), "text/html") {
-			sites.NotFoundPage(w, r) // a browser gets a page, a program the JSON
+			a.Sites.NotFoundPage(w, r) // a browser gets a page, a program the JSON
 			return
 		}
 		if err != nil {
@@ -191,7 +241,7 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		r = sites.WithPlace(r, p)
 		mux = a.Routes.Page
-		if p.Site != nil {
+		if p.Site != nil && !p.Product {
 			mux, siteID = a.Routes.Site, p.Site.ID
 		}
 	}
@@ -230,10 +280,10 @@ func (a *App) changed(mux *http.ServeMux, r *http.Request) *web.Refusal {
 			break
 		}
 	}
-	d := "https://" + a.Config.AppDomain
-	ref := web.Refuse(status, "changed", "Current routes: "+d+"/llms.txt. Using an AI app? Reconnect Simple Host, or start a new chat so it lists the tools again. "+
+	d, b := "https://"+a.Config.AppDomain, a.Config.Brand
+	ref := web.Refuse(status, "changed", "Current routes: "+d+"/llms.txt. Using an AI app? Reconnect "+b.Name+", or start a new chat so it lists the tools again. "+
 		"Using the installed skill? Get the new one at "+d+"/skills.zip.")
-	ref.Message = "This address is not part of Simple Host any more. The service was rebuilt on 25 November 2026."
+	ref.Message = strings.TrimSpace("This address is not part of " + b.Name + " any more. " + b.Rebuilt)
 	return ref
 }
 
@@ -301,6 +351,9 @@ func cacheRule(h http.Header, r *http.Request, p sites.Place, status int) {
 		h.Del("Cache-Tag")
 		return
 	}
+	if p.Product { // a product's own page: its route says how it is kept
+		return
+	}
 	tag := ""
 	s, o := p.Site, p.Owner
 	switch {
@@ -326,6 +379,17 @@ func cacheRule(h http.Header, r *http.Request, p sites.Place, status int) {
 func pageView(r *http.Request) bool {
 	return (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
 		!strings.HasPrefix(r.URL.Path, "/v1/") && !strings.HasPrefix(r.URL.Path, "/_sh/")
+}
+
+// Branded is a text written for Simple Host (a page, a script, a recipe) as
+// this program's brand says it: unchanged in Simple Host; another brand gets
+// its name, domain and slug in place of Simple Host's.
+func (a *App) Branded(s string) string {
+	b := a.Config.Brand
+	if b.Name == HostBrand.Name {
+		return s
+	}
+	return strings.NewReplacer("Simple Host", b.Name, "simple-host.app", a.Config.AppDomain, "simple-host", b.Slug()).Replace(s)
 }
 
 // Close releases the database.

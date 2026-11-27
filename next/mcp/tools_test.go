@@ -100,7 +100,7 @@ func reachesOut(s seen) bool {
 func TestEveryToolsOutputAndHints(t *testing.T) {
 	k := testkit.Start(t, signin.Mount, keys.Mount, teams.Mount, connector.Mount, visitors.Mount, domains.Mount, locks.Mount,
 		publish.Mount, uploads.Mount, manage.Mount, serve.Mount, stats.Mount, publicpage.Mount, rows.Mount, values.Mount, files.Mount,
-		datasql.Mount, datarules.Mount, recipes.Mount, api.Mount, mcp.Mount, notify.Mount, export.Mount, erase.Mount, admin.Mount, holds.Mount)
+		datasql.Mount, datarules.Mount, recipes.Mount, api.Mount, hostMCP, notify.Mount, export.Mount, erase.Mount, admin.Mount, holds.Mount)
 	ann, ben, zed, op := k.Person(t, "ann"), k.Person(t, "ben"), k.Person(t, "zed"), k.Person(t, "boss")
 	k.Exec(t, `UPDATE people SET operator = true WHERE id = $1`, op.ID)
 	k.Publish(t, ann, "shop", map[string]string{"index.html": "<h1>Shop</h1>"})

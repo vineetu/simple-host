@@ -89,7 +89,7 @@ func (h *handler) resource(w http.ResponseWriter, r *http.Request) error {
 
 // server is route 56: the sign-in server's details.
 func (h *handler) server(w http.ResponseWriter, r *http.Request) error {
-	web.JSON(w, http.StatusOK, map[string]any{
+	out := map[string]any{
 		"issuer": h.issuer, "authorization_endpoint": h.issuer + "/oauth/authorize", "token_endpoint": h.issuer + "/oauth/token",
 		"registration_endpoint": h.issuer + "/oauth/register", "scopes_supported": []string{scope},
 		"response_types_supported": []string{"code"}, "grant_types_supported": []string{"authorization_code", "refresh_token"},
@@ -99,7 +99,55 @@ func (h *handler) server(w http.ResponseWriter, r *http.Request) error {
 		"service_documentation":                 h.issuer + "/llms.txt",
 		// authorize sends iss with the code (RFC 9207)
 		"authorization_response_iss_parameter_supported": true,
-	})
+	}
+	probe, _ := http.NewRequest(http.MethodPost, h.issuer+"/oauth/revoke", nil)
+	if _, p := h.a.Routes.Platform.Handler(probe); p == "POST /oauth/revoke" { // MountRevoke
+		out["revocation_endpoint"] = h.issuer + "/oauth/revoke"
+		out["revocation_endpoint_auth_methods_supported"] = out["token_endpoint_auth_methods_supported"]
+	}
+	web.JSON(w, http.StatusOK, out)
+	return nil
+}
+
+// MountRevoke adds token revocation (RFC 7009, POST /oauth/revoke) and names
+// it in the sign-in server's details.
+func MountRevoke(a *app.App) {
+	h := &handler{a, "https://" + a.Config.AppDomain}
+	a.Routes.Platform.Handle("POST /oauth/revoke", web.Func(h.revoke))
+}
+
+// revoke is RFC 7009: the app proves itself as at the token route, then the
+// token, when it is this app's, stops: a refresh token ends its whole
+// connection, an access token only itself. The answer is 200 whether or not
+// the token was known, so it cannot be used to test tokens.
+func (h *handler) revoke(w http.ResponseWriter, r *http.Request) error {
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+	if err := r.ParseForm(); err != nil {
+		return oauthError(w, http.StatusBadRequest, "invalid_request", "send a form body")
+	}
+	id, secret, basic := r.BasicAuth()
+	if !basic {
+		id, secret = r.PostForm.Get("client_id"), r.PostForm.Get("client_secret")
+	}
+	c, err := h.client(r.Context(), id)
+	if err != nil && err != sql.ErrNoRows {
+		return err
+	}
+	if err != nil || c.secretHash.Valid && subtle.ConstantTimeCompare([]byte(access.Hash(secret)), []byte(c.secretHash.String)) != 1 {
+		return oauthError(w, http.StatusUnauthorized, "invalid_client", "unknown client or wrong client secret")
+	}
+	token := r.PostForm.Get("token")
+	if token == "" {
+		return oauthError(w, http.StatusBadRequest, "invalid_request", "token is required")
+	}
+	if _, err := h.a.DB.ExecContext(r.Context(), `WITH t AS (SELECT t.hash, t.kind, t.grant_id FROM oauth_tokens t JOIN oauth_grants g ON g.id = t.grant_id
+			WHERE t.hash = $1 AND g.client_id = $2),
+		g AS (DELETE FROM oauth_grants WHERE id IN (SELECT grant_id FROM t WHERE kind = 'refresh'))
+		DELETE FROM oauth_tokens WHERE hash IN (SELECT hash FROM t WHERE kind = 'access')`, access.Hash(token), c.id); err != nil {
+		return err
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
 	return nil
 }
 
@@ -256,7 +304,7 @@ func (h *handler) authorize(w http.ResponseWriter, r *http.Request) error {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'")
-	return approvalPage.Execute(w, map[string]any{"App": name, "Email": who.Email, "Host": u.Host, "Fields": fields})
+	return approvalPage.Execute(w, map[string]any{"App": name, "Email": who.Email, "Host": u.Host, "Fields": fields, "Brand": h.a.Config.Brand.Name})
 }
 
 // approve is route 58 (POST): the person's answer on the approval page.
@@ -274,7 +322,7 @@ func (h *handler) approve(w http.ResponseWriter, r *http.Request) error {
 		return web.Refuse(http.StatusUnauthorized, "sign_in", "Sign in first, then approve the app.")
 	}
 	if o := r.Header.Get("Origin"); o != "" && o != h.issuer {
-		return web.Refuse(http.StatusForbidden, "bad_origin", "Approve the app on the Simple Host page itself.")
+		return web.Refuse(http.StatusForbidden, "bad_origin", "Approve the app on the "+h.a.Config.Brand.Name+" page itself.")
 	}
 	if q.Get("decision") != "approve" {
 		return h.back(w, r, q, url.Values{"error": {"access_denied"}})
@@ -434,7 +482,7 @@ button { font: inherit; padding: 10px 18px; border-radius: 8px; border: 1px soli
 button.yes { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
 </style></head><body><main>
 <h1>Connect {{.App}}?</h1>
-<p>{{.App}} will act as you ({{.Email}}) on Simple Host. It can do anything you can: publish, change and delete your sites and their data.</p>
+<p>{{.App}} will act as you ({{.Email}}) on {{.Brand}}. It can do anything you can: publish, change and delete your sites and their data.</p>
 <p class="small">It sends you back to {{.Host}}. You can disconnect it at any time in your dashboard.</p>
 <form method="post" action="/oauth/authorize">
 {{range $k, $v := .Fields}}<input type="hidden" name="{{$k}}" value="{{$v}}">

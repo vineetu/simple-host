@@ -55,7 +55,7 @@ var gatePage = template.Must(template.New("gate").Parse(`<!doctype html>
 <p class="sh-fine">Invited with another email? Sign out, then sign in with that one.</p>{{end}}
 {{else}}{{template "msg" .}}{{end}}
 </main>
-<p class="sh-by">Hosted on <span class="sh-mark"><span class="a">simple</span><i>-</i>host</span></p>
+<p class="sh-by">Hosted on {{.Mark}}</p>
 </body></html>
 {{define "msg"}}{{if .Note}}<p class="sh-msg {{if .Good}}good{{else}}bad{{end}}" id="sh-msg" role="{{if .Good}}status{{else}}alert{{end}}">{{if .Good}}` + gateTick + `{{else}}` + gateInfo + `{{end}}<span>{{.Note}}</span></p>{{end}}{{end}}`))
 
@@ -74,23 +74,27 @@ var gateText = map[Decision]struct {
 // page: taken down, offline, the passcode form, sign in, or Ask for access.
 // status 0 means the decision's own; note is one more line, such as a wrong
 // passcode (a 200 note is good news, such as "we told the owner").
-func GatePage(w http.ResponseWriter, r *http.Request, d Decision, status int, note string) {
+func (s *Sites) GatePage(w http.ResponseWriter, r *http.Request, d Decision, status int, note string) {
 	t := gateText[d]
 	if status == 0 {
 		status = t.status
 	}
-	writeGate(w, status, map[string]any{"D": string(d), "Title": t.title, "Text": t.text, "Note": note, "Good": status == http.StatusOK,
+	s.writeGate(w, status, map[string]any{"D": string(d), "Title": t.title, "Text": t.text, "Note": note, "Good": status == http.StatusOK,
 		"Next": Next(r), "Host": web.Host(r), "Email": web.CallerOf(r).Email, "Icon": gateIcons[string(d)]})
 }
 
 // NotFoundPage is what a browser sees at a site address that names no site.
-func NotFoundPage(w http.ResponseWriter, r *http.Request) {
-	writeGate(w, http.StatusNotFound, map[string]any{"D": "not_found", "Title": "That site isn’t here",
+func (s *Sites) NotFoundPage(w http.ResponseWriter, r *http.Request) {
+	s.writeGate(w, http.StatusNotFound, map[string]any{"D": "not_found", "Title": "That site isn’t here",
 		"Text": "Nothing is published at this address. Check it for a typo, or ask whoever sent you the link.",
 		"Host": web.Host(r), "Icon": gateIcons["not_found"]})
 }
 
-func writeGate(w http.ResponseWriter, status int, v map[string]any) {
+func (s *Sites) writeGate(w http.ResponseWriter, status int, v map[string]any) {
+	v["Mark"] = template.HTML(s.Mark)
+	if s.Mark == "" {
+		v["Mark"] = s.Brand
+	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)

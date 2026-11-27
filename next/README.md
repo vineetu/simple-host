@@ -45,6 +45,45 @@ Forged requests (one rule, `web.FromOwnPage`, applied in `access.Caller`): a bro
 `Origin`, and never with an `Origin`/`Sec-Fetch-Site` naming another address; `/mcp` never reads a cookie. Data routes that pages call
 on their origin and the AI calls on the platform are mounted on both `Site` and `Platform`.
 
+## Products: two programs from one code base
+
+A product is a small main program, `cmd/<product>/main.go`, plus its own packages under
+`products/<product>/`. It assembles platform packages and its own, and chooses what is exposed and
+under what name. There is no registry and no runtime switch: what is not mounted does not exist in
+that program. Simple Host's main (`cmd/simple-host-next`) is the composition with nothing added.
+
+```go
+cfg := app.FromEnv()                                   // SH_APP_DOMAIN is the product's domain
+cfg.Brand = app.Brand{Name: "Simple Hack", Support: "https://simple-hack.app/get-started"}
+a, _ := app.New(ctx, cfg, product.Schema...)           // platform tables + the product's (product_schema(n))
+a.Sites.Places = product.Lookup                        // hosts under the domain: a site, or Place{Product: true}
+a.Sites.Resolve = product.Site                         // {site}+?owner= on platform routes, after the product's checks
+a.Sites.Address = product.Address                      // the address every answer, tool and mail gives
+visitors.Mount(a); signin.MountHop(a, "/signin"); connector.Mount(a); connector.MountRevoke(a)
+api.MountSites(a); notify.MountStream(a); web.MountSiteHelper(a); web.MountUploadPage(a) // ...
+mcp.Mount(a, mcp.Table{Rows: rows, Screens: screens, Instructions: text}) // Simple Host: mcp.HostTable
+```
+
+| Seam | Where |
+|---|---|
+| `app.Brand{Name, Support, Mark, Rebuilt}`, `Brand.Slug()`, `a.Branded(text)` | `app`: every user-facing platform string takes the brand; Simple Host's files are rebranded for another one |
+| `app.New(ctx, cfg, product...)` | `product[0]` its tables, later entries its changes, each applied once (`db.ApplyProduct`) |
+| `Sites.Places`, `Sites.Resolve` (with `Site.Managed`, and a not-made site with no ID), `Sites.Address` | `sites/core`; unset, the platform's own shapes |
+| `a.Sites.ClosePublishing(ctx, q, site, at)`, `sites.PublishOpen` | publishing closes (Commit, rollback); data saves go on |
+| `a.Sites.WantWildcard(name)` | a request file in `SH_WILDCARD_REQUESTS` |
+| `access.AddMember/RemoveMember/Members/TeamsOf` | teams without invitations, in the product's transaction |
+| `a.People.NewCode/SendCode/MatchCode/UseCode/CheckCode/ChangeEmail/OAuthStart/OAuthFinish` | sign-in as functions, for a product's own sign-in routes |
+| `mail.Message{From, ReplyTo, To, Subject, Text, HTML, Unsubscribe}`, `a.Mail.Deliver` | `.invalid` skipped; each send logs `mail_send outcome=...` |
+| `notify.Watch(ctx, q, site, rules)`, `db.EventsAfter(ctx, q, cursor, "hook", siteIDs)` | a product's own watch on saved data; the owner is not told |
+| `holds.Hold`, `holds.Restore` | take down and restore after the product's own role check |
+| `publish.Publish(a, w, r)` | route 22's work, for a product answering `PUT /v1/sites/{site}` in its own shape |
+| `mcp.Table{Rows, Screens, Instructions, Old, OldArgs}`, `mcp.Tool`, `mcp.Screen`, `mcp.Call`, `mcp.HostTools`, `mcp.Pick` | unlisted rows bring `find_tools`/`run_tool`; screens are `ui://<brand slug>/<name>` |
+| `signin.MountHop`, `web.MountSiteHelper`, `web.MountUploadPage`, `notify.MountStream`, `api.MountSites`, `connector.MountRevoke` | the mount splits; each package's `Mount` stays Simple Host's whole surface |
+
+`app/composition_test.go` is a throwaway second product that proves the seam and that nothing says
+Simple Host in it. `replay/replay.py` records Simple Host's answers to a fixed request list (`replay/k1.py`)
+and compares two recordings: zero differences before and after a platform change.
+
 ## Core functions, by package
 
 A feature calls only these (and its own code). Each is listed once.

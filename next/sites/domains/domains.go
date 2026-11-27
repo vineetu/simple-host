@@ -112,7 +112,7 @@ func Share(ctx context.Context, a *app.App, ownerID, domain string) (Domain, err
 func claim(ctx context.Context, a *app.App, host, kind, ownerID, siteID string) (Domain, error) {
 	for _, ours := range []string{a.Config.AppDomain, a.Config.SiteDomain} {
 		if host == ours || strings.HasSuffix(host, "."+ours) {
-			return Domain{}, web.Refuse(http.StatusBadRequest, "our_domain", "That name is one of Simple Host's own. For a free name, use a short name instead.")
+			return Domain{}, web.Refuse(http.StatusBadRequest, "our_domain", "That name is one of "+a.Config.Brand.Name+"'s own. For a free name, use a short name instead.")
 		}
 	}
 	var site any
@@ -125,7 +125,7 @@ func claim(ctx context.Context, a *app.App, host, kind, ownerID, siteID string) 
 		ON CONFLICT (host) DO UPDATE SET kind = EXCLUDED.kind, site_id = EXCLUDED.site_id, owner_id = EXCLUDED.owner_id,
 			proof_token = EXCLUDED.proof_token, status = 'waiting', cert_status = 'none', error = '', created_at = now()
 		WHERE hostnames.proven_at IS NULL AND (hostnames.owner_id, hostnames.kind, hostnames.site_id) IS DISTINCT FROM (EXCLUDED.owner_id, EXCLUDED.kind, EXCLUDED.site_id)`,
-		host, kind, site, ownerID, "simple-host-verify="+hex.EncodeToString(token))
+		host, kind, site, ownerID, a.Config.Brand.Slug()+"-verify="+hex.EncodeToString(token))
 	if err != nil {
 		return Domain{}, err
 	}
@@ -237,7 +237,7 @@ func check(ctx context.Context, a *app.App, r row) (Domain, error) {
 	}
 	proven := r.proven
 	if r.token != "" {
-		proof := Record{Type: "TXT", Host: "_simple-host." + r.host, Value: r.token, OK: r.proven}
+		proof := Record{Type: "TXT", Host: "_" + a.Config.Brand.Slug() + "." + r.host, Value: r.token, OK: r.proven}
 		if !proof.OK {
 			txt, err := resolve(ctx, a, proof.Host, "TXT")
 			proof.OK = err == nil && contains(txt, r.token)

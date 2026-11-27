@@ -106,9 +106,9 @@ func (h *handler) invite(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	text := web.CallerOf(r).Email + " invited you to the team " + t.Handle + " on Simple Host.\n\n" +
+	text := web.CallerOf(r).Email + " invited you to the team " + t.Handle + " on " + h.a.Config.Brand.Name + ".\n\n" +
 		"To accept, sign in at https://" + h.a.Config.AppDomain + "/dashboard with this email address."
-	if err := h.a.Mail.Send(r.Context(), email, "You are invited to the team "+t.Handle+" on Simple Host", text); err != nil {
+	if err := h.a.Mail.Send(r.Context(), email, "You are invited to the team "+t.Handle+" on "+h.a.Config.Brand.Name, text); err != nil {
 		return err
 	}
 	web.JSON(w, http.StatusCreated, map[string]string{"id": id})

@@ -6,13 +6,14 @@ import (
 	"os"
 	"testing"
 
+	"simplehost/app"
 	"simplehost/core/web"
 )
 
 // listed is tools/list as an ordinary user's AI app sees it (the operator tools are left out). It needs no database.
 func listed() []map[string]any {
 	r := web.WithCaller(httptest.NewRequest("POST", "/mcp", nil), web.Caller{})
-	res, _ := (&server{}).answer(r, rpc{Method: "tools/list"})
+	res, _ := (&server{t: HostTable, brand: app.HostBrand}).answer(r, rpc{Method: "tools/list"})
 	return res.(map[string]any)["tools"].([]map[string]any)
 }
 

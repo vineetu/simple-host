@@ -15,6 +15,7 @@ import (
 	"simplehost/access/teams"
 	"simplehost/access/visitors"
 	"simplehost/api"
+	"simplehost/app"
 	"simplehost/compat"
 	"simplehost/core/testkit"
 	"simplehost/data/files"
@@ -66,7 +67,7 @@ func TestOldToolAnswersMatchTheOldOutputSchemas(t *testing.T) {
 	// Every feature mounted, as main mounts them.
 	k := testkit.Start(t, signin.Mount, keys.Mount, teams.Mount, connector.Mount, visitors.Mount, domains.Mount, locks.Mount,
 		publish.Mount, uploads.Mount, manage.Mount, serve.Mount, stats.Mount, publicpage.Mount, rows.Mount, values.Mount, files.Mount,
-		datasql.Mount, datarules.Mount, recipes.Mount, api.Mount, mcp.Mount, notify.Mount, export.Mount, erase.Mount, admin.Mount, holds.Mount, web.Mount)
+		datasql.Mount, datarules.Mount, recipes.Mount, api.Mount, hostMCP, notify.Mount, export.Mount, erase.Mount, admin.Mount, holds.Mount, web.Mount)
 	compat.Wrap(k.App, k.App) // makes its table
 	ann, ben := k.Person(t, "ann"), k.Person(t, "ben")
 	k.Publish(t, ann, "shop", map[string]string{"index.html": "<h1>Shop</h1>", "a.txt": "aaa"})
@@ -240,3 +241,6 @@ func TestOldToolAnswersMatchTheOldOutputSchemas(t *testing.T) {
 		t.Errorf("old tools with an outputSchema not checked: %v", missing)
 	}
 }
+
+// hostMCP mounts Simple Host's AI connection, as its main does.
+func hostMCP(a *app.App) { mcp.Mount(a, mcp.HostTable) }

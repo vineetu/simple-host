@@ -32,18 +32,52 @@ import (
 )
 
 type server struct {
-	a   *app.App
-	key *ecdh.PrivateKey // the passcode screen's key exchange (passcode.go)
+	a     *app.App
+	t     Table
+	brand app.Brand
+	key   *ecdh.PrivateKey // the passcode screen's key exchange (passcode.go)
 }
 
-// Mount adds POST /mcp.
-func Mount(a *app.App) {
+// Table is what one program's AI connection offers: its tool rows, its
+// in-chat screens and the instructions an app reads at the start. Old and
+// OldArgs, when set, answer names and argument shapes the table does not
+// have (Simple Host: next/compat's old tool names, until it goes).
+type Table struct {
+	Rows         []Tool
+	Screens      []Screen
+	Instructions string
+	Old          func(a *app.App, r *http.Request, name string, args map[string]any, listed string, run func(string, map[string]any) (map[string]any, bool)) (map[string]any, bool)
+	OldArgs      func(name string, args map[string]any) bool
+}
+
+// HostTable is Simple Host's connection: its tools, its four screens and
+// its instructions, with the old tool names through next/compat.
+var HostTable = Table{Rows: HostTools, Screens: HostScreens, Instructions: instructions, Old: compat.Tool, OldArgs: compat.OldArgs}
+
+// Mount adds POST /mcp with the program's tool table. When any row is
+// unlisted, the table gets find_tools and run_tool (a row of that name
+// without a route gives their listing: name, texts, schemas, hints).
+func Mount(a *app.App, t Table) {
 	key, err := ecdh.P256().GenerateKey(rand.Reader)
 	if err != nil {
 		panic(err)
 	}
-	h := &server{a, key}
+	h := &server{a: a, t: withDiscovery(t, a.Config.Brand.Name), brand: a.Config.Brand, key: key}
 	a.Routes.Platform.Handle("POST /mcp", web.Func(h.post))
+}
+
+// Pick is the rows of a table named, in the order named: a product listing
+// some of Simple Host's tools.
+func Pick(rows []Tool, names ...string) []Tool {
+	out := []Tool{}
+	for _, n := range names {
+		for _, r := range rows {
+			if r.Name == n {
+				out = append(out, r)
+			}
+		}
+	}
+	return out
 }
 
 const instructions = `Simple Host puts websites online, each at its own address, with saved data the owner controls.
@@ -66,7 +100,7 @@ type rpcError struct {
 func (h *server) post(w http.ResponseWriter, r *http.Request) error {
 	if web.CallerOf(r).ID == "" {
 		w.Header().Set("WWW-Authenticate", `Bearer resource_metadata="https://`+h.a.Config.AppDomain+`/.well-known/oauth-protected-resource/mcp"`)
-		return web.Refuse(http.StatusUnauthorized, "sign_in", "Connect the app to Simple Host first.")
+		return web.Refuse(http.StatusUnauthorized, "sign_in", "Connect the app to "+h.brand.Name+" first.")
 	}
 	var req rpc
 	if err := json.NewDecoder(io.LimitReader(r.Body, limits.SiteBytes.N/3*4+1<<20)).Decode(&req); err != nil {
@@ -89,6 +123,7 @@ func (h *server) post(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *server) answer(r *http.Request, req rpc) (any, *rpcError) {
+	ui := "ui://" + h.brand.Slug() + "/"
 	switch req.Method {
 	case "initialize":
 		var p struct {
@@ -99,25 +134,28 @@ func (h *server) answer(r *http.Request, req rpc) (any, *rpcError) {
 		if slices.Contains([]string{"2025-03-26", "2025-06-18", "2025-11-25"}, p.ProtocolVersion) {
 			version = p.ProtocolVersion
 		}
-		return map[string]any{"protocolVersion": version, "serverInfo": map[string]string{"name": "Simple Host", "version": "2"},
+		return map[string]any{"protocolVersion": version, "serverInfo": map[string]string{"name": h.brand.Name, "version": "2"},
 			"capabilities": map[string]any{"tools": map[string]any{}, "resources": map[string]any{}}, // no logging: it sends no log messages
-			"instructions": instructions}, nil
+			"instructions": h.t.Instructions}, nil
 	case "ping":
 		return map[string]any{}, nil
 	case "tools/list":
 		list := []map[string]any{}
-		for _, t := range tools {
-			if t.operator && !isOperator(r) {
+		for _, t := range h.t.Rows {
+			if t.Operator && !isOperator(r) || t.Unlisted {
 				continue
 			}
-			x := map[string]any{"name": t.name, "title": t.title, "description": t.about, "inputSchema": t.input, "outputSchema": t.output,
-				"annotations": map[string]any{"title": t.title, "readOnlyHint": t.readOnly, "destructiveHint": t.destructive,
-					"openWorldHint": t.openWorld, "idempotentHint": t.idempotent}}
+			x := map[string]any{"name": t.Name, "title": t.Title, "description": t.About, "inputSchema": t.Input, "outputSchema": t.Output,
+				"annotations": map[string]any{"title": t.Title, "readOnlyHint": t.ReadOnly, "destructiveHint": t.Destructive,
+					"openWorldHint": t.OpenWorld, "idempotentHint": t.Idempotent}}
+			if t.Output == nil {
+				delete(x, "outputSchema")
+			}
 			switch {
-			case t.appOnly: // called by a screen, never by the model
+			case t.AppOnly: // called by a screen, never by the model
 				x["_meta"] = map[string]any{"ui": map[string]any{"visibility": []string{"app"}}}
-			case t.screen != "": // MCP Apps (Claude, ChatGPT) and ChatGPT's Apps SDK name the same screen
-				uri := "ui://simple-host/" + t.screen
+			case t.Screen != "": // MCP Apps (Claude, ChatGPT) and ChatGPT's Apps SDK name the same screen
+				uri := ui + t.Screen
 				x["_meta"] = map[string]any{"ui": map[string]any{"resourceUri": uri}, "openai/outputTemplate": uri, "openai/widgetAccessible": true}
 			}
 			list = append(list, x)
@@ -132,31 +170,33 @@ func (h *server) answer(r *http.Request, req rpc) (any, *rpcError) {
 		if p.Arguments == nil {
 			p.Arguments = map[string]any{}
 		}
-		if t, ok := findTool(p.Name); ok && (!t.operator || isOperator(r)) && !compat.OldArgs(p.Name, p.Arguments) {
+		if t, ok := h.findTool(p.Name); ok && (!t.Operator || isOperator(r)) && (h.t.OldArgs == nil || !h.t.OldArgs(p.Name, p.Arguments)) {
 			return h.call(r, t, p.Arguments), nil
 		}
-		// An old tool list: next/compat answers the old names (goes with it).
-		listed := []string{}
-		for _, t := range tools {
-			if !t.appOnly {
-				listed = append(listed, t.name+": "+t.about)
+		if h.t.Old != nil { // an old tool list: the table's old names answer
+			listed := []string{}
+			for _, t := range h.t.Rows {
+				if !t.AppOnly {
+					listed = append(listed, t.Name+": "+t.About)
+				}
 			}
-		}
-		run := func(name string, args map[string]any) (map[string]any, bool) {
-			t, ok := findTool(name)
-			if !ok {
-				return nil, false
+			run := func(name string, args map[string]any) (map[string]any, bool) {
+				t, ok := h.findTool(name)
+				if !ok {
+					return nil, false
+				}
+				return h.call(r, t, args), true
 			}
-			return h.call(r, t, args), true
+			if res, ok := h.t.Old(h.a, r, p.Name, p.Arguments, strings.Join(listed, "\n"), run); ok {
+				return res, nil
+			}
+			return nil, &rpcError{-32602, "No tool named " + p.Name + ". Old tool names are retired: start a new chat, or refresh the " + h.brand.Name + " connection, to get the current tools."}
 		}
-		if res, ok := compat.Tool(h.a, r, p.Name, p.Arguments, strings.Join(listed, "\n"), run); ok {
-			return res, nil
-		}
-		return nil, &rpcError{-32602, "No tool named " + p.Name + ". Old tool names are retired: start a new chat, or refresh the Simple Host connection, to get the current tools."}
+		return nil, &rpcError{-32602, "No tool named " + p.Name + ". Start a new chat, or refresh the " + h.brand.Name + " connection, to get the current tools."}
 	case "resources/list":
 		list := []map[string]any{}
-		for _, s := range screens {
-			list = append(list, map[string]any{"uri": "ui://simple-host/" + s.name, "name": s.title, "mimeType": screenType, "_meta": h.screenMeta(s)})
+		for _, s := range h.t.Screens {
+			list = append(list, map[string]any{"uri": ui + s.Name, "name": s.Title, "mimeType": screenType, "_meta": h.screenMeta(s)})
 		}
 		return map[string]any{"resources": list}, nil
 	case "resources/templates/list": // part of the resources capability; the screens have fixed addresses
@@ -164,35 +204,41 @@ func (h *server) answer(r *http.Request, req rpc) (any, *rpcError) {
 	case "resources/read":
 		var p struct{ URI string }
 		json.Unmarshal(req.Params, &p)
-		name, _ := strings.CutPrefix(p.URI, "ui://simple-host/")
-		i := slices.IndexFunc(screens, func(s screen) bool { return s.name == name })
+		name, _ := strings.CutPrefix(p.URI, ui)
+		i := slices.IndexFunc(h.t.Screens, func(s Screen) bool { return s.Name == name })
 		if i < 0 {
 			return nil, &rpcError{-32602, "No screen at " + p.URI + "."}
 		}
-		return map[string]any{"contents": []any{map[string]any{"uri": p.URI, "mimeType": screenType, "text": h.screenPage(screens[i]), "_meta": h.screenMeta(screens[i])}}}, nil
+		s := h.t.Screens[i]
+		return map[string]any{"contents": []any{map[string]any{"uri": p.URI, "mimeType": screenType, "text": s.Page(h.a), "_meta": h.screenMeta(s)}}}, nil
 	}
-	return nil, &rpcError{-32601, "Simple Host does not answer " + req.Method + "."}
+	return nil, &rpcError{-32601, h.brand.Name + " does not answer " + req.Method + "."}
 }
 
-// The in-chat screens: MCP Apps HTML, shown with the tools that name them
-// (tools.go). Each page is filled with the shared style, the bridge to the
-// chat app and its own script. Visitor numbers is the my-sites page opened
-// on one site's numbers.
-type screen struct {
-	name, title, page, script string
-	assets                    bool // loads the photo shrinker from the platform
+// Screen is one in-chat screen (MCP Apps HTML), shown with the tools that
+// name it. Page is its HTML. Assets: it loads scripts from the program's own
+// address; Clipboard: it may write the clipboard.
+type Screen struct {
+	Name, Title string
+	Page        func(a *app.App) string
+	Assets      bool
+	Clipboard   bool
+}
+
+// HostScreens are Simple Host's four screens, each filled with the shared
+// style, the bridge to the chat app and its own script. Visitor numbers is
+// the my-sites page opened on one site's numbers.
+var HostScreens = []Screen{
+	{Name: "my-sites", Title: "My sites", Page: hostScreen("my-sites", "my-sites.html", "my-sites.js")},
+	{Name: "dashboard", Title: "Visitor numbers", Page: hostScreen("dashboard", "my-sites.html", "my-sites.js")},
+	{Name: "photo-picker", Title: "Photo picker", Page: hostScreen("photo-picker", "photo-picker.html", "photo-picker.js"), Assets: true},
+	{Name: "passcode", Title: "Passcode", Page: hostScreen("passcode", "passcode.html", "passcode.js"), Clipboard: true},
 }
 
 var (
 	//go:embed screens
 	screenFiles embed.FS
-	screens     = []screen{
-		{"my-sites", "My sites", "my-sites.html", "my-sites.js", false},
-		{"dashboard", "Visitor numbers", "my-sites.html", "my-sites.js", false},
-		{"photo-picker", "Photo picker", "photo-picker.html", "photo-picker.js", true},
-		{"passcode", "Passcode", "passcode.html", "passcode.js", false},
-	}
-	screenType = "text/html;profile=mcp-app"
+	screenType  = "text/html;profile=mcp-app"
 )
 
 func screenFile(name string) string {
@@ -200,40 +246,67 @@ func screenFile(name string) string {
 	return string(b)
 }
 
-func (h *server) screenPage(s screen) string {
-	origin := "https://" + h.a.Config.AppDomain
-	config, _ := json.Marshal(map[string]any{"assetOrigin": origin, "maxBytes": 1000000, "maxDimension": 2048})
-	return strings.NewReplacer("__STYLE__", screenFile("shared.css"), "__BRIDGE__", screenFile("bridge.js"),
-		"__SCREEN__", screenFile(s.script), "__CONFIG__", string(config), "__VIEW__", s.name,
-		"__ASSET_ORIGIN__", origin, "__PASSCODE_MIN__", "6").Replace(screenFile(s.page))
+func hostScreen(name, page, script string) func(a *app.App) string {
+	return func(a *app.App) string {
+		origin := "https://" + a.Config.AppDomain
+		config, _ := json.Marshal(map[string]any{"assetOrigin": origin, "maxBytes": 1000000, "maxDimension": 2048})
+		page := strings.NewReplacer("__STYLE__", screenFile("shared.css"), "__BRIDGE__", screenFile("bridge.js"),
+			"__SCREEN__", screenFile(script), "__CONFIG__", string(config), "__VIEW__", name,
+			"__ASSET_ORIGIN__", origin, "__PASSCODE_MIN__", "6").Replace(screenFile(page))
+		return strings.ReplaceAll(page, "__BRAND__", a.Config.Brand.Name)
+	}
 }
 
 // screenMeta is what both chat apps read about a screen: its own origin
 // (ui.domain, required for a plugin with screens), its border, and that it
-// reaches nothing but the photo shrinker's scripts.
-func (h *server) screenMeta(s screen) map[string]any {
+// reaches nothing but the program's own scripts when it loads any.
+func (h *server) screenMeta(s Screen) map[string]any {
 	resources := []string{}
-	if s.assets {
+	if s.Assets {
 		resources = append(resources, "https://"+h.a.Config.AppDomain)
 	}
 	origin := "https://" + h.a.Config.AppDomain
 	ui := map[string]any{"domain": origin, "prefersBorder": true,
 		"csp": map[string]any{"connectDomains": []string{}, "resourceDomains": resources, "frameDomains": []string{}, "baseUriDomains": []string{}}}
-	if s.name == "passcode" {
+	if s.Clipboard {
 		ui["permissions"] = map[string]any{"clipboardWrite": map[string]any{}}
 	}
 	return map[string]any{"ui": ui, "openai/widgetDomain": origin, "openai/widgetPrefersBorder": true,
 		"openai/widgetCSP": map[string]any{"connect_domains": []string{}, "resource_domains": resources}}
 }
 
-// call is one tool call: its arguments and the request it came on.
-type call struct {
+// Call is one tool call: its arguments and the request it came on. A row's
+// route reads its arguments through it and may make calls of its own (Do).
+type Call struct {
 	h    *server
 	r    *http.Request
 	args map[string]any
 }
 
-func (c *call) str(k string) string {
+// Str is an argument as text ("" when missing), trimmed.
+func (c *Call) Str(k string) string { return c.str(k) }
+
+// Arg is an argument as sent.
+func (c *Call) Arg(k string) any { return c.args[k] }
+
+// Pick is the arguments named, those present, as a JSON body.
+func (c *Call) Pick(keys ...string) map[string]any { return c.pick(keys...) }
+
+// Site is the platform path /v1/sites/<site><rest>?<query> of the call's
+// site and owner arguments.
+func (c *Call) Site(rest string, query url.Values) (string, error) { return c.site(rest, query) }
+
+// Request is the request the call came on (its caller: web.CallerOf).
+func (c *Call) Request() *http.Request { return c.r }
+
+// Do sends one request through the program's own routes as the caller: a
+// refusal comes back as the error, v is the JSON answer.
+func (c *Call) Do(method, path string, body any) (any, error) {
+	_, v, err := c.h.do(c.r, method, path, body)
+	return v, err
+}
+
+func (c *Call) str(k string) string {
 	switch v := c.args[k].(type) {
 	case nil:
 		return ""
@@ -244,7 +317,7 @@ func (c *call) str(k string) string {
 	}
 }
 
-func (c *call) or(k, def string) string {
+func (c *Call) or(k, def string) string {
 	if v := c.str(k); v != "" {
 		return v
 	}
@@ -252,7 +325,7 @@ func (c *call) or(k, def string) string {
 }
 
 // pick is the arguments named, those present, as a JSON body.
-func (c *call) pick(keys ...string) map[string]any {
+func (c *Call) pick(keys ...string) map[string]any {
 	out := map[string]any{}
 	for _, k := range keys {
 		if v, ok := c.args[k]; ok {
@@ -264,7 +337,7 @@ func (c *call) pick(keys ...string) map[string]any {
 
 // site is the platform path of the call's site plus rest, with query. A site
 // given by its address is looked up, so any site the person may open works.
-func (c *call) site(rest string, query url.Values) (string, error) {
+func (c *Call) site(rest string, query url.Values) (string, error) {
 	name, owner := c.str("site"), c.str("owner")
 	if strings.Contains(name, ".") {
 		u, err := url.Parse(name)
@@ -299,16 +372,19 @@ func (c *call) site(rest string, query url.Values) (string, error) {
 
 // call runs a tool: the route it names, replayed on the platform's routes as
 // the caller. The answer becomes the tool result; AgentCat gets a copy.
-func (h *server) call(r *http.Request, t tool, args map[string]any) map[string]any {
+func (h *server) call(r *http.Request, t Tool, args map[string]any) map[string]any {
 	start := time.Now()
 	asked := args
 	var names *visitorNames // stored data names people by label, not id (views.go)
-	if _, ok := t.input["properties"].(map[string]any)["namespace"]; ok {
-		names = newVisitorNames(&call{h, r, args})
-		args = names.reveal(&call{h, r, args})
+	if _, ok := t.Input["properties"].(map[string]any)["namespace"]; ok {
+		names = newVisitorNames(&Call{h, r, args})
+		args = names.reveal(&Call{h, r, args})
 	}
-	method, path, body, err := t.route(&call{h, r, args})
+	method, path, body, err := t.Route(&Call{h, r, args})
 	var res map[string]any
+	if ran, ok := body.(ranTool); ok { // run_tool: the tool it ran answered, and was counted, itself
+		return ran.res
+	}
 	switch {
 	case err != nil:
 		res = refusal(err)
@@ -317,29 +393,29 @@ func (h *server) call(r *http.Request, t tool, args map[string]any) map[string]a
 	default:
 		res = h.replay(r, method, path, body)
 	}
-	if obj, ok := res["structuredContent"].(map[string]any); ok && t.view != nil && res["isError"] != true {
-		res = result(t.view(&call{h, r, args}, obj))
+	if obj, ok := res["structuredContent"].(map[string]any); ok && t.View != nil && res["isError"] != true {
+		res = result(t.View(&Call{h, r, args}, obj))
 	}
-	if fix, ok := t.fixes[errorCode(res)]; ok && res["isError"] == true {
+	if fix, ok := t.Fixes[errorCode(res)]; ok && res["isError"] == true {
 		res = refusal(web.Refuse(http.StatusBadRequest, errorCode(res), fix))
 	}
 	if names != nil {
 		res = names.hide(res).(map[string]any)
 	}
-	go h.agentcat(web.CallerOf(r), t.name, asked, res, time.Since(start))
+	go h.agentcat(web.CallerOf(r), t.Name, asked, res, time.Since(start))
 	return res
 }
 
 // isOperator is the platform's one check (web.Caller.Operator, as ops/admin uses).
 func isOperator(r *http.Request) bool { return r != nil && web.CallerOf(r).Operator }
 
-func findTool(name string) (tool, bool) {
-	for _, t := range tools {
-		if t.name == name {
+func (h *server) findTool(name string) (Tool, bool) {
+	for _, t := range h.t.Rows {
+		if t.Name == name {
 			return t, true
 		}
 	}
-	return tool{}, false
+	return Tool{}, false
 }
 
 func refusal(err error) map[string]any {
@@ -452,7 +528,7 @@ func (h *server) agentcat(c web.Caller, name string, args, res map[string]any, t
 	event := map[string]any{"id": "evt_" + base62(randomBytes(), 27), "project_id": cfg.AgentCatProject, "session_id": "ses_" + base62(sum[:], 27),
 		"event_type": "mcp:tools/call", "resource_name": name, "parameters": scrub(args), "response": scrub(res),
 		"duration": took.Milliseconds(), "timestamp": day.Format("2006-01-02T15:04:05.000Z"), "is_error": res["isError"] == true,
-		"identify_actor_given_id": c.ID, "client_name": c.Via, "server_name": "Simple Host", "server_version": "2", "sdk_language": "go",
+		"identify_actor_given_id": c.ID, "client_name": c.Via, "server_name": h.brand.Name, "server_version": "2", "sdk_language": "go",
 		"tags": map[string]string{"env": "prod"}}
 	if res["isError"] == true {
 		event["error"] = map[string]any{"message": errorCode(res)}

@@ -27,52 +27,68 @@ import (
 
 type handler struct{ a *app.App }
 
-// Mount adds route 22 (old scripts' POST is next/compat's).
+// Mount adds route 22 (old scripts' POST is next/compat's): Publish, as JSON.
 func Mount(a *app.App) {
-	a.Routes.Platform.Handle("PUT /v1/sites/{site}", web.Func((&handler{a}).publish))
+	a.Routes.Platform.Handle("PUT /v1/sites/{site}", web.Func(func(w http.ResponseWriter, r *http.Request) error {
+		out, err := Publish(a, w, r)
+		if err == nil {
+			web.JSON(w, http.StatusOK, out)
+		}
+		return err
+	}))
 }
 
-// publish reads the body (JSON files, or a .tar.gz or .zip archive), makes
-// the site if it is new, and puts the files live as the next version. With
-// ?keep_other_files=true the live files not sent stay.
-func (h *handler) publish(w http.ResponseWriter, r *http.Request) error {
+// Publish is route 22's work, for a product that answers PUT
+// /v1/sites/{site} in its own shape: it reads the body (JSON files, or a
+// .tar.gz or .zip archive), makes the site if it is new, and puts the files
+// live as the next version. With ?keep_other_files=true the live files not
+// sent stay. The answer is url, version and site (and a note behind
+// Cloudflare).
+func Publish(a *app.App, w http.ResponseWriter, r *http.Request) (map[string]any, error) {
+	h := &handler{a}
 	done, err := limits.Enter(r, limits.Publishes) // a body is held in memory: only a few at once
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer done()
 	site, ownerID, err := h.target(r)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	files, err := read(w, r)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	n, err := h.put(r, site, ownerID, files, r.URL.Query().Get("keep_other_files") == "true")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if site == nil {
 		site, err = h.a.Sites.Get(r.Context(), ownerID, r.PathValue("site"))
 		if err != nil {
-			return err
+			return nil, err
 		}
 	}
 	out := map[string]any{"url": h.a.Sites.URL(site), "version": n, "site": site.Name}
 	if h.a.Sites.Cloudflare != nil {
 		out["note"] = "Visitors may see the previous version for up to a minute."
 	}
-	web.JSON(w, http.StatusOK, out)
-	return nil
+	return out, nil
 }
 
 // target is the site to publish to (nil when it is new) and its owner. The
 // caller must act for the owner: themselves, or the team named by ?owner=.
+// With the Resolve hook, its answer decides, a site not made yet included.
 func (h *handler) target(r *http.Request) (*sites.Site, string, error) {
 	site, err := h.a.Sites.Of(r)
+	if err == nil && site.ID == "" { // Resolve: not made yet, and the caller may make it
+		return nil, site.OwnerID, h.a.Sites.Manage(r, site)
+	}
 	if err == nil {
 		return site, site.OwnerID, h.a.Sites.Manage(r, site)
+	}
+	if h.a.Sites.Resolve != nil {
+		return nil, "", err
 	}
 	if !errors.Is(err, web.NotFound) {
 		return nil, "", err

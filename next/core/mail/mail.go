@@ -10,28 +10,59 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"log"
 	"net/http"
+	"strings"
 )
 
 // Mail sends through a Resend-compatible endpoint. URL is
-// https://api.resend.com/emails in production and the fake in tests.
+// https://api.resend.com/emails in production and the fake in tests. From
+// is the program's sender (MAIL_FROM).
 type Mail struct {
 	URL, Key, From string
 	Client         *http.Client
 }
 
+// Message is one email. From defaults to the program's sender; HTML, when
+// empty, is Text escaped. Unsubscribe, when set, is the address of the
+// List-Unsubscribe header.
+type Message struct {
+	From, ReplyTo, To, Subject, Text, HTML, Unsubscribe string
+}
+
 // Send delivers a plain-text email. The HTML part is the same text, escaped.
-// The upstream answer body is never logged or returned: it can echo the
-// message.
 func (m Mail) Send(ctx context.Context, to, subject, text string) error {
+	return m.Deliver(ctx, Message{To: to, Subject: subject, Text: text})
+}
+
+// Deliver sends one message. An address under .invalid (an account with no
+// real email) is skipped. Each send logs one line, mail_send outcome=accepted
+// id=<id> or outcome=failed reason=<why>; the upstream answer body is never
+// logged or returned: it can echo the message.
+func (m Mail) Deliver(ctx context.Context, msg Message) error {
+	if strings.HasSuffix(strings.ToLower(strings.TrimSpace(msg.To)), ".invalid") {
+		log.Printf("mail_send outcome=skipped reason=invalid_address")
+		return nil
+	}
 	if m.Key == "" || m.URL == "" {
+		log.Printf("mail_send outcome=failed reason=not_configured")
 		return errors.New("mail is not configured (set RESEND_API_KEY)")
 	}
-	body, err := json.Marshal(map[string]any{
-		"from": m.From, "to": []string{to}, "subject": subject, "text": text,
-		"html": `<!DOCTYPE html><html><body style="font-family: -apple-system, system-ui, sans-serif; color: #1a1a1a; max-width: 520px; margin: 0 auto; padding: 24px; white-space: pre-wrap;">` +
-			html.EscapeString(text) + `</body></html>`,
-	})
+	if msg.From == "" {
+		msg.From = m.From
+	}
+	if msg.HTML == "" {
+		msg.HTML = `<!DOCTYPE html><html><body style="font-family: -apple-system, system-ui, sans-serif; color: #1a1a1a; max-width: 520px; margin: 0 auto; padding: 24px; white-space: pre-wrap;">` +
+			html.EscapeString(msg.Text) + `</body></html>`
+	}
+	out := map[string]any{"from": msg.From, "to": []string{msg.To}, "subject": msg.Subject, "text": msg.Text, "html": msg.HTML}
+	if msg.ReplyTo != "" {
+		out["reply_to"] = msg.ReplyTo
+	}
+	if msg.Unsubscribe != "" {
+		out["headers"] = map[string]string{"List-Unsubscribe": "<" + msg.Unsubscribe + ">"}
+	}
+	body, err := json.Marshal(out)
 	if err != nil {
 		return err
 	}
@@ -43,12 +74,19 @@ func (m Mail) Send(ctx context.Context, to, subject, text string) error {
 	req.Header.Set("Content-Type", "application/json")
 	res, err := m.Client.Do(req)
 	if err != nil {
+		log.Printf("mail_send outcome=failed reason=unreachable")
 		return err
 	}
 	defer res.Body.Close()
+	var answer struct {
+		ID string `json:"id"`
+	}
+	json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&answer)
 	io.Copy(io.Discard, io.LimitReader(res.Body, 64<<10))
 	if res.StatusCode >= 300 {
+		log.Printf("mail_send outcome=failed reason=status_%d", res.StatusCode)
 		return fmt.Errorf("resend returned status %d", res.StatusCode)
 	}
+	log.Printf("mail_send outcome=accepted id=%s", answer.ID)
 	return nil
 }

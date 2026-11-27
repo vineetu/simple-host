@@ -35,7 +35,7 @@ func (h *handler) page(w http.ResponseWriter, r *http.Request) error {
 		return err // the database is down: an error, never the page
 	}
 	if d != sites.Open {
-		sites.GatePage(w, r, d, 0, "")
+		h.a.Sites.GatePage(w, r, d, 0, "")
 		return nil
 	}
 	root, err := os.OpenRoot(h.a.Sites.VersionDir(site.ID, site.LiveVersion))

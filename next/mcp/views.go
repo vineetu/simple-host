@@ -20,8 +20,8 @@ import (
 // emails only when it asks for them.
 
 // without drops fields from the answer.
-func without(keys ...string) func(*call, map[string]any) map[string]any {
-	return func(_ *call, v map[string]any) map[string]any {
+func without(keys ...string) func(*Call, map[string]any) map[string]any {
+	return func(_ *Call, v map[string]any) map[string]any {
 		for _, k := range keys {
 			delete(v, k)
 		}
@@ -31,7 +31,7 @@ func without(keys ...string) func(*call, map[string]any) map[string]any {
 
 // siteView is a site's answer with the named people counted, and their
 // emails only when include_emails is true.
-func siteView(c *call, v map[string]any) map[string]any {
+func siteView(c *Call, v map[string]any) map[string]any {
 	viewers, ok := v["viewers"].([]any)
 	if !ok {
 		return v
@@ -45,7 +45,7 @@ func siteView(c *call, v map[string]any) map[string]any {
 
 // mineView: each value or stored file (items, or the one answered) says
 // whether it is the caller's, in place of who saved it.
-func mineView(c *call, v map[string]any) map[string]any {
+func mineView(c *Call, v map[string]any) map[string]any {
 	me := web.CallerOf(c.r).ID
 	mark := func(m map[string]any) {
 		id, _ := m["visitor_id"].(string)
@@ -69,7 +69,7 @@ func mineView(c *call, v map[string]any) map[string]any {
 // rowsView: list_rows and read_row say which rows are the caller's (any
 // visitor_id column holding the caller's id). The ids themselves become
 // labels afterwards, like every id in stored data (visitorNames).
-func rowsView(c *call, v map[string]any) map[string]any {
+func rowsView(c *Call, v map[string]any) map[string]any {
 	me := web.CallerOf(c.r).ID
 	cols, _ := v["columns"].([]any)
 	rows, _ := v["rows"].([]any)
@@ -128,7 +128,7 @@ var (
 
 // newVisitorNames keys the labels by the site's id, under the service's
 // passcode key (PASSCODE_ENC_KEY).
-func newVisitorNames(c *call) *visitorNames {
+func newVisitorNames(c *Call) *visitorNames {
 	m := hmac.New(sha256.New, []byte(c.h.a.Config.PasscodeKey))
 	site, manages := c.siteOf()
 	id := ""
@@ -197,7 +197,7 @@ func (n *visitorNames) hide(v any) any {
 // visitor-<hex> anywhere in a string, and "you" as a whole value in where,
 // row or params, or quoted in SQL. The namespace's people are read only when
 // a visitor label is given (the owner's SQL; for anyone else it stays as typed).
-func (n *visitorNames) reveal(c *call) map[string]any {
+func (n *visitorNames) reveal(c *Call) map[string]any {
 	var ids map[string]string
 	if b, _ := json.Marshal(c.args); labelShape.Match(b) {
 		ids = map[string]string{}
@@ -245,7 +245,7 @@ func (n *visitorNames) reveal(c *call) map[string]any {
 
 // namespacePeople are the ids in the namespace's visitor_id columns, read
 // with the caller's rights (the owner's SQL); none when that is refused.
-func (c *call) namespacePeople() []string {
+func (c *Call) namespacePeople() []string {
 	schema, err := c.sql("schema")
 	if err != nil {
 		return nil
@@ -286,7 +286,7 @@ func (c *call) namespacePeople() []string {
 
 // siteOf is the call's site (nil when there is none), and whether the
 // caller manages it: the owner, a member of the owning team or the operator.
-func (c *call) siteOf() (*sites.Site, bool) {
+func (c *Call) siteOf() (*sites.Site, bool) {
 	p, err := c.site("", nil)
 	if err != nil {
 		return nil, false

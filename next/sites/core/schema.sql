@@ -16,7 +16,9 @@ CREATE TABLE sites (
   passcode_enc      BYTEA,
   passcode_gen      INTEGER NOT NULL DEFAULT 0,
   last_visit_at     TIMESTAMPTZ,
-  idle_warned_at    TIMESTAMPTZ
+  idle_warned_at    TIMESTAMPTZ,
+  -- After it, no new version goes live (publish, rollback, restore); saved data is not affected.
+  publish_closed_at TIMESTAMPTZ
 );
 CREATE UNIQUE INDEX sites_owner_name ON sites (owner_id, name) WHERE deleted_at IS NULL;
 

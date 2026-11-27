@@ -112,7 +112,7 @@ func Next(ctx context.Context, a *app.App) (bool, error) {
 		return true, err
 	}
 	link := "https://" + a.Config.AppDomain + "/v1/exports/" + token
-	return true, a.Mail.Send(ctx, who.Email, "Your Simple Host data is ready",
+	return true, a.Mail.Send(ctx, who.Email, "Your "+a.Config.Brand.Name+" data is ready",
 		"Your download is ready. It holds every site, its files and saved data, and your account details.\n\n"+link+"\n\nThe link works for 7 days.")
 }
 

@@ -23,12 +23,17 @@ import (
 
 type handler struct{ a *app.App }
 
-// Mount adds routes 14 and 15 and the AI app's event stream (GET /mcp).
+// Mount adds routes 14 and 15 (push devices) and MountStream.
 func Mount(a *app.App) {
 	h := &handler{a}
 	a.Routes.Platform.Handle("POST /v1/me/push", web.Func(h.addDevice))
 	a.Routes.Platform.Handle("DELETE /v1/me/push/{id}", web.Func(h.removeDevice))
-	a.Routes.Platform.Handle("GET /mcp", web.Func(h.stream))
+	MountStream(a)
+}
+
+// MountStream adds the AI app's event stream (GET /mcp) alone.
+func MountStream(a *app.App) {
+	a.Routes.Platform.Handle("GET /mcp", web.Func((&handler{a}).stream))
 }
 
 // Rule is one thing a site's owner wants to be told about: kind "data" with
@@ -207,7 +212,7 @@ func (h *handler) stream(w http.ResponseWriter, r *http.Request) error {
 	c := web.CallerOf(r)
 	if c.ID == "" {
 		w.Header().Set("WWW-Authenticate", `Bearer resource_metadata="https://`+h.a.Config.AppDomain+`/.well-known/oauth-protected-resource/mcp"`)
-		return web.Refuse(http.StatusUnauthorized, "sign_in", "Connect the app to Simple Host first.")
+		return web.Refuse(http.StatusUnauthorized, "sign_in", "Connect the app to "+h.a.Config.Brand.Name+" first.")
 	}
 	after, err := strconv.ParseInt(r.Header.Get("Last-Event-ID"), 10, 64)
 	if err != nil {
@@ -229,7 +234,7 @@ func (h *handler) stream(w http.ResponseWriter, r *http.Request) error {
 		}
 		for _, e := range events {
 			msg, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "method": "notifications/message",
-				"params": map[string]any{"level": "info", "logger": "simple-host", "data": e}})
+				"params": map[string]any{"level": "info", "logger": h.a.Config.Brand.Slug(), "data": e}})
 			fmt.Fprintf(w, "id: %d\nevent: message\ndata: %s\n\n", e.ID, msg)
 			after = e.ID
 		}

@@ -33,22 +33,25 @@ import (
 //   - idempotent: calling it again with the same arguments changes nothing
 //     more (reads, and PUT/PATCH/DELETE that set a given state; never a POST
 //     that adds, a publish, which makes a new version, or a generated code).
-type tool struct {
-	name, title, about string
-	input, output      map[string]any
-	readOnly           bool
-	destructive        bool
-	openWorld          bool
-	idempotent         bool
-	screen             string // the in-chat screen shown with the result (mcp.go)
-	appOnly            bool   // called by an in-chat screen, hidden from the model
-	operator           bool   // listed and answered for the operator only
-	route              func(c *call) (method, path string, body any, err error)
-	// view, when set, reshapes the route's answer for the AI app (views.go):
+type Tool struct {
+	Name, Title, About string
+	Input, Output      map[string]any
+	ReadOnly           bool
+	Destructive        bool
+	OpenWorld          bool
+	Idempotent         bool
+	Screen             string // the in-chat screen shown with the result (mcp.go)
+	AppOnly            bool   // called by an in-chat screen, hidden from the model
+	Operator           bool   // listed and answered for the operator only
+	// Unlisted rows are left out of tools/list and reached through run_tool
+	// (find_tools finds them); a table with any gets both (mcp.go).
+	Unlisted bool
+	Route    func(c *Call) (method, path string, body any, err error)
+	// View, when set, reshapes the route's answer for the AI app (views.go):
 	// no internal ids of people, teams or invitations reach the model.
-	view func(c *call, v map[string]any) map[string]any
-	// fixes rewords a route's refusal (code -> fix) in the tools' terms.
-	fixes map[string]string
+	View func(c *Call, v map[string]any) map[string]any
+	// Fixes rewords a route's refusal (code -> fix) in the tools' terms.
+	Fixes map[string]string
 }
 
 // Input schema helpers.
@@ -118,120 +121,122 @@ var (
 	outSite  = out("name!", oStr, "owner!", oStr, "url!", oStr, "live_version!", oInt)
 )
 
-var tools = []tool{
+// HostTools is Simple Host's tool table: public, so a later product can list
+// some of its rows by name (Pick).
+var HostTools = []Tool{
 	// Account
-	{name: "who_am_i", title: "Who am I",
-		about: "The signed-in account: handle, display name, teams (with member counts) and invitations waiting, key and app names, and use against the limits. " +
+	{Name: "who_am_i", Title: "Who am I",
+		About: "The signed-in account: handle, display name, teams (with member counts) and invitations waiting, key and app names, and use against the limits. " +
 			"Leaves out email addresses unless include_email is true.",
-		input: in("include_email", boolean("True only when the person asks which email they are signed in with, or for their team members' emails.")),
-		output: out("email!", oStr, "handle!", oStr, "display_name!", oStr, "operator!", oBool, "home_site!", oAny, "domain!", oStr,
+		Input: in("include_email", boolean("True only when the person asks which email they are signed in with, or for their team members' emails.")),
+		Output: out("email!", oStr, "handle!", oStr, "display_name!", oStr, "operator!", oBool, "home_site!", oAny, "domain!", oStr,
 			"teams!", oList(out("handle!", oStr, "display_name!", oStr, "members!", oInt, "invited!", oInt, "member_emails", oList(oStr), "invited_emails", oList(oStr))),
 			"invitations!", oList(out("team!", oStr, "display_name!", oStr)), "keys!", oList(out("name!", oStr)), "apps!", oList(out("name!", oStr)),
 			"devices!", oList(out("name!", oStr)), "use!", oObj),
-		readOnly: true, idempotent: true, route: whoAmI},
-	{name: "update_account", title: "Change account names",
-		about: "Change the handle, display name, home site (a site shown at the handle's own address) or the domain for all sites, of me or of a team. " +
+		ReadOnly: true, Idempotent: true, Route: whoAmI},
+	{Name: "update_account", Title: "Change account names",
+		About: "Change the handle, display name, home site (a site shown at the handle's own address) or the domain for all sites, of me or of a team. " +
 			"Ask first before changing a handle: old links stop working and the old handle can never be used again.",
-		input: in("owner", str(`"me" (default) or a team handle.`), "handle", str("New handle."), "display_name", str("Display name."),
+		Input: in("owner", str(`"me" (default) or a team handle.`), "handle", str("New handle."), "display_name", str("Display name."),
 			"home_site", str(`One of the owner's sites, or "" for the list of listed sites.`), "domain", str(`A domain for all sites, like example.com; "" removes it.`)),
-		output: out("handle", oStr, "display_name", oStr), destructive: true, openWorld: true, idempotent: true, view: without("id"),
-		route: func(c *call) (string, string, any, error) {
+		Output: out("handle", oStr, "display_name", oStr), Destructive: true, OpenWorld: true, Idempotent: true, View: without("id"),
+		Route: func(c *Call) (string, string, any, error) {
 			return "PATCH", "/v1/owners/" + url.PathEscape(c.or("owner", "me")), c.pick("handle", "display_name", "home_site", "domain"), nil
 		}},
-	{name: "download_my_data", title: "Download my data",
-		about: "Queue a download of everything: every site, its files and saved data, and account details. A link to it is emailed to the account's own address.",
-		input: in(), output: out("status!", oStr, "says!", oStr),
-		route: fixed("POST", "/v1/me/export")},
-	{name: "delete_account", title: "Delete my account",
-		about: "Delete my account: every site, its data, keys and app connections, at once. Cannot be undone. Ask first.", input: in(),
-		output: out("deleted!", oBool, "sites!", oInt), destructive: true, idempotent: true,
-		route: fixed("DELETE", "/v1/me")},
+	{Name: "download_my_data", Title: "Download my data",
+		About: "Queue a download of everything: every site, its files and saved data, and account details. A link to it is emailed to the account's own address.",
+		Input: in(), Output: out("status!", oStr, "says!", oStr),
+		Route: fixed("POST", "/v1/me/export")},
+	{Name: "delete_account", Title: "Delete my account",
+		About: "Delete my account: every site, its data, keys and app connections, at once. Cannot be undone. Ask first.", Input: in(),
+		Output: out("deleted!", oBool, "sites!", oInt), Destructive: true, Idempotent: true,
+		Route: fixed("DELETE", "/v1/me")},
 	// Teams
-	{name: "create_team", title: "Create a team",
-		about: "Make a team, with me as its first member. It has its own handle, so its sites have their own addresses.",
-		input: in("handle!", str("The team's handle."), "display_name", str("Its display name.")), output: out("handle!", oStr), view: without("id"),
-		route: func(c *call) (string, string, any, error) {
+	{Name: "create_team", Title: "Create a team",
+		About: "Make a team, with me as its first member. It has its own handle, so its sites have their own addresses.",
+		Input: in("handle!", str("The team's handle."), "display_name", str("Its display name.")), Output: out("handle!", oStr), View: without("id"),
+		Route: func(c *Call) (string, string, any, error) {
 			return "POST", "/v1/teams", c.pick("handle", "display_name"), nil
 		}},
-	{name: "invite_to_team", title: "Invite to a team",
-		about: "Invite someone to a team: Simple Host sends an invitation email to the address given. They become a member only when they accept.",
-		input: in("team!", str("The team's handle."), "email!", str("Their email.")), output: out("team!", oStr, "invited!", oBool), openWorld: true,
-		view: func(c *call, _ map[string]any) map[string]any {
+	{Name: "invite_to_team", Title: "Invite to a team",
+		About: "Invite someone to a team: Simple Host sends an invitation email to the address given. They become a member only when they accept.",
+		Input: in("team!", str("The team's handle."), "email!", str("Their email.")), Output: out("team!", oStr, "invited!", oBool), OpenWorld: true,
+		View: func(c *Call, _ map[string]any) map[string]any {
 			return map[string]any{"team": c.str("team"), "invited": true}
 		},
-		route: func(c *call) (string, string, any, error) {
+		Route: func(c *Call) (string, string, any, error) {
 			return "POST", "/v1/teams/" + url.PathEscape(c.str("team")) + "/invites", c.pick("email"), nil
 		}},
-	{name: "accept_invite", title: "Accept a team invitation",
-		about: "Accept an invitation to a team (who_am_i lists the invitations waiting) and become a member.",
-		input: in("team!", str("The team's handle, as who_am_i lists the invitation.")), output: out("team!", oStr, "joined!", oBool),
-		view: func(c *call, _ map[string]any) map[string]any {
+	{Name: "accept_invite", Title: "Accept a team invitation",
+		About: "Accept an invitation to a team (who_am_i lists the invitations waiting) and become a member.",
+		Input: in("team!", str("The team's handle, as who_am_i lists the invitation.")), Output: out("team!", oStr, "joined!", oBool),
+		View: func(c *Call, _ map[string]any) map[string]any {
 			return map[string]any{"team": c.str("team"), "joined": true}
 		},
-		route: acceptInvite},
-	{name: "remove_from_team", title: "Remove from a team",
-		about: "Remove a member from a team by their email, or leave it (email \"me\"). They lose access to the team's sites. Ask first.",
-		input: in("team!", str("The team's handle."), "email!", str(`The member's email, or "me" to leave.`)), output: out("removed!", oBool),
-		destructive: true, idempotent: true, route: removeFromTeam},
-	{name: "delete_team", title: "Delete a team",
-		about: "Delete a team that has no sites. Its handle can never be used again. Ask first.", input: in("team!", str("The team's handle.")),
-		output: out("deleted!", oStr), destructive: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+		Route: acceptInvite},
+	{Name: "remove_from_team", Title: "Remove from a team",
+		About: "Remove a member from a team by their email, or leave it (email \"me\"). They lose access to the team's sites. Ask first.",
+		Input: in("team!", str("The team's handle."), "email!", str(`The member's email, or "me" to leave.`)), Output: out("removed!", oBool),
+		Destructive: true, Idempotent: true, Route: removeFromTeam},
+	{Name: "delete_team", Title: "Delete a team",
+		About: "Delete a team that has no sites. Its handle can never be used again. Ask first.", Input: in("team!", str("The team's handle.")),
+		Output: out("deleted!", oStr), Destructive: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			return "DELETE", "/v1/teams/" + url.PathEscape(c.str("team")), nil, nil
 		}},
 	// Sites
-	{name: "list_sites", title: "List my sites",
-		about:    "My sites and my teams' sites, most recently changed first, with their addresses. Shown in the chat.",
-		input:    in("q", str("Text to search site names for."), "bin", boolean("List the bin (deleted in the last 7 days) instead.")),
-		output:   out("sites!", oList(out("name!", oStr, "owner!", oStr, "url!", oStr))),
-		readOnly: true, idempotent: true, screen: "my-sites",
-		route: func(c *call) (string, string, any, error) {
+	{Name: "list_sites", Title: "List my sites",
+		About:    "My sites and my teams' sites, most recently changed first, with their addresses. Shown in the chat.",
+		Input:    in("q", str("Text to search site names for."), "bin", boolean("List the bin (deleted in the last 7 days) instead.")),
+		Output:   out("sites!", oList(out("name!", oStr, "owner!", oStr, "url!", oStr))),
+		ReadOnly: true, Idempotent: true, Screen: "my-sites",
+		Route: func(c *Call) (string, string, any, error) {
 			q := url.Values{"q": {c.str("q")}}
 			if c.args["bin"] == true {
 				q.Set("bin", "true")
 			}
 			return "GET", "/v1/sites?" + q.Encode(), nil, nil
 		}},
-	{name: "get_site", title: "Get a site",
-		about: "Everything about one site: address, versions, who can open it, domain status, saved data (namespaces and tables), rules, notifications and use. " +
+	{Name: "get_site", Title: "Get a site",
+		About: "Everything about one site: address, versions, who can open it, domain status, saved data (namespaces and tables), rules, notifications and use. " +
 			"Gives how many people are named to open it; their emails only when include_emails is true.",
-		input:  siteIn("include_emails", boolean("True only when the person asks who exactly may open the site.")),
-		output: outSite, readOnly: true, idempotent: true, view: siteView,
-		route: func(c *call) (string, string, any, error) { p, err := c.site("", nil); return "GET", p, nil, err }},
-	{name: "publish_site", title: "Publish a site",
-		about: "Publish files and get the live address back; anyone with the address can open a new site. Makes the site if it is new. " +
+		Input:  siteIn("include_emails", boolean("True only when the person asks who exactly may open the site.")),
+		Output: outSite, ReadOnly: true, Idempotent: true, View: siteView,
+		Route: func(c *Call) (string, string, any, error) { p, err := c.site("", nil); return "GET", p, nil, err }},
+	{Name: "publish_site", Title: "Publish a site",
+		About: "Publish files and get the live address back; anyone with the address can open a new site. Makes the site if it is new. " +
 			"Replaces the live files: those not sent are removed, unless keep_other_files is true.",
-		input: siteIn("files", object("Path -> text content, like {\"index.html\": \"...\"}."), "files_base64", object("Path -> base64 content, for images and other binary files."),
+		Input: siteIn("files", object("Path -> text content, like {\"index.html\": \"...\"}."), "files_base64", object("Path -> base64 content, for images and other binary files."),
 			"keep_other_files", boolean("Keep the live files not sent (to change a few files).")),
-		output: out("url!", oStr, "version!", oInt, "site!", oStr), destructive: true, openWorld: true,
-		route: func(c *call) (string, string, any, error) {
+		Output: out("url!", oStr, "version!", oInt, "site!", oStr), Destructive: true, OpenWorld: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("", url.Values{"keep_other_files": {c.str("keep_other_files")}})
 			return "PUT", p, c.pick("files", "files_base64"), err
 		}},
-	{name: "create_upload_link", title: "Add photos",
-		about: "The photo picker, shown in the chat, where the person adds photos (shrunk on their device) straight to a namespace's file store: photos unless namespace says otherwise. " +
+	{Name: "create_upload_link", Title: "Add photos",
+		About: "The photo picker, shown in the chat, where the person adds photos (shrunk on their device) straight to a namespace's file store: photos unless namespace says otherwise. " +
 			"A new photos namespace can be read by anyone who can open the site, and written only by the owner. The answer's url is the same picker as a page, for apps without screens.",
-		input:  siteIn("namespace", str("Where photos and files go; photos when left out.")),
-		output: out("url!", oStr, "namespace!", oStr, "expires_at!", oStr), openWorld: true, screen: "photo-picker",
-		route: func(c *call) (string, string, any, error) {
+		Input:  siteIn("namespace", str("Where photos and files go; photos when left out.")),
+		Output: out("url!", oStr, "namespace!", oStr, "expires_at!", oStr), OpenWorld: true, Screen: "photo-picker",
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("/upload-links", nil)
 			return "POST", p, map[string]any{"kind": "files", "namespace": c.or("namespace", "photos"), "public": c.str("namespace") == ""}, err
 		}},
-	{name: "create_site_upload_link", title: "Upload a whole site",
-		about: "A one-time link, good for a day, where the person uploads a big site (many photos, a build) as one archive. " +
+	{Name: "create_site_upload_link", Title: "Upload a whole site",
+		About: "A one-time link, good for a day, where the person uploads a big site (many photos, a build) as one archive. " +
 			"Using it publishes the archive as a new version: it replaces the site's live files, unless the upload keeps the other files. Ask first.",
-		input:  siteIn(),
-		output: out("url!", oStr, "expires_at!", oStr), destructive: true, openWorld: true,
-		route: func(c *call) (string, string, any, error) {
+		Input:  siteIn(),
+		Output: out("url!", oStr, "expires_at!", oStr), Destructive: true, OpenWorld: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("/upload-links", nil)
 			return "POST", p, map[string]any{"kind": "archive"}, err
 		}},
-	{name: "read_site_file", title: "Read a site file",
-		about:    "Read one published file of any site you may open, like index.html, before changing it.",
-		input:    siteIn("path!", str("The file's path, like index.html.")),
-		output:   out("text", oStr, "type", oStr, "bytes", oInt, "says", oStr),
-		readOnly: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "read_site_file", Title: "Read a site file",
+		About:    "Read one published file of any site you may open, like index.html, before changing it.",
+		Input:    siteIn("path!", str("The file's path, like index.html.")),
+		Output:   out("text", oStr, "type", oStr, "bytes", oInt, "says", oStr),
+		ReadOnly: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			parts := strings.Split(strings.TrimPrefix(c.str("path"), "/"), "/")
 			for i := range parts {
 				parts[i] = url.PathEscape(parts[i])
@@ -239,47 +244,47 @@ var tools = []tool{
 			p, err := c.site("/files/"+strings.Join(parts, "/"), nil)
 			return "GET", p, nil, err
 		}},
-	{name: "take_site_offline", title: "Take a site offline",
-		about: "Take a site offline: every address shows a plain offline page until it is put back online. Files and saved data are kept. Ask first.",
-		input: siteIn(), output: outSite, view: siteView, destructive: true, idempotent: true, route: patchSite(map[string]any{"offline": true})},
-	{name: "put_site_online", title: "Put a site back online",
-		about: "Put an offline site back online, so its address shows the site again to whoever may open it.",
-		input: siteIn(), output: outSite, view: siteView, openWorld: true, idempotent: true, route: patchSite(map[string]any{"offline": false})},
-	{name: "set_site_listed", title: "List a site on my page",
-		about:  "Show the site on the owner's public page (listed true), or take it off that page (false). It does not change who can open the site.",
-		input:  siteIn("listed!", boolean("True to show it on the owner's public page, false to take it off.")),
-		output: outSite, view: siteView, destructive: true, openWorld: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "take_site_offline", Title: "Take a site offline",
+		About: "Take a site offline: every address shows a plain offline page until it is put back online. Files and saved data are kept. Ask first.",
+		Input: siteIn(), Output: outSite, View: siteView, Destructive: true, Idempotent: true, Route: patchSite(map[string]any{"offline": true})},
+	{Name: "put_site_online", Title: "Put a site back online",
+		About: "Put an offline site back online, so its address shows the site again to whoever may open it.",
+		Input: siteIn(), Output: outSite, View: siteView, OpenWorld: true, Idempotent: true, Route: patchSite(map[string]any{"offline": false})},
+	{Name: "set_site_listed", Title: "List a site on my page",
+		About:  "Show the site on the owner's public page (listed true), or take it off that page (false). It does not change who can open the site.",
+		Input:  siteIn("listed!", boolean("True to show it on the owner's public page, false to take it off.")),
+		Output: outSite, View: siteView, Destructive: true, OpenWorld: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("", nil)
 			return "PATCH", p, map[string]any{"listed": c.args["listed"] == true}, err
 		}},
-	{name: "rollback_site", title: "Make an older version live",
-		about: "Make a kept version of the site live again (get_site lists the versions). It replaces what visitors see now; the current version stays kept. Ask first.",
-		input: siteIn("version!", integer("The kept version to make live.")), output: outSite, view: siteView, destructive: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "rollback_site", Title: "Make an older version live",
+		About: "Make a kept version of the site live again (get_site lists the versions). It replaces what visitors see now; the current version stays kept. Ask first.",
+		Input: siteIn("version!", integer("The kept version to make live.")), Output: outSite, View: siteView, Destructive: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("", nil)
 			return "PATCH", p, map[string]any{"live_version": c.args["version"]}, err
 		}},
-	{name: "restore_site", title: "Restore a deleted site",
-		about: "Bring a site back from the bin (deleted in the last 7 days; list_sites with bin true lists them), with its files and saved data, live again at its address.",
-		input: siteIn(), output: outSite, view: siteView, openWorld: true, idempotent: true, route: patchSite(map[string]any{"restore": true})},
-	{name: "delete_site", title: "Delete a site",
-		about: "Move a site to the bin, with its saved data. It can be restored for 7 days. Ask first.", input: siteIn(),
-		output: out("deleted!", oStr, "restore_until!", oStr), destructive: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) { p, err := c.site("", nil); return "DELETE", p, nil, err }},
-	{name: "open_site_to_anyone", title: "Open a site to anyone",
-		about: "Let anyone with the address open the site: no passcode and no named people. Ask first.",
-		input: siteIn(), output: outSite, view: siteView, destructive: true, openWorld: true, idempotent: true, route: patchSite(map[string]any{"access": "open"})},
-	{name: "require_passcode", title: "Require a passcode",
-		about: "Visitors need a passcode to open the site. Opens the passcode screen in the chat, where the person sets or sees the passcode, so it never enters the chat. " +
+	{Name: "restore_site", Title: "Restore a deleted site",
+		About: "Bring a site back from the bin (deleted in the last 7 days; list_sites with bin true lists them), with its files and saved data, live again at its address.",
+		Input: siteIn(), Output: outSite, View: siteView, OpenWorld: true, Idempotent: true, Route: patchSite(map[string]any{"restore": true})},
+	{Name: "delete_site", Title: "Delete a site",
+		About: "Move a site to the bin, with its saved data. It can be restored for 7 days. Ask first.", Input: siteIn(),
+		Output: out("deleted!", oStr, "restore_until!", oStr), Destructive: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) { p, err := c.site("", nil); return "DELETE", p, nil, err }},
+	{Name: "open_site_to_anyone", Title: "Open a site to anyone",
+		About: "Let anyone with the address open the site: no passcode and no named people. Ask first.",
+		Input: siteIn(), Output: outSite, View: siteView, Destructive: true, OpenWorld: true, Idempotent: true, Route: patchSite(map[string]any{"access": "open"})},
+	{Name: "require_passcode", Title: "Require a passcode",
+		About: "Visitors need a passcode to open the site. Opens the passcode screen in the chat, where the person sets or sees the passcode, so it never enters the chat. " +
 			"A site that had a passcode asks for it again at once. Ask first.",
-		input: siteIn(), output: out("site!", oStr, "owner", oStr, "says!", oStr), destructive: true, idempotent: true, screen: "passcode",
-		route: requirePasscode},
-	{name: "allow_only_named_people", title: "Allow only named people",
-		about:  "Only the people named by email (and the owner and their team) may open the site; they sign in on it with their email. Replaces the list: anyone left off loses access at once. Ask first.",
-		input:  siteIn("emails", list("The people who may open it. Left out: the people already named.", str("An email address."))),
-		output: outSite, view: siteView, destructive: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+		Input: siteIn(), Output: out("site!", oStr, "owner", oStr, "says!", oStr), Destructive: true, Idempotent: true, Screen: "passcode",
+		Route: requirePasscode},
+	{Name: "allow_only_named_people", Title: "Allow only named people",
+		About:  "Only the people named by email (and the owner and their team) may open the site; they sign in on it with their email. Replaces the list: anyone left off loses access at once. Ask first.",
+		Input:  siteIn("emails", list("The people who may open it. Left out: the people already named.", str("An email address."))),
+		Output: outSite, View: siteView, Destructive: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("", nil)
 			body := map[string]any{"access": "viewers"}
 			if v, ok := c.args["emails"]; ok {
@@ -287,164 +292,164 @@ var tools = []tool{
 			}
 			return "PATCH", p, body, err
 		}},
-	{name: "add_site_viewers", title: "Add people who may open a site",
-		about: "Add people by email to those who may open the site. A site open to anyone, or behind a passcode, becomes open only to the named people. Ask first.",
-		input: siteIn("emails!", emails), output: outSite, view: siteView, destructive: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "add_site_viewers", Title: "Add people who may open a site",
+		About: "Add people by email to those who may open the site. A site open to anyone, or behind a passcode, becomes open only to the named people. Ask first.",
+		Input: siteIn("emails!", emails), Output: outSite, View: siteView, Destructive: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("", nil)
 			return "PATCH", p, map[string]any{"viewers_add": c.args["emails"]}, err
 		}},
-	{name: "remove_site_viewers", title: "Remove people who may open a site",
-		about: "Remove people by email from those who may open the site. They lose access at once. Ask first.",
-		input: siteIn("emails!", emails), output: outSite, view: siteView, destructive: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "remove_site_viewers", Title: "Remove people who may open a site",
+		About: "Remove people by email from those who may open the site. They lose access at once. Ask first.",
+		Input: siteIn("emails!", emails), Output: outSite, View: siteView, Destructive: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("", nil)
 			return "PATCH", p, map[string]any{"viewers_remove": c.args["emails"]}, err
 		}},
-	{name: "sign_out_site_visitors", title: "Sign out every visitor",
-		about: "End every passcode unlock and visitor sign-in on the site: everyone must enter the passcode or sign in again. Ask first.",
-		input: siteIn(), output: outSite, view: siteView, destructive: true, idempotent: true, route: patchSite(map[string]any{"sign_everyone_out": true})},
+	{Name: "sign_out_site_visitors", Title: "Sign out every visitor",
+		About: "End every passcode unlock and visitor sign-in on the site: everyone must enter the passcode or sign in again. Ask first.",
+		Input: siteIn(), Output: outSite, View: siteView, Destructive: true, Idempotent: true, Route: patchSite(map[string]any{"sign_everyone_out": true})},
 	// The passcode screen's own calls (passcode.go): hidden from the model.
-	{name: "passcode_screen_open", title: "Passcode screen: open", appOnly: true,
-		about:    "The passcode screen's first call: the site's passcode state and, with client_key, a sealed session.",
-		input:    siteIn("client_key", str("The screen's P-256 public key, base64url.")),
-		output:   out("site!", oStr, "owner!", oStr, "passcode_protected!", oBool, "server_key!", oStr, "session", oStr),
-		readOnly: true, idempotent: true, route: passcodeStep("begin")},
-	{name: "passcode_screen_show", title: "Passcode screen: show", appOnly: true,
-		about:    "Show the site's passcode in the screen, sealed for it alone, so it never enters the chat.",
-		input:    siteIn("session!", str("The session passcode_screen_open gave.")),
-		output:   out("site!", oStr, "passcode_protected!", oBool, "sealed", out("nonce!", oStr, "ciphertext!", oStr), "note", oStr),
-		readOnly: true, idempotent: true, route: passcodeStep("show")},
-	{name: "passcode_screen_set", title: "Passcode screen: set", appOnly: true,
-		about:  "Set the passcode the person typed in the screen, sent sealed. Replaces the old passcode: visitors need the new one.",
-		input:  siteIn("session!", str("The session passcode_screen_open gave."), "nonce!", str("AES-GCM nonce, base64url."), "ciphertext!", str("The sealed passcode, base64url.")),
-		output: out("site!", oStr, "passcode_protected!", oBool), destructive: true, idempotent: true, route: passcodeStep("set")},
-	{name: "passcode_screen_generate", title: "Passcode screen: new passcode", appOnly: true,
-		about:  "Make a new random passcode and show it sealed in the screen. Replaces the old passcode: visitors need the new one.",
-		input:  siteIn("session!", str("The session passcode_screen_open gave.")),
-		output: out("site!", oStr, "passcode_protected!", oBool, "sealed", out("nonce!", oStr, "ciphertext!", oStr)), destructive: true, route: passcodeStep("generate")},
-	{name: "set_site_address", title: "Set a site's address",
-		about:  "Connect the site's own domain (answers with the DNS records to add and what is missing), or give it a free short name (<name>.simple-host.app, live at once). \"\" removes either. Ask first.",
-		input:  siteIn("domain", str("Like shop.example.com."), "short_name", str("Like bakery.")),
-		output: outSite, view: siteView, destructive: true, openWorld: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "passcode_screen_open", Title: "Passcode screen: open", AppOnly: true,
+		About:    "The passcode screen's first call: the site's passcode state and, with client_key, a sealed session.",
+		Input:    siteIn("client_key", str("The screen's P-256 public key, base64url.")),
+		Output:   out("site!", oStr, "owner!", oStr, "passcode_protected!", oBool, "server_key!", oStr, "session", oStr),
+		ReadOnly: true, Idempotent: true, Route: passcodeStep("begin")},
+	{Name: "passcode_screen_show", Title: "Passcode screen: show", AppOnly: true,
+		About:    "Show the site's passcode in the screen, sealed for it alone, so it never enters the chat.",
+		Input:    siteIn("session!", str("The session passcode_screen_open gave.")),
+		Output:   out("site!", oStr, "passcode_protected!", oBool, "sealed", out("nonce!", oStr, "ciphertext!", oStr), "note", oStr),
+		ReadOnly: true, Idempotent: true, Route: passcodeStep("show")},
+	{Name: "passcode_screen_set", Title: "Passcode screen: set", AppOnly: true,
+		About:  "Set the passcode the person typed in the screen, sent sealed. Replaces the old passcode: visitors need the new one.",
+		Input:  siteIn("session!", str("The session passcode_screen_open gave."), "nonce!", str("AES-GCM nonce, base64url."), "ciphertext!", str("The sealed passcode, base64url.")),
+		Output: out("site!", oStr, "passcode_protected!", oBool), Destructive: true, Idempotent: true, Route: passcodeStep("set")},
+	{Name: "passcode_screen_generate", Title: "Passcode screen: new passcode", AppOnly: true,
+		About:  "Make a new random passcode and show it sealed in the screen. Replaces the old passcode: visitors need the new one.",
+		Input:  siteIn("session!", str("The session passcode_screen_open gave.")),
+		Output: out("site!", oStr, "passcode_protected!", oBool, "sealed", out("nonce!", oStr, "ciphertext!", oStr)), Destructive: true, Route: passcodeStep("generate")},
+	{Name: "set_site_address", Title: "Set a site's address",
+		About:  "Connect the site's own domain (answers with the DNS records to add and what is missing), or give it a free short name (<name>.simple-host.app, live at once). \"\" removes either. Ask first.",
+		Input:  siteIn("domain", str("Like shop.example.com."), "short_name", str("Like bakery.")),
+		Output: outSite, View: siteView, Destructive: true, OpenWorld: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("", nil)
 			return "PATCH", p, c.pick("domain", "short_name"), err
 		}},
-	{name: "site_stats", title: "Site visitor numbers",
-		about:  "Visitor numbers of a site: visits per day, top pages, referrers and countries. Shown in the chat.",
-		input:  siteIn("days", integer("Days back, 1 to 365 (30).")),
-		output: out("days!", oList(oObj), "views!", oInt, "people!", oInt, "bots!", oInt), readOnly: true, idempotent: true, screen: "dashboard",
-		route: func(c *call) (string, string, any, error) {
+	{Name: "site_stats", Title: "Site visitor numbers",
+		About:  "Visitor numbers of a site: visits per day, top pages, referrers and countries. Shown in the chat.",
+		Input:  siteIn("days", integer("Days back, 1 to 365 (30).")),
+		Output: out("days!", oList(oObj), "views!", oInt, "people!", oInt, "bots!", oInt), ReadOnly: true, Idempotent: true, Screen: "dashboard",
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("/stats", url.Values{"days": {c.str("days")}})
 			return "GET", p, nil, err
 		}},
-	{name: "set_notifications", title: "Set notifications",
-		about:  "What the owner is told about on this site, in the AI app and by browser push: data changes in a table, _values or _files, or someone asking for access. Replaces the list; an empty list turns them off.",
-		input:  siteIn("notifications!", list(`Like {"kind": "data", "namespace": "bookings", "target": "bookings"} or {"kind": "access"}.`, object("One notification."))),
-		output: outSite, view: siteView, destructive: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "set_notifications", Title: "Set notifications",
+		About:  "What the owner is told about on this site, in the AI app and by browser push: data changes in a table, _values or _files, or someone asking for access. Replaces the list; an empty list turns them off.",
+		Input:  siteIn("notifications!", list(`Like {"kind": "data", "namespace": "bookings", "target": "bookings"} or {"kind": "access"}.`, object("One notification."))),
+		Output: outSite, View: siteView, Destructive: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("", nil)
 			return "PATCH", p, c.pick("notifications"), err
 		}},
 	// Saved data: rows, values and stored files, with the caller's own rights
 	// (the routes pages use), on any site they may open.
-	{name: "list_rows", title: "List rows",
-		about: "Read rows of a table in a site's namespace, with your rights (as the site's pages do). Filter by column values; page with after. " +
+	{Name: "list_rows", Title: "List rows",
+		About: "Read rows of a table in a site's namespace, with your rights (as the site's pages do). Filter by column values; page with after. " +
 			"People show as you or visitor-<8 hex>, one label per person on the site; filter by a label in where.",
-		input: tableIn("where", object(`Column -> value: only rows where each column equals it, like {"status": "new"}.`), "order", str("A column to order by (default: oldest first)."),
+		Input: tableIn("where", object(`Column -> value: only rows where each column equals it, like {"status": "new"}.`), "order", str("A column to order by (default: oldest first)."),
 			"desc", boolean("Newest or largest first."), "after", str("next_after from the previous page."), "limit", integer("Rows per page, 1 to 500 (100).")),
-		output: outRows, readOnly: true, idempotent: true, view: rowsView,
-		route: func(c *call) (string, string, any, error) {
+		Output: outRows, ReadOnly: true, Idempotent: true, View: rowsView,
+		Route: func(c *Call) (string, string, any, error) {
 			q := url.Values{"order": {c.str("order")}, "after": {c.str("after")}, "limit": {c.str("limit")}}
 			if c.args["desc"] == true {
 				q.Set("desc", "1")
 			}
 			if w, ok := c.args["where"].(map[string]any); ok {
 				for k, v := range w {
-					q.Set("where."+k, (&call{args: map[string]any{"v": v}}).str("v"))
+					q.Set("where."+k, (&Call{args: map[string]any{"v": v}}).str("v"))
 				}
 			}
 			p, err := c.rows("", q)
 			return "GET", p, nil, err
 		}},
-	{name: "read_row", title: "Read a row",
-		about:  "Read one row of a table by its id, with your rights.",
-		input:  tableIn("id!", integer("The row's id.")),
-		output: out("columns!", oList(oStr), "row!", oList(oAny), "mine!", oBool), readOnly: true, idempotent: true, view: rowsView,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "read_row", Title: "Read a row",
+		About:  "Read one row of a table by its id, with your rights.",
+		Input:  tableIn("id!", integer("The row's id.")),
+		Output: out("columns!", oList(oStr), "row!", oList(oAny), "mine!", oBool), ReadOnly: true, Idempotent: true, View: rowsView,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.rows("/"+url.PathEscape(c.str("id")), nil)
 			return "GET", p, nil, err
 		}},
-	{name: "add_row", title: "Add a row",
-		about:  "Add one row to a table, with your rights (as a visitor's form does). Answers with its id.",
-		input:  tableIn("row!", object(`Column -> value, like {"name": "Ana", "guests": 2}.`)),
-		output: outSQL,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "add_row", Title: "Add a row",
+		About:  "Add one row to a table, with your rights (as a visitor's form does). Answers with its id.",
+		Input:  tableIn("row!", object(`Column -> value, like {"name": "Ana", "guests": 2}.`)),
+		Output: outSQL,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.rows("", nil)
 			return "POST", p, c.obj("row"), err
 		}},
-	{name: "change_row", title: "Change a row",
-		about:  "Change columns of one row by its id, with your rights. The values given replace the old ones.",
-		input:  tableIn("id!", integer("The row's id."), "row!", object("Column -> new value.")),
-		output: out("changes!", oInt), destructive: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "change_row", Title: "Change a row",
+		About:  "Change columns of one row by its id, with your rights. The values given replace the old ones.",
+		Input:  tableIn("id!", integer("The row's id."), "row!", object("Column -> new value.")),
+		Output: out("changes!", oInt), Destructive: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.rows("/"+url.PathEscape(c.str("id")), nil)
 			return "PATCH", p, c.obj("row"), err
 		}},
-	{name: "delete_row", title: "Delete a row",
-		about:  "Delete one row by its id, with your rights. Cannot be undone. Ask first.",
-		input:  tableIn("id!", integer("The row's id.")),
-		output: outDone, destructive: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "delete_row", Title: "Delete a row",
+		About:  "Delete one row by its id, with your rights. Cannot be undone. Ask first.",
+		Input:  tableIn("id!", integer("The row's id.")),
+		Output: outDone, Destructive: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.rows("/"+url.PathEscape(c.str("id")), nil)
 			return "DELETE", p, nil, err
 		}},
-	{name: "list_values", title: "List values",
-		about:  "Read the values (key -> JSON value, a namespace's _values) of a site, with your rights, like a menu or today's prices. Filter by key prefix; page with after.",
-		input:  nsIn("prefix", str("Only keys that start with this."), "after", str("next_after from the previous page."), "limit", integer("Values per page, 1 to 500 (100).")),
-		output: outItems(out("key!", oStr, "value!", oAny, "mine!", oBool)), readOnly: true, idempotent: true, view: mineView,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "list_values", Title: "List values",
+		About:  "Read the values (key -> JSON value, a namespace's _values) of a site, with your rights, like a menu or today's prices. Filter by key prefix; page with after.",
+		Input:  nsIn("prefix", str("Only keys that start with this."), "after", str("next_after from the previous page."), "limit", integer("Values per page, 1 to 500 (100).")),
+		Output: outItems(out("key!", oStr, "value!", oAny, "mine!", oBool)), ReadOnly: true, Idempotent: true, View: mineView,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.values("", url.Values{"prefix": {c.str("prefix")}, "after": {c.str("after")}, "limit": {c.str("limit")}})
 			return "GET", p, nil, err
 		}},
-	{name: "read_value", title: "Read a value",
-		about:  "Read one value by its key, with your rights.",
-		input:  nsIn("key!", str("The key, like today.")),
-		output: out("key!", oStr, "value!", oAny, "mine!", oBool), readOnly: true, idempotent: true, view: mineView,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "read_value", Title: "Read a value",
+		About:  "Read one value by its key, with your rights.",
+		Input:  nsIn("key!", str("The key, like today.")),
+		Output: out("key!", oStr, "value!", oAny, "mine!", oBool), ReadOnly: true, Idempotent: true, View: mineView,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.values("/"+url.PathEscape(c.str("key")), nil)
 			return "GET", p, nil, err
 		}},
-	{name: "set_value", title: "Set a value",
-		about:  "Set one value by its key, with your rights: adds it, or replaces the value the key had.",
-		input:  nsIn("key!", str("The key, like today."), "value!", map[string]any{"description": "Any JSON value."}),
-		output: out("key!", oStr, "value!", oAny), destructive: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "set_value", Title: "Set a value",
+		About:  "Set one value by its key, with your rights: adds it, or replaces the value the key had.",
+		Input:  nsIn("key!", str("The key, like today."), "value!", map[string]any{"description": "Any JSON value."}),
+		Output: out("key!", oStr, "value!", oAny), Destructive: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.values("/"+url.PathEscape(c.str("key")), nil)
 			return "PUT", p, map[string]any{"value": c.args["value"]}, err
 		}},
-	{name: "delete_value", title: "Delete a value",
-		about:  "Delete one value by its key, with your rights. Cannot be undone. Ask first.",
-		input:  nsIn("key!", str("The key.")),
-		output: outDone, destructive: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "delete_value", Title: "Delete a value",
+		About:  "Delete one value by its key, with your rights. Cannot be undone. Ask first.",
+		Input:  nsIn("key!", str("The key.")),
+		Output: outDone, Destructive: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.values("/"+url.PathEscape(c.str("key")), nil)
 			return "DELETE", p, nil, err
 		}},
-	{name: "list_files", title: "List stored files",
-		about:  "List the files stored in a namespace's file store (photos, visitors' uploads), with your rights. Filter by path prefix; page with after.",
-		input:  nsIn("prefix", str("Only paths that start with this."), "after", str("next_after from the previous page."), "limit", integer("Files per page, 1 to 500 (100).")),
-		output: outItems(out("path!", oStr, "bytes!", oInt, "content_type!", oStr, "mine!", oBool)), readOnly: true, idempotent: true, view: mineView,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "list_files", Title: "List stored files",
+		About:  "List the files stored in a namespace's file store (photos, visitors' uploads), with your rights. Filter by path prefix; page with after.",
+		Input:  nsIn("prefix", str("Only paths that start with this."), "after", str("next_after from the previous page."), "limit", integer("Files per page, 1 to 500 (100).")),
+		Output: outItems(out("path!", oStr, "bytes!", oInt, "content_type!", oStr, "mine!", oBool)), ReadOnly: true, Idempotent: true, View: mineView,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.files("", url.Values{"prefix": {c.str("prefix")}, "after": {c.str("after")}, "limit": {c.str("limit")}})
 			return "GET", p, nil, err
 		}},
-	{name: "save_file", title: "Store a file",
-		about:  "Store one file in a namespace's file store, with your rights; a file already at that path is replaced. For the person's own photos, prefer create_upload_link.",
-		input:  nsIn("path!", str("Where it goes, like menu/soup.jpg."), "content_base64!", str("The file's bytes, base64."), "content_type", str("Like image/jpeg.")),
-		output: out("path!", oStr, "bytes!", oInt, "content_type!", oStr), destructive: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "save_file", Title: "Store a file",
+		About:  "Store one file in a namespace's file store, with your rights; a file already at that path is replaced. For the person's own photos, prefer create_upload_link.",
+		Input:  nsIn("path!", str("Where it goes, like menu/soup.jpg."), "content_base64!", str("The file's bytes, base64."), "content_type", str("Like image/jpeg.")),
+		Output: out("path!", oStr, "bytes!", oInt, "content_type!", oStr), Destructive: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.files("/"+escPath(c.str("path")), nil)
 			if err != nil {
 				return "", "", nil, err
@@ -455,39 +460,39 @@ var tools = []tool{
 			}
 			return "PUT", p, file{b, c.or("content_type", "application/octet-stream")}, nil
 		}},
-	{name: "delete_file", title: "Delete a stored file",
-		about:  "Delete one file from a namespace's file store, with your rights. Cannot be undone. Ask first.",
-		input:  nsIn("path!", str("The file's path, as list_files gives it.")),
-		output: outDone, destructive: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "delete_file", Title: "Delete a stored file",
+		About:  "Delete one file from a namespace's file store, with your rights. Cannot be undone. Ask first.",
+		Input:  nsIn("path!", str("The file's path, as list_files gives it.")),
+		Output: outDone, Destructive: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.files("/"+escPath(c.str("path")), nil)
 			return "DELETE", p, nil, err
 		}},
 	// The owner's SQL on their own site's namespaces.
-	{name: "list_tables", title: "List tables",
-		about:  "The owner's view of a namespace of their site: every table with its CREATE statement, and the space the namespace and the site use.",
-		input:  nsIn(),
-		output: out("tables!", oList(out("name!", oStr, "sql!", oStr)), "bytes!", oInt, "site_bytes!", oInt, "site_limit!", oInt), readOnly: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "list_tables", Title: "List tables",
+		About:  "The owner's view of a namespace of their site: every table with its CREATE statement, and the space the namespace and the site use.",
+		Input:  nsIn(),
+		Output: out("tables!", oList(out("name!", oStr, "sql!", oStr)), "bytes!", oInt, "site_bytes!", oInt, "site_limit!", oInt), ReadOnly: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.sql("schema")
 			return "POST", p, map[string]any{}, err
 		}},
-	{name: "query_sql", title: "Query with SQL",
-		about: "The owner's read-only SQL on a namespace of their site: one SELECT (or WITH ... SELECT). Values are in the table _values, stored files' records in _files. Statements that change anything are refused. " +
+	{Name: "query_sql", Title: "Query with SQL",
+		About: "The owner's read-only SQL on a namespace of their site: one SELECT (or WITH ... SELECT). Values are in the table _values, stored files' records in _files. Statements that change anything are refused. " +
 			"People show as you or visitor-<8 hex>, one label per person on the site; a label in the SQL or params means that person.",
-		input:  nsIn("sql!", str("One SELECT statement."), "params", list("Values for ? in order.", map[string]any{})),
-		output: out("columns!", oList(oStr), "rows!", oList(oList(oAny))), readOnly: true, idempotent: true, view: rowsView,
-		fixes: map[string]string{"not_a_read": "query_sql runs one statement that only reads, like SELECT. To change data, call run_sql."},
-		route: func(c *call) (string, string, any, error) {
+		Input:  nsIn("sql!", str("One SELECT statement."), "params", list("Values for ? in order.", map[string]any{})),
+		Output: out("columns!", oList(oStr), "rows!", oList(oList(oAny))), ReadOnly: true, Idempotent: true, View: rowsView,
+		Fixes: map[string]string{"not_a_read": "query_sql runs one statement that only reads, like SELECT. To change data, call run_sql."},
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.sql("query")
 			return "POST", p, c.pick("sql", "params"), err
 		}},
-	{name: "run_sql", title: "Run an SQL statement",
-		about: "The owner's SQL statement on a namespace of their site, made if new: CREATE, ALTER, INSERT, UPDATE, DELETE or DROP. It can change or delete saved data. Ask first before deleting or dropping. " +
+	{Name: "run_sql", Title: "Run an SQL statement",
+		About: "The owner's SQL statement on a namespace of their site, made if new: CREATE, ALTER, INSERT, UPDATE, DELETE or DROP. It can change or delete saved data. Ask first before deleting or dropping. " +
 			"To read, use query_sql.",
-		input:  nsIn("sql!", str("One statement."), "params", list("Values for ? in order.", map[string]any{})),
-		output: outSQL, destructive: true,
-		route: func(c *call) (string, string, any, error) {
+		Input:  nsIn("sql!", str("One statement."), "params", list("Values for ? in order.", map[string]any{})),
+		Output: outSQL, Destructive: true,
+		Route: func(c *Call) (string, string, any, error) {
 			word, _, _ := strings.Cut(strings.Join(strings.Fields(strings.ToLower(c.str("sql"))), " "), " ") // any space, a newline too
 			if word == "select" || word == "values" || word == "explain" {
 				return "", "", nil, web.Refuse(http.StatusBadRequest, "use_query_sql", "run_sql changes data and answers with no rows. To read, call query_sql with the same arguments.")
@@ -495,35 +500,35 @@ var tools = []tool{
 			p, err := c.sql("execute")
 			return "POST", p, c.pick("sql", "params"), err
 		}},
-	{name: "set_data_rules", title: "Set data rules",
-		about:  "Who may read, add, change and delete each table, _values and _files of a namespace; replaces its rules. No rules: only the owner. Rules can let anyone on the internet read or write. Ask first when it widens who can read or write.",
-		input:  nsIn("rules!", object("Table -> rule set, as in the recipes."), "spam_check", boolean("Anonymous adds must pass the spam check (auth.checked).")),
-		output: out("namespace!", oStr, "rules!", oObj, "spam_check!", oBool), destructive: true, openWorld: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "set_data_rules", Title: "Set data rules",
+		About:  "Who may read, add, change and delete each table, _values and _files of a namespace; replaces its rules. No rules: only the owner. Rules can let anyone on the internet read or write. Ask first when it widens who can read or write.",
+		Input:  nsIn("rules!", object("Table -> rule set, as in the recipes."), "spam_check", boolean("Anonymous adds must pass the spam check (auth.checked).")),
+		Output: out("namespace!", oStr, "rules!", oObj, "spam_check!", oBool), Destructive: true, OpenWorld: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("/storage/"+url.PathEscape(c.str("namespace"))+"/rules", nil)
 			return "PUT", p, c.pick("rules", "spam_check"), err
 		}},
-	{name: "get_recipe", title: "Get a page recipe",
-		about: "A page recipe: the data setup, a working page, and who can see what. Use it before building a form or a page that saves entries. " +
+	{Name: "get_recipe", Title: "Get a page recipe",
+		About: "A page recipe: the data setup, a working page, and who can see what. Use it before building a form or a page that saves entries. " +
 			"Topics: inbox (contact, quote, sign-up forms), public (menu, prices), personal (bookings), comments (guestbook), portal (per-client pages), gallery (visitors' photos).",
-		input:  in("topic!", enum("The recipe.", "inbox", "public", "personal", "comments", "portal", "gallery"), "site", str("The site's name, filled into the recipe.")),
-		output: out("topic!", oStr, "text!", oStr), readOnly: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+		Input:  in("topic!", enum("The recipe.", "inbox", "public", "personal", "comments", "portal", "gallery"), "site", str("The site's name, filled into the recipe.")),
+		Output: out("topic!", oStr, "text!", oStr), ReadOnly: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			return "GET", "/v1/recipes/" + url.PathEscape(c.str("topic")) + "?" + url.Values{"site": {c.str("site")}}.Encode(), nil, nil
 		}},
 	// Operator
-	{name: "admin_overview", title: "Service overview", operator: true,
-		about: "Operator only: people, sites, sizes, sign-ups, reports, network use and API growth.", input: in("range", str("7d, 14d, 30d or 6m.")),
-		output: oObj, readOnly: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+	{Name: "admin_overview", Title: "Service overview", Operator: true,
+		About: "Operator only: people, sites, sizes, sign-ups, reports, network use and API growth.", Input: in("range", str("7d, 14d, 30d or 6m.")),
+		Output: oObj, ReadOnly: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			return "GET", "/v1/admin/overview?" + url.Values{"range": {c.str("range")}}.Encode(), nil, nil
 		}},
-	{name: "set_hold", title: "Take down or suspend", operator: true,
-		about: "Operator only: take a site down or restore it (site, taken_down), or suspend or restore an account (person, suspended). Ask first.",
-		input: in("site", str("A site's name or address."), "owner", str("Its owner's handle."), "taken_down", boolean("Take it down, or restore it."),
+	{Name: "set_hold", Title: "Take down or suspend", Operator: true,
+		About: "Operator only: take a site down or restore it (site, taken_down), or suspend or restore an account (person, suspended). Ask first.",
+		Input: in("site", str("A site's name or address."), "owner", str("Its owner's handle."), "taken_down", boolean("Take it down, or restore it."),
 			"person", str("An account's id."), "suspended", boolean("Suspend it, or restore it."), "reason", str("Shown to the owner.")),
-		output: oObj, destructive: true, idempotent: true,
-		route: func(c *call) (string, string, any, error) {
+		Output: oObj, Destructive: true, Idempotent: true,
+		Route: func(c *Call) (string, string, any, error) {
 			if c.str("person") != "" {
 				return "PATCH", "/v1/admin/people/" + url.PathEscape(c.str("person")), c.pick("suspended", "reason"), nil
 			}
@@ -533,13 +538,13 @@ var tools = []tool{
 }
 
 // patchSite is a PATCH of the call's site with a fixed body.
-func patchSite(body map[string]any) func(*call) (string, string, any, error) {
-	return func(c *call) (string, string, any, error) { p, err := c.site("", nil); return "PATCH", p, body, err }
+func patchSite(body map[string]any) func(*Call) (string, string, any, error) {
+	return func(c *Call) (string, string, any, error) { p, err := c.site("", nil); return "PATCH", p, body, err }
 }
 
 // requirePasscode turns a site's passcode back on when it has one, and
 // opens the passcode screen, where the person sets or sees it.
-func requirePasscode(c *call) (string, string, any, error) {
+func requirePasscode(c *Call) (string, string, any, error) {
 	p, err := c.site("", nil)
 	if err != nil {
 		return "", "", nil, err
@@ -564,8 +569,8 @@ func requirePasscode(c *call) (string, string, any, error) {
 	return "", "", map[string]any{"site": site["name"], "owner": site["owner"], "says": says}, nil
 }
 
-func fixed(method, path string) func(*call) (string, string, any, error) {
-	return func(*call) (string, string, any, error) { return method, path, map[string]any{}, nil }
+func fixed(method, path string) func(*Call) (string, string, any, error) {
+	return func(*Call) (string, string, any, error) { return method, path, map[string]any{}, nil }
 }
 
 func escPath(p string) string {
@@ -577,21 +582,21 @@ func escPath(p string) string {
 }
 
 // The saved-data routes of the call's site and namespace.
-func (c *call) rows(rest string, q url.Values) (string, error) {
+func (c *Call) rows(rest string, q url.Values) (string, error) {
 	return c.site("/storage/sqlite/"+url.PathEscape(c.str("namespace"))+"/tables/"+url.PathEscape(c.str("table"))+"/rows"+rest, q)
 }
-func (c *call) values(rest string, q url.Values) (string, error) {
+func (c *Call) values(rest string, q url.Values) (string, error) {
 	return c.site("/storage/kv/"+url.PathEscape(c.str("namespace"))+"/keys"+rest, q)
 }
-func (c *call) files(rest string, q url.Values) (string, error) {
+func (c *Call) files(rest string, q url.Values) (string, error) {
 	return c.site("/storage/files/"+url.PathEscape(c.str("namespace"))+"/objects"+rest, q)
 }
-func (c *call) sql(which string) (string, error) {
+func (c *Call) sql(which string) (string, error) {
 	return c.site("/storage/sqlite/"+url.PathEscape(c.str("namespace"))+"/"+which, nil)
 }
 
 // obj is an object argument ({} when missing).
-func (c *call) obj(k string) map[string]any {
+func (c *Call) obj(k string) map[string]any {
 	if m, ok := c.args[k].(map[string]any); ok {
 		return m
 	}
@@ -600,7 +605,7 @@ func (c *call) obj(k string) map[string]any {
 
 // whoAmI is GET /v1/me as the AI sees it: no internal ids, and emails only
 // when asked for.
-func whoAmI(c *call) (string, string, any, error) {
+func whoAmI(c *Call) (string, string, any, error) {
 	_, v, err := c.h.do(c.r, http.MethodGet, "/v1/me", nil)
 	if err != nil {
 		return "", "", nil, err
@@ -660,7 +665,7 @@ func field(l []any, k string) []any {
 
 // acceptInvite finds the invitation to the team named (or takes the old
 // tools' invitation id) and accepts it.
-func acceptInvite(c *call) (string, string, any, error) {
+func acceptInvite(c *Call) (string, string, any, error) {
 	id := c.str("id") // next/compat only
 	if id == "" {
 		_, v, err := c.h.do(c.r, http.MethodGet, "/v1/me", nil)
@@ -682,7 +687,7 @@ func acceptInvite(c *call) (string, string, any, error) {
 
 // removeFromTeam finds the member by email ("me": the caller) in the team,
 // or takes the old tools' person id.
-func removeFromTeam(c *call) (string, string, any, error) {
+func removeFromTeam(c *Call) (string, string, any, error) {
 	team, person := c.str("team"), c.str("person") // person: next/compat only
 	if person == "" {
 		_, v, err := c.h.do(c.r, http.MethodGet, "/v1/me", nil)

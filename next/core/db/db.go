@@ -19,8 +19,14 @@ import (
 //go:embed schema.sql
 var Schema string
 
-// Version is the schema version the embedded files describe.
-const Version = 1
+// Version is the schema version the embedded files describe. A database
+// at an older version gets the changes in upgrades, in order.
+const Version = 2
+
+// upgrades[v] takes a database from version v to v+1.
+var upgrades = map[int]string{
+	1: `ALTER TABLE sites ADD COLUMN IF NOT EXISTS publish_closed_at TIMESTAMPTZ;`,
+}
 
 // Q is a *sql.DB or a *sql.Tx.
 type Q interface {
@@ -45,8 +51,8 @@ func Open(ctx context.Context, url string) (*sql.DB, error) {
 }
 
 // Apply creates every table on an empty database, in one transaction, from
-// the modules' schema files in the order given. A database already at
-// Version is left as it is.
+// the modules' schema files in the order given. A database at an older
+// version is upgraded; one already at Version is left as it is.
 func Apply(ctx context.Context, conn *sql.DB, schemas ...string) error {
 	var done bool
 	err := conn.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'schema_version')`).Scan(&done)
@@ -58,8 +64,25 @@ func Apply(ctx context.Context, conn *sql.DB, schemas ...string) error {
 		if err := conn.QueryRowContext(ctx, `SELECT COALESCE(max(version), 0) FROM schema_version`).Scan(&v); err != nil {
 			return err
 		}
-		if v != Version {
+		if v > Version || upgrades[v] == "" && v != Version {
 			return fmt.Errorf("database schema is version %d, this program needs %d", v, Version)
+		}
+		for ; v < Version; v++ {
+			tx, err := conn.BeginTx(ctx, nil)
+			if err != nil {
+				return err
+			}
+			_, err = tx.ExecContext(ctx, upgrades[v])
+			if err == nil {
+				_, err = tx.ExecContext(ctx, `INSERT INTO schema_version (version) VALUES ($1)`, v+1)
+			}
+			if err == nil {
+				err = tx.Commit()
+			}
+			tx.Rollback()
+			if err != nil {
+				return fmt.Errorf("upgrade schema to version %d: %w", v+1, err)
+			}
 		}
 		return nil
 	}
@@ -93,4 +116,37 @@ func Event(ctx context.Context, q Q, kind, ownerID, siteID string, body any) err
 	}
 	_, err = q.ExecContext(ctx, `INSERT INTO events (kind, owner_id, site_id, body) VALUES ($1, $2, $3, $4)`, kind, ownerID, site, b)
 	return err
+}
+
+// ApplyProduct applies a product's schema: steps[0] is its tables, each
+// later step one change, in order. Each step is applied once, in its own
+// transaction, and recorded in product_schema(n). No steps: nothing (Simple
+// Host has none, so its database has no product_schema).
+func ApplyProduct(ctx context.Context, conn *sql.DB, steps []string) error {
+	if len(steps) == 0 {
+		return nil
+	}
+	if _, err := conn.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS product_schema (n INTEGER PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())`); err != nil {
+		return err
+	}
+	for i, step := range steps {
+		tx, err := conn.BeginTx(ctx, nil)
+		if err != nil {
+			return err
+		}
+		res, err := tx.ExecContext(ctx, `INSERT INTO product_schema (n) VALUES ($1) ON CONFLICT DO NOTHING`, i+1)
+		if err == nil {
+			if n, _ := res.RowsAffected(); n == 1 {
+				_, err = tx.ExecContext(ctx, step)
+			}
+		}
+		if err == nil {
+			err = tx.Commit()
+		}
+		tx.Rollback()
+		if err != nil {
+			return fmt.Errorf("product schema step %d: %w", i+1, err)
+		}
+	}
+	return nil
 }

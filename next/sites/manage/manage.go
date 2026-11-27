@@ -136,8 +136,15 @@ func SetListed(r *http.Request, a *app.App, site *sites.Site, listed bool) error
 	return change(r, a, site, `UPDATE sites SET listed = $2 WHERE id = $1`, listed)
 }
 
-// Rollback makes kept version n live at once on every address.
+// Rollback makes kept version n live at once on every address, unless the
+// site's publishing has closed.
 func Rollback(r *http.Request, a *app.App, site *sites.Site, n int) error {
+	if err := a.Sites.Manage(r, site); err != nil {
+		return err
+	}
+	if err := sites.PublishOpen(site.PublishClosed); err != nil {
+		return err
+	}
 	err := change(r, a, site, `UPDATE sites SET live_version = $2, changed_at = now() WHERE id = $1
 		AND EXISTS (SELECT 1 FROM versions WHERE site_id = $1 AND n = $2)`, n)
 	if errors.Is(err, errNoRow) {

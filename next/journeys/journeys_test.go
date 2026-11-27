@@ -47,7 +47,7 @@ import (
 // every feature, as main mounts them
 var all = []func(*app.App){signin.Mount, keys.Mount, teams.Mount, connector.Mount, visitors.Mount, domains.Mount, locks.Mount,
 	publish.Mount, uploads.Mount, manage.Mount, serve.Mount, stats.Mount, publicpage.Mount, rows.Mount, values.Mount, files.Mount,
-	datasql.Mount, datarules.Mount, recipes.Mount, api.Mount, mcp.Mount, notify.Mount, export.Mount, erase.Mount, admin.Mount, holds.Mount, web.Mount}
+	datasql.Mount, datarules.Mount, recipes.Mount, api.Mount, hostMCP, notify.Mount, export.Mount, erase.Mount, admin.Mount, holds.Mount, web.Mount}
 
 const platform = "https://simple-host.app"
 
@@ -341,3 +341,6 @@ func TestOperatorJourney(t *testing.T) {
 	site := first.tool("publish_site", map[string]any{"site": "hello", "files": map[string]string{"index.html": "my first site"}})
 	page(t, k.Browser(), site["url"].(string), 200, "my first site")
 }
+
+// hostMCP mounts Simple Host's AI connection, as its main does.
+func hostMCP(a *app.App) { mcp.Mount(a, mcp.HostTable) }

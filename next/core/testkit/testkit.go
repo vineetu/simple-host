@@ -47,6 +47,14 @@ type Kit struct {
 // (pass their Mount functions), and stops it all when the test ends.
 func Start(t *testing.T, mounts ...func(*app.App)) *Kit {
 	t.Helper()
+	return StartProduct(t, nil, nil, mounts...)
+}
+
+// StartProduct is Start for a product program: product changes the config
+// (its brand and domain) before the service starts, and schema is its own
+// tables (app.New's product steps).
+func StartProduct(t *testing.T, product func(*app.Config), schema []string, mounts ...func(*app.App)) *Kit {
+	t.Helper()
 	k := &Kit{Mail: &Mail{}, Push: &Push{}, DNS: &DNS{records: map[string][]string{}}, Google: &Google{}, Cloudflare: &Cloudflare{}, Turnstile: "pass"}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/mail", k.Mail.serve)
@@ -64,14 +72,18 @@ func Start(t *testing.T, mounts ...func(*app.App)) *Kit {
 	k.Cloudflare.URL = fakes.URL + "/cloudflare"
 	key := make([]byte, 32)
 	rand.Read(key)
-	a, err := app.New(context.Background(), app.Config{
+	cfg := app.Config{Brand: app.HostBrand,
 		DatabaseURL: freshDatabase(t), DataDir: t.TempDir(), AppDomain: "simple-host.app", SiteDomain: "simple-host.site",
 		PasscodeKey: base64.StdEncoding.EncodeToString(key), MailKey: "test", MailFrom: "Simple Host <hello@simple-host.app>",
 		MailURL: fakes.URL + "/mail", TurnstileURL: fakes.URL + "/turnstile", TurnstileSiteKey: "site-key", TurnstileSecret: "secret", DNSURL: fakes.URL + "/resolve",
 		GoogleClientID: "test", GoogleClientSecret: "test", GoogleAuthURL: fakes.URL + "/google/auth",
 		GoogleTokenURL: fakes.URL + "/google/token", GoogleUserURL: fakes.URL + "/google/userinfo",
 		ACMEDirectories: []string{fakes.URL + "/dir"}, LoopbackOutbound: true, VAPIDKey: base64.RawURLEncoding.EncodeToString(key),
-	})
+	}
+	if product != nil {
+		product(&cfg)
+	}
+	a, err := app.New(context.Background(), cfg, schema...)
 	if err != nil {
 		t.Fatal(err)
 	}
