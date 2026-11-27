@@ -158,13 +158,8 @@ func write(ctx context.Context, a *app.App, who access.Person, path string) erro
 		_, err = w.Write(account)
 	}
 	for _, s := range list {
-		base := "sites/" + s.Owner + "/" + s.Name + "/"
-		dirs := map[string]string{"files/": a.Sites.VersionDir(s.ID, s.Version),
-			"data/": filepath.Join(a.Config.DataDir, "sites", s.ID, "data"), "stored/": filepath.Join(a.Config.DataDir, "sites", s.ID, "files")}
-		for prefix, dir := range dirs {
-			if err == nil {
-				err = add(z, base+prefix, dir)
-			}
+		if err == nil {
+			err = WriteSite(a, ZipPut(z), "sites/"+s.Owner+"/"+s.Name+"/", s.ID, s.Version)
 		}
 	}
 	if err != nil {
@@ -173,14 +168,46 @@ func write(ctx context.Context, a *app.App, who access.Person, path string) erro
 	return z.Close()
 }
 
-// add copies every file under dir into the zip under prefix (a missing dir
-// adds nothing).
-func add(z *zip.Writer, prefix, dir string) error {
+// Put adds one file to an archive under name (ZipPut).
+type Put func(name string, size int64, mod time.Time, r io.Reader) error
+
+// ZipPut puts files into a zip.
+func ZipPut(z *zip.Writer) Put {
+	return func(name string, _ int64, _ time.Time, r io.Reader) error {
+		w, err := z.Create(name)
+		if err == nil {
+			_, err = io.Copy(w, r)
+		}
+		return err
+	}
+}
+
+// WriteSite puts one site into an archive under prefix, as "download my
+// data" holds each site: files/ (version, its live one), data/ (its saved
+// data, one <namespace>.sqlite each) and stored/ (its file stores). A
+// product's own archive of a site calls it with its own prefix and Put.
+func WriteSite(a *app.App, put Put, prefix, siteID string, version int) error {
+	site := filepath.Join(a.Config.DataDir, "sites", siteID)
+	for _, d := range [][2]string{{"files/", a.Sites.VersionDir(siteID, version)}, {"data/", filepath.Join(site, "data")}, {"stored/", filepath.Join(site, "files")}} {
+		if err := add(put, prefix+d[0], d[1]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// add puts every regular file under dir into the archive under prefix (a
+// missing dir adds nothing).
+func add(put Put, prefix, dir string) error {
 	return filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
+		if err != nil || !d.Type().IsRegular() {
 			if os.IsNotExist(err) {
 				return nil
 			}
+			return err
+		}
+		info, err := d.Info()
+		if err != nil {
 			return err
 		}
 		rel, _ := filepath.Rel(dir, p)
@@ -189,10 +216,6 @@ func add(z *zip.Writer, prefix, dir string) error {
 			return err
 		}
 		defer in.Close()
-		w, err := z.Create(prefix + filepath.ToSlash(rel))
-		if err == nil {
-			_, err = io.Copy(w, in)
-		}
-		return err
+		return put(prefix+filepath.ToSlash(rel), info.Size(), info.ModTime(), in)
 	})
 }

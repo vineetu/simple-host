@@ -59,3 +59,34 @@ func TestDownloadMyData(t *testing.T) {
 		t.Fatalf("a wrong link: %d", r.Status)
 	}
 }
+
+// A product's archive of one site: the same files/ and data/ as the
+// download, under its own prefix in its own zip.
+func TestWriteSite(t *testing.T) {
+	k := testkit.Start(t, datasql.Mount)
+	ctx := context.Background()
+	nina := k.Person(t, "nina")
+	k.Publish(t, nina, "blog", map[string]string{"index.html": "hello"})
+	testkit.Call(t, k.Browser(), "POST", "https://simple-host.app/v1/sites/blog/storage/sqlite/notes/execute", map[string]string{"sql": "CREATE TABLE notes (body TEXT)"}, "X-API-Key", nina.Key)
+	site, err := k.App.Sites.Get(ctx, nina.ID, "blog")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	z := zip.NewWriter(&out)
+	if err := export.WriteSite(k.App, export.ZipPut(z), "blog/", site.ID, site.LiveVersion); err != nil {
+		t.Fatal(err)
+	}
+	z.Close()
+	got := map[string]string{}
+	zr, _ := zip.NewReader(bytes.NewReader(out.Bytes()), int64(out.Len()))
+	for _, f := range zr.File {
+		rc, _ := f.Open()
+		body, _ := io.ReadAll(rc)
+		rc.Close()
+		got[f.Name] = string(body)
+	}
+	if got["blog/files/index.html"] != "hello" || !strings.HasPrefix(got["blog/data/notes.sqlite"], "SQLite format 3") {
+		t.Fatalf("archive holds %d files", len(got))
+	}
+}

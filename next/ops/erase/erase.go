@@ -1,16 +1,18 @@
-// Package erase is deleting an account (route 8): the person's sites with
-// their files and saved data, keys, sign-ins and app connections go at once,
-// and so does every team they are the only member of, with its sites. The
-// handle is retired for good.
+// Package erase is deleting an account (route 8, or a product's own route
+// through Person): the person's sites with their files and saved data, keys,
+// sign-ins and app connections go at once, and so does every team they are
+// the only member of, with its sites. The handle is retired for good.
 package erase
 
 import (
+	"context"
 	"net/http"
 	"os"
 	"path/filepath"
 
 	access "simplehost/access/core"
 	"simplehost/app"
+	"simplehost/core/db"
 	"simplehost/core/web"
 )
 
@@ -32,50 +34,75 @@ func erase(w http.ResponseWriter, r *http.Request, a *app.App) error {
 		return err
 	}
 	defer tx.Rollback()
-	// The teams only this person is in go with them.
-	owners := []string{c.ID}
-	rows, err := tx.QueryContext(ctx, `SELECT team_id FROM team_members m WHERE person_id = $1
-		AND NOT EXISTS (SELECT 1 FROM team_members o WHERE o.team_id = m.team_id AND o.person_id <> $1)`, c.ID)
+	gone, err := Person(ctx, tx, c.ID)
 	if err != nil {
 		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	gone.Done(a)
+	access.SetCookie(w, r, "sh_session", "", 0)
+	web.JSON(w, http.StatusOK, map[string]any{"deleted": true, "sites": len(gone.Sites)})
+	return nil
+}
+
+// Erased is what Person removed: Owners is the person (first) and every
+// team only they were in; Sites is every site those owned.
+type Erased struct {
+	Owners, Sites []string
+}
+
+// Person deletes a person for good inside tx (a product's own delete runs
+// it in its transaction, after cleaning or before cleaning its own rows by
+// what it returns): their sites with their saved data, keys, sign-ins and
+// app connections, and every team they are the only member of, with its
+// sites. Handles are retired. Call Done once tx commits.
+func Person(ctx context.Context, tx db.Q, personID string) (Erased, error) {
+	// The teams only this person is in go with them.
+	gone := Erased{Owners: []string{personID}}
+	rows, err := tx.QueryContext(ctx, `SELECT team_id FROM team_members m WHERE person_id = $1
+		AND NOT EXISTS (SELECT 1 FROM team_members o WHERE o.team_id = m.team_id AND o.person_id <> $1)`, personID)
+	if err != nil {
+		return gone, err
 	}
 	for rows.Next() {
 		var id string
 		if err := rows.Scan(&id); err != nil {
 			rows.Close()
-			return err
+			return gone, err
 		}
-		owners = append(owners, id)
+		gone.Owners = append(gone.Owners, id)
 	}
 	rows.Close()
-	var siteIDs []string
-	for _, owner := range owners {
+	for _, owner := range gone.Owners {
 		rows, err := tx.QueryContext(ctx, `SELECT id FROM sites WHERE owner_id = $1`, owner)
 		if err != nil {
-			return err
+			return gone, err
 		}
 		for rows.Next() {
 			var id string
 			rows.Scan(&id)
-			siteIDs = append(siteIDs, id)
+			gone.Sites = append(gone.Sites, id)
 		}
 		rows.Close()
 		// The person row's foreign keys take their sites, keys, sessions,
 		// app connections and team rows with it.
 		if err := access.Remove(ctx, tx, owner); err != nil {
-			return err
+			return gone, err
 		}
 	}
-	if err := tx.Commit(); err != nil {
-		return err
+	return gone, nil
+}
+
+// Done finishes Person once its transaction committed: the addresses kept
+// in memory are forgotten and the sites' files and saved data leave the
+// disk.
+func (e Erased) Done(a *app.App) {
+	for _, owner := range e.Owners {
+		a.Sites.Forget(owner, e.Sites...)
 	}
-	for _, owner := range owners {
-		a.Sites.Forget(owner, siteIDs...)
-	}
-	for _, id := range siteIDs {
+	for _, id := range e.Sites {
 		os.RemoveAll(filepath.Join(a.Config.DataDir, "sites", id))
 	}
-	access.SetCookie(w, r, "sh_session", "", 0)
-	web.JSON(w, http.StatusOK, map[string]any{"deleted": true, "sites": len(siteIDs)})
-	return nil
 }
