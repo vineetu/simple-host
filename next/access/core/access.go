@@ -25,10 +25,7 @@ import (
 var Schema string
 
 // People reads and writes the access tables.
-type People struct {
-	DB     *sql.DB
-	SignIn SignIn // what signing in needs beyond the tables (signin.go)
-}
+type People struct{ DB *sql.DB }
 
 // Person is a person or a team. Handle is "" when they have none yet.
 type Person struct {

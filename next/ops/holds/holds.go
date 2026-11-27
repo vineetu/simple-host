@@ -5,7 +5,6 @@
 package holds
 
 import (
-	"context"
 	"net/http"
 	"net/url"
 	"strings"
@@ -34,31 +33,19 @@ func TakeDown(r *http.Request, a *app.App, site *sites.Site, on bool, reason str
 	if !web.CallerOf(r).Operator {
 		return errOperator
 	}
-	return Hold(r.Context(), a, site, on, reason)
-}
-
-// Hold takes the site down (on: "taken down" on every address, files and
-// data kept, open reports on it handled) or restores it, with no check of
-// the caller: a product calls it after its own role check.
-func Hold(ctx context.Context, a *app.App, site *sites.Site, on bool, reason string) error {
 	q := `UPDATE sites SET taken_down_at = NULL, taken_down_reason = '' WHERE id = $1`
 	args := []any{site.ID}
 	if on {
 		q, args = `UPDATE sites SET taken_down_at = now(), taken_down_reason = $2 WHERE id = $1`, append(args, strings.TrimSpace(reason))
 	}
-	if _, err := a.DB.ExecContext(ctx, q, args...); err != nil {
+	if _, err := a.DB.ExecContext(r.Context(), q, args...); err != nil {
 		return err
 	}
 	if on {
-		a.DB.ExecContext(ctx, `UPDATE reports SET handled_at = now() WHERE site_id = $1 AND handled_at IS NULL`, site.ID)
+		a.DB.ExecContext(r.Context(), `UPDATE reports SET handled_at = now() WHERE site_id = $1 AND handled_at IS NULL`, site.ID)
 	}
 	a.Sites.Forget(site.OwnerID, site.ID)
 	return nil
-}
-
-// Restore brings a taken-down site back (Hold off).
-func Restore(ctx context.Context, a *app.App, site *sites.Site) error {
-	return Hold(ctx, a, site, false, "")
 }
 
 // suspend is route 66: {"suspended": true, "reason": "..."} or false to restore.

@@ -95,9 +95,6 @@ type Config struct {
 	// The plugin reviewer's one password sign-in (access/signin/review.go):
 	// off unless both are set.
 	ReviewEmail, ReviewPasswordHash string
-	// WildcardRequests is the folder of wildcard certificate requests the
-	// root helper reads (Sites.WantWildcard); "" asks for none.
-	WildcardRequests string
 }
 
 // FromEnv reads the config from the environment, with production defaults.
@@ -139,7 +136,6 @@ func FromEnv() Config {
 		CountryFile: env("SH_COUNTRY_FILE", ""),
 		CFZoneID:    env("CF_ZONE_ID", ""), CFAPIToken: env("CF_API_TOKEN", ""), CFAPIURL: env("SH_CF_API_URL", "https://api.cloudflare.com/client/v4"),
 		ReviewEmail: env("SH_REVIEW_EMAIL", ""), ReviewPasswordHash: env("SH_REVIEW_PASSWORD_HASH", ""),
-		WildcardRequests: env("SH_WILDCARD_REQUESTS", ""),
 	}
 }
 
@@ -157,10 +153,6 @@ type App struct {
 	HTTP, Guarded *http.Client
 	// Countries is the one country lookup (nil: no file, every address "").
 	Countries *geo.Countries
-	// HopPage is the platform page a site's visitor sign-in goes to with its
-	// hop: Simple Host's /signin, or the hop page signin.MountHop adds for a
-	// product with its own sign-in page.
-	HopPage string
 }
 
 // New opens the database, creates the tables on an empty one, and builds
@@ -184,17 +176,13 @@ func New(ctx context.Context, cfg Config, product ...string) (*App, error) {
 	}
 	a := &App{Config: cfg, DB: conn, Routes: web.NewRoutes(), People: &access.People{DB: conn},
 		HTTP: &http.Client{Timeout: 15 * time.Second}, Guarded: guard.Client(10*time.Second, cfg.LoopbackOutbound),
-		Countries: geo.Open(cfg.CountryFile), HopPage: "/signin"}
+		Countries: geo.Open(cfg.CountryFile)}
 	a.Mail = mail.Mail{URL: cfg.MailURL, Key: cfg.MailKey, From: cfg.MailFrom, Client: a.HTTP}
-	a.People.SignIn = access.SignIn{Mail: a.Mail, Brand: cfg.Brand.Name, Domain: cfg.AppDomain, HTTP: a.HTTP, Providers: map[string]access.Provider{
-		"google": {ID: cfg.GoogleClientID, Secret: cfg.GoogleClientSecret, AuthURL: cfg.GoogleAuthURL, TokenURL: cfg.GoogleTokenURL, UserURL: cfg.GoogleUserURL},
-		"company": {ID: cfg.CompanyClientID, Secret: cfg.CompanyClientSecret, AuthURL: cfg.CompanyAuthURL,
-			TokenURL: cfg.CompanyTokenURL, UserURL: cfg.CompanyUserURL}}}
 	if a.Sites, err = sites.New(conn, a.People, cfg.DataDir, cfg.AppDomain, cfg.SiteDomain, cfg.PasscodeKey); err != nil {
 		conn.Close()
 		return nil, err
 	}
-	a.Sites.Brand, a.Sites.Mark, a.Sites.WildcardRequests = cfg.Brand.Name, cfg.Brand.Mark, cfg.WildcardRequests
+	a.Sites.Brand, a.Sites.Mark = cfg.Brand.Name, cfg.Brand.Mark
 	if cfg.CFZoneID != "" && cfg.CFAPIToken != "" {
 		a.Sites.Cloudflare = &sites.Cloudflare{URL: cfg.CFAPIURL, Zone: cfg.CFZoneID, Token: cfg.CFAPIToken, Client: a.Guarded}
 	}

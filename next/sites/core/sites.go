@@ -44,9 +44,6 @@ type Sites struct {
 	keys                  passcodeKeys
 	// Brand is the program's name and Mark its gate-page drawing (gate.go).
 	Brand, Mark string
-	// WildcardRequests is the folder WantWildcard writes certificate
-	// requests into ("" when the program asks for none).
-	WildcardRequests string
 
 	// The three address hooks a product sets (unset: the platform's own
 	// shapes, owners and addresses, as Simple Host uses them).
@@ -591,25 +588,4 @@ func (s *Sites) ClosePublishing(ctx context.Context, q db.Q, site *Site, at time
 	}
 	_, err := q.ExecContext(ctx, `UPDATE sites SET publish_closed_at = $2 WHERE id = $1`, site.ID, v)
 	return err
-}
-
-// WantWildcard asks for a wildcard certificate for *.<name>.<AppDomain>:
-// an empty request file named name in WildcardRequests, which the root
-// helper that issues certificates reads. Nothing when WildcardRequests is
-// "", or when the request is there already.
-func (s *Sites) WantWildcard(name string) error {
-	if s.WildcardRequests == "" {
-		return nil
-	}
-	if err := access.ValidName(name); err != nil {
-		return err
-	}
-	f, err := os.OpenFile(filepath.Join(s.WildcardRequests, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if errors.Is(err, os.ErrExist) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	return f.Close()
 }
