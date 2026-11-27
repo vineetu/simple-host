@@ -89,7 +89,7 @@ func TestStagesAndDeadline(t *testing.T) {
 	want(t, "invite a co-organiser", r.Status, r.Body, 200, "bea@example.com")
 	bea := k.Person(t, "bea")
 	r = k.Call(t, bea, "GET", "/v1/hack/events", nil)
-	want(t, "bea's invitation", r.Status, r.Body, 200, `"invitations":[{"event":{"slug":"night"`)
+	want(t, "bea's invitation", r.Status, r.Body, 200, `"invitations":[{"event":"night"`)
 	r = k.Call(t, ann, "GET", "/v1/hack/events", nil)
 	want(t, "ann's events", r.Status, r.Body, 200, `"role":"participant"`)
 }

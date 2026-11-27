@@ -68,8 +68,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) error {
 		if ev.Ended() || ev.TakenDown() {
 			continue
 		}
-		invites = append(invites, map[string]any{"id": v.ID, "sent_at": v.Sent.UTC().Format(time.RFC3339),
-			"event": map[string]any{"slug": ev.Slug, "title": ev.Name, "stage": ev.Stage}})
+		invites = append(invites, map[string]any{"id": v.ID, "sent_at": v.Sent.UTC().Format(time.RFC3339), "event": ev.Slug, "title": ev.Name})
 	}
 	web.JSON(w, http.StatusOK, map[string]any{"events": rows, "invitations": invites})
 	return nil

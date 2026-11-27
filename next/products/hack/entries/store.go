@@ -134,6 +134,7 @@ func saveRules(ctx context.Context, tx *sql.Tx, eventID string, fields map[strin
 // state is one entry with what the rules make of it.
 type state struct {
 	ev       core.Event
+	rules    map[string]string
 	Team     core.Team
 	Entry    model.EventEntry
 	Track    *model.EventTrack
@@ -166,7 +167,7 @@ func worldOf(ctx context.Context, a *app.App, q db.Q, ev core.Event) (world, err
 
 // judge is the team's entry e as the rules see it now.
 func (w world) judge(ctx context.Context, a *app.App, q db.Q, t core.Team, e model.EventEntry) (state, error) {
-	s := state{ev: w.ev, Team: t, Entry: e, Excluded: e.ExcludedAt.Valid}
+	s := state{ev: w.ev, rules: w.rules, Team: t, Entry: e, Excluded: e.ExcludedAt.Valid}
 	for i := range w.tracks {
 		if w.tracks[i].Slug == t.Track && t.Track != "" {
 			s.Track = &w.tracks[i]
@@ -230,5 +231,5 @@ func (s state) fact() core.Entry {
 	tools, _ := json.Marshal(e.Tools)
 	return core.Entry{TeamID: s.Team.ID, Title: e.Title, OneLine: e.Tagline, Track: s.Team.Track,
 		Fields:   map[string]string{"problem": e.Problem, "tagline": e.Tagline, "audience": e.Audience, "tools": string(tools), "maturity": e.Maturity, "description": e.Description},
-		Evidence: ev, HasScreenshot: e.HasScreenshot, Status: s.Status, Missing: s.Check.Missing, Excluded: s.Excluded}
+		Evidence: ev, HasScreenshot: e.HasScreenshot, Status: s.Status, Missing: s.Check.Missing, Rules: s.rules, Excluded: s.Excluded}
 }

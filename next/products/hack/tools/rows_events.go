@@ -7,7 +7,7 @@ func init() {
 	handle("hack_list_events", Read, "List my events", "Your events, each with your role, what waits on you and the next step; and invitations to organise an event.",
 		in("all", boolean("Operator only: every event.")),
 		out("events", list("Your events, newest first.", object("An event: slug, title, stage, role, url, needs_you, next_step.")),
-			"invitations", list("Invitations to organise an event, waiting for your answer.", object("An invitation: id, sent_at, event."))),
+			"invitations", list("Invitations to organise an event, waiting for your answer.", object("An invitation: id, sent_at, event (its address name) and title."))),
 		listEvents)
 	handle("hack_create_event", Change, "Create an event", "Create a draft event. A taken name is refused with a free one to use.",
 		in("slug!", str("The name in its address: lower-case letters, digits and single hyphens."), "title!", str("The event's name."),

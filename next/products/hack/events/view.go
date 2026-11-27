@@ -9,9 +9,11 @@ package events
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"simplehost/products/hack/core"
+	"simplehost/products/hack/core/rules/hackentries"
 	"simplehost/products/hack/core/rules/hackevents"
 )
 
@@ -213,7 +215,11 @@ func (h *handler) participantView(ctx context.Context, x core.Access, out map[st
 	next := ""
 	for _, it := range cl.Items {
 		id := it.ID[len("p."):]
-		steps = append(steps, map[string]any{"id": id, "done": it.State == "done", "detail": it.Detail})
+		st := map[string]any{"id": id, "done": it.State == "done", "detail": it.Detail}
+		if onTeam {
+			summaryStep(st, id, e)
+		}
+		steps = append(steps, st)
 		if next == "" && it.State != "done" {
 			next = id
 		}
@@ -225,3 +231,30 @@ func (h *handler) participantView(ctx context.Context, x core.Access, out map[st
 	out["checklist"], out["next_step"], out["progress"] = cl, cl.Next, progress
 	return nil
 }
+
+// summaryStep adds what Home says about a step of the entry: for the summary
+// card, the required lines filled and missing; for the evidence, what the
+// rules ask for in words ("a video or a published website").
+func summaryStep(st map[string]any, id string, e core.Entry) {
+	switch id {
+	case "summary":
+		of, missing := 0, []string{}
+		for _, f := range summaryFields {
+			if e.Rules[f] == "required" {
+				of++
+			}
+		}
+		for _, m := range e.Missing {
+			if slices.Contains(summaryFields, m) {
+				missing = append(missing, m)
+			}
+		}
+		st["of"], st["filled"], st["missing"] = of, of-len(missing), missing
+	case "evidence":
+		st["summary"] = hackentries.RulesSummary(e.Rules)
+	}
+}
+
+// summaryFields are the summary card's lines (the rest of an entry is its
+// evidence: video, site, code, screenshot).
+var summaryFields = []string{"title", "tagline", "problem", "audience", "tools", "maturity", "track", "description"}

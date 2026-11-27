@@ -92,7 +92,8 @@ type (
 		Evidence              map[string]string // video, code, ... by name: its link
 		HasScreenshot         bool
 		Status                string
-		Missing               []string // required items not there
+		Missing               []string          // required items not there
+		Rules                 map[string]string // the event's entry rules: each item required, optional, one_of or off
 		Excluded              bool
 	}
 )

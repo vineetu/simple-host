@@ -17,16 +17,19 @@ import (
 )
 
 // someone is a person on a list; Email only where the viewer may see it.
+// The organisers' screens read the name as display_name, the team screen's
+// as name: both carry it.
 type someone struct {
-	UserID string `json:"user_id"`
-	Name   string `json:"name"`
-	Email  string `json:"email,omitempty"`
-	Intro  string `json:"intro,omitempty"`
+	UserID      string `json:"user_id"`
+	Name        string `json:"name"`
+	DisplayName string `json:"display_name"`
+	Email       string `json:"email,omitempty"`
+	Intro       string `json:"intro,omitempty"`
 }
 
 func (h *handler) someone(ctx context.Context, id string, email bool) (someone, error) {
 	p, err := h.a.People.Get(ctx, id)
-	s := someone{UserID: id, Name: p.DisplayName}
+	s := someone{UserID: id, Name: p.DisplayName, DisplayName: p.DisplayName}
 	if email {
 		s.Email = p.Email
 	}
@@ -39,7 +42,7 @@ type teamView struct {
 	Slug         string     `json:"slug"`
 	Name         string     `json:"name"`
 	Note         string     `json:"note"`
-	Track        string     `json:"track"`
+	Track        any        `json:"track"` // the track's slug; organisers get the track itself ({slug, name}, or null)
 	Locked       bool       `json:"locked"`
 	Size         int        `json:"size"`
 	Full         bool       `json:"full"`
@@ -49,6 +52,21 @@ type teamView struct {
 	Members      []someone  `json:"members,omitempty"`
 	LinkCode     string     `json:"link_code,omitempty"`
 	LinkURL      string     `json:"link_url,omitempty"`
+	*organised
+}
+
+// organised is what the organisers' Teams, Team detail and Entries screens
+// read of a team besides: its id, link (as code and link), its site's
+// state, its own deadline ("extended") and whether it is kept with nobody on
+// it after its deadline.
+type organised struct {
+	ID               string         `json:"id"`
+	Code             string         `json:"code"`
+	Link             string         `json:"link"`
+	Site             map[string]any `json:"site"`
+	Extended         bool           `json:"extended"`
+	DeadlineOverride *time.Time     `json:"deadline_override"`
+	Kept             bool           `json:"kept"`
 }
 
 // view is the team for a viewer; inside (a teammate or an organiser) adds
@@ -79,6 +97,28 @@ func (h *handler) view(ctx context.Context, q db.Q, ev core.Event, t core.Team, 
 		v.Members = append(v.Members, s)
 	}
 	return v, nil
+}
+
+// organise adds what the organisers' screens read to a team's view.
+func (h *handler) organise(ctx context.Context, q db.Q, ev core.Event, t core.Team, v *teamView, tracks []core.Track) error {
+	site, err := core.TeamSiteState.Get(ctx, h.a, q, t.ID)
+	if err != nil {
+		return err
+	}
+	o := &organised{ID: t.ID, Code: v.LinkCode, Link: v.LinkURL, Extended: t.OwnDeadline.Valid,
+		Kept: v.Size == 0 && v.PastDeadline,
+		Site: map[string]any{"exists": site.Exists && site.LiveVersion > 0, "taken_down": site.TakenDown, "taken_down_reason": site.Reason, "url": v.SiteURL}}
+	if t.OwnDeadline.Valid {
+		o.DeadlineOverride = &t.OwnDeadline.Time
+	}
+	v.Track = nil
+	for i := range tracks {
+		if tracks[i].Slug == t.Track && t.Track != "" {
+			v.Track = map[string]string{"slug": tracks[i].Slug, "name": tracks[i].Name}
+		}
+	}
+	v.organised = o
+	return nil
 }
 
 // requestView is a request or invite as the two sides see it.
@@ -137,10 +177,21 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) error {
 	out := map[string]any{"team_size_max": rule.MaxTeamSize, "team_finding": rule.TeamFinding, "my_team": nil}
 	teams, looking, reqs := []teamView{}, []someone{}, []requestView{}
 	showLists := x.Organiser() || rule.TeamFinding
+	var tracks []core.Track
+	if x.Organiser() {
+		if tracks, err = core.Tracks.Get(ctx, h.a, h.a.DB, ev.ID); err != nil {
+			return err
+		}
+	}
 	for _, t := range ts {
 		v, err := h.view(ctx, h.a.DB, ev, t, x.Organiser() || t.ID == mine.ID)
 		if err != nil {
 			return err
+		}
+		if x.Organiser() {
+			if err := h.organise(ctx, h.a.DB, ev, t, &v, tracks); err != nil {
+				return err
+			}
 		}
 		if t.ID == mine.ID {
 			out["my_team"] = v
@@ -169,7 +220,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) error {
 	out["teams"], out["looking"], out["requests"] = teams, looking, reqs
 	_, out["me_looking"] = intro[x.PersonID]
 	if x.Organiser() {
-		if out["no_team"], err = h.noTeam(ctx, h.a.DB, ev); err != nil {
+		if out["on_no_team"], err = h.noTeam(ctx, h.a.DB, ev); err != nil {
 			return err
 		}
 	}

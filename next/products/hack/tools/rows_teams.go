@@ -8,7 +8,7 @@ func init() {
 	handle("hack_get_teams", Read, "List teams", "Organisers: every team and member. Participants: open teams, people looking, and your own team with teammates' emails.",
 		in("slug!", slug), out("teams", list("Teams: every team for organisers, open teams for participants.", object("A team.")),
 			"looking", list("People looking for a team, with their intro.", object("A person.")), "my_team", object("Your team with your teammates' emails, or null."),
-			"requests", list("Requests and invites to or from you or your team.", object("A request.")), "no_team", list("Organisers: participants on no team.", object("A person.")),
+			"requests", list("Requests and invites to or from you or your team.", object("A request.")), "on_no_team", list("Organisers: participants on no team.", object("A person.")),
 			"team_size_max", integer("The largest a team may be."), "team_finding", boolean("Team finding is on.")), at("GET", E+"/teams"))
 	handle("hack_create_team", Change, "Start a team", "Start a team; you are its first member.",
 		in("slug!", slug, "name!", str("The team's name."), "note", str("What the team is looking for.")), out("team", object("The team.")),
