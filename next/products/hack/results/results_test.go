@@ -135,7 +135,7 @@ func TestUntouchedTiePublishes(t *testing.T) {
 	if got[teams[2].ID] != [2]any{3, true} || got[teams[3].ID] != [2]any{3, true} || got[teams[1].ID] != [2]any{2, false} {
 		t.Fatalf("shared third place: %v", got)
 	}
-	want(t, "the team sees its place", k.Call(t, f.Participant, "GET", E+"/my-results", nil), 200, `"rank":1`)
+	want(t, "the team sees its place and the comments", k.Call(t, f.Participant, "GET", E+"/my-results", nil), 200, `"comments":["Good work"]`)
 
 	order := []map[string]any{{"team_id": teams[3].ID, "rank": 3}, {"team_id": teams[2].ID, "rank": 4}}
 	r = k.Call(t, f.Organiser, "POST", E+"/results/publish", map[string]any{"rank_overrides": order})
@@ -174,8 +174,8 @@ func TestEntriesZip(t *testing.T) {
 			t.Fatalf("%s: want 3 folders and entries.csv, got %v", what, files)
 		}
 		for _, tm := range teams {
-			for _, f := range []string{"card.txt", screenshotFile, "site/files/index.html"} {
-				if f != "" && !files[tm.Slug+"/"+f] {
+			for _, f := range []string{"card.txt", "screenshot.png", "site/files/index.html"} {
+				if !files[tm.Slug+"/"+f] {
 					t.Fatalf("%s: %s has no %s: %v", what, tm.Slug, f, files)
 				}
 			}
@@ -192,5 +192,7 @@ func TestEntriesZip(t *testing.T) {
 	}
 	check("the link", k.Call(t, k.Person(t, "zip-anyone"), "GET", strings.TrimPrefix(link.URL, hacktest.App), nil))
 	want(t, "the results sheet", k.Call(t, f.Organiser, "GET", E+"/export/results.csv", nil), 200, "Place,Team")
+	score(t, k, f, teams[0], 4)
+	want(t, "a judge's points in the sheet", k.Call(t, f.Organiser, "GET", E+"/export/results.csv", nil), 200, ",4,4,4,4")
 	want(t, "the people sheet", k.Call(t, f.Organiser, "GET", E+"/export/people.csv", nil), 200, "zip-ann@example.com")
 }

@@ -31,6 +31,19 @@ func init() {
 		}
 		return w.standings(tracks), nil
 	})
+	core.Scores.Provide("judging", func(ctx context.Context, a *app.App, q db.Q, eventID string) ([]core.Score, error) {
+		w, err := loadByID(ctx, a, q, eventID)
+		if err != nil {
+			return nil, err
+		}
+		out := []core.Score{}
+		for _, s := range w.scores {
+			if w.counts(s.JudgeID, s.TeamID) {
+				out = append(out, core.Score{JudgeID: s.JudgeID, TeamID: s.TeamID, Points: s.Points, Comment: s.Comment})
+			}
+		}
+		return out, nil
+	})
 	core.JudgeWorkOf.Provide("judging", func(ctx context.Context, a *app.App, q db.Q, p core.EventPerson) (core.JudgeWork, error) {
 		w, err := loadByID(ctx, a, q, p.EventID)
 		if err != nil {

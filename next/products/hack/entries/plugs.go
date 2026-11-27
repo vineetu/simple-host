@@ -51,6 +51,10 @@ func init() {
 		}
 		return out, err
 	})
+	core.Screenshot.Provide("entries", func(ctx context.Context, _ *app.App, q db.Q, teamID string) (core.Shot, error) {
+		data, mime, err := shotOf(ctx, q, teamID)
+		return core.Shot{Data: data, Type: mime}, err
+	})
 	core.Cards.Provide("entries", func(ctx context.Context, a *app.App, q db.Q, eventID string) ([]core.Entry, error) {
 		states, err := statesOf(ctx, a, q, eventID)
 		out := []core.Entry{}
