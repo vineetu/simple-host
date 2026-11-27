@@ -255,10 +255,6 @@ for (const width of [390, 1280]) {
     await orga.page.getByLabel("Title").fill("Night " + width);
     await orga.page.getByLabel("Address").fill(slug);
     await orga.page.getByLabel("Starts").fill("2027-01-10");
-    await orga.page.getByLabel("Your name").fill("Orga");
-    await orga.page.getByLabel("Contact email").fill(orga.email);
-    await orga.page.getByLabel("Purpose").fill("A test of the whole event.");
-    await orga.page.getByLabel("Expected participants").fill("20");
     await check(orga.page, "create-event", width);
     await orga.page.getByRole("button", { name: "Create event" }).last().click();
     await expect(orga.page).toHaveURL(new RegExp(`/e/${slug}/manage`));
