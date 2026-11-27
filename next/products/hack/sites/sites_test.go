@@ -190,3 +190,20 @@ func TestLeavingTeammatesWebhooksGo(t *testing.T) {
 		t.Fatalf("after ben left: %d %.400s", r.Status, r.Body)
 	}
 }
+
+// Own domains, short names and handles do not exist on Simple Hack, where
+// the product names every address (security M6); a display name still
+// changes.
+func TestNoOwnAddresses(t *testing.T) {
+	k := hacktest.Start(t)
+	f := k.Event(t, "fog", core.Building)
+	site := "/v1/sites/" + f.Team.Slug + "?owner=fog"
+	want(t, "publish", k.Call(t, f.Participant, "PUT", site, page("<h1>v1</h1>")), 200, `"version":1`)
+	for _, body := range []map[string]string{{"domain": "ourteam.example"}, {"short_name": "ourteam"}} {
+		want(t, "site address", k.Call(t, f.Participant, "PATCH", site, body), 400, "addresses_fixed")
+	}
+	for _, body := range []map[string]string{{"handle": "annie"}, {"domain": "ann.example"}, {"home_site": "x"}} {
+		want(t, "owner address", k.Call(t, f.Participant, "PATCH", "/v1/owners/me", body), 400, "addresses_fixed")
+	}
+	want(t, "a display name", k.Call(t, f.Participant, "PATCH", "/v1/owners/me", map[string]string{"display_name": "Annie"}), 200, "Annie")
+}

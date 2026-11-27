@@ -39,6 +39,20 @@ func Mount(a *app.App) {
 
 var errSignIn = web.Refuse(http.StatusUnauthorized, "sign_in", "Sign in, or send your key as X-API-Key: <key>.")
 
+// errFixedAddresses: with the Address hook set, the product names every
+// site's address, so a site's own domain or short name, and an owner's
+// handle, home site or shared domain, do not exist there.
+var errFixedAddresses = web.Refuse(http.StatusBadRequest, "addresses_fixed",
+	"Each site's address here comes with it: own domains, short names and handles cannot be set.")
+
+// fixedAddresses refuses an address change when the product gives addresses.
+func (h *handler) fixedAddresses(fields ...bool) error {
+	if h.a.Sites.Address != nil && slices.Contains(fields, true) {
+		return errFixedAddresses
+	}
+	return nil
+}
+
 // me is route 6: me, my teams with their members, invitations, keys,
 // connected apps, push devices and use against the limits.
 func (h *handler) me(w http.ResponseWriter, r *http.Request) error {
@@ -144,6 +158,9 @@ func (h *handler) owner(w http.ResponseWriter, r *http.Request) error {
 		Domain      *string `json:"domain"`
 	}
 	if err := web.Read(r, &in); err != nil {
+		return err
+	}
+	if err := h.fixedAddresses(in.Handle != nil, in.HomeSite != nil, in.Domain != nil); err != nil {
 		return err
 	}
 	if in.Handle != nil && *in.Handle != o.Handle {
@@ -320,6 +337,9 @@ func (h *handler) change(w http.ResponseWriter, r *http.Request) error {
 		Notifications   *[]notify.Rule `json:"notifications"`
 	}
 	if err := web.Read(r, &in); err != nil {
+		return err
+	}
+	if err := h.fixedAddresses(in.Domain != nil, in.ShortName != nil); err != nil {
 		return err
 	}
 	ctx := r.Context()
