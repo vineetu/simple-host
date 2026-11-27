@@ -7,9 +7,9 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"sort"
 	"strings"
 	"testing"
-	"time"
 
 	"simplehost/core/testkit"
 	"simplehost/products/hack/core"
@@ -161,9 +161,11 @@ func TestTakeDown(t *testing.T) {
 	want(t, "the team site back", r.Status, r.Body, 200, "Lamps")
 }
 
-// Card 23: after the weekly reset (run twice: the first pair goes), a new
-// visitor joins "demo" and scores on "demo-judging". No product code knows
-// they are demos: the script uses the ordinary tools.
+// Card 23: after the weekly reset, a new visitor joins "demo" and scores on
+// "demo-judging". The reset empties the same two events in place, so their
+// addresses and links stay from week to week (run twice: last week's
+// visitor, team and scores are gone, the links are the same). No product
+// code knows they are demos: the script uses the ordinary tools.
 func TestDemoReset(t *testing.T) {
 	for _, tool := range []string{"bash", "curl", "jq"} {
 		if _, err := exec.LookPath(tool); err != nil {
@@ -178,69 +180,84 @@ func TestDemoReset(t *testing.T) {
 	}
 	srv := httptest.NewServer(k.App)
 	defer srv.Close()
-	var out []byte
-	for run := 0; run < 2; run++ {
-		if run > 0 {
-			time.Sleep(1100 * time.Millisecond) // a new pair's names carry the second it was made
-		}
+	reset := func() (join, judge string) {
 		cmd := exec.Command("bash", "../../../scripts/hack-demo-reset")
 		cmd.Env = append(os.Environ(), "HACK_OPERATOR_KEY="+op.Key, "HACK_SAMPLE_KEYS="+s1.Key+" "+s2.Key, "HACK_URL=http://"+hacktest.Domain,
 			"HACK_CURL_OPTS=--connect-to "+hacktest.Domain+":80:"+strings.TrimPrefix(srv.URL, "http://")+" -H X-Forwarded-Proto:https")
-		var err error
-		if out, err = cmd.CombinedOutput(); err != nil {
+		out, err := cmd.CombinedOutput()
+		if err != nil {
 			t.Fatalf("reset: %v\n%s", err, out)
 		}
-	}
-	evs, _ := core.AllEvents(ctx, k.App.DB)
-	if len(evs) != 2 {
-		t.Fatalf("after two resets there are %d events, want 2", len(evs))
-	}
-	link := func(prefix string) string {
-		for _, l := range strings.Split(string(out), "\n") {
-			if strings.HasPrefix(l, prefix) {
-				return l[strings.LastIndex(l, "/")+1:]
+		link := func(prefix string) string {
+			for _, l := range strings.Split(string(out), "\n") {
+				if strings.HasPrefix(l, prefix) {
+					return l[strings.LastIndex(l, "/")+1:]
+				}
 			}
+			t.Fatalf("no %q in %s", prefix, out)
+			return ""
 		}
-		t.Fatalf("no %q in %s", prefix, out)
-		return ""
+		return link("Participant demo:"), link("Judge demo:")
+	}
+	// try is a visitor's week: join demo and start a team, judge and score a sample entry.
+	try := func(name, join, judge string) hacktest.Person {
+		v := k.Person(t, name)
+		r := k.Call(t, v, "POST", "/v1/hack/join/"+join, map[string]any{"accept_coc": true})
+		want(t, "join demo", r.Status, r.Body, 200, `"status":"in"`)
+		r = k.Call(t, v, "POST", "/v1/hack/events/demo/teams", map[string]any{"name": "Team " + name})
+		want(t, "a team on demo", r.Status, r.Body, 200, "Team "+name)
+		r = k.Call(t, v, "POST", "/v1/hack/judge/"+judge, map[string]any{"accept_coc": true})
+		want(t, "judge demo-judging", r.Status, r.Body, 200, `"role":"judge"`)
+		E := "/v1/hack/events/demo-judging"
+		var rubric struct {
+			Criteria []struct {
+				ID        string `json:"id"`
+				MaxPoints int    `json:"max_points"`
+			} `json:"criteria"`
+		}
+		json.Unmarshal([]byte(k.Call(t, v, "GET", E+"/rubric", nil).Body), &rubric)
+		r = k.Call(t, v, "GET", E+"/judge/queue", nil)
+		var queue struct {
+			Queue []struct {
+				Team struct {
+					Slug string `json:"slug"`
+				} `json:"team"`
+			} `json:"queue"`
+		}
+		json.Unmarshal([]byte(r.Body), &queue)
+		if len(queue.Queue) != 2 || len(rubric.Criteria) != 3 {
+			t.Fatalf("queue %s, rubric %+v", r.Body, rubric)
+		}
+		scores := []map[string]any{}
+		for _, c := range rubric.Criteria {
+			scores = append(scores, map[string]any{"criterion_id": c.ID, "points": c.MaxPoints})
+		}
+		r = k.Call(t, v, "PUT", E+"/judge/scores/"+queue.Queue[0].Team.Slug, map[string]any{"scores": scores, "comment": "Nice."})
+		want(t, "score a sample entry", r.Status, r.Body, 200, "Nice.")
+		return v
 	}
 
-	visitor := k.Person(t, "visitor")
-	r := k.Call(t, visitor, "POST", "/v1/hack/join/"+link("Participant demo:"), map[string]any{"accept_coc": true})
-	want(t, "join demo", r.Status, r.Body, 200, `"status":"in"`)
-	r = k.Call(t, visitor, "POST", "/v1/hack/judge/"+link("Judge demo:"), map[string]any{"accept_coc": true})
-	want(t, "judge demo-judging", r.Status, r.Body, 200, `"role":"judge"`)
-	var judged core.Event
+	join, judge := reset()
+	last := try("visitor", join, judge)
+	join2, judge2 := reset()
+	if join2 != join || judge2 != judge {
+		t.Errorf("the links changed: %s %s, then %s %s", join, judge, join2, judge2)
+	}
+	evs, _ := core.AllEvents(ctx, k.App.DB)
+	slugs := []string{}
 	for _, ev := range evs {
-		if ev.Stage == core.Judging {
-			judged = ev
-		}
+		slugs = append(slugs, ev.Slug+":"+ev.Stage)
 	}
-	E := "/v1/hack/events/" + judged.Slug
-	r = k.Call(t, visitor, "GET", E+"/rubric", nil)
-	var rubric struct {
-		Criteria []struct {
-			ID        string `json:"id"`
-			MaxPoints int    `json:"max_points"`
-		} `json:"criteria"`
+	sort.Strings(slugs)
+	if strings.Join(slugs, " ") != "demo-judging:judging demo:building" {
+		t.Fatalf("after two resets: %v", slugs)
 	}
-	json.Unmarshal([]byte(r.Body), &rubric)
-	r = k.Call(t, visitor, "GET", E+"/judge/queue", nil)
-	var queue struct {
-		Queue []struct {
-			Team struct {
-				Slug string `json:"slug"`
-			} `json:"team"`
-		} `json:"queue"`
+	for _, path := range []string{"/v1/hack/events/demo", "/v1/hack/events/demo-judging"} {
+		want(t, "last week's visitor is gone from "+path, k.Call(t, last, "GET", path, nil).Status, "", 404, "")
 	}
-	json.Unmarshal([]byte(r.Body), &queue)
-	if len(queue.Queue) != 2 || len(rubric.Criteria) != 3 {
-		t.Fatalf("queue %s, rubric %+v", r.Body, rubric)
-	}
-	scores := []map[string]any{}
-	for _, c := range rubric.Criteria {
-		scores = append(scores, map[string]any{"criterion_id": c.ID, "points": c.MaxPoints})
-	}
-	r = k.Call(t, visitor, "PUT", E+"/judge/scores/"+queue.Queue[0].Team.Slug, map[string]any{"scores": scores, "comment": "Nice."})
-	want(t, "score a sample entry", r.Status, r.Body, 200, "Nice.")
+	r := k.Call(t, op, "GET", "/v1/hack/events/demo/teams", nil)
+	want(t, "last week's team is gone", r.Status, r.Body, 200, `"teams":[]`)
+	r = k.Call(t, op, "GET", "/v1/hack/events/demo-judging/judging/dashboard", nil)
+	want(t, "last week's scores are gone", r.Status, r.Body, 200, `"done":0`)
+	try("newcomer", join2, judge2)
 }
