@@ -25,10 +25,12 @@ export const entries: Entry[] = [
   },
   {
     id: "landing-your-events.leave-last-organiser",
-    title: "Your events: leave, the only organiser chooses end or delete",
+    title: "Your events: leave, the only organiser cannot",
     url: "/events",
-    api: api({ "GET /v1/hack/events/green-campus/leave": { case: "last_organiser", slug: "green-campus", close_options: { end: { blocked: false } } } }),
-    steps: [{ click: "[aria-label='More for Green Campus Hack']" }, { click: "text=Leave this event…" }, { click: "[aria-label='Delete the event']" }],
+    api: api({
+      "GET /v1/hack/events/green-campus/leave": { case: "co_organiser", slug: "green-campus", blocked: { message: "You're the only organiser, so you can't leave. End or delete the event instead." } },
+    }),
+    steps: [{ click: "[aria-label='More for Green Campus Hack']" }, { click: "text=Leave this event…" }],
   },
   {
     id: "landing-your-events.left",

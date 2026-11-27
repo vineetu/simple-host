@@ -2,20 +2,19 @@
 // words). It always reads a fresh preview (GET E/leave) before it asks, draws
 // the case the server names, and on a stale refusal reads it again and asks
 // again with a note. After leaving it goes to Your events with a toast.
-// (End is shown but cannot be chosen when nobody joined: its button stays off.)
+// Three cases: a participant (or someone still waiting, or turned down), a
+// judge, a co-organiser. The last organiser cannot leave: the preview says
+// why (it is blocked), and they end or delete the event instead.
 import { useState } from "react";
 import { Dialog, DialogActions } from "@kit/components/ui/dialog";
 import { Button } from "@kit/components/ui/button";
-import { RadioCards } from "@kit/components/ui/choice";
-import { Field, Input } from "@kit/components/ui/input";
 import { useToast } from "@kit/components/ui/toast";
 import { ApiError } from "@kit/api/call";
 import { useHack, type LeavePreview } from "@/lib/client";
 import { joinNames, possessive } from "@/lib/labels";
 import { flash } from "@/lib/session";
-import { href } from "@/routes/resolve";
 
-const STALE = ["leave_state_changed", "last_organiser", "successor_required", "invalid_successor", "archive_needs_participants"];
+const STALE = ["leave_state_changed", "last_organiser"];
 
 function teammates(team: NonNullable<LeavePreview["team"]>) {
   const names = (team.others || []).slice();
@@ -24,6 +23,9 @@ function teammates(team: NonNullable<LeavePreview["team"]>) {
   const total = team.others_count != null ? team.others_count : (team.others || []).length;
   return joinNames(names) + " " + (total === 1 ? "keeps" : "keep");
 }
+
+/** waiting is a participant not let in yet ("pending"), or turned down ("rejected"). */
+const waiting = (p: LeavePreview) => p.case === "participant" && (p.approval_status === "pending" || p.approval_status === "rejected");
 
 /** participantWarning is the participant case's warning line (shared with a screen's danger-zone row). */
 export function participantWarning(p: LeavePreview): string {
@@ -39,8 +41,12 @@ export function participantWarning(p: LeavePreview): string {
 
 type Ask = { title: string; lines: { text: string; muted?: boolean }[]; confirm: string };
 
-/** ask is the simple cases' dialog content (participant, applicant, judge, co-organiser), or null for the form cases. */
+/** ask is the dialog content for the case the server names, or null for a case this app does not know. */
 export function ask(p: LeavePreview, title: string): Ask | null {
+  if (waiting(p))
+    return p.approval_status === "rejected"
+      ? { title: `Leave ${title}?`, lines: [{ text: "It will be removed from your Home. You can apply again while the event takes applications, and the organisers decide again." }], confirm: "Leave event" }
+      : { title: "Withdraw your application?", lines: [{ text: `Your application to ${title} and your answers will be removed. You can apply again while sign-up is open.` }], confirm: "Withdraw application" };
   switch (p.case) {
     case "participant": {
       const t = p.team;
@@ -58,10 +64,6 @@ export function ask(p: LeavePreview, title: string): Ask | null {
         confirm: "Leave event",
       };
     }
-    case "applicant":
-      return p.approval_status === "rejected"
-        ? { title: `Leave ${title}?`, lines: [{ text: "It will be removed from your Home. You can apply again while the event takes applications, and the organisers decide again." }], confirm: "Leave event" }
-        : { title: "Withdraw your application?", lines: [{ text: `Your application to ${title} and your answers will be removed. You can apply again while sign-up is open.` }], confirm: "Withdraw application" };
     case "judge": {
       const n = p.scored_teams || 0;
       return {
@@ -79,7 +81,7 @@ export function ask(p: LeavePreview, title: string): Ask | null {
         title: `Leave ${title}?`,
         lines: [
           { text: `You'll stop being an organiser and lose access to everything here. ${joinNames(p.organisers_staying)} ${staying.length === 1 ? "keeps" : "keep"} running it.` },
-          { text: "To come back, ask an organiser for a new co-organiser invite.", muted: true },
+          { text: "To come back, ask an organiser to invite you again.", muted: true },
         ],
         confirm: "Leave event",
       };
@@ -89,11 +91,8 @@ export function ask(p: LeavePreview, title: string): Ask | null {
 }
 
 /** doneText is the toast Your events shows afterwards. */
-export function doneText(p: LeavePreview, title: string, data: { event?: string; successor?: { display_name: string } }): string {
-  if (p.case === "applicant") return p.approval_status === "rejected" ? `You left ${title}.` : `You withdrew your application to ${title}.`;
-  if (p.case === "creator" && data.successor) return `You handed ${title} to ${data.successor.display_name} and left it.`;
-  if (data.event === "ended") return `You ended ${title} and left it.`;
-  if (data.event === "deleted") return `${title} was deleted.`;
+export function doneText(p: LeavePreview, title: string): string {
+  if (waiting(p)) return p.approval_status === "rejected" ? `You left ${title}.` : `You withdrew your application to ${title}.`;
   return `You left ${title}.`;
 }
 
@@ -106,25 +105,21 @@ export function useLeave(): [(slug: string, title: string) => void, React.ReactN
   const [ev, setEv] = useState<{ slug: string; title: string } | null>(null);
   const [state, setState] = useState<State>(null);
   const [blocked, setBlocked] = useState<string | null>(null);
-  const [choice, setChoice] = useState("");
-  const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = async (slug: string, title: string, warn?: string) => {
     setEv({ slug, title });
+    setState(null);
     try {
       const preview = await api.event.leavePreview(slug);
       if (preview.blocked) {
         setBlocked(preview.blocked.message || "This event can't be left right now.");
         return;
       }
-      if (!preview.case || !["participant", "applicant", "judge", "co_organiser", "creator", "last_organiser"].includes(preview.case)) {
+      if (!ask(preview, title)) {
         toast("This event can't be left right now.", { bad: true });
         return;
       }
-      const endBlocked = !!preview.close_options?.end?.blocked;
-      setChoice(preview.case === "creator" ? preview.successors?.[0]?.user_id || "" : preview.case === "last_organiser" ? (endBlocked ? "delete" : "end") : "");
-      setTyped("");
       setState({ preview, warn });
     } catch (e) {
       if ((e as ApiError).status !== 401) toast((e as Error).message, { bad: true });
@@ -134,12 +129,10 @@ export function useLeave(): [(slug: string, title: string) => void, React.ReactN
   const close = () => setState(null);
   const go = async () => {
     if (!state || !ev) return;
-    const p = state.preview;
-    const extra = p.case === "creator" ? { successor_user_id: choice } : p.case === "last_organiser" ? { close: choice } : {};
     setBusy(true);
     try {
-      const data = await api.event.leave(ev.slug, { confirm: ev.slug, ...extra });
-      flash(doneText(p, ev.title, data));
+      await api.event.leave(ev.slug, { confirm: ev.slug });
+      flash(doneText(state.preview, ev.title));
       location.assign("/events");
     } catch (e) {
       const err = e as ApiError;
@@ -165,93 +158,27 @@ export function useLeave(): [(slug: string, title: string) => void, React.ReactN
       </Dialog>
     );
   else if (state && ev) {
-    const p = state.preview;
-    const simple = ask(p, ev.title);
-    const warn = state.warn && (
-      <p role="alert" className="mb-3 rounded-field border border-bad px-3 py-2 text-sm text-bad">
-        {state.warn}
-      </p>
-    );
-    if (simple)
-      dialog = (
-        <Dialog open onOpenChange={(o) => !o && close()} title={simple.title}>
-          {warn}
-          {simple.lines.map((l, i) => (
-            <p key={i} className={l.muted ? "mt-2 text-sm text-ink-soft" : "mt-2"}>
-              {l.text}
-            </p>
-          ))}
-          <DialogActions>
-            <Button onClick={close}>Cancel</Button>
-            <Button variant="danger" onClick={go} disabled={busy}>
-              {simple.confirm}
-            </Button>
-          </DialogActions>
-        </Dialog>
-      );
-    else if (p.case === "creator") {
-      const successors = p.successors || [];
-      dialog = (
-        <Dialog
-          open
-          onOpenChange={(o) => !o && close()}
-          title={`Hand over ${ev.title}`}
-          description="You created this event, so choose who takes it over before you leave. They become its main organiser, and nobody can remove them from it."
-        >
-          {warn}
-          <RadioCards
-            label="Who takes it over"
-            value={choice}
-            onChange={setChoice}
-            options={successors.map((s) => ({ value: s.user_id, title: s.display_name, hint: "Co-organiser" + (s.email ? " · " + s.email : "") }))}
-          />
-          <p className="mt-3 text-sm text-ink-soft">You'll lose access to managing the event. To come back, ask them for a co-organiser invite.</p>
-          <DialogActions>
-            <Button onClick={close}>Cancel</Button>
-            <Button variant="danger" onClick={go} disabled={busy || !successors.length || !choice}>
-              Hand over and leave
-            </Button>
-          </DialogActions>
-        </Dialog>
-      );
-    } else {
-      const endBlocked = !!p.close_options?.end?.blocked;
-      const del = choice === "delete";
-      dialog = (
-        <Dialog open onOpenChange={(o) => !o && close()} title="You're the only organiser" description={`Nobody would be left to run ${ev.title} if you leave, so leaving closes it. Choose how.`}>
-          {warn}
-          <RadioCards
-            label="How to close it"
-            value={choice}
-            onChange={setChoice}
-            options={[
-              {
-                value: "end",
-                title: "End the event",
-                hint: endBlocked ? "Nobody joined, so there's nothing to keep. Delete it instead." : "The public page and results stay up as a record. Nothing can change after this, and you can't come back to manage it.",
-              },
-              { value: "delete", title: "Delete the event", hint: "The public page, results, team sites, entries, scores and votes go for good. There is no undo." },
-            ]}
-          />
-          {del && (
-            <div className="mt-3">
-              <Field id="leave-confirm" label={`Type ${p.slug || ev.slug} to confirm`}>
-                <Input id="leave-confirm" className="font-mono" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
-              </Field>
-            </div>
-          )}
-          <p className="mt-3 text-sm text-ink-soft">
-            Want someone else to run it? Cancel and invite a co-organiser from <a href={href("organiser", ev.slug, "people")}>People</a> first.
+    const simple = ask(state.preview, ev.title)!;
+    dialog = (
+      <Dialog open onOpenChange={(o) => !o && close()} title={simple.title}>
+        {state.warn && (
+          <p role="alert" className="mb-3 rounded-field border border-bad px-3 py-2 text-sm text-bad">
+            {state.warn}
           </p>
-          <DialogActions>
-            <Button onClick={close}>Cancel</Button>
-            <Button variant="danger" onClick={go} disabled={busy || (del ? typed.trim() !== (p.slug || ev.slug) : endBlocked)}>
-              {del ? "Delete event and leave" : "End event and leave"}
-            </Button>
-          </DialogActions>
-        </Dialog>
-      );
-    }
+        )}
+        {simple.lines.map((l, i) => (
+          <p key={i} className={l.muted ? "mt-2 text-sm text-ink-soft" : "mt-2"}>
+            {l.text}
+          </p>
+        ))}
+        <DialogActions>
+          <Button onClick={close}>Cancel</Button>
+          <Button variant="danger" onClick={go} disabled={busy}>
+            {simple.confirm}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    );
   }
   return [(slug, title) => void load(slug, title), dialog];
 }

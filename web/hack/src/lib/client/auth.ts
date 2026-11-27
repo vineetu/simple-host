@@ -1,14 +1,13 @@
-// Auth / session: sign-in (screens/public/SignIn.tsx), the SSO cookie, signing out.
+// Auth / session: the platform's sign-in (routes 1 to 5): an emailed code,
+// Google or the company sign-in, signing out here or everywhere.
 import type { Call } from "@kit/api/call";
-import type { Untyped } from "./_e";
 
-export type Providers = { providers?: string[]; email_enabled?: boolean; oidc_label?: string; password?: { enabled?: boolean } };
-export const requestCode = (call: Call, email: string, nonce_hash?: string) => call<Untyped>("POST", "/v1/auth", nonce_hash ? { email, nonce_hash } : { email });
-export const verify = (call: Call, body: Untyped) => call<{ api_key: string } & Untyped>("POST", "/v1/auth/verify", body);
-export const password = (call: Call, body: Untyped) => call<{ api_key: string } & Untyped>("POST", "/v1/auth/password", body);
-export const passwordSignup = (call: Call, body: Untyped) => call<{ api_key: string } & Untyped>("POST", "/v1/auth/password/signup", body);
-export const providers = (call: Call) => call<Providers>("GET", "/v1/auth/oauth/providers");
-/** The OAuth start is a page load, not a call: /v1/auth/oauth/{provider}?return_to=… */
-export const oauthStart = (provider: string, returnTo: string) => "/v1/auth/oauth/" + encodeURIComponent(provider) + "?return_to=" + encodeURIComponent(returnTo);
-export const ssoSession = (call: Call) => call<Untyped>("POST", "/v1/sso/session");
-export const signOut = (call: Call) => call<Untyped>("POST", "/v1/me/sign-out");
+/** Verified is POST /v1/auth/verify's answer: with a hop, next finishes on the site, or confirm asks once. */
+export type Verified = { id?: string; email?: string; handle?: string; next?: string; confirm?: string };
+
+export const requestCode = (call: Call, email: string) => call<{ sent?: boolean }>("POST", "/v1/auth/code", { email });
+export const verify = (call: Call, body: { email?: string; code?: string; hop?: string; confirm?: boolean }) => call<Verified>("POST", "/v1/auth/verify", body);
+/** The provider sign-in is a page load, not a call: /v1/auth/oauth/{google|company}?next=… (or ?hop=… for a site's visitor). */
+export const oauthStart = (provider: string, q: { next?: string; hop?: string }) =>
+  "/v1/auth/oauth/" + encodeURIComponent(provider) + "?" + new URLSearchParams(q.hop ? { hop: q.hop } : { next: q.next || "/signin" });
+export const signOut = (call: Call, everywhere = false) => call<{ signed_out?: boolean }>("POST", "/v1/auth/signout", everywhere ? { everywhere: true } : {});

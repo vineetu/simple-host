@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ApiError } from "@kit/api/call";
-import { companyCopy, consumeNext, digits, emailNonceHash, isGmail, landing, message, methods, nonceHash, readNext, takeNonceFor, EMAIL_NONCE, GOOGLE_NONCE } from "./signin";
+import { consumeNext, digits, isGmail, landing, message, readNext, ways } from "./signin";
 
 // The browser parts the logic reads (the tests run in node).
 class MemoryStorage {
@@ -21,23 +21,12 @@ beforeEach(() => {
 });
 
 describe("sign-in refusals", () => {
-  const refusal = (status: number, body: Record<string, unknown>) => new ApiError(status, String(body.code || ""), String(body.error || "error"), body);
-  it("says how many tries are left", () => {
-    expect(message(refusal(401, { reason: "code_wrong", tries_left: 2 }))).toBe("That code is not right. 2 tries left.");
-    expect(message(refusal(401, { reason: "code_wrong", tries_left: 1 }))).toBe("That code is not right. 1 try left.");
-    expect(message(refusal(401, { reason: "code_wrong" }))).toBe("That code is not right.");
+  it("says the platform's own fix", () => {
+    expect(message(new ApiError(401, "bad_code", "This code is wrong or has run out. Ask for a new one."))).toBe("This code is wrong or has run out. Ask for a new one.");
   });
-  it("words expiry with and without the minutes", () => {
-    expect(message(refusal(401, { reason: "code_expired" }))).toBe("That code has expired or was already used. Send a new code.");
-    expect(message(refusal(401, { reason: "code_expired", min: 15 }))).toBe("That code has expired or was already used. Codes last 15 minutes. Send a new code.");
-  });
-  it("uses the table for known codes and the server's words otherwise", () => {
-    expect(message(refusal(401, { code: "bad_credentials", error: "x" }))).toBe("Wrong username or password.");
-    expect(message(refusal(400, { code: "invalid_password", error: "Use at least 8 characters." }))).toBe("Use at least 8 characters.");
-    expect(message(refusal(403, { code: "account_suspended", error: "Closed by the operator." }))).toBe("Closed by the operator.");
-    expect(message(refusal(500, { error: "Database down." }))).toBe("Database down.");
+  it("words a server that was not reached, or failed", () => {
     expect(message(new ApiError(0, "network", "Failed to fetch"))).toBe("Could not reach Simple Hack. Check your connection.");
-    expect(message(new Error("Sign-in unavailable. Try again."))).toBe("Something went wrong. Try again.");
+    expect(message(new ApiError(502, "error", "Something went wrong. Try again."))).toBe("Something went wrong. Try again.");
   });
 });
 
@@ -60,35 +49,14 @@ describe("where sign-in goes afterwards", () => {
   });
 });
 
-describe("link nonces", () => {
-  it("matches the email nonce once", async () => {
-    const hash = await emailNonceHash();
-    expect(localStorage.getItem(EMAIL_NONCE)).toBeTruthy();
-    const n = await takeNonceFor(hash);
-    expect(n).not.toBe("");
-    expect(await nonceHash(n)).toBe(hash);
-    expect(localStorage.getItem(EMAIL_NONCE)).toBeNull();
-    expect(await takeNonceFor(hash)).toBe("");
-  });
-  it("matches a Google nonce and refuses a stranger's link", async () => {
-    sessionStorage.setItem(GOOGLE_NONCE, "g-nonce");
-    expect(await takeNonceFor("someone-else")).toBe("");
-    expect(await takeNonceFor(await nonceHash("g-nonce"))).toBe("g-nonce");
-    expect(sessionStorage.getItem(GOOGLE_NONCE)).toBeNull();
-  });
-});
-
 describe("what the card offers", () => {
-  it("reads the providers answer", () => {
-    expect(methods(null)).toEqual({ providers: [], emailOn: true, oidcLabel: "" });
-    expect(methods({ providers: ["oidc", "github", "google"], email_enabled: false }).providers).toEqual(["google", "oidc"]);
-  });
-  it("words a company install", () => {
-    expect(companyCopy(methods({ providers: ["oidc"], email_enabled: false, oidc_label: "Acme" }))).toEqual({
-      fine: "Email codes are turned off on this server. Ask your IT team if you cannot sign in.",
-      lead: "Use your Acme account.",
-    });
-    expect(companyCopy(methods({ providers: ["google"], email_enabled: true }))).toBeNull();
+  const doc = (tags: Record<string, string>) => ({ querySelector: (sel: string) => {
+    const name = /name="([^"]+)"/.exec(sel)?.[1] || "";
+    return name in tags ? ({ getAttribute: () => tags[name] } as unknown as Element) : null;
+  } });
+  it("reads Google and the company sign-in from the page", () => {
+    expect(ways(doc({}))).toEqual({ google: false, company: "" });
+    expect(ways(doc({ "sh-google": "1", "sh-company": "Acme SSO" }))).toEqual({ google: true, company: "Acme SSO" });
   });
   it("helps with the code", () => {
     expect(digits("12 34-56 7")).toBe("123456");

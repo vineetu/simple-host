@@ -1,14 +1,16 @@
-// Simple Hack's fetch adapter for the kit's Call: the key from this browser
-// (X-API-Key), refusals read from {error, code}, a 401 signs the person out.
-// Bytes (screenshots, downloads) go through bytes(), which signs the same way.
+// Simple Hack's fetch adapter for the kit's Call: the platform's session
+// cookie goes with every request and X-SH-CSRF with every one (writes need
+// it); refusals are the platform's {code, fix}; a 401 sends the person to
+// sign in. Bytes (screenshots, downloads) go through fetchBytes, signed the same way.
 import { ApiError, type Call } from "@kit/api/call";
-import { apiKey, signedOut } from "./session";
+import { signedOut } from "./session";
 
 const OFFLINE = "Cannot reach the server.";
 
-function refusal(status: number, data: Record<string, unknown>): ApiError {
+/** refusal is the platform's {code, fix} as an ApiError (a 5xx says only to try again). */
+export function refusal(status: number, data: Record<string, unknown>): ApiError {
   const code = typeof data.code === "string" && data.code ? data.code : "error";
-  const msg = status >= 500 ? "Something went wrong. Try again." : typeof data.error === "string" && data.error ? data.error : "Something went wrong.";
+  const msg = status >= 500 ? "Something went wrong. Try again." : typeof data.fix === "string" && data.fix ? data.fix : "Something went wrong.";
   return new ApiError(status, code, msg, data);
 }
 
@@ -23,11 +25,10 @@ const MEMBERSHIP: [string, RegExp][] = [
 ];
 export const changesMembership = (method: string, path: string) => MEMBERSHIP.some(([m, re]) => m === method && re.test(path.split("?")[0]));
 
-function headers(json: boolean): Record<string, string> {
-  const h: Record<string, string> = {};
-  if (json) h["Content-Type"] = "application/json";
-  const k = apiKey();
-  if (k) h["X-API-Key"] = k;
+/** headers are what every request from this app carries: the forged-request header, and the body's type. */
+export function headers(type = ""): Record<string, string> {
+  const h: Record<string, string> = { "X-SH-CSRF": "1" };
+  if (type) h["Content-Type"] = type;
   return h;
 }
 
@@ -36,14 +37,14 @@ export function hackCall(onMembership: () => void = () => {}): Call {
   return async <T,>(method: string, path: string, body?: unknown): Promise<T> => {
     let res: Response;
     try {
-      res = await fetch(path, { method, headers: headers(true), body: body === undefined ? undefined : JSON.stringify(body) });
+      res = await fetch(path, { method, credentials: "same-origin", headers: headers(body === undefined ? "" : "application/json"), body: body === undefined ? undefined : JSON.stringify(body) });
     } catch {
       throw new ApiError(0, "offline", OFFLINE);
     }
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (res.status === 401) {
       signedOut();
-      throw new ApiError(401, "signed_out", "You are signed out.");
+      throw new ApiError(401, "signed_out", "You are signed out.", data);
     }
     if (!res.ok) throw refusal(res.status, data);
     if (changesMembership(method, path)) onMembership();
@@ -51,13 +52,30 @@ export function hackCall(onMembership: () => void = () => {}): Call {
   };
 }
 
-/** Bytes fetches a file the key may read (a screenshot, an export) as a Blob. */
+/** sendBytes sends a file's bytes (a zip, a screenshot, an icon) and reads the JSON answer, as a call does. */
+export async function sendBytes<T>(method: string, path: string, body: Blob | ArrayBuffer, type = ""): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, { method, credentials: "same-origin", headers: headers(type), body });
+  } catch {
+    throw new ApiError(0, "offline", OFFLINE);
+  }
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (res.status === 401) {
+    signedOut();
+    throw new ApiError(401, "signed_out", "You are signed out.", data);
+  }
+  if (!res.ok) throw refusal(res.status, data);
+  return data as T;
+}
+
+/** Bytes fetches a file the person may read (a screenshot, an export) as a Blob. */
 export type Bytes = (path: string) => Promise<Blob>;
 
 export const fetchBytes: Bytes = async (path) => {
   let res: Response;
   try {
-    res = await fetch(path, { headers: headers(false) });
+    res = await fetch(path, { credentials: "same-origin", headers: headers() });
   } catch {
     throw new ApiError(0, "offline", OFFLINE);
   }

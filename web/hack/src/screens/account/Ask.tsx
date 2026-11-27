@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AskDialog } from "@kit/components/ui/dialog";
 import { useToast } from "@kit/components/ui/toast";
-import { accountErr, type Words } from "./data";
+import { accountErr } from "./data";
 
 export type AskSpec = {
   title: string;
@@ -18,7 +18,7 @@ export type AskSpec = {
 };
 export type Ask = (spec: AskSpec) => void;
 
-export function useAsk(w: Words | null): [Ask, React.ReactNode] {
+export function useAsk(): [Ask, React.ReactNode] {
   const toast = useToast();
   const [spec, setSpec] = useState<AskSpec | null>(null);
   const dialog = spec && (
@@ -34,7 +34,7 @@ export function useAsk(w: Words | null): [Ask, React.ReactNode] {
           await spec.run();
           if (spec.done) toast(spec.done);
         } catch (e) {
-          if ((e as { status?: number }).status !== 401) toast(accountErr(e, w, spec.failed), { bad: true });
+          if ((e as { status?: number }).status !== 401) toast(accountErr(e, spec.failed), { bad: true });
         }
       }}
     />

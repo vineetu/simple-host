@@ -7,9 +7,9 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 import "./styles/app.css";
 import { Providers } from "./app/Providers";
 import { routes } from "./app/routes";
-import { startSSO } from "./lib/session";
+import { dropOldKey } from "./lib/session";
 
-startSSO();
+dropOldKey(); // the old app kept a key here; nothing is kept now
 const router = createBrowserRouter(routes);
 
 createRoot(document.getElementById("root")!).render(

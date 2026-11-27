@@ -9,7 +9,7 @@ import { Button } from "@kit/components/ui/button";
 import { FieldMessage, Input, Label, NativeSelect } from "@kit/components/ui/input";
 import { cn } from "@kit/lib/utils";
 import type { EventDetail } from "@/lib/client";
-import { apiKey, signedOut } from "@/lib/session";
+import { sendBytes } from "@/lib/call";
 import { isLocalMidnight, zoneOptions, zonedParts } from "@/lib/time";
 
 export type Ev = EventDetail["event"] & Record<string, unknown>;
@@ -117,29 +117,9 @@ export function Panel({ title, sub, id, action, children, danger }: { title: str
   );
 }
 
-/** uploadBytes sends a file's bytes (the event icon, a site zip), signed as the old apiBytes did. */
-export async function uploadBytes<T = Record<string, unknown>>(method: string, path: string, body: Blob | ArrayBuffer, contentType?: string): Promise<T> {
-  const headers: Record<string, string> = { "X-SH-CSRF": "1" };
-  const k = apiKey();
-  if (k) headers["X-API-Key"] = k;
-  if (contentType) headers["Content-Type"] = contentType;
-  let res: Response;
-  try {
-    res = await fetch(path, { method, headers, body });
-  } catch {
-    throw new ApiError(0, "offline", "Cannot reach the server.");
-  }
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (res.status === 401) {
-    signedOut();
-    throw new ApiError(401, "signed_out", "You are signed out.");
-  }
-  if (!res.ok) {
-    const code = typeof data.code === "string" && data.code ? data.code : "error";
-    const msg = res.status >= 500 ? "Something went wrong. Try again." : typeof data.error === "string" && data.error ? data.error : "Something went wrong.";
-    throw new ApiError(res.status, code, msg, data);
-  }
-  return data as T;
+/** uploadBytes sends a file's bytes (the event icon, a site zip) with the session cookie and X-SH-CSRF (lib/call.ts). */
+export function uploadBytes<T = Record<string, unknown>>(method: string, path: string, body: Blob | ArrayBuffer, contentType?: string): Promise<T> {
+  return sendBytes<T>(method, path, body, contentType || "");
 }
 
 /** fileAsDataURL reads a picked file as a data: URL (sponsor logos travel inside JSON). */

@@ -1,6 +1,7 @@
 // The one route: which screen the address is, and the frame it sits in.
 // Event screens get the event loaded and checked first, as the old app.js
-// route() does: signed out goes to sign-in; an event the person is not in
+// route() does: signed out goes to sign-in (GET /v1/me is refused, and the
+// call sends the person there); an event the person is not in
 // says so; someone on the wrong area's address is moved to their own; a
 // participant still waiting for approval (or turned down) sees only that.
 // An address this app has no screen for is a page the server writes: the
@@ -13,11 +14,11 @@ import { EmptyState } from "@kit/components/ui/empty-state";
 import { Section } from "@kit/components/ui/page-shell";
 import type { ApiError } from "@kit/api/call";
 import { useHack, type EventDetail, type Role } from "@/lib/client";
-import { apiKey, goSignIn, joinPath } from "@/lib/session";
+import { joinPath } from "@/lib/session";
 import { arrived, hop } from "@/routes/pages";
 import { registry } from "@/routes/registry";
 import { eventHome, href, resolveScreen, type Match } from "@/routes/resolve";
-import { useEventDetail } from "./data";
+import { useEventDetail, useMe } from "./data";
 import { HackShell } from "./HackShell";
 import { useLeave } from "./Leave";
 import { Wordmark } from "./marks";
@@ -146,6 +147,7 @@ function EventScreen({ match }: { match: Match }) {
 }
 
 function PublicFrame({ title, children }: { title: string; children: ReactNode }) {
+  const signedIn = useMe().isSuccess;
   return (
     <div className="flex min-h-dvh flex-col">
       <title>{title + " · Simple Hack"}</title>
@@ -153,7 +155,7 @@ function PublicFrame({ title, children }: { title: string; children: ReactNode }
         <a href="/" className="mr-auto inline-flex min-h-11 items-center no-underline">
           <Wordmark />
         </a>
-        {apiKey() && (
+        {signedIn && (
           <a href="/events" className="inline-flex min-h-11 items-center px-2 text-ink-soft no-underline hover:text-ink">
             Home
           </a>
@@ -171,12 +173,13 @@ export function Screen() {
   const def = registry[match.id];
   const here = !!def;
   const [stuck, setStuck] = useState(false);
-  const needKey = !apiKey() && !joinPath(pathname) && def?.kind !== "public";
+  // Who is signed in is asked on every screen; a refusal has sent the person to sign in.
+  const needSession = here && !joinPath(pathname) && def.kind !== "public";
+  const me = useMe();
   useEffect(() => {
     arrived();
     if (!here) setStuck(!hop(location.href));
-    else if (needKey) goSignIn();
-  }, [here, needKey, pathname, search]);
+  }, [here, pathname, search]);
   if (!here)
     return stuck ? (
       <PublicFrame title="Simple Hack">
@@ -185,7 +188,7 @@ export function Screen() {
         </EmptyState>
       </PublicFrame>
     ) : null;
-  if (needKey) return null;
+  if (needSession && (me.error as ApiError | null)?.status === 401) return null;
   if (def.kind === "public")
     return (
       <PublicFrame title={def.title}>

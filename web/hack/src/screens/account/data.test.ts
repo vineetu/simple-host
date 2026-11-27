@@ -1,23 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { accountErr, ago, canOpen, connectionRows, createErrors, identityLine, nonceHash, slugify, stepsFor, words } from "./data";
+import { accountErr, ago, appRows, createErrors, keyLine, slugify, stepsFor } from "./data";
 import { zoneAbbr, zoneOptions } from "@/lib/time";
 import { ApiError } from "@kit/api/call";
 
 const form = { title: "T", slug: "t-1", start: "2027-01-10", end: "", tz: "UTC", organiser: "A", org: "", email: "a@example.com", purpose: "p", n: "60" };
 
 describe("Account", () => {
-  it("names the account as the old screen did", () => {
-    expect(words({ username: "u-1234abcd", login: "siti", email: "siti@example.com", handle: "siti-h" })).toEqual({ email: "siti", confirm: "siti-h", realEmail: "siti@example.com", login: "siti" });
-    expect(words({ username: "ayu@example.com" }).realEmail).toBe("ayu@example.com");
-    expect(canOpen({ username: "admin" })).toBe(false);
-    expect(canOpen({ email: "a@b.co", team: "x" })).toBe(false);
-    expect(canOpen({ email: "a@b.co" })).toBe(true);
-  });
-  it("keeps internal names out of refusals", () => {
-    const w = words({ email: "a@b.co", handle: "hh" });
-    expect(accountErr(new ApiError(409, "x", "hh organises u-abcdef12's event"), w)).toBe("your account organises your account's event");
-    expect(accountErr(new ApiError(0, "offline", "Cannot reach the server."), w)).toBe("Cannot reach the server.");
-    expect(accountErr(new Error("no key"), w, "Could not save")).toBe("Could not save");
+  it("keeps internal ids out of refusals", () => {
+    expect(accountErr(new ApiError(409, "x", "u-abcdef12 organises an event"))).toBe("your account organises an event");
+    expect(accountErr(new ApiError(0, "offline", "Cannot reach the server."))).toBe("Cannot reach the server.");
+    expect(accountErr(new Error("no key"), "Could not save")).toBe("Could not save");
   });
   it("says how long ago", () => {
     const now = Date.parse("2026-11-20T10:00:00Z");
@@ -27,31 +19,22 @@ describe("Account", () => {
     expect(ago("2026-11-18T10:00:00Z", now)).toBe("2 days ago");
     expect(ago(undefined, now)).toBe("");
   });
-  it("lists apps newest first, naming devices only when two share a name", () => {
+  it("lists apps newest first, with when they were connected", () => {
     const now = Date.parse("2026-11-20T10:00:00Z");
-    const rows = connectionRows(
-      [
-        { client_id: "a", name: "Claude", device: "Mac", last_used_at: "2026-11-19T10:00:00Z", teams: [{ team: "Lumbung", event: "Jakarta AI Night" }] },
-        { client_id: "b", name: "Claude", device: "Phone", last_used_at: "2026-11-20T09:00:00Z" },
-        { client_id: "c", name: "ChatGPT", device: "Web", teams: [{ team: "A", event: "E" }, { team: "B", event: "E" }, { team: "C", event: "F" }] },
-      ],
-      now,
-    );
-    expect(rows.map((r) => r.name)).toEqual(["Claude (Phone)", "Claude (Mac)", "ChatGPT"]);
-    expect(rows[0].line).toBe("Last used 1 hour ago · Hasn't picked a team yet");
-    expect(rows[1].line).toBe("Last used 1 day ago · Publishes to Lumbung in Jakarta AI Night");
-    expect(rows[2].line).toBe("Publishes to A in E, B in E and C in F");
+    const rows = appRows([{ id: "a", name: "Claude", connected_at: "2026-11-18T10:00:00Z" }, { id: "b", name: "", connected_at: "2026-11-20T09:00:00Z" }], now);
+    expect(rows.map((r) => [r.name, r.line])).toEqual([
+      ["An AI app", "Connected 1 hour ago"],
+      ["Claude", "Connected 2 days ago"],
+    ]);
   });
-  it("words a linked sign-in", () => {
-    expect(identityLine({ email: "s@gmail.com" }, "Google", "3 Nov")).toBe("Google sign-in: s@gmail.com, linked 3 Nov. This Google account can sign in to yours.");
+  it("words a key without showing it", () => {
+    const now = Date.parse("2026-11-20T10:00:00Z");
+    expect(keyLine({ id: "k", name: "cli", last4: "7e6f", created_at: "2026-11-18T10:00:00Z", last_used_at: null }, now)).toBe("Ends in 7e6f · made 2 days ago · never used");
   });
   it("uses the hosted directory path only on the hosted instance", () => {
     const app = { id: "claude", label: "Claude", connect: [{ html: "a", address: true }], connect_hosted: [{ html: "h" }], fallback: "f" };
     expect(stepsFor(app, "https://hack.example.org")).toEqual([{ html: "a", address: true }]);
     expect(stepsFor(app, "https://simple-hack.app")).toEqual([{ html: "h", fallback: "f" }]);
-  });
-  it("hashes the sign-in nonce as base64url SHA-256", async () => {
-    expect(await nonceHash("abc")).toBe("ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0");
   });
 });
 

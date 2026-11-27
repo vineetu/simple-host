@@ -1,12 +1,14 @@
 // The link pages, sign-in, Find a hackathon and People's choice in every state.
 // Link pages: join, apply, judge, co-organiser and team links.
 // Ids are the UX atlas's screen.state ids.
-import { refuse, type Entry } from "@kit/catalogue/harness";
+import { refuse, type Entry, type Route } from "@kit/catalogue/harness";
 import { api, detail } from "@/catalogue/fixtures";
 import { entries as signin } from "./signin.catalogue";
 import { entries as vote } from "./vote.catalogue";
 
-const signedOut = () => localStorage.removeItem("apiKey");
+// Signed out: the entries marked with signedOut get GET /v1/me refused (see the end).
+const signedOut = () => {};
+const out = (r: Route): Route => (m, p, b) => (p === "/v1/me" ? refuse(401, "sign_in", "Sign in first.") : r(m, p, b));
 const offline = refuse(0, "offline", "Cannot reach the server.");
 const noName = { "/v1/me": { id: "u-new", email: "new@example.com", login: "new@example.com" } };
 const agree = { click: "text=I agree to the code of conduct" };
@@ -83,7 +85,7 @@ const teamInfo = {
 };
 const team = (o: Record<string, unknown> = {}, more: Record<string, unknown> = {}) => api({ [TEAM]: { ...teamInfo, ...o }, ...more });
 
-export const entries: Entry[] = [
+const all: Entry[] = [
   // Join
   { id: "public-join.loading", title: "Join link: loading", url: "/join/kopi-2026", api: api({ [JOIN]: "pending" }) },
   { id: "public-join.signed-out", title: "Join link: signed out, what joining asks", url: "/join/kopi-2026", api: join(), before: signedOut },
@@ -225,3 +227,5 @@ export const entries: Entry[] = [
   ...signin,
   ...vote,
 ];
+
+export const entries: Entry[] = all.map((e) => (e.before === signedOut ? { ...e, api: out(e.api), before: undefined } : e));

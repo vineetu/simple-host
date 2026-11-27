@@ -1,31 +1,16 @@
-// Sending bytes (a zip, a screenshot) the way the old api.js apiBytes did:
-// the key as X-API-Key, X-SH-CSRF: 1, the file as the body. A refusal is the
-// same ApiError a JSON call gives; a refused key signs the person out.
-import { ApiError } from "@kit/api/call";
-import { apiKey, signedOut } from "@/lib/session";
+// Sending bytes (a zip, a screenshot): the session cookie and X-SH-CSRF go
+// with them (lib/call.ts sendBytes). A refusal is the same ApiError a JSON
+// call gives; a refused session goes to sign in.
+import { sendBytes } from "@/lib/call";
 
-export async function putBytes<T>(method: "PUT" | "POST", path: string, body: Blob, type: string): Promise<T> {
-  const headers: Record<string, string> = { "X-SH-CSRF": "1" };
-  const k = apiKey();
-  if (k) headers["X-API-Key"] = k;
-  if (type) headers["Content-Type"] = type;
-  let res: Response;
-  try {
-    res = await fetch(path, { method, headers, body });
-  } catch {
-    throw new ApiError(0, "offline", "Cannot reach the server.");
-  }
-  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (res.status === 401) {
-    signedOut();
-    throw new ApiError(401, "signed_out", "You are signed out.");
-  }
-  if (!res.ok) {
-    const code = typeof data.code === "string" && data.code ? data.code : "error";
-    const msg = res.status >= 500 ? "Something went wrong. Try again." : typeof data.error === "string" && data.error ? data.error : "Something went wrong.";
-    throw new ApiError(res.status, code, msg, data);
-  }
-  return data as T;
+export function putBytes<T>(method: "PUT" | "POST", path: string, body: Blob, type: string): Promise<T> {
+  return sendBytes<T>(method, path, body, type);
+}
+
+/** publishZip puts a site's zip live through the platform's publish (PUT /v1/sites/{site}) and returns the new version. */
+export async function publishZip(path: string, zip: Blob): Promise<number> {
+  const r = await sendBytes<{ version?: number }>("PUT", path, zip, "application/zip");
+  return Number(r.version || 0);
 }
 
 /** save hands the browser a file to keep. */
