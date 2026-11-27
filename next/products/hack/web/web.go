@@ -134,12 +134,19 @@ func render(a *app.App, file, path string) []byte {
 }
 
 // page answers a rendered page: never kept, the pages' content policy, its
-// scripts stamped with the nonce.
+// scripts stamped with the nonce, and its header marked signed in when the
+// request carries the person's session (the header's script reads the mark;
+// the session cookie is not readable by a page).
 func page(b []byte) http.Handler {
+	in := bytes.Replace(b, []byte(`<header class="sh-header sh-hack">`), []byte(`<header class="sh-header sh-hack" data-signed-in>`), 1)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		nonce := policy(w)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
+		if c := web.CallerOf(r); c.ID != "" && !c.Visitor() {
+			w.Write(stamp(in, nonce))
+			return
+		}
 		w.Write(stamp(b, nonce))
 	})
 }

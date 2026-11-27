@@ -150,3 +150,20 @@ func TestDirectory(t *testing.T) {
 		t.Errorf("sitemap: %s", s)
 	}
 }
+
+// TestHeaderReadsTheSession: a server-written page's header says signed in
+// from the request's session, never from a key kept in the browser.
+func TestHeaderReadsTheSession(t *testing.T) {
+	k := hacktest.Start(t)
+	ann := k.Person(t, "ann")
+	for _, p := range web.Pages {
+		if r := k.Call(t, ann, "GET", p.Path, nil); !strings.Contains(r.Body, `<header class="sh-header sh-hack" data-signed-in>`) {
+			t.Errorf("%s signed in: the header is not marked", p.Path)
+		} else if strings.Contains(r.Body, "getItem('apiKey')") {
+			t.Errorf("%s reads the old browser key", p.Path)
+		}
+	}
+	if r := testkit.Call(t, k.Browser(), "GET", hacktest.App+"/", nil); strings.Contains(r.Body, "data-signed-in>") || !strings.Contains(r.Body, `class="sh-header sh-hack"`) {
+		t.Errorf("/ signed out: %d", r.Status)
+	}
+}

@@ -171,7 +171,8 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
       
       
       
-      var hasKey = function () { try { return !!localStorage.getItem('apiKey'); } catch (e) { return false; } };
+      // The server marks the header when this request carries a session (web.go).
+      var hasKey = function () { return header.hasAttribute('data-signed-in'); };
       var dash = document.getElementById('dash-link');
       var acctBtn = document.getElementById('sh-acct-btn');
       var acctMenu = document.getElementById('sh-acct-menu');
@@ -196,7 +197,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
       };
       
       window.shAuthRender = render;
-      var shownSignedIn = render();
+      render();
 
       
       
@@ -208,23 +209,13 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
       window.shSignOut = function () {
         if (signingOut) return;
         signingOut = true;
-        var key = null;
-        try { key = localStorage.getItem('apiKey'); } catch (e) {}
-        var finish = function (warn) {
-          ['apiKey', 'sh-email-nonce', 'sh-owner-handle'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
-          ['sh-google-nonce', 'sh-connect-nonce'].forEach(function (k) { try { sessionStorage.removeItem(k); } catch (e) {} });
-          
-          var leave = function () { location.replace('/'); };
-          if (warn && window.shAlert) {
-            window.shAlert({ title: 'Signed out of this browser, but the server could not be reached to end its key.', body: 'If this is a shared computer, sign in again and choose "Sign out everywhere".' }).then(leave);
-          } else leave();
-        };
-        if (!key) { finish(false); return; }
-        
-        
-        fetch('/v1/me/sign-out', { method: 'POST', headers: { 'X-API-Key': key }, keepalive: true })
-          .then(function (r) { finish(!(r.ok || r.status === 401 || r.status === 400)); })
-          .catch(function () { finish(true); });
+        try { localStorage.removeItem('apiKey'); } catch (e) {} // the old app's key, if one is left
+        var leave = function () { location.replace('/'); };
+        fetch('/v1/auth/signout', { method: 'POST', headers: { 'X-SH-CSRF': '1', 'Content-Type': 'application/json' }, body: '{}', credentials: 'same-origin', keepalive: true })
+          .then(leave, function () {
+            if (window.shAlert) window.shAlert({ title: 'The server could not be reached to sign you out.', body: 'Try again in a minute. If this is a shared computer, close the browser.' }).then(leave);
+            else leave();
+          });
       };
       Array.prototype.forEach.call(header.querySelectorAll('[data-sh-signout]'), function (b) {
         b.addEventListener('click', function () { window.shSignOut(); });
@@ -241,18 +232,8 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
       
       
       
-      var sync = function () {
-        var was = shownSignedIn;
-        shownSignedIn = render();
-        if (was && !shownSignedIn &&
-            (document.body.classList.contains('authed') || document.body.hasAttribute('data-sh-account'))) {
-          location.reload();
-        }
-      };
-      window.addEventListener('storage', function (e) {
-        if (e.key === 'apiKey' || e.key === null) sync();
-      });
-      window.addEventListener('pageshow', function (e) { if (e.persisted) sync(); });
+      // A page shown again from the browser's cache asks the server once more.
+      window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
       
       
       
