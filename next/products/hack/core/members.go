@@ -9,6 +9,7 @@ import (
 	"time"
 
 	access "simplehost/access/core"
+	invites "simplehost/access/teams"
 	"simplehost/app"
 	"simplehost/core/db"
 	"simplehost/core/web"
@@ -177,7 +178,19 @@ func RemoveOrganiser(ctx context.Context, a *app.App, tx *sql.Tx, ev Event, pers
 	if err := MemberLeft.Emit(ctx, a, tx, Leaving{Event: ev, PersonID: personID, Role: Organiser}); err != nil {
 		return err
 	}
+	if err := endInvites(ctx, tx, ev, personID); err != nil {
+		return err
+	}
 	return access.RemoveMember(ctx, tx, ev.ID, personID)
+}
+
+// endInvites cancels the open organiser invitations to the person and those
+// they sent: a removed organiser does not come back through one.
+func endInvites(ctx context.Context, tx *sql.Tx, ev Event, personID string) error {
+	if err := invites.EndInvitesTo(ctx, tx, ev.ID, personID); err != nil {
+		return err
+	}
+	return invites.EndInvitesBy(ctx, tx, ev.ID, personID)
 }
 
 // RemoveLastOrganiser takes the only organiser off an ended event, leaving
@@ -195,6 +208,9 @@ func RemoveLastOrganiser(ctx context.Context, a *app.App, tx *sql.Tx, ev Event, 
 		return errLastOrganiser
 	}
 	if err := MemberLeft.Emit(ctx, a, tx, Leaving{Event: ev, PersonID: personID, Role: Organiser}); err != nil {
+		return err
+	}
+	if err := endInvites(ctx, tx, ev, personID); err != nil {
 		return err
 	}
 	return access.RemoveMemberAllowEmpty(ctx, tx, ev.ID, personID)

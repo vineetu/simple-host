@@ -100,3 +100,31 @@ func TestCoOrganiserInvite(t *testing.T) {
 		t.Fatalf("dee is not an organiser: %v", err)
 	}
 }
+
+// A removed co-organiser cannot come back through an open invitation
+// (security M2): removing one cancels the invitations to them and those
+// they sent.
+func TestRemovedOrganiserInvitationsEnd(t *testing.T) {
+	k := hacktest.Start(t)
+	f := k.Event(t, "trio", core.Draft)
+	dee, spare := k.Person(t, "dee"), k.Person(t, "spare")
+	invite := func(by hacktest.Person, email string) string {
+		r := k.Call(t, by, "POST", "/v1/hack/events/trio/organisers", map[string]string{"email": email})
+		want(t, "invite "+email, r.Status, r.Body, 200, `"invited"`)
+		return field(t, r.Body, "id")
+	}
+	first, again := invite(f.Organiser, dee.Email), invite(f.Organiser, dee.Email)
+	r := k.Call(t, dee, "POST", "/v1/hack/invites/"+first+"/accept", nil)
+	want(t, "accept", r.Status, r.Body, 200, `"role":"organiser"`)
+	toSpare := invite(dee, spare.Email)
+	r = k.Call(t, f.Organiser, "DELETE", "/v1/hack/events/trio/organisers/"+dee.ID, nil)
+	want(t, "remove dee", r.Status, r.Body, 200, `"removed":true`)
+	for who, id := range map[string]string{"dee's second invitation": again, "the one dee sent": toSpare} {
+		p := dee
+		if id == toSpare {
+			p = spare
+		}
+		r = k.Call(t, p, "POST", "/v1/hack/invites/"+id+"/accept", nil)
+		want(t, who, r.Status, r.Body, 404, "invitation_not_found")
+	}
+}

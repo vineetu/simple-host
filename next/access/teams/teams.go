@@ -191,6 +191,22 @@ func Accept(ctx context.Context, tx db.Q, id, personID, personEmail string) (str
 	return teamID, nil
 }
 
+// EndInvitesTo cancels the open invitations to the team addressed to the
+// person's email: they end with the person's membership (route 19, and a
+// product that removes a member itself).
+func EndInvitesTo(ctx context.Context, q db.Q, teamID, personID string) error {
+	_, err := q.ExecContext(ctx, `DELETE FROM team_invites WHERE team_id = $1 AND accepted_at IS NULL
+		AND email = (SELECT lower(email) FROM people WHERE id::text = $2)`, teamID, personID)
+	return err
+}
+
+// EndInvitesBy cancels the open invitations to the team the person sent,
+// for a product whose removed member must not come back through them.
+func EndInvitesBy(ctx context.Context, q db.Q, teamID, personID string) error {
+	_, err := q.ExecContext(ctx, `DELETE FROM team_invites WHERE team_id = $1 AND accepted_at IS NULL AND invited_by::text = $2`, teamID, personID)
+	return err
+}
+
 // Invitation is one open invitation, as Pending lists them.
 type Invitation struct {
 	ID     string    `json:"id"`
@@ -240,9 +256,7 @@ func (h *handler) remove(w http.ResponseWriter, r *http.Request) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return web.NotFound
 	}
-	// Their open invitations to this team end with their membership.
-	if _, err := tx.ExecContext(ctx, `DELETE FROM team_invites WHERE team_id = $1 AND accepted_at IS NULL
-		AND email = (SELECT lower(email) FROM people WHERE id::text = $2)`, t.ID, r.PathValue("person")); err != nil {
+	if err := EndInvitesTo(ctx, tx, t.ID, r.PathValue("person")); err != nil {
 		return err
 	}
 	var left int
