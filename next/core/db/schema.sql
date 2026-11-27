@@ -18,7 +18,8 @@ CREATE INDEX events_owner ON events (owner_id, id);
 CREATE TABLE notify_rules (
   id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   site_id    UUID NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
-  kind       TEXT NOT NULL CHECK (kind IN ('data', 'access')),
+  -- hook: a product's own watch on a site's saved data (db.EventsAfter); the owner is not told.
+  kind       TEXT NOT NULL CHECK (kind IN ('data', 'access', 'hook')),
   namespace  TEXT NOT NULL DEFAULT '',
   target     TEXT NOT NULL DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()

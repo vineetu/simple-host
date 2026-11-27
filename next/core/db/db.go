@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"time"
 
-	_ "github.com/lib/pq"
+	"github.com/lib/pq"
 )
 
 // Schema is the ops tables (events, notifications, downloads, admin counts)
@@ -25,7 +25,9 @@ const Version = 2
 
 // upgrades[v] takes a database from version v to v+1.
 var upgrades = map[int]string{
-	1: `ALTER TABLE sites ADD COLUMN IF NOT EXISTS publish_closed_at TIMESTAMPTZ;`,
+	1: `ALTER TABLE sites ADD COLUMN IF NOT EXISTS publish_closed_at TIMESTAMPTZ;
+ALTER TABLE notify_rules DROP CONSTRAINT IF EXISTS notify_rules_kind_check;
+ALTER TABLE notify_rules ADD CONSTRAINT notify_rules_kind_check CHECK (kind IN ('data', 'access', 'hook'));`,
 }
 
 // Q is a *sql.DB or a *sql.Tx.
@@ -149,4 +151,35 @@ func ApplyProduct(ctx context.Context, conn *sql.DB, steps []string) error {
 		}
 	}
 	return nil
+}
+
+// EventsAfter is the events of one kind on the sites given, after cursor
+// (an event id), oldest first, at most 100: a product reads its own kind of
+// events this way (a "hook" rule's data changes) and keeps its own cursor.
+func EventsAfter(ctx context.Context, q Q, cursor int64, kind string, siteIDs []string) ([]Change, error) {
+	rows, err := q.QueryContext(ctx, `SELECT id, at, site_id, body FROM events WHERE id > $1 AND kind = $2 AND site_id::text = ANY($3)
+		ORDER BY id LIMIT 100`, cursor, kind, pq.Array(siteIDs))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Change
+	for rows.Next() {
+		var c Change
+		var raw []byte
+		if err := rows.Scan(&c.ID, &c.At, &c.SiteID, &raw); err != nil {
+			return nil, err
+		}
+		json.Unmarshal(raw, &c.Body)
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+// Change is one event as EventsAfter reads it.
+type Change struct {
+	ID     int64
+	At     time.Time
+	SiteID string
+	Body   map[string]string
 }

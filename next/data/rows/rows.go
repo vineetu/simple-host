@@ -286,7 +286,7 @@ func (h *handler) add(w http.ResponseWriter, r *http.Request) error {
 		return t.Refused(r.Context(), t.name, rules.OpAdd)
 	})
 	if err == nil {
-		err = h.a.Data.Changed(r.Context(), t.Site, t.Name, t.name, "add")
+		err = h.a.Data.Changed(r.Context(), t.Site, t.Name, t.name, "add", data.Write{Writer: t.Writer(), Key: strconv.FormatInt(id, 10), Fields: vals})
 	}
 	if err != nil {
 		return err
@@ -337,7 +337,7 @@ func (h *handler) edit(w http.ResponseWriter, r *http.Request) error {
 		return t.Refused(r.Context(), t.name, rules.OpEdit)
 	})
 	if err == nil {
-		err = h.a.Data.Changed(r.Context(), t.Site, t.Name, t.name, "edit")
+		err = h.a.Data.Changed(r.Context(), t.Site, t.Name, t.name, "edit", data.Write{Writer: t.Writer(), Key: strconv.FormatInt(id, 10), Fields: vals})
 	}
 	if err != nil {
 		return err
@@ -367,7 +367,7 @@ func (h *handler) remove(w http.ResponseWriter, r *http.Request) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return web.NotFound
 	}
-	if err := h.a.Data.Changed(r.Context(), t.Site, t.Name, t.name, "delete"); err != nil {
+	if err := h.a.Data.Changed(r.Context(), t.Site, t.Name, t.name, "delete", data.Write{Writer: t.Writer(), Key: strconv.FormatInt(id, 10)}); err != nil {
 		return err
 	}
 	web.JSON(w, http.StatusOK, map[string]any{"deleted": true})

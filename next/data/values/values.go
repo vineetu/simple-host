@@ -159,7 +159,7 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) error {
 		return q.Refused(ctx, table, op)
 	})
 	if err == nil {
-		err = h.a.Data.Changed(ctx, q.Site, q.Name, table, action)
+		err = h.a.Data.Changed(ctx, q.Site, q.Name, table, action, data.Write{Writer: q.Writer(), Key: key, Fields: in.Value})
 	}
 	if err != nil {
 		return err
@@ -190,7 +190,7 @@ func (h *handler) remove(w http.ResponseWriter, r *http.Request) error {
 		}
 		return web.NotFound
 	}
-	if err := h.a.Data.Changed(r.Context(), q.Site, q.Name, table, "delete"); err != nil {
+	if err := h.a.Data.Changed(r.Context(), q.Site, q.Name, table, "delete", data.Write{Writer: q.Writer(), Key: r.PathValue("key")}); err != nil {
 		return err
 	}
 	web.JSON(w, http.StatusOK, map[string]any{"deleted": true})

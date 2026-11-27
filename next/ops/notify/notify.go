@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"simplehost/app"
+	"simplehost/core/db"
 	"simplehost/core/limits"
 	"simplehost/core/web"
 )
@@ -52,7 +53,7 @@ func Set(ctx context.Context, a *app.App, siteID string, rules []Rule) error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `DELETE FROM notify_rules WHERE site_id = $1`, siteID); err != nil {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM notify_rules WHERE site_id = $1 AND kind <> 'hook'`, siteID); err != nil {
 		return err
 	}
 	for _, r := range rules {
@@ -68,9 +69,26 @@ func Set(ctx context.Context, a *app.App, siteID string, rules []Rule) error {
 	return tx.Commit()
 }
 
+// Watch replaces a product's own watches on a site's saved data (kind
+// "hook": a namespace and a target, a table, "_values" or "_files"; ""
+// means any). A
+// change it watches is written as an event of kind "hook", which the
+// product reads with db.EventsAfter; the owner is not told of it.
+func Watch(ctx context.Context, q db.Q, siteID string, watches []Rule) error {
+	if _, err := q.ExecContext(ctx, `DELETE FROM notify_rules WHERE site_id = $1 AND kind = 'hook'`, siteID); err != nil {
+		return err
+	}
+	for _, w := range watches {
+		if _, err := q.ExecContext(ctx, `INSERT INTO notify_rules (site_id, kind, namespace, target) VALUES ($1, 'hook', $2, $3)`, siteID, w.Namespace, w.Target); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Rules is what the site's owner is told about.
 func Rules(ctx context.Context, a *app.App, siteID string) ([]Rule, error) {
-	rows, err := a.DB.QueryContext(ctx, `SELECT kind, namespace, target FROM notify_rules WHERE site_id = $1 ORDER BY kind, namespace, target`, siteID)
+	rows, err := a.DB.QueryContext(ctx, `SELECT kind, namespace, target FROM notify_rules WHERE site_id = $1 AND kind <> 'hook' ORDER BY kind, namespace, target`, siteID)
 	if err != nil {
 		return nil, err
 	}
@@ -182,7 +200,7 @@ type Event struct {
 // told is the condition for an event the owner asked to be told about: data
 // events are written only when watched; access events only count when the
 // site's owner switched them on.
-const told = `(e.kind <> 'access' OR EXISTS (SELECT 1 FROM notify_rules n WHERE n.site_id = e.site_id AND n.kind = 'access'))`
+const told = `(e.kind = 'data' OR e.kind = 'access' AND EXISTS (SELECT 1 FROM notify_rules n WHERE n.site_id = e.site_id AND n.kind = 'access'))`
 
 // Feed is the events after id for a person: their own sites' and their
 // teams' sites'.

@@ -72,6 +72,7 @@ mcp.Mount(a, mcp.Table{Rows: rows, Screens: screens, Instructions: text}) // Sim
 | `a.Sites.ClosePublishing(ctx, q, site, at)`, `sites.PublishOpen` | publishing closes (Commit, rollback); data saves go on |
 | `access.AddMember/RemoveMember/Members/TeamsOf` | teams without invitations, in the product's transaction |
 | `mail.Message{From, ReplyTo, To, Subject, Text, HTML, Unsubscribe}`, `a.Mail.Deliver` | `.invalid` skipped; each send logs `mail_send outcome=...` |
+| `notify.Watch(ctx, q, site, rules)`, `db.EventsAfter(ctx, q, cursor, "hook", siteIDs)` | a product's own watch on saved data; the owner is not told. The event carries writer, key and fields (`data.Write`) |
 | `mcp.Table{Rows, Screens, Instructions, Old, OldArgs}`, `mcp.Tool`, `mcp.Screen`, `mcp.Call`, `mcp.HostTools`, `mcp.Pick` | unlisted rows bring `find_tools`/`run_tool`; screens are `ui://<brand slug>/<name>` |
 | `web.MountSiteHelper`, `web.MountUploadPage`, `notify.MountStream`, `connector.MountRevoke` | the mount splits; each package's `Mount` stays Simple Host's whole surface |
 

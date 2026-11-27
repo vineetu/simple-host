@@ -162,7 +162,7 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) error {
 	}
 	err = h.a.Data.PutFile(r, q.NS, name, ctype, c.ID, r.Body)
 	if err == nil {
-		err = h.a.Data.Changed(ctx, q.Site, q.Name, table, action)
+		err = h.a.Data.Changed(ctx, q.Site, q.Name, table, action, data.Write{Writer: q.Writer(), Key: name})
 	}
 	var stored data.Rows
 	if err == nil {
@@ -203,7 +203,7 @@ func (h *handler) remove(w http.ResponseWriter, r *http.Request) error {
 		return web.NotFound
 	}
 	os.Remove(file)
-	if err := h.a.Data.Changed(r.Context(), q.Site, q.Name, table, "delete"); err != nil {
+	if err := h.a.Data.Changed(r.Context(), q.Site, q.Name, table, "delete", data.Write{Writer: q.Writer(), Key: name}); err != nil {
 		return err
 	}
 	web.JSON(w, http.StatusOK, map[string]any{"deleted": true})

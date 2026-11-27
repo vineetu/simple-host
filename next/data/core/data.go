@@ -442,14 +442,63 @@ func (d *Data) Turnstile(r *http.Request, token string) error {
 	return nil
 }
 
+// Write is who made one data change and what it touched, as the route
+// knows them: Writer is "owner" (the owner, their team or the operator),
+// the signed-in writer's person id, or "visitor" (nobody signed in); Key is
+// the row id, value key or file path; Fields the written columns or value
+// (nil on a delete or a file).
+type Write struct {
+	Writer, Key string
+	Fields      any
+}
+
+// Writer is who this request writes as, in Write's terms.
+func (q *Req) Writer() string {
+	switch id := web.CallerOf(q.r).ID; {
+	case q.Owner:
+		return "owner"
+	case id != "":
+		return id
+	}
+	return "visitor"
+}
+
 // Changed records a data change as an event when the site's owner asked to
-// be told about this target (a table, "_values" or "_files") of the namespace.
-func (d *Data) Changed(ctx context.Context, site *sites.Site, ns, target, action string) error {
-	var watched bool
-	err := d.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM notify_rules WHERE site_id = $1 AND kind = 'data' AND namespace = $2 AND target = $3)`,
-		site.ID, ns, target).Scan(&watched)
-	if err != nil || !watched {
+// be told about this target (a table, "_values" or "_files") of the namespace
+// (kind "data"), and once more when a product watches it (kind "hook", where
+// an empty namespace or target means any). Only the product's event carries
+// w: writer, key and fields (the fields as JSON text).
+func (d *Data) Changed(ctx context.Context, site *sites.Site, ns, target, action string, w Write) error {
+	rows, err := d.DB.QueryContext(ctx, `SELECT DISTINCT kind FROM notify_rules WHERE site_id = $1 AND kind IN ('data', 'hook')
+		AND (namespace = $2 OR kind = 'hook' AND namespace = '') AND (target = $3 OR kind = 'hook' AND target = '') ORDER BY kind`, site.ID, ns, target)
+	if err != nil {
 		return err
 	}
-	return db.Event(ctx, d.DB, "data", site.OwnerID, site.ID, map[string]string{"site": site.Name, "namespace": ns, "target": target, "action": action})
+	var kinds []string // "data": the owner is told; "hook": a product watches
+	for rows.Next() {
+		var k string
+		if err := rows.Scan(&k); err != nil {
+			rows.Close()
+			return err
+		}
+		kinds = append(kinds, k)
+	}
+	rows.Close()
+	for _, k := range kinds {
+		body := map[string]string{"site": site.Name, "namespace": ns, "target": target, "action": action}
+		if k == "hook" {
+			body["writer"], body["key"] = w.Writer, w.Key
+			if w.Fields != nil {
+				f, err := json.Marshal(w.Fields)
+				if err != nil {
+					return err
+				}
+				body["fields"] = string(f)
+			}
+		}
+		if err := db.Event(ctx, d.DB, k, site.OwnerID, site.ID, body); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
 }
