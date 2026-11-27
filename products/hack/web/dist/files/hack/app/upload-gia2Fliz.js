@@ -1,1 +1,0 @@
-import{aE as c}from"./index-PLjayjIW.js";function r(o,n,t,e){return c(o,n,t,e)}function s(o,n){const t=URL.createObjectURL(o),e=document.createElement("a");e.href=t,e.download=n,document.body.append(e),e.click(),e.remove(),setTimeout(()=>URL.revokeObjectURL(t),1e3)}export{r as p,s};

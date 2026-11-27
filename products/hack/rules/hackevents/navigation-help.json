@@ -1583,7 +1583,6 @@
       ],
       "related": [
         "leave",
-        "handover",
         "delete"
       ]
     },
@@ -1696,25 +1695,6 @@
         "last organiser"
       ],
       "related": [
-        "handover",
-        "end",
-        "delete"
-      ]
-    },
-    {
-      "id": "handover",
-      "target": "o.handover",
-      "label": "Hand over and leave",
-      "sources": [
-        "app/Leave.tsx"
-      ],
-      "explains": "Choose another organiser as successor when the creator leaves. Handover transfers creator responsibility.",
-      "when": "Pass ownership on when leaving before End.",
-      "effects": [
-        "With no successor, the last organiser must choose End event and leave or permanent deletion."
-      ],
-      "related": [
-        "leave",
         "end",
         "delete"
       ]
@@ -3027,7 +3007,6 @@
       "when": "Leave organising or erase the event.",
       "related": [
         "leave",
-        "handover",
         "delete",
         "end"
       ]
