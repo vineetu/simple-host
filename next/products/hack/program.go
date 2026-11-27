@@ -74,6 +74,9 @@ func Config() app.Config {
 func Settings() core.Config {
 	c := core.Defaults()
 	c.ReplyTo = env("SH_HACK_REPLY_TO")
+	if l := env("OIDC_LABEL"); l != "" {
+		c.CompanyLabel = l
+	}
 	as := &c.Assistant
 	as.URL, as.Model, as.Effort = env("SH_HACK_ASSISTANT_URL"), env("SH_HACK_ASSISTANT_MODEL"), env("SH_HACK_ASSISTANT_EFFORT")
 	as.Key = env("SH_HACK_ASSISTANT_KEY")

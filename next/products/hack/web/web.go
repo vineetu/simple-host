@@ -14,6 +14,7 @@ import (
 	"embed"
 	"encoding/base64"
 	"encoding/hex"
+	"html"
 	"io/fs"
 	"net/http"
 	"net/mail"
@@ -56,7 +57,17 @@ func Mount(a *app.App, r *core.Router) {
 // answers the built index.html, which routes on location.pathname.
 func mountApp(a *app.App, r *core.Router) {
 	// The built shell names a support address; it is Simple Hack's sender.
+	// Its sign-in screen offers Google and the company sign-in when they are
+	// configured (the meta tags it reads).
 	shell := supportContact.ReplaceAll(read(dist.Files, "files/index.html"), []byte(`data-support-contact="`+contact(a)+`"`))
+	google, company := "", ""
+	if a.Config.GoogleClientID != "" {
+		google = "1"
+	}
+	if a.Config.CompanyClientID != "" {
+		company = html.EscapeString(core.Conf().CompanyLabel)
+	}
+	shell = bytes.Replace(shell, []byte("</head>"), []byte(`<meta name="sh-google" content="`+google+`"><meta name="sh-company" content="`+company+`"></head>`), 1)
 	page := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Robots-Tag", "noindex")

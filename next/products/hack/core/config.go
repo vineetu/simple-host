@@ -12,6 +12,9 @@ type Config struct {
 	ReplyTo string
 	// Assistant is the organisers' Ask helper (decision 4).
 	Assistant Assistant
+	// CompanyLabel names the company sign-in on its button (OIDC_LABEL),
+	// shown when the platform's company sign-in is configured.
+	CompanyLabel string
 	// Now is the clock jobs and rules read (tests set it; nil is time.Now).
 	Now func() time.Time
 }
@@ -28,7 +31,7 @@ type Assistant struct {
 
 // Defaults is the settings with nothing set.
 func Defaults() Config {
-	return Config{Assistant: Assistant{BudgetUSD: 5, Daily: 30, PriceIn: 0.5, PriceOut: 2}}
+	return Config{Assistant: Assistant{BudgetUSD: 5, Daily: 30, PriceIn: 0.5, PriceOut: 2}, CompanyLabel: "your company account"}
 }
 
 var conf = Defaults()
