@@ -1,6 +1,7 @@
 package connector
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"database/sql"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	access "simplehost/access/core"
+	"simplehost/app"
 	"simplehost/core/web"
 )
 
@@ -158,4 +160,26 @@ func (h *handler) issue(w http.ResponseWriter, r *http.Request, tx *sql.Tx, gran
 	web.JSON(w, http.StatusOK, map[string]any{"access_token": at, "token_type": "Bearer", "expires_in": int(accessLife.Seconds()),
 		"refresh_token": rt, "scope": sc})
 	return nil
+}
+
+// Work removes spent refresh tokens once they are older than a refresh
+// token's life (by then a copy would have expired anyway), daily until ctx
+// ends.
+func Work(ctx context.Context, a *app.App) {
+	for {
+		if err := Sweep(ctx, a.DB); err != nil && ctx.Err() == nil {
+			log.Printf("connector: removing spent refresh tokens: %v", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(24 * time.Hour):
+		}
+	}
+}
+
+// Sweep removes the refresh tokens spent more than refreshLife ago.
+func Sweep(ctx context.Context, db *sql.DB) error {
+	_, err := db.ExecContext(ctx, `DELETE FROM oauth_tokens WHERE used_at < $1`, time.Now().Add(-refreshLife))
+	return err
 }

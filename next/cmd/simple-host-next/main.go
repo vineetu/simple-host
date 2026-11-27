@@ -118,6 +118,7 @@ func work(ctx context.Context, a *app.App) {
 	go export.Work(ctx, a)
 	go idle.Work(ctx, a)
 	go admin.Work(ctx, a)
+	go connector.Work(ctx, a)
 }
 
 // reviewHash reads a password (one line) and prints SH_REVIEW_PASSWORD_HASH:

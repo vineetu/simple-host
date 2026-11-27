@@ -126,6 +126,27 @@ Back: restore the symlinks, reload nginx, start the old service. Keep the old se
 untouched for 30 days. Writes on the new service are not carried back (copy namespace SQLite files by
 hand if needed), so keep the window short.
 
+## Schema versions (HK3 platform)
+
+The binary upgrades the database at start, one version at a time, each in its own transaction;
+an upgrade waits at most 5 s for its locks and tries again, so it never hangs on a live table.
+Every upgrade only adds: a column, or a wider check.
+
+| Version | Adds |
+|---|---|
+| 1 | the tables as 416aacb7b made them |
+| 2 | `sites.publish_closed_at`; `notify_rules.kind` may be `hook` (a product's watch on saved data) |
+| 3 | `oauth_codes.grant_id`, `oauth_tokens.used_at` (a code or refresh token used twice ends the connection) |
+
+This build is version 3. A product's own tables are recorded apart, in `product_schema(n)`;
+Simple Host has none.
+
+Rollback to an older binary: it refuses a newer schema, so first remove the newer version rows,
+`DELETE FROM schema_version WHERE version > <its version>`. The added columns are harmless to it
+and can stay. Going below version 3 also needs `DELETE FROM oauth_tokens WHERE used_at IS NOT NULL`:
+an older binary does not read `used_at` and would accept spent refresh tokens again.
+Spent refresh tokens are swept daily once older than a refresh token's life (`connector.Work`).
+
 ## As installed on the hosted server (25 Nov 2026)
 
 `next/deploy/` holds the files in use: the nginx configuration, the systemd unit, `env.example`,
