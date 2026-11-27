@@ -8,17 +8,18 @@ import (
 	"simplehost/app"
 )
 
-// spec is every Hack tool SPEC b1 names, by package (75).
+// spec is every Hack tool SPEC b1 names, by package (75), and the five an
+// AI app needs for what a screen does (webhooks, people's choice, reminders).
 var spec = map[string][]string{
 	"events":   {"hack_list_events", "hack_create_event", "hack_get_event", "hack_update_event", "hack_set_event_stage", "hack_delete_event", "hack_take_down_event"},
 	"content":  {"hack_get_content", "hack_set_content", "hack_set_tracks", "hack_set_event_icon", "hack_set_event_website_mode"},
 	"people":   {"hack_preview_link", "hack_accept_link", "hack_get_people", "hack_decide_application", "hack_remove_person", "hack_set_registration", "hack_regenerate_code", "hack_invite_organiser", "hack_remove_organiser", "hack_leave_event", "hack_get_directory", "hack_set_directory_listing"},
 	"teams":    {"hack_get_teams", "hack_create_team", "hack_join_team", "hack_update_team", "hack_remove_from_team", "hack_leave_team", "hack_new_team_link", "hack_move_member", "hack_delete_team", "hack_set_looking", "hack_ask_to_join", "hack_invite_to_team", "hack_answer_request", "hack_fill_teams"},
-	"sites":    {"hack_get_team_site", "hack_take_down_team_site"},
+	"sites":    {"hack_get_team_site", "hack_take_down_team_site", "hack_get_webhooks", "hack_add_webhook", "hack_remove_webhook"},
 	"entries":  {"hack_get_entry", "hack_update_entry", "hack_get_entries", "hack_set_entry_rules", "hack_set_entry_excluded", "hack_set_team_deadline", "hack_list_submissions"},
 	"judging":  {"hack_get_rubric", "hack_set_rubric", "hack_set_judging_settings", "hack_assign_judges", "hack_get_judging_dashboard", "hack_set_conflict", "hack_delete_former_judge_scores", "hack_get_judge_queue", "hack_score_team"},
-	"results":  {"hack_get_voting", "hack_vote", "hack_preview_results", "hack_publish_results", "hack_set_results_view", "hack_get_results", "hack_export_entries", "hack_export_results", "hack_export_people"},
-	"messages": {"hack_get_announcements", "hack_post_announcement", "hack_edit_announcement", "hack_delete_announcement", "hack_get_team_messages", "hack_message_team", "hack_dismiss_notices", "hack_set_email_updates"},
+	"results":  {"hack_set_peoples_choice", "hack_get_voting", "hack_vote", "hack_preview_results", "hack_publish_results", "hack_set_results_view", "hack_get_results", "hack_export_entries", "hack_export_results", "hack_export_people"},
+	"messages": {"hack_get_announcements", "hack_post_announcement", "hack_edit_announcement", "hack_delete_announcement", "hack_get_team_messages", "hack_message_team", "hack_dismiss_notices", "hack_set_reminders", "hack_set_email_updates"},
 	"screens":  {"hack_show_organiser", "hack_show_judge"},
 }
 
@@ -69,7 +70,7 @@ func TestToolTable(t *testing.T) {
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Errorf("Hack tools\n got %v\nwant %v", got, want)
 	}
-	if len(want) != 75 {
-		t.Errorf("SPEC names 75 Hack tools, this test %d", len(want))
+	if len(want) != 75+5 {
+		t.Errorf("SPEC names 75 Hack tools and integration adds 5, this test %d", len(want))
 	}
 }

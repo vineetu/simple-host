@@ -8,6 +8,9 @@ func init() {
 	public := object("The results as the public sees them: published, published_at, ranking (full) or winners, track_winners, peoples_choice.")
 	view := []any{"full_ranking", boolean("The full ranking (true) or winners only (false)."), "show_totals", boolean("Totals are shown."),
 		"entries_public", boolean("Every judged entry shows on the event page from Judging on.")}
+	handle("hack_set_peoples_choice", Change, "People's choice on or off", "Organisers: turn people's choice voting on or off. It runs during Judging for anyone signed in; votes are kept when it goes off.",
+		in("slug!", slug, "enabled!", boolean("On or off.")), out("enabled", boolean("After."), "status", enum("Where voting stands.", "disabled", "upcoming", "open", "closed")),
+		at("PUT", E+"/voting", "enabled"))
 	handle("hack_get_voting", Read, "Read the ballot", "The people's choice ballot: team names and site links, open or closed, your vote and your own team; the count once results are published.",
 		in("slug!", slug), out("title", str("The event."), "status", enum("Where voting stands.", "disabled", "upcoming", "open", "closed"),
 			"options", list("The teams on the ballot.", object("A team: team, team_name, url (its site).")), "my_vote", str("The team you voted for."),

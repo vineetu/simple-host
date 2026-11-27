@@ -12,7 +12,7 @@ import (
 // roleRefusals are the codes a route answers someone whose role may not
 // call it: signed out, not in the event, or in it with another role.
 var roleRefusals = map[string]bool{"sign_in": true, "event_not_found": true, "not_in_event": true, "not_your_role": true,
-	"not_a_judge": true, "operator_only": true, "not_teammate": true, "not_participant": true}
+	"not_a_judge": true, "operator_only": true, "not_teammate": true, "not_participant": true, "not_your_team_site": true}
 
 // The organiser-only, judge-only and operator-only routes and tools, with
 // who the cards let call them: O organiser, J judge, P participant (on a
@@ -80,6 +80,8 @@ var toolGates = []struct{ name, allow, maybe string }{
 	{"hack_delete_team", "O", ""}, {"hack_fill_teams", "O", ""}, {"hack_take_down_team_site", "O", ""},
 	{"hack_publish_results", "O", ""}, {"hack_set_results_view", "O", ""},
 	{"hack_export_entries", "O", ""}, {"hack_export_results", "O", ""}, {"hack_export_people", "O", ""},
+	{"hack_get_webhooks", "O", ""}, {"hack_add_webhook", "O", ""}, {"hack_remove_webhook", "O", ""},
+	{"hack_set_peoples_choice", "O", ""}, {"hack_set_reminders", "O", ""},
 }
 
 // TestRoleGates calls every organiser-, judge- and operator-only route and
@@ -136,6 +138,28 @@ func TestRoleGates(t *testing.T) {
 				t.Errorf("%s as %c: %v", g.name, role, res)
 			}
 		}
+	}
+}
+
+// TestScreenActionTools: the tools added for what a screen does (the owner's
+// rule that an AI app can do what a person can) reach their routes.
+func TestScreenActionTools(t *testing.T) {
+	k := hacktest.Start(t)
+	f := k.Event(t, "acts", core.Judging)
+	for name, args := range map[string]map[string]any{
+		"hack_set_peoples_choice": {"slug": "acts", "enabled": true},
+		"hack_set_reminders":      {"slug": "acts", "on": false},
+		"hack_get_webhooks":       {"slug": "acts"},
+	} {
+		if res := tool(t, k, f.Organiser, name, args); res["isError"] == true {
+			t.Errorf("%s: %v", name, res)
+		}
+	}
+	if r := k.Call(t, f.Organiser, "GET", "/v1/hack/events/acts/voting", nil); !strings.Contains(r.Body, `"enabled":true`) {
+		t.Errorf("people's choice after the tool: %s", r.Body)
+	}
+	if r := k.Call(t, f.Organiser, "GET", "/v1/hack/events/acts/reminders", nil); !strings.Contains(r.Body, `"on":false`) {
+		t.Errorf("reminders after the tool: %s", r.Body)
 	}
 }
 

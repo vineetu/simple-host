@@ -28,6 +28,8 @@ func init() {
 		out("sent", integer("Threads written to.")), sendThread)
 	handle("hack_dismiss_notices", Change, "Clear news", "Mark your news in the event as seen.",
 		in("slug!", slug), out("cleared", boolean("Done.")), at("POST", E+"/notices/seen"))
+	handle("hack_set_reminders", Change, "Deadline reminders on or off", "Organisers: turn the event's reminder emails on or off (to teams 24 h and 1 h before their deadline when something is missing, to judges 24 h before judging closes).",
+		in("slug!", slug, "on!", boolean("On or off.")), out("on", boolean("After.")), at("PUT", E+"/reminders", "on"))
 	handle("hack_set_email_updates", Change, "Email updates", "Turn Simple Hack's emails to you on or off.",
 		in("email_updates!", boolean("On or off.")), out("email_updates", boolean("After.")), at("PATCH", "/v1/hack/preferences", "email_updates"))
 }
