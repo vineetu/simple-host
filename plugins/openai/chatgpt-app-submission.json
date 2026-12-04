@@ -245,13 +245,13 @@
     "rollback_site": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": true,
         "idempotentHint": true
       },
       "justifications": {
         "read_only_justification": "Makes a kept older version of a site live.",
-        "open_world_justification": "Changes only which kept version of the person's own site is live.",
+        "open_world_justification": "The older version's pages become the public ones: anyone who can open the site sees them.",
         "destructive_justification": "Replaces what visitors see now; the app asks first. The current version stays kept."
       }
     },

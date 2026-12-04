@@ -88,7 +88,11 @@ func reachesOut(s seen) bool {
 	case s.pattern == "PATCH /v1/owners/{owner}":
 		return domain
 	case s.pattern == "PATCH /v1/sites/{site}":
-		return domain || short || listed || body["access"] == "open" || bringsBack(s)
+		_, version := body["live_version"] // an older version's pages become the public ones
+		_, hold := body["taken_down"]      // the operator, on someone else's site
+		return domain || short || listed || version || hold || body["access"] == "open" || bringsBack(s)
+	case s.pattern == "PATCH /v1/admin/people/{id}": // the operator, on someone else's account
+		return true
 	}
 	return false
 }

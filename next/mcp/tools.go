@@ -28,8 +28,9 @@ import (
 //   - openWorld: it reaches past the person's own account: it emails an
 //     address they name, connects an outside domain, or can make content
 //     readable by anyone on the internet (publishing, listing, opening a
-//     site, bringing one back online or out of the bin, rules, a public file
-//     store).
+//     site, bringing one back online or out of the bin, making an older
+//     version live, rules, a public file store), or it acts on someone
+//     else's site or account (the operator's holds).
 //   - idempotent: calling it again with the same arguments changes nothing
 //     more (reads, and PUT/PATCH/DELETE that set a given state; never a POST
 //     that adds, a publish, which makes a new version, or a generated code).
@@ -255,7 +256,7 @@ var tools = []tool{
 		}},
 	{name: "rollback_site", title: "Make an older version live",
 		about: "Make a kept version of the site live again (get_site lists the versions). It replaces what visitors see now; the current version stays kept. Ask first.",
-		input: siteIn("version!", integer("The kept version to make live.")), output: outSite, view: siteView, destructive: true, idempotent: true,
+		input: siteIn("version!", integer("The kept version to make live.")), output: outSite, view: siteView, destructive: true, openWorld: true, idempotent: true,
 		route: func(c *call) (string, string, any, error) {
 			p, err := c.site("", nil)
 			return "PATCH", p, map[string]any{"live_version": c.args["version"]}, err
@@ -522,7 +523,7 @@ var tools = []tool{
 		about: "Operator only: take a site down or restore it (site, taken_down), or suspend or restore an account (person, suspended). Ask first.",
 		input: in("site", str("A site's name or address."), "owner", str("Its owner's handle."), "taken_down", boolean("Take it down, or restore it."),
 			"person", str("An account's id."), "suspended", boolean("Suspend it, or restore it."), "reason", str("Shown to the owner.")),
-		output: oObj, destructive: true, idempotent: true,
+		output: oObj, destructive: true, openWorld: true, idempotent: true,
 		route: func(c *call) (string, string, any, error) {
 			if c.str("person") != "" {
 				return "PATCH", "/v1/admin/people/" + url.PathEscape(c.str("person")), c.pick("suspended", "reason"), nil
