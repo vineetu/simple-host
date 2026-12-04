@@ -45,7 +45,7 @@ TODO-OWNER: approve the final listing copy below before submitting.
 - **Display name:** Simple Host
 - **Developer:** Vineet Sriram
 - **Category:** Productivity
-- **Short description:** Host and manage your websites
+- **Short description:** Publish and host your websites
 - **Package description:** Host websites you or your AI have made, at their own addresses. Publish and update files through the Simple Host connector, manage saved data and access, connect domains, and read visitor counts.
 - **Website:** https://simple-host.app
 - **Support:** https://simple-host.app/support
@@ -132,6 +132,12 @@ they are in that folder; there is no separate OpenAI copy.
   seals the passcode so it never enters the chat.
 
 ## Privacy and data handling
+
+2026-12-04: the ChatGPT portal's automated check could not assess the privacy policy and could not
+confirm the category. In answer, the privacy page gained plainly labelled sections (How we use it,
+How we protect it, Children, Changes to this page, Contact) and names the apps it covers, and the
+short description now leads with the main purpose. The page stays general: it applies to every
+user and every connected AI app, not only ChatGPT.
 
 AgentCat (agentcat.com) processes connector usage analytics. For each tool call the new service
 (`next/mcp/mcp.go`, `agentcat`) sends the tool name, the arguments and the result, with only
