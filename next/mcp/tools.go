@@ -42,7 +42,7 @@ type Tool struct {
 	Destructive        bool
 	OpenWorld          bool
 	Idempotent         bool
-	Screen             string // the in-chat screen shown with the result (mcp.go)
+	Screen             string // the screen opened by this tool, or the one that uses an app-only tool
 	AppOnly            bool   // called by an in-chat screen, hidden from the model
 	Operator           bool   // listed and answered for the operator only
 	// Unlisted rows are left out of tools/list and reached through run_tool
@@ -314,24 +314,24 @@ var HostTools = []Tool{
 		About: "End every passcode unlock and visitor sign-in on the site: everyone must enter the passcode or sign in again. Ask first.",
 		Input: siteIn(), Output: outSite, View: siteView, Destructive: true, Idempotent: true, Route: patchSite(map[string]any{"sign_everyone_out": true})},
 	// The passcode screen's own calls (passcode.go): hidden from the model.
-	{Name: "passcode_screen_open", Title: "Passcode screen: open", AppOnly: true,
+	{Name: "passcode_screen_open", Title: "Passcode screen: open", AppOnly: true, Screen: "passcode",
 		About:        "The passcode screen's first call: the site's passcode state and, with client_key, a sealed session.",
 		SecretFields: []string{"client_key", "server_key", "session"},
 		Input:        siteIn("client_key", str("The screen's P-256 public key, base64url.")),
 		Output:       out("site!", oStr, "owner!", oStr, "passcode_protected!", oBool, "server_key!", oStr, "session", oStr),
 		ReadOnly:     true, Idempotent: true, Route: passcodeStep("begin")},
-	{Name: "passcode_screen_show", Title: "Passcode screen: show", AppOnly: true,
+	{Name: "passcode_screen_show", Title: "Passcode screen: show", AppOnly: true, Screen: "passcode",
 		About:        "Show the site's passcode in the screen, sealed for it alone, so it never enters the chat.",
 		SecretFields: []string{"server_key", "session", "sealed"},
 		Input:        siteIn("session!", str("The session passcode_screen_open gave.")),
 		Output:       out("site!", oStr, "passcode_protected!", oBool, "sealed", out("nonce!", oStr, "ciphertext!", oStr), "note", oStr),
 		ReadOnly:     true, Idempotent: true, Route: passcodeStep("show")},
-	{Name: "passcode_screen_set", Title: "Passcode screen: set", AppOnly: true,
+	{Name: "passcode_screen_set", Title: "Passcode screen: set", AppOnly: true, Screen: "passcode",
 		About:        "Set the passcode the person typed in the screen, sent sealed. Replaces the old passcode: visitors need the new one.",
 		SecretFields: []string{"server_key", "session", "ciphertext"},
 		Input:        siteIn("session!", str("The session passcode_screen_open gave."), "nonce!", str("AES-GCM nonce, base64url."), "ciphertext!", str("The sealed passcode, base64url.")),
 		Output:       out("site!", oStr, "passcode_protected!", oBool), Destructive: true, Idempotent: true, Route: passcodeStep("set")},
-	{Name: "passcode_screen_generate", Title: "Passcode screen: new passcode", AppOnly: true,
+	{Name: "passcode_screen_generate", Title: "Passcode screen: new passcode", AppOnly: true, Screen: "passcode",
 		About:        "Make a new random passcode and show it sealed in the screen. Replaces the old passcode: visitors need the new one.",
 		SecretFields: []string{"server_key", "session", "sealed"},
 		Input:        siteIn("session!", str("The session passcode_screen_open gave.")),

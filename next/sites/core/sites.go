@@ -56,7 +56,7 @@ type Sites struct {
 	// the product's own checks, for every platform route (Of). Its Managed
 	// answer is what Manage trusts. A site not made yet comes back with no
 	// ID, its OwnerID and Managed set, when the caller may make it.
-	Resolve func(r *http.Request, name, owner string) (*Site, error)
+	Resolve func(r *http.Request, name, owner string, write bool) (*Site, error)
 	// Address is the address of a site the product names ("" for the
 	// platform's own shape), so every answer, tool and mail gives it. Setting
 	// the hook also fixes addresses: the API refuses domain and short-name changes.
@@ -102,9 +102,10 @@ type Site struct {
 // instead (over HTTPS): on the www or bare partner of an own domain, the
 // connected host; on a site's main address, its own domain or short name.
 type Place struct {
-	Site     *Site
-	Owner    *access.Person
-	Redirect string
+	RouteOwner string // owner argument for this address when different from the platform handle
+	Site       *Site
+	Owner      *access.Person
+	Redirect   string
 	// Product: a page of the product itself (Places), answered by its routes
 	// on Routes.Page; Site, when set, is the site it belongs to.
 	Product bool
@@ -306,11 +307,17 @@ func PlaceOf(r *http.Request) Place {
 // the platform it is the {site} path value, owned by the ?owner= handle (a
 // team) or else by the caller.
 func (s *Sites) Of(r *http.Request) (*Site, error) {
+	return s.ForOperation(r, r.Method != http.MethodGet && r.Method != http.MethodHead)
+}
+
+// ForOperation resolves a site using the operation the handler will perform.
+// A handler with a read-only POST passes false.
+func (s *Sites) ForOperation(r *http.Request, write bool) (*Site, error) {
 	if p := PlaceOf(r); p.Site != nil {
 		return p.Site, nil
 	}
 	if s.Resolve != nil {
-		return s.Resolve(r, r.PathValue("site"), r.URL.Query().Get("owner"))
+		return s.Resolve(r, r.PathValue("site"), r.URL.Query().Get("owner"), write)
 	}
 	ownerID, err := s.OwnerOf(r)
 	if err != nil {

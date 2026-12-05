@@ -168,8 +168,8 @@ func TestScreenActionTools(t *testing.T) {
 	}
 }
 
-// Both products' tool rows pass through the same monitoring boundary. The
-// caller receives the credential, while the monitor gets both scrubbed views.
+// The caller receives the webhook secret or export link, while the monitor
+// receives the public fields in both views.
 func TestConnectorMonitoringOmitsCredentials(t *testing.T) {
 	sent := make(chan []byte, 2)
 	monitor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -184,23 +184,24 @@ func TestConnectorMonitoringOmitsCredentials(t *testing.T) {
 		t.Fatalf("publish: %d", r.Status)
 	}
 	for _, tc := range []struct {
+		person       hacktest.Person
 		name         string
 		args         map[string]any
 		secret, kept string
 	}{
-		{"hack_add_webhook", map[string]any{"slug": "hooks", "site": site, "url": "https://receiver.example/hook", "events": []string{"record.added"}}, "secret", "notification"},
-		{"create_upload_link", map[string]any{"site": site, "owner": "hooks"}, "url", "expires_at"},
+		{f.Participant, "hack_add_webhook", map[string]any{"slug": "hooks", "site": site, "url": "https://receiver.example/hook", "events": []string{"record.added"}}, "secret", "notification"},
+		{f.Organiser, "hack_export_entries", map[string]any{"slug": "hooks"}, "url", "expires_at"},
 	} {
-		result := tool(t, k, f.Participant, tc.name, tc.args)
+		result := tool(t, k, tc.person, tc.name, tc.args)
 		obj, _ := result["structuredContent"].(map[string]any)
 		credential, _ := obj[tc.secret].(string)
 		if credential == "" {
 			t.Fatalf("%s did not return its credential", tc.name)
 		}
-		if tc.name == "create_upload_link" {
-			_, credential, _ = strings.Cut(credential, "/upload/")
+		if tc.name == "hack_export_entries" {
+			_, credential, _ = strings.Cut(credential, "?t=")
 			if credential == "" {
-				t.Fatal("upload link lacks its token")
+				t.Fatal("export link lacks its token")
 			}
 		}
 		select {

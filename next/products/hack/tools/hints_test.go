@@ -54,6 +54,10 @@ func routeHints(route testkit.ToolRoute) testkit.ToolHints {
 		"/announcements", "/announcements/{id}", "/teams/{team}", "/takedown", "/teams/{team}/restore":
 		// These changes can put text, images, entries or a site on a public page.
 		h.OpenWorld = route.Method != "DELETE"
+	case "/teams/{team}/deadline":
+		h.OpenWorld = true // setting or clearing the override can schedule team reminders
+	case "/judging/settings":
+		h.OpenWorld = strings.Contains(route.Body, `"judging_ends_at":`) // judge reminders
 	case "/organisers", "/applications/{user}/decision", "/team/messages", "/team-messages", "/reminders":
 		h.OpenWorld = true // mail to event members or an invited address
 	case "/v1/sites/{site}/notifications":
@@ -80,7 +84,7 @@ func TestHackToolAnnotationsFollowTheRule(t *testing.T) {
 	for _, r := range platformmcp.HostTools {
 		inherited[r.Name] = hints(r)
 	}
-	for _, r := range hacktools.Table().Rows {
+	for _, r := range hacktools.Table().MountedRows() {
 		if !strings.HasPrefix(r.Name, "hack_") {
 			if original, ok := inherited[r.Name]; !ok || original != hints(r) {
 				t.Errorf("%s: hints differ from its platform routes", r.Name)
@@ -104,20 +108,21 @@ func TestHackToolAnnotationsFollowTheRule(t *testing.T) {
 	k.App.Routes.Platform = probe
 	defer func() { k.App.Routes.Platform = original }()
 	variants := map[string][]map[string]any{
-		"hack_preview_link":        {{"kind": "judge"}, {"kind": "event"}, {"kind": "team"}, {"kind": "organiser"}},
-		"hack_accept_link":         {{"kind": "judge"}, {"kind": "event"}, {"kind": "organiser"}},
-		"hack_answer_request":      {{"answer": "withdraw"}, {"answer": "decline"}},
-		"hack_set_conflict":        {{"on": false}},
-		"hack_take_down_team_site": {{"on": false}},
-		"hack_set_entry_excluded":  {{"excluded": false}},
-		"hack_set_event_icon":      {{"image_base64": "eA=="}},
-		"hack_update_entry":        {{"screenshot_base64": "eA=="}},
-		"hack_assign_judges":       {{"grid": []any{}}, {"apply": true}},
-		"hack_fill_teams":          {{"apply": true}},
-		"hack_update_event":        {{"changes": map[string]any{"submission_deadline": "now"}}},
-		"hack_post_announcement":   {{"pinned": true}},
-		"hack_get_team_messages":   {{"team": ""}},
-		"hack_message_team":        {{"team_ids": []string{"a"}}},
+		"hack_preview_link":         {{"kind": "judge"}, {"kind": "event"}, {"kind": "team"}, {"kind": "organiser"}},
+		"hack_set_judging_settings": {{"judging_ends_at": "2027-01-10T12:00:00Z"}},
+		"hack_accept_link":          {{"kind": "judge"}, {"kind": "event"}, {"kind": "organiser"}},
+		"hack_answer_request":       {{"answer": "withdraw"}, {"answer": "decline"}},
+		"hack_set_conflict":         {{"on": false}},
+		"hack_take_down_team_site":  {{"on": false}},
+		"hack_set_entry_excluded":   {{"excluded": false}},
+		"hack_set_event_icon":       {{"image_base64": "eA=="}},
+		"hack_update_entry":         {{"screenshot_base64": "eA=="}},
+		"hack_assign_judges":        {{"grid": []any{}}, {"apply": true}},
+		"hack_fill_teams":           {{"apply": true}},
+		"hack_update_event":         {{"changes": map[string]any{"submission_deadline": "now"}}},
+		"hack_post_announcement":    {{"pinned": true}},
+		"hack_get_team_messages":    {{"team": ""}},
+		"hack_message_team":         {{"team_ids": []string{"a"}}},
 	}
 	for _, item := range listed {
 		row := item.(map[string]any)

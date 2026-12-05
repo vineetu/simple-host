@@ -287,16 +287,22 @@ func LeaveTeam(ctx context.Context, a *app.App, tx *sql.Tx, t Team, personID str
 	if !slices.Contains(members, personID) {
 		return false, ErrNotMember
 	}
-	if err := access.RemoveMemberAllowEmpty(ctx, tx, t.ID, personID); err != nil {
-		return false, err
-	}
-	if err := TeamLeft.Emit(ctx, a, tx, TeamPerson{Event: ev, Team: t, PersonID: personID}); err != nil {
+	if err := revokeTeamMembership(ctx, a, tx, TeamPerson{Event: ev, Team: t, PersonID: personID}); err != nil {
 		return false, err
 	}
 	if len(members) > 1 || t.PastDeadline(ev, Now()) {
 		return false, nil
 	}
 	return true, DeleteTeam(ctx, a, tx, t)
+}
+
+// revokeTeamMembership removes the grant used by the platform and retires
+// its dependent subscriptions, including when the roster is kept for history.
+func revokeTeamMembership(ctx context.Context, a *app.App, tx *sql.Tx, m TeamPerson) error {
+	if err := access.RemoveMemberAllowEmpty(ctx, tx, m.Team.ID, m.PersonID); err != nil {
+		return err
+	}
+	return TeamLeft.Emit(ctx, a, tx, m)
 }
 
 // DeleteTeam removes the team: TeamDeleted first (sites bins the team's

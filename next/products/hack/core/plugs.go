@@ -297,7 +297,7 @@ var (
 	// TeamJoined: core.JoinTeam. teams clears the person's other requests
 	// and their looking mark.
 	TeamJoined = newHook[TeamPerson]("team joined")
-	// TeamLeft: core.LeaveTeam, before a team left empty is deleted. sites
+	// TeamLeft: core.revokeTeamMembership, when a platform team grant ends. sites
 	// removes the webhooks the person added to the team's site.
 	TeamLeft = newHook[TeamPerson]("team left")
 	// TeamDeleted: core.DeleteTeam, before the team goes. sites bins the

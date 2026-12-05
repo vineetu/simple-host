@@ -3,10 +3,14 @@ package core_test
 import (
 	"context"
 	"database/sql"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"simplehost/app"
+	"simplehost/core/testkit"
+	"simplehost/products/hack"
 	"simplehost/products/hack/core"
 	"simplehost/products/hack/core/hacktest"
 )
@@ -137,5 +141,55 @@ func TestTeamSiteFreezesAtDeadline(t *testing.T) {
 func TestPlugs(t *testing.T) {
 	if left := core.Pending(); len(left) > 0 {
 		t.Fatalf("still pending:\n%s", strings.Join(left, "\n"))
+	}
+}
+
+// A database from before roster history can contain both a judged teammate
+// who has since left and an active teammate. Only the former grant is retired.
+func TestUpgradeJudgedRoster(t *testing.T) {
+	cfg := func(c *app.Config) { c.Brand, c.AppDomain, c.SiteDomain = hack.Brand(hack.Domain), hack.Domain, "" }
+	k := &hacktest.Kit{Kit: testkit.StartProduct(t, cfg, hack.Schema[:1], hack.Compose)}
+	f := k.Event(t, "upgrade", core.Building)
+	current := k.Person(t, "teammate")
+	ctx := t.Context()
+	k.Tx(t, func(tx *sql.Tx) error {
+		if err := core.AddMember(ctx, tx, f.Event, current.ID, core.Participant, core.StatusIn); err != nil {
+			return err
+		}
+		return core.JoinTeam(ctx, k.App, tx, f.Team, current.ID, false)
+	})
+	path := "/v1/sites/" + f.Team.Slug
+	r := k.Call(t, f.Participant, "PUT", path+"?owner=upgrade", map[string]any{"files": map[string]string{"index.html": "project"}})
+	want(t, "publish", r.Status, r.Body, 200, "version")
+	hooks := path + "/notifications?event=upgrade"
+	for _, person := range []hacktest.Person{f.Participant, current} {
+		r := k.Call(t, person, "POST", hooks, map[string]any{"url": "https://" + person.ID + ".example.com/in", "events": []string{"record.added"}})
+		want(t, "subscribe", r.Status, r.Body, 201, "secret")
+	}
+	k.Tx(t, func(tx *sql.Tx) error {
+		_, err := core.MoveStage(ctx, k.App, tx, f.Event.ID, core.Judging)
+		return err
+	})
+	// The site can be restored later. It must shed the former member's
+	// delivery subscription even while in the bin.
+	k.Exec(t, "UPDATE sites SET deleted_at=now() WHERE owner_id=$1", f.Team.ID)
+	k.Exec(t, "DELETE FROM hack_members WHERE event_id=$1 AND person_id=$2", f.Event.ID, f.Participant.ID)
+	upgraded, err := app.New(ctx, k.App.Config, hack.Schema...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer upgraded.Close()
+	active, err := core.TeamMembers(ctx, upgraded.DB, f.Team.ID)
+	if err != nil || !slices.Equal(active, []string{current.ID}) {
+		t.Fatalf("active team: %v, %v", active, err)
+	}
+	roster, err := core.JudgedRoster(ctx, upgraded.DB, f.Team.ID)
+	if err != nil || !slices.Equal(roster, []string{f.Participant.ID, current.ID}) {
+		t.Fatalf("judged roster: %v, %v", roster, err)
+	}
+	k.Exec(t, "UPDATE sites SET deleted_at=NULL WHERE owner_id=$1", f.Team.ID)
+	r = k.Call(t, current, "GET", hooks, nil)
+	if r.Status != 200 || strings.Contains(r.Body, f.Participant.ID+".example.com") || !strings.Contains(r.Body, current.ID+".example.com") {
+		t.Fatalf("subscriptions after upgrade: %d %s", r.Status, r.Body)
 	}
 }

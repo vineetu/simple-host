@@ -34,7 +34,7 @@ func init() {
 	handle("hack_set_entry_excluded", Destructive|External|Repeatable, "Exclude an entry", "Organisers: take a team's entry out of judging, or put it back.",
 		in("slug!", slug, "team!", team, "excluded!", boolean("Out (true) or back in (false).")),
 		out("team", str("The team."), "excluded", boolean("After.")), exclude)
-	handle("hack_set_team_deadline", Destructive|Repeatable, "Give a team more time", "Organisers: set one team's own deadline; empty gives it the event's again. Extra time ends when Judging starts.",
+	handle("hack_set_team_deadline", Destructive|External|Repeatable, "Give a team more time", "Organisers: set one team's own deadline; empty gives it the event's again. Extra time ends when Judging starts.",
 		in("slug!", slug, "team!", team, "deadline", str("The new time, RFC 3339; empty for the event's.")),
 		out("team", str("The team."), "deadline", str("The team's deadline after."), "extended", boolean("It has its own deadline.")),
 		at("PUT", E+"/teams/{team}/deadline", "deadline"))

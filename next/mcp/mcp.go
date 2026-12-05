@@ -27,7 +27,6 @@ import (
 	"unicode/utf8"
 
 	"simplehost/app"
-	"simplehost/compat"
 	"simplehost/core/limits"
 	"simplehost/core/web"
 )
@@ -39,22 +38,6 @@ type server struct {
 	key   *ecdh.PrivateKey // the passcode screen's key exchange (passcode.go)
 }
 
-// Table is what one program's AI connection offers: its tool rows, its
-// in-chat screens and the instructions an app reads at the start. Old and
-// OldArgs, when set, answer names and argument shapes the table does not
-// have (Simple Host: next/compat's old tool names, until it goes).
-type Table struct {
-	Rows         []Tool
-	Screens      []Screen
-	Instructions string
-	Old          func(a *app.App, r *http.Request, name string, args map[string]any, listed string, run func(string, map[string]any) (map[string]any, bool)) (map[string]any, bool)
-	OldArgs      func(name string, args map[string]any) bool
-}
-
-// HostTable is Simple Host's connection: its tools, its four screens and
-// its instructions, with the old tool names through next/compat.
-var HostTable = Table{Rows: HostTools, Screens: HostScreens, Instructions: instructions, Old: compat.Tool, OldArgs: compat.OldArgs}
-
 // Mount adds POST /mcp with the program's tool table. When any row is
 // unlisted, the table gets find_tools and run_tool (a row of that name
 // without a route gives their listing: name, texts, schemas, hints).
@@ -63,22 +46,9 @@ func Mount(a *app.App, t Table) {
 	if err != nil {
 		panic(err)
 	}
+	t.Rows = t.MountedRows()
 	h := &server{a: a, t: withDiscovery(t, a.Config.Brand.Name), brand: a.Config.Brand, key: key}
 	a.Routes.Platform.Handle("POST /mcp", web.Func(h.post))
-}
-
-// Pick is the rows of a table named, in the order named: a product listing
-// some of Simple Host's tools.
-func Pick(rows []Tool, names ...string) []Tool {
-	out := []Tool{}
-	for _, n := range names {
-		for _, r := range rows {
-			if r.Name == n {
-				out = append(out, r)
-			}
-		}
-	}
-	return out
 }
 
 const instructions = `Simple Host puts websites online, each at its own address, with saved data the owner controls.
@@ -352,6 +322,9 @@ func (c *Call) site(rest string, query url.Values) (string, error) {
 			return "", web.Refuse(http.StatusNotFound, "not_found", "No site answers at "+u.Hostname()+". Check the address.")
 		}
 		name, owner = p.Site.Name, p.Site.OwnerHandle
+		if p.RouteOwner != "" {
+			owner = p.RouteOwner
+		}
 	}
 	if name == "" {
 		return "", web.Refuse(http.StatusBadRequest, "need_site", "Say which site: its name or its address.")

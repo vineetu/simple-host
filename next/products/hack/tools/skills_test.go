@@ -10,7 +10,7 @@ import (
 // retired name or mention of the other product is left in them.
 func TestSkillTools(t *testing.T) {
 	known := map[string]bool{}
-	for _, r := range Table().Rows {
+	for _, r := range Table().MountedRows() {
 		known[r.Name] = true
 	}
 	retired := regexp.MustCompile(`hack_(submit|unsubmit|get_checklist|get_my_|join_event|apply_to_event|select_team)\w*|(?i)simple host|simple-host`)

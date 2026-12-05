@@ -94,7 +94,8 @@ func OfferReviewer(cfg app.Config, r *http.Request) bool {
 	}
 	q := r.URL.Query()
 	next := q.Get("next")
-	return q.Get("hop") == "" && strings.HasPrefix(next, "/oauth/authorize") && web.LocalPath(next) && ReviewOn(cfg)
+	path, _, _ := strings.Cut(next, "?")
+	return q.Get("hop") == "" && path == "/oauth/authorize" && web.LocalPath(next) && ReviewOn(cfg)
 }
 
 func review(cfg app.Config) (string, reviewHash, error) {

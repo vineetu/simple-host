@@ -51,20 +51,23 @@ func init() {
 	core.TeamJoined.On("teams", func(ctx context.Context, _ *app.App, tx *sql.Tx, p core.TeamPerson) error {
 		return clearPerson(ctx, tx, p.Event.ID, p.PersonID)
 	})
-	// A participant leaving the event leaves their team before its
-	// deadline (a team so emptied goes); after it, the judged team stays as
-	// it was. Their rows go with their member row.
+	// Departing participants lose their platform grant at once. After the
+	// deadline their name stays on the judged roster.
 	core.MemberLeft.On("teams", func(ctx context.Context, a *app.App, tx *sql.Tx, l core.Leaving) error {
 		if l.Role != core.Participant {
 			return nil
 		}
 		t, err := core.TeamOf(ctx, tx, l.Event.ID, l.PersonID)
-		if errors.Is(err, core.ErrTeamNotFound) || err == nil && t.PastDeadline(l.Event, core.Now()) {
+		if errors.Is(err, core.ErrTeamNotFound) {
 			return nil
 		}
-		if err == nil {
-			_, err = core.LeaveTeam(ctx, a, tx, t, l.PersonID)
+		if err != nil {
+			return err
 		}
+		if t.PastDeadline(l.Event, core.Now()) {
+			return core.KeepJudgedTeammate(ctx, a, tx, l.Event, t, l.PersonID)
+		}
+		_, err = core.LeaveTeam(ctx, a, tx, t, l.PersonID)
 		return err
 	})
 }

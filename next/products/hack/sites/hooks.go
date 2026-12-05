@@ -69,7 +69,7 @@ func (h *handler) hooks(fn func(w http.ResponseWriter, r *http.Request, s subjec
 		if event == "" {
 			return errNoEvent
 		}
-		site, err := h.a.Sites.Resolve(r, r.PathValue("site"), event)
+		site, err := h.a.Sites.Resolve(r, r.PathValue("site"), event, r.Method != http.MethodGet && r.Method != http.MethodHead)
 		if errors.Is(err, web.NotFound) && r.Method == http.MethodGet && r.PathValue("id") == "" {
 			web.JSON(w, http.StatusOK, map[string]any{"notifications": []any{}, "limits": h.limits(nil)})
 			return nil

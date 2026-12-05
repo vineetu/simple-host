@@ -16,7 +16,7 @@ func init() {
 		in("slug!", slug, "criteria!", list("The criteria, in order (1 to 10).", object("A criterion: id (to keep one), name, description, weight, max_points.")),
 			"confirm", boolean("Delete the scores the change removes.")),
 		out("criteria", list("The criteria after.", criterion)), setRubric)
-	handle("hack_set_judging_settings", Destructive|Repeatable, "Set judging", "Set any of the mode, judges per team, even out, tie criterion, organisers who judge, when judging closes, and track panels.",
+	handle("hack_set_judging_settings", Destructive|External|Repeatable, "Set judging", "Set any of the mode, judges per team, even out, tie criterion, organisers who judge, when judging closes, and track panels.",
 		in("slug!", slug,
 			"assignment_mode", enum("every: every judge sees every team; assigned: Assign plans who judges which team.", "every", "assigned"),
 			"judges_per_team", integer("Judges per team for Assign, 1 to 20."),

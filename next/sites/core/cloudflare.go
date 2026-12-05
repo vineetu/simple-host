@@ -25,15 +25,7 @@ func (s *Sites) purge(ownerID string, siteIDs []string) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	if len(siteIDs) == 0 {
-		rows, err := s.DB.QueryContext(ctx, `SELECT id FROM sites WHERE owner_id = $1`, ownerID)
-		if err == nil {
-			for rows.Next() {
-				var id string
-				rows.Scan(&id)
-				siteIDs = append(siteIDs, id)
-			}
-			rows.Close()
-		}
+		siteIDs, _ = OwnedIDs(ctx, s.DB, ownerID)
 	}
 	tags := []string{"owner:" + ownerID}
 	for _, id := range siteIDs {

@@ -45,7 +45,7 @@ func Places(a *app.App) func(ctx context.Context, host string) (sites.Place, boo
 				return sites.Place{}, false, err
 			}
 			s.TakenDown = s.TakenDown || ev.TakenDown() || t.SiteTakenDownAt.Valid
-			return sites.Place{Site: draftPrivate(ev, s)}, true, nil
+			return sites.Place{Site: draftPrivate(ev, s), RouteOwner: ev.Slug}, true, nil
 		}
 		ev, err := EventBySlug(ctx, a.DB, label)
 		if err != nil {
@@ -62,7 +62,7 @@ func Places(a *app.App) func(ctx context.Context, host string) (sites.Place, boo
 			}
 			if s != nil && s.LiveVersion > 0 {
 				s.TakenDown = s.TakenDown || ev.TakenDown()
-				return sites.Place{Site: draftPrivate(ev, s)}, true, nil
+				return sites.Place{Site: draftPrivate(ev, s), RouteOwner: ev.Slug}, true, nil
 			}
 		}
 		return sites.Place{Product: true}, true, nil
@@ -100,8 +100,8 @@ var (
 // access, delete, address. A site not made yet comes back without an ID
 // for its creation, when the caller may make it. Every answer is a fresh
 // site value read now (Manage trusts its Managed).
-func Resolve(a *app.App) func(r *http.Request, name, owner string) (*sites.Site, error) {
-	return func(r *http.Request, name, owner string) (*sites.Site, error) {
+func Resolve(a *app.App) func(r *http.Request, name, owner string, write bool) (*sites.Site, error) {
+	return func(r *http.Request, name, owner string, write bool) (*sites.Site, error) {
 		ctx, c := r.Context(), web.CallerOf(r)
 		if c.ID == "" || c.Visitor() {
 			return nil, ErrSignIn
@@ -116,7 +116,6 @@ func Resolve(a *app.App) func(r *http.Request, name, owner string) (*sites.Site,
 		if err != nil {
 			return nil, err
 		}
-		write := r.Method != http.MethodGet && r.Method != http.MethodHead
 		org, err := IsOrganiser(ctx, a.DB, ev.ID, c.ID)
 		if err != nil {
 			return nil, err

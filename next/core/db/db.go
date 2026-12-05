@@ -152,13 +152,22 @@ func Event(ctx context.Context, q Q, kind, ownerID, siteID string, body any) err
 // transaction, and recorded in product_schema(n). No steps: nothing (Simple
 // Host has none, so its database has no product_schema).
 func ApplyProduct(ctx context.Context, conn *sql.DB, steps []string) error {
-	if len(steps) == 0 {
+	return ApplyProductSteps(ctx, conn, len(steps), func(i int, tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, steps[i])
+		return err
+	})
+}
+
+// ApplyProductSteps applies each numbered change once in the same transaction
+// as its receipt. A product can move data using its owning packages' APIs.
+func ApplyProductSteps(ctx context.Context, conn *sql.DB, count int, apply func(int, *sql.Tx) error) error {
+	if count == 0 {
 		return nil
 	}
 	if _, err := conn.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS product_schema (n INTEGER PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())`); err != nil {
 		return err
 	}
-	for i, step := range steps {
+	for i := range count {
 		tx, err := conn.BeginTx(ctx, nil)
 		if err != nil {
 			return err
@@ -166,7 +175,7 @@ func ApplyProduct(ctx context.Context, conn *sql.DB, steps []string) error {
 		res, err := tx.ExecContext(ctx, `INSERT INTO product_schema (n) VALUES ($1) ON CONFLICT DO NOTHING`, i+1)
 		if err == nil {
 			if n, _ := res.RowsAffected(); n == 1 {
-				_, err = tx.ExecContext(ctx, step)
+				err = apply(i, tx)
 			}
 		}
 		if err == nil {

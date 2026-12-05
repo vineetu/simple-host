@@ -152,13 +152,13 @@
       "annotations": {
         "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "readOnlyHint": false
       },
       "justifications": {
         "read_only_justification": "Give a team more time. Replaces the deadline and can end editing access.",
         "destructive_justification": "Replaces the deadline and can end editing access.",
-        "open_world_justification": "The operation stays within the account or event.",
+        "open_world_justification": "Changing the deadline can schedule email reminders to teammates with an incomplete entry.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
@@ -292,13 +292,13 @@
       "annotations": {
         "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "readOnlyHint": false
       },
       "justifications": {
         "read_only_justification": "Set judging. Replaces assignment and scoring settings.",
         "destructive_justification": "Replaces assignment and scoring settings.",
-        "open_world_justification": "The operation stays within the account or event.",
+        "open_world_justification": "Changing the judging deadline can schedule email reminders to judges with unfinished work.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
@@ -1156,20 +1156,6 @@
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
-    "list_sites": {
-      "annotations": {
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": true
-      },
-      "justifications": {
-        "read_only_justification": "Lists the sites of the account and its teams, or the bin, without changing anything.",
-        "open_world_justification": "Reads only sites the caller may open.",
-        "destructive_justification": "Changes nothing.",
-        "idempotent_justification": "Repeating the read changes no state."
-      }
-    },
     "get_site": {
       "annotations": {
         "destructiveHint": false,
@@ -1196,20 +1182,6 @@
         "open_world_justification": "Puts pages on the public internet: anyone with the address can open an open site.",
         "destructive_justification": "Replaces the live files: those not sent are removed unless keep_other_files is true. Earlier versions can be made live again, which does not make it non-destructive.",
         "idempotent_justification": "Creates a new site version."
-      }
-    },
-    "create_upload_link": {
-      "annotations": {
-        "destructiveHint": false,
-        "idempotentHint": false,
-        "openWorldHint": true,
-        "readOnlyHint": false
-      },
-      "justifications": {
-        "read_only_justification": "Creates an upload link for the selected file store. The person opens its page to add photos.",
-        "open_world_justification": "A new photos namespace can be read by anyone who can open the site, which may be public.",
-        "destructive_justification": "Adds files only through the picker; nothing is removed or replaced.",
-        "idempotent_justification": "Generates another upload link."
       }
     },
     "read_site_file": {
@@ -1282,20 +1254,6 @@
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
-    "require_passcode": {
-      "annotations": {
-        "destructiveHint": true,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": false
-      },
-      "justifications": {
-        "read_only_justification": "Can require a previously configured passcode for this site.",
-        "open_world_justification": "Changes only the person's own site; the passcode never enters the chat.",
-        "destructive_justification": "Visitors without the passcode lose access; the app asks first.",
-        "idempotent_justification": "Repeating the same request leaves the requested state in place."
-      }
-    },
     "allow_only_named_people": {
       "annotations": {
         "destructiveHint": true,
@@ -1336,20 +1294,6 @@
         "open_world_justification": "Changes only who may open the person's own site.",
         "destructive_justification": "Those removed lose access at once; the app asks first.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
-      }
-    },
-    "site_stats": {
-      "annotations": {
-        "destructiveHint": false,
-        "idempotentHint": true,
-        "openWorldHint": false,
-        "readOnlyHint": true
-      },
-      "justifications": {
-        "read_only_justification": "Reads visit numbers: visits per day, top pages, referrers and countries.",
-        "open_world_justification": "Reads only the person's own site.",
-        "destructive_justification": "Changes nothing.",
-        "idempotent_justification": "Repeating the read changes no state."
       }
     },
     "set_notifications": {

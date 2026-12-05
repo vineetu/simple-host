@@ -9,14 +9,12 @@ import (
 	"simplehost/mcp"
 )
 
-// Platform is the platform rows Simple Hack shows (SPEC b1 "18 platform
-// rows, picked by name"), in its order. SPEC's change_site, set_site_access
-// and data are families of rows on the platform, picked here by name.
+// Platform names the platform operations this product offers.
 var Platform = []string{"who_am_i", "download_my_data", "delete_account",
-	"list_sites", "get_site", "publish_site", "create_upload_link", "read_site_file",
+	"get_site", "publish_site", "read_site_file",
 	"take_site_offline", "put_site_online", "rollback_site",
-	"open_site_to_anyone", "require_passcode", "allow_only_named_people", "add_site_viewers", "remove_site_viewers",
-	"site_stats", "set_notifications",
+	"open_site_to_anyone", "allow_only_named_people", "add_site_viewers", "remove_site_viewers",
+	"set_notifications",
 	"run_sql", "set_data_rules", "get_recipe", "admin_overview", "set_hold",
 	"list_rows", "read_row", "add_row", "change_row", "delete_row", "list_values", "read_value",
 	"set_value", "delete_value", "list_files", "save_file", "delete_file", "list_tables", "query_sql"}
@@ -27,13 +25,10 @@ const Instructions = "Simple Hack runs hackathons on simple-hack.app: organisers
 	"A team's project is a website at <team>--<event>.simple-hack.app: hack_get_team_site names it, then publish it with publish_site. " +
 	"To edit individual pages, pass keep_other_files: true to publish_site so the team’s other files stay live."
 
-// Table is the AI connection's table.
+// Table declares the AI connection. MountedRows is the offered inventory.
 func Table() mcp.Table {
 	t := mcp.Table{Instructions: Instructions, Screens: Screens}
 	t.Rows = append(t.Rows, rows...)
-	for _, r := range mcp.Pick(mcp.HostTools, Platform...) {
-		r.Screen = ""
-		t.Rows = append(t.Rows, r)
-	}
+	t.Rows = append(t.Rows, mcp.Pick(mcp.HostTools, Platform...)...)
 	return t
 }

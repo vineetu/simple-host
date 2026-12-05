@@ -14,8 +14,8 @@ import (
 func TestHackSubmissionToolsMatchChatGPTListing(t *testing.T) {
 	k := hacktest.Start(t)
 	rows := mcp(t, k, k.Person(t, "reviewer"), "tools/list", nil)["tools"].([]any)
-	if len(rows) != 114 {
-		t.Fatalf("Scan Tools returned %d tools, want 114", len(rows))
+	if len(rows) != 110 {
+		t.Fatalf("Scan Tools returned %d tools, want 110", len(rows))
 	}
 	if path := os.Getenv("EXPORT_HACK_TOOLS"); path != "" {
 		data, err := json.MarshalIndent(rows, "", "  ")

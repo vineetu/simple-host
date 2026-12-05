@@ -94,7 +94,7 @@ var errNotShop = web.Refuse(http.StatusForbidden, "not_a_shop", "Only a shop has
 // resolve: {site} is a shop; its members manage it, anyone else only opens
 // it; a member may make it. Any other site, a person's own included, is
 // refused, on the create path too.
-func (b *bake) resolve(r *http.Request, name, owner string) (*sites.Site, error) {
+func (b *bake) resolve(r *http.Request, name, owner string, _ bool) (*sites.Site, error) {
 	team, err := b.team(r.Context(), name)
 	if err == web.NotFound || owner != "" && owner != name {
 		return nil, errNotShop
@@ -331,7 +331,7 @@ func TestSecondProduct(t *testing.T) {
 	b := &bake{}
 	k := testkit.StartProduct(t, func(c *app.Config) {
 		c.Brand, c.AppDomain, c.SiteDomain, c.MailFrom = bakeBrand, "bake.test", "", "Bakery Box <hi@bake.test>"
-	}, []string{bakeSchema},
+	}, []app.ProductStep{{SQL: bakeSchema}},
 		signin.Mount, keys.Mount, visitors.Mount, connector.Mount, connector.MountRevoke, api.Mount, locks.Mount,
 		uploads.Mount, webpages.MountUploadPage, publish.Mount, manage.Mount, serve.Mount, rows.Mount,
 		values.Mount, datafiles.Mount, datasql.Mount, datarules.Mount, recipes.Mount, notify.MountStream,

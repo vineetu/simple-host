@@ -228,16 +228,13 @@ case $command in
 
     # Both Simple Host plugins take their skills from the one source the
     # server serves.
-    mkdir -p "$stage/scripts" "$stage/host-claude/skills" "$stage/hack-toolkit" "$stage/plugins" "$stage/skills"
+    mkdir -p "$stage/scripts" "$stage/host-claude/skills" "$stage/plugins" "$stage/skills"
     cp scripts/build-openai-plugin.sh "$stage/scripts/"
     cp -a plugins/openai "$stage/plugins/"
     git archive --format=tar HEAD:host/webassets/simple-host-website/skills | tar -x -C "$stage/skills"
     git archive --format=tar HEAD:plugins/simple-host | tar -x -C "$stage/host-claude"
     cp -a "$stage/skills/." "$stage/host-claude/skills/"
-    kit=products/hack/webassets/hack-toolkit
-    cp -a "$kit"/{build.py,metadata,skills,CLAUDE-README.md} "$stage/hack-toolkit/"
-    python3 - "$version" "$stage/plugins/openai/plugin.json" "$stage/host-claude/.claude-plugin/plugin.json" \
-      "$stage/hack-toolkit/metadata/"{listing,claude-plugin}.json <<'PY'
+    python3 - "$version" "$stage/plugins/openai/plugin.json" "$stage/host-claude/.claude-plugin/plugin.json" <<'PY'
 import json
 from pathlib import Path
 import sys
@@ -263,10 +260,8 @@ for need in ['.claude-plugin/plugin.json', '.mcp.json'] + [f'skills/{s}/SKILL.md
         raise SystemExit(f'{sys.argv[1]}: missing {need}')
 PY
 
-    python3 "$stage/hack-toolkit/build.py" --claude-skills next/products/hack/web/static/skills
-    for bundle in openai claude skills-only skills; do
-      mv "$stage/hack-toolkit/site/downloads/simple-hack-$bundle-$version.zip" "$out/"
-    done
+    python3 products/hack/webassets/hack-toolkit/build.py --out "$stage/hack-toolkit" --version "$version"
+    mv "$stage/hack-toolkit/"*.zip "$out/"
     python3 - "$out" "$version" <<'PY'
 import json
 from pathlib import Path

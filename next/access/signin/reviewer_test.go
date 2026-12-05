@@ -1,10 +1,13 @@
 package signin_test
 
 import (
+	"net/http/httptest"
+	"net/url"
 	"testing"
 
 	"simplehost/access/signin"
 	"simplehost/api"
+	"simplehost/app"
 	"simplehost/core/testkit"
 )
 
@@ -79,5 +82,19 @@ func TestReviewerNotLockedOutByOthers(t *testing.T) {
 	r := testkit.Call(t, k.Browser(), "POST", at, map[string]string{"email": email, "password": password}, "X-Real-IP", "10.8.8.8")
 	if r.Status != 200 {
 		t.Fatalf("the reviewer from another address: %d %s", r.Status, r.Body)
+	}
+}
+
+func TestOfferReviewerOnApprovalPath(t *testing.T) {
+	hash, err := signin.HashReviewPassword("a-long-test-password-only")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := app.Config{ReviewEmail: "reviewer@example.com", ReviewPasswordHash: hash}
+	for next, want := range map[string]bool{"/oauth/authorize": true, "/oauth/authorize?client_id=app": true, "/oauth/authorize-unrelated": false, "/oauth/authorize/extra": false, "/oauth/authorize/": false} {
+		r := httptest.NewRequest("GET", "/signin?next="+url.QueryEscape(next), nil)
+		if signin.OfferReviewer(cfg, r) != want {
+			t.Errorf("reviewer offered for %s: want %t", next, want)
+		}
 	}
 }

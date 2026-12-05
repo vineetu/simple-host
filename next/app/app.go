@@ -186,22 +186,24 @@ type App struct {
 	Countries *geo.Countries
 }
 
+// ProductStep installs schema and optionally migrates existing data with its owning APIs.
+type ProductStep struct {
+	SQL   string
+	After func(context.Context, *App, *sql.Tx) error
+}
+
 // New opens the database, creates the tables on an empty one, and builds
 // the cores. Features are mounted on a.Routes afterwards.
 //
 // A product passes its own schema as product: product[0] is its tables,
 // each later entry one change to them, in order. Each is applied once, at
 // the first start that has it, and recorded in product_schema(n).
-func New(ctx context.Context, cfg Config, product ...string) (*App, error) {
+func New(ctx context.Context, cfg Config, product ...ProductStep) (*App, error) {
 	conn, err := db.Open(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return nil, err
 	}
 	if err := db.Apply(ctx, conn, access.Schema, sites.Schema, data.Schema, db.Schema); err != nil {
-		conn.Close()
-		return nil, err
-	}
-	if err := db.ApplyProduct(ctx, conn, product); err != nil {
 		conn.Close()
 		return nil, err
 	}
@@ -218,6 +220,19 @@ func New(ctx context.Context, cfg Config, product ...string) (*App, error) {
 		a.Sites.Cloudflare = &sites.Cloudflare{URL: cfg.CFAPIURL, Zone: cfg.CFZoneID, Token: cfg.CFAPIToken, Client: a.Guarded}
 	}
 	a.Data = &data.Data{DB: conn, Dir: cfg.DataDir, TurnstileURL: cfg.TurnstileURL, TurnstileSecret: cfg.TurnstileSecret, Client: a.HTTP}
+	if err := db.ApplyProductSteps(ctx, conn, len(product), func(i int, tx *sql.Tx) error {
+		step := product[i]
+		if _, err := tx.ExecContext(ctx, step.SQL); err != nil {
+			return err
+		}
+		if step.After != nil {
+			return step.After(ctx, a, tx)
+		}
+		return nil
+	}); err != nil {
+		a.Close()
+		return nil, err
+	}
 	a.Routes.Platform.Handle("GET /healthz", web.Func(func(w http.ResponseWriter, r *http.Request) error {
 		if err := conn.PingContext(r.Context()); err != nil {
 			return err

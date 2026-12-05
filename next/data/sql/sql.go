@@ -34,20 +34,22 @@ type input struct {
 	Params []any  `json:"params"`
 }
 
-// open checks the caller is the site's owner, reads the statement, and
-// opens the namespace, making it first when create is set.
+// open resolves the site for the requested operation and checks the owner.
+// Only execute and schema with a statement may create a namespace.
 func (h *handler) open(r *http.Request, create, needSQL bool) (*data.NS, input, error) {
 	var in input
-	site, err := h.a.Sites.Of(r)
+	d := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
+	d.UseNumber()
+	decodeErr := d.Decode(&in)
+	write := create && in.SQL != ""
+	site, err := h.a.Sites.ForOperation(r, write)
 	if err == nil {
 		err = h.a.Sites.Manage(r, site)
 	}
 	if err != nil {
 		return nil, in, err
 	}
-	d := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
-	d.UseNumber()
-	if err := d.Decode(&in); (err != nil && err != io.EOF) || needSQL && in.SQL == "" {
+	if (decodeErr != nil && decodeErr != io.EOF) || needSQL && in.SQL == "" {
 		return nil, in, web.Refuse(http.StatusBadRequest, "bad_json", `Send {"sql": "...", "params": [...]}.`)
 	}
 	for i, p := range in.Params {
@@ -57,7 +59,7 @@ func (h *handler) open(r *http.Request, create, needSQL bool) (*data.NS, input, 
 			}
 		}
 	}
-	if create && in.SQL != "" { // the table list alone makes nothing
+	if write { // the table list alone makes nothing
 		if err := h.a.Data.Create(r.Context(), site, r.PathValue("ns")); err != nil {
 			return nil, in, err
 		}

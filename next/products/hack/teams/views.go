@@ -76,7 +76,11 @@ func (h *handler) view(ctx context.Context, q db.Q, ev core.Event, t core.Team, 
 	if err != nil {
 		return teamView{}, err
 	}
-	ids, err := core.TeamMembers(ctx, q, t.ID)
+	members := core.TeamMembers
+	if t.PastDeadline(ev, core.Now()) {
+		members = core.JudgedRoster
+	}
+	ids, err := members(ctx, q, t.ID)
 	if err != nil {
 		return teamView{}, err
 	}

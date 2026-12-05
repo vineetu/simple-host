@@ -49,7 +49,7 @@ Connect through the Simple Hack sign-in window. Each call uses your permissions 
 
 Choose **With MCP**. Enter server name **simple-hack**, URL **https://simple-hack.app/mcp**, transport **Streamable HTTP**, authentication **OAuth**, dynamic client registration, authorization code with PKCE (S256). Use discovery. The approval button reads **Connect**.
 
-**Scan Tools** on an ordinary account should return **114 tools**, all model-visible. Two open in-chat screens (organiser and judge). Each of the 14 saved-data operations has its own schema and annotations. Three additional tools require an operator, for 117 tools in total. Paste the four annotations and their justifications from `chatgpt-app-submission.json`, keyed by scanned name.
+**Scan Tools** on an ordinary account should return **110 tools**, all model-visible. Two open in-chat screens (organiser and judge). Each of the 14 saved-data operations has its own schema and annotations. Three additional tools require an operator, for 113 tools in total. Paste the four annotations and their justifications from `chatgpt-app-submission.json`, keyed by scanned name.
 
 Upload `dist/simple-hack-openai-skills.zip` on the Skills tab. The full portable package is `dist/simple-hack-openai-plugin.zip`. Three skills ship from the same source as the service’s /skills.zip. Run Hackathon guides organisers, Join Hackathon covers team entry and publishing, and Judge Hackathon covers scoring and conflicts.
 

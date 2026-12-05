@@ -242,5 +242,5 @@ done
 ls -l "$OUT/$NAME"-openai-*.zip ${TOOLKIT_VERSION:+"$OUT/website-deploy-toolkit-$TOOLKIT_VERSION.zip"}
 
 if [ "$PRODUCT" = hack ]; then
-  python3 products/hack/webassets/hack-toolkit/build.py --claude-out "$OUT" --claude-skills "$SKILLS"
+  python3 products/hack/webassets/hack-toolkit/build.py --claude-out "$OUT" --skills "$SKILLS"
 fi

@@ -22,7 +22,7 @@ The person does not need to code. Ask in plain language what they would like to 
 | Team settings | `hack_update_team`, `hack_new_team_link`, `hack_remove_from_team` |
 | Entry card and screenshot | `hack_get_entry`, `hack_update_entry` |
 | Team site | `hack_get_team_site`, `publish_site`, `get_site`, `rollback_site` |
-| Site pages and saved data | `get_recipe`, `run_sql`, `set_notifications`, `create_upload_link` |
+| Site pages and saved data | `get_recipe`, `run_sql`, `set_notifications` |
 | Rubric | `hack_get_rubric` |
 | Other teams' entries | `hack_list_submissions` |
 | People's choice, results | `hack_get_voting`, `hack_vote`, `hack_get_results` |

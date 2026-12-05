@@ -53,7 +53,7 @@ func Start(t *testing.T, mounts ...func(*app.App)) *Kit {
 // StartProduct is Start for a product program: product changes the config
 // (its brand and domain) before the service starts, and schema is its own
 // tables (app.New's product steps).
-func StartProduct(t *testing.T, product func(*app.Config), schema []string, mounts ...func(*app.App)) *Kit {
+func StartProduct(t *testing.T, product func(*app.Config), schema []app.ProductStep, mounts ...func(*app.App)) *Kit {
 	t.Helper()
 	k := &Kit{Mail: &Mail{}, Push: &Push{}, DNS: &DNS{records: map[string][]string{}}, Google: &Google{}, Cloudflare: &Cloudflare{}, Turnstile: "pass"}
 	mux := http.NewServeMux()

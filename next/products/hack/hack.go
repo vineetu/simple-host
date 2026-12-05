@@ -34,9 +34,9 @@ import (
 // package's schema.sql, core first (the others' keys point at core's
 // tables). Until the switch a package changes its own schema.sql; after it,
 // each change is one more step appended here, applied once.
-var Schema = []string{strings.Join([]string{core.Schema,
+var Schema = []app.ProductStep{{SQL: strings.Join([]string{core.Schema,
 	events.Schema, content.Schema, people.Schema, teams.Schema, sites.Schema, entries.Schema,
-	judging.Schema, results.Schema, messages.Schema, account.Schema, assistant.Schema, web.Schema}, "\n")}
+	judging.Schema, results.Schema, messages.Schema, account.Schema, assistant.Schema, web.Schema}, "\n")}, core.FormerTeammates}
 
 // Mount sets the address hooks and mounts every package's routes.
 func Mount(a *app.App) {
