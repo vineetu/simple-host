@@ -47,8 +47,8 @@
 }
 </script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/landing/site.css">
-<link rel="stylesheet" href="/assets/landing/host-ink.css">
+<link rel="stylesheet" href="/assets/landing/site.css?v=20261127">
+<link rel="stylesheet" href="/assets/landing/host-ink.css?v=20261127">
 <style>
 /* The landing: a click-to-play film, then the home actions. Colours and
    type come from host-ink.css; the film keeps its own paper look. The play
@@ -117,7 +117,9 @@
       <a href="/install">Get started</a>
       <a href="/docs">Docs</a>
     </nav>
-    <a class="sh-signin" id="dash-link" href="/dashboard">Your sites</a>
+    <a class="sh-signin" href="/signin" data-when="signed-out">Sign in</a>
+    <a class="sh-signin" href="/dashboard" data-when="signed-in">Your sites</a>
+    <nav class="sh-nav" aria-label="Your account" data-when="signed-in"><a href="/dashboard/account">Account</a><a href="/" data-sign-out>Sign out</a></nav>
   </div>
 </header>
 <main class="home">
@@ -147,7 +149,7 @@ var FILM = { file: 'host-film', v: '20261010b', seconds: 25 };
 <section id="homepage-content" class="hero" aria-label="simple-host">
  <h1>Describe a website. It goes online.</h1>
  <p class="lede">Ask the AI you already use. Free.</p>
- <div class="cta"><a class="btn ink" href="/install">Get started</a><a class="btn" href="/dashboard">Your sites</a><a class="btn" href="/docs">How it works</a></div>
+ <div class="cta"><a class="btn ink" href="/install">Get started</a><a class="btn" href="/signin" data-when="signed-out">Sign in</a><a class="btn" href="/dashboard" data-when="signed-in">Your sites</a><a class="btn" href="/docs">How it works</a><a class="btn" href="/features">Features</a></div>
  <p class="small">Under the hood: SQLite tables, named values and files.<br>You choose who reads and writes. 100 MB of saved data per site, included.</p>
  <p class="more small"><a href="/install#self-host" data-hosted>Self-host on one small server</a><a href="/terms">Terms</a></p>
 </section>
@@ -155,6 +157,7 @@ var FILM = { file: 'host-film', v: '20261010b', seconds: 25 };
 <footer class="sh-footer">
   <div class="sh-foot">
     <nav class="sh-foot-links" aria-label="More">
+      <a href="/features">Features</a>
       <a href="/docs">Docs</a>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
@@ -226,5 +229,6 @@ var FILM = { file: 'host-film', v: '20261010b', seconds: 25 };
   video.addEventListener('loadedmetadata', show);
 })();
 </script>
+<script src="/header.js?v=20261127" defer></script>
 </body>
 </html>

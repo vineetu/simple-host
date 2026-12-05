@@ -427,6 +427,32 @@ for (const width of [390, 1280]) {
     await check(orga.page, "account-delete-refused", width);
     expect((await api(orga, "GET", "/v1/me")).status).toBe(200);
 
+    // The event has its own origin. Its account links still follow the
+    // product session, including after signing out inside that corner.
+    const publicPages = ["/", "/features", "/features.html", "/get-started", "/directory", "/companies", "/watch", "/hackathons", "/support", "/terms", "/privacy", "/report", "/missing-page", joinPath];
+    const eventURL = `https://${slug}.${HOST}/`;
+    for (const signedIn of [true, false]) {
+      for (const url of [...publicPages.map((p) => APP + p), eventURL]) {
+        await orga.page.goto(url);
+        const doc = url === eventURL ? orga.page.frameLocator('iframe[title="Account"]') : orga.page;
+        const corner = doc.getByRole("navigation", { name: "Account", exact: true });
+        await expect(corner).toBeVisible();
+        await expect(corner.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(signedIn ? 0 : 1);
+        for (const label of ["Your events", "Account", "Sign out"]) {
+          const item = corner.getByText(label, { exact: true });
+          if (signedIn) await expect(item).toBeInViewport();
+          else await expect(item).toHaveCount(0);
+        }
+        expect(await doc.locator("body").innerText()).not.toMatch(/simple host|simple-host\.app/i);
+        expect(await doc.locator('a[href*="simple-host.app"]').count()).toBe(0);
+      }
+      if (signedIn) {
+        const frame = orga.page.frameLocator('iframe[title="Account"]');
+        await frame.getByRole("button", { name: "Sign out" }).click();
+        await expect(frame.getByRole("link", { name: "Sign in" })).toBeVisible();
+      }
+    }
+
     for (const p of [orga, ayu, budi, cici, jo, vera]) {
       expect(p.errors, p.name).toEqual([]);
       await p.ctx.close();

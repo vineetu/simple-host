@@ -22,11 +22,7 @@
 {{if .NotFound}}
 <div class="pub">
 
-<header class="pub-top">
-  <a class="wordmark" href="{{.AppURL}}/">simple<b>·</b>hack</a>
-  <span class="grow"></span>
-  <a href="{{.AppURL}}/directory">Find a hackathon</a>
-</header>
+{{template "event-top" .}}
 
 <main>
 
@@ -44,6 +40,7 @@
 
 <footer class="pub-foot">
   <span>Made with Simple Hack</span>
+  <a href="{{.AppURL}}/features">Features</a>
   <a href="{{.AppURL}}/privacy.html">Privacy</a>
   <a href="{{.AppURL}}/terms">Terms</a>
   <a href="{{.AppURL}}/report">Report a page</a>
@@ -53,11 +50,7 @@
 {{else if .TakenDown}}
 <div class="pub">
 
-<header class="pub-top">
-  <a class="wordmark" href="{{.AppURL}}/">simple<b>·</b>hack</a>
-  <span class="grow"></span>
-  <a href="{{.AppURL}}/directory">Find a hackathon</a>
-</header>
+{{template "event-top" .}}
 
 <main>
 
@@ -75,6 +68,7 @@
 
 <footer class="pub-foot">
   <span>Made with Simple Hack</span>
+  <a href="{{.AppURL}}/features">Features</a>
   <a href="{{.AppURL}}/privacy.html">Privacy</a>
   <a href="{{.AppURL}}/terms">Terms</a>
   <a href="{{.AppURL}}/report">Report a page</a>
@@ -84,12 +78,7 @@
 {{else}}
 <div class="pub pub-event" style="--ev:{{.Color}};--ev-ink:{{.Ink}}"{{if .Theme}} data-theme="{{.Theme}}"{{end}}>
 
-<header class="pub-top">
-  <a class="wordmark" href="{{.AppURL}}/">simple<b>·</b>hack</a>
-  <span class="grow"></span>
-  <a class="find-link" href="{{.AppURL}}/directory">Find a hackathon</a>
-  <a class="btn quiet" href="{{.AppURL}}/events" id="top-account">Home</a>
-</header>
+{{template "event-top" .}}
 
 <main>
 
@@ -233,6 +222,7 @@
 
 <footer class="pub-foot">
   <span>Made with Simple Hack</span>
+  <a href="{{.AppURL}}/features">Features</a>
   <a href="{{.AppURL}}/privacy.html">Privacy</a>
   <a href="{{.AppURL}}/terms">Terms</a>
   <a href="{{.AppURL}}/report">Report a page</a>
@@ -376,3 +366,12 @@
       {{if .CodeURL}}<a class="btn quiet" href="{{.CodeURL}}" target="_blank" rel="noopener noreferrer nofollow ugc">View code{{if .CodeHost}} · {{.CodeHost}}{{end}} ↗</a>{{end}}
     </div>{{end}}
   </article>{{end}}</section>{{end}}
+
+{{define "event-top"}}
+<header class="pub-top">
+  <a class="wordmark" href="{{.AppURL}}/">simple<b>·</b>hack</a>
+  <span class="grow"></span>
+  <a class="find-link" href="{{.AppURL}}/directory">Find a hackathon</a>
+  <iframe title="Account" src="{{.AppURL}}/account-corner" width="232" height="44"></iframe>
+</header>
+{{end}}

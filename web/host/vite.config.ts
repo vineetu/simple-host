@@ -45,6 +45,9 @@ export default defineConfig(({ mode }) => {
           // Browser push comes from the existing push worker, so one worker covers the whole origin.
           globPatterns: ["index.html", "app/*.{js,css}", "app/fonts/*.woff2"],
           navigateFallback: null,
+          // Only the exact files are answered from the cache. Without this, a visit to "/" was
+          // answered with the cached app shell (as "/index.html"), which sent the browser to "/" again, for ever.
+          directoryIndex: null,
           runtimeCaching: [
             {
               urlPattern: ({ request, url }) => request.mode === "navigate" && /^\/(signin|admin|dashboard)(\/|$)/.test(url.pathname),
@@ -92,7 +95,7 @@ export default defineConfig(({ mode }) => {
 
 /**
  * serverPages puts the pages the Go server writes into the catalogue build,
- * under /catalogue-pages/: the four text pages as they are, and the gate pages
+ * under /catalogue-pages/: the public text pages as they are, and the gate pages
  * that `make web-pages` rendered into .catalogue-pages (with a link to the
  * pages.css built here instead of their inline copy).
  */
@@ -103,7 +106,8 @@ function serverPages(): PluginOption {
       const out = at(".catalogue/catalogue-pages");
       const statics = at("../../next/web/static");
       mkdirSync(out, { recursive: true });
-      for (const p of ["privacy", "terms", "support", "docs"]) cpSync(`${statics}/${p}.html`, `${out}/${p}.html`);
+      for (const p of ["privacy", "terms", "support", "docs", "features"]) cpSync(`${statics}/${p}.html`, `${out}/${p}.html`);
+      cpSync(`${statics}/header.js`, at(".catalogue/header.js")); // the text pages' account corner
       mkdirSync(at(".catalogue/assets"), { recursive: true });
       cpSync(`${statics}/assets/favicon.svg`, at(".catalogue/assets/favicon.svg"));
       cpSync(at("public/app/icon-192.png"), at(".catalogue/favicon.ico")); // what a browser asks a gate page's host for

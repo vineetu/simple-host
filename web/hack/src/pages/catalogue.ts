@@ -1,7 +1,7 @@
 // The pages the Go server writes itself (no React): the public event page in
 // every stage and every Look, the marketing pages and the status pages. `make
-// hack-web-pages` renders them (products/hack/catalogue_pages_test.go and
-// products/hack/public/catalogue_pages_test.go); the catalogue build puts them
+// hack-web-pages` renders them from the product’s content and web packages,
+// with historical status examples from the root module. The build puts them
 // under /catalogue-pages/ (vite.config.ts), and the visual checks open them as
 // they are, at the catalogue's clock.
 export type PageEntry = {
@@ -34,8 +34,10 @@ export const pageEntries: PageEntry[] = [
   page("get-started", "Get started"),
   page("companies", "For companies"),
   page("watch", "Watch how it works", { allow: /Failed to load resource: the server responded with a status of 404/ }),
+  page("directory", "Find a hackathon"),
+  page("privacy", "Privacy"),
   page("features", "Features"),
-  page("setup", "Self-host setup"),
+  page("setup", "Self-host setup address (404)"),
   page("notfound", "Not found (404)"),
   page("status-takendown", "Status: taken down"),
   page("status-offline", "Status: offline"),

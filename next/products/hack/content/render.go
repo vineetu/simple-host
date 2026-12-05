@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"simplehost/core/web"
 	"simplehost/products/hack/core/rules/hackevents"
 )
 
@@ -194,8 +195,7 @@ func themesVersion() string {
 func themesCSS(w http.ResponseWriter, r *http.Request) {
 	b, _ := fs.ReadFile(pageFiles, "page/themes.css")
 	w.Header().Set("Content-Type", "text/css; charset=utf-8")
-	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-	w.Write(b)
+	web.ServeAsset(w, r, "themes.css", "", time.Time{}, b)
 }
 
 // stageOrder is each stage's order of sections (the stage card, results and
@@ -264,8 +264,8 @@ func write(w http.ResponseWriter, r *http.Request, app string, status int, noind
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Content-Security-Policy", fmt.Sprintf("default-src 'none'; script-src %s; style-src %s 'unsafe-inline'; img-src 'self' %s data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-		scriptHash, app, app))
+	w.Header().Set("Content-Security-Policy", fmt.Sprintf("default-src 'none'; script-src %s; style-src %s 'unsafe-inline'; img-src 'self' %[2]s data:; font-src %[2]s; frame-src %[2]s; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+		scriptHash, app))
 	if noindex {
 		w.Header().Set("X-Robots-Tag", "noindex")
 	}

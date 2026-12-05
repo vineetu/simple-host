@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Terms of Service · Simple Host</title>
+  <title>Terms of Service · Simple Hack</title>
   <!--sh:head-->
   <style>
     /* Tokens, base type and the header/footer live in /site.css. */
@@ -36,165 +36,33 @@
 </head>
 <body>
   <!--sh:header-->
-  <script>
-    (function () {
-      var root = document.documentElement;
-      var header = document.querySelector('.sh-header');
-
-      
-      
-      
-      
-      
-      
-      // The server marks the header when this request carries a session (web.go).
-      var hasKey = function () { return header.hasAttribute('data-signed-in'); };
-      var dash = document.getElementById('dash-link');
-      var acctBtn = document.getElementById('sh-acct-btn');
-      var acctMenu = document.getElementById('sh-acct-menu');
-      var setMenu = function (open) {
-        acctMenu.hidden = !open;
-        acctBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      };
-      var render = function () {
-        var on = hasKey();
-        header.classList.toggle('sh-authed', on);
-        dash.textContent = on ? (dash.getAttribute('data-signed-in') || 'Your sites') : (dash.getAttribute('data-signed-out') || 'Sign in');
-        var href = on ? dash.getAttribute('data-href-in') : dash.getAttribute('data-href-out');
-        if (href) dash.setAttribute('href', href);
-        
-        var here = location.pathname.replace(/\/+$/, '') || '/';
-        Array.prototype.forEach.call(header.querySelectorAll('.sh-bar > a.sh-signin'), function (a) {
-          if ((a.pathname.replace(/\/+$/, '') || '/') === here) a.setAttribute('aria-current', 'page');
-          else a.removeAttribute('aria-current');
-        });
-        if (!on) setMenu(false);
-        return on;
-      };
-      
-      window.shAuthRender = render;
-      render();
-
-      
-      
-      
-      
-      
-      
-      var signingOut = false;
-      window.shSignOut = function () {
-        if (signingOut) return;
-        signingOut = true;
-        try { localStorage.removeItem('apiKey'); } catch (e) {} // the old app's key, if one is left
-        var leave = function () { location.replace('/'); };
-        fetch('/v1/auth/signout', { method: 'POST', headers: { 'X-SH-CSRF': '1', 'Content-Type': 'application/json' }, body: '{}', credentials: 'same-origin', keepalive: true })
-          .then(leave, function () {
-            if (window.shAlert) window.shAlert({ title: 'The server could not be reached to sign you out.', body: 'Try again in a minute. If this is a shared computer, close the browser.' }).then(leave);
-            else leave();
-          });
-      };
-      Array.prototype.forEach.call(header.querySelectorAll('[data-sh-signout]'), function (b) {
-        b.addEventListener('click', function () { window.shSignOut(); });
-      });
-
-      acctBtn.addEventListener('click', function () { setMenu(acctMenu.hidden); });
-      document.addEventListener('click', function (e) {
-        if (!acctMenu.hidden && !acctBtn.parentNode.contains(e.target)) setMenu(false);
-      });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !acctMenu.hidden) { setMenu(false); acctBtn.focus(); }
-      });
-
-      
-      
-      
-      // A page shown again from the browser's cache asks the server once more.
-      window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
-      
-      
-      
-      
-      var btn = document.getElementById('theme-toggle');
-      var tmenu = document.getElementById('sh-theme-menu');
-      var ICONS = {
-        light: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5.1 5.1l1.4 1.4M17.5 17.5l1.4 1.4M18.9 5.1l-1.4 1.4M6.5 17.5l-1.4 1.4"/></svg>',
-        dark: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
-        system: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>'
-      };
-      var NAMES = { system: 'Match my system', light: 'Light', dark: 'Dark' };
-      var items = tmenu.querySelectorAll('[data-sh-theme]');
-      var paint = function () {
-        var p = window.shTheme ? window.shTheme.pick() : 'system';
-        btn.innerHTML = ICONS[p];
-        btn.setAttribute('aria-label', 'Theme: ' + NAMES[p]);
-        btn.title = 'Theme: ' + NAMES[p];
-        Array.prototype.forEach.call(items, function (it) {
-          it.setAttribute('aria-checked', it.getAttribute('data-sh-theme') === p ? 'true' : 'false');
-        });
-      };
-      var setTMenu = function (open) {
-        tmenu.hidden = !open;
-        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      };
-      paint();
-      document.addEventListener('sh-theme', paint);
-      btn.addEventListener('click', function () {
-        var open = tmenu.hidden;
-        setTMenu(open);
-        if (open) (tmenu.querySelector('[aria-checked="true"]') || items[0]).focus();
-      });
-      tmenu.addEventListener('keydown', function (e) {
-        var list = Array.prototype.slice.call(items);
-        var i = list.indexOf(document.activeElement);
-        var n = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 }[e.key];
-        if (n === undefined) return;
-        e.preventDefault();
-        list[(n + list.length) % list.length].focus();
-      });
-      Array.prototype.forEach.call(items, function (it) {
-        it.addEventListener('click', function () {
-          if (window.shTheme) window.shTheme.set(it.getAttribute('data-sh-theme'));
-          paint();
-          setTMenu(false);
-          btn.focus();
-        });
-      });
-      document.addEventListener('click', function (e) {
-        if (!tmenu.hidden && !btn.parentNode.contains(e.target)) setTMenu(false);
-      });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !tmenu.hidden) { setTMenu(false); btn.focus(); }
-      });
-    })();
-  </script>
   <main class="container">
     <div class="eyebrow">Terms</div>
     <h1>Terms of Service</h1>
-    <p class="updated">Simple Host and Simple Hack · last updated 2026-10-01</p>
+    <p class="updated">Simple Hack · last updated 2026-10-01</p>
 
     <div class="note">
       <p><strong>The short version.</strong> This summary is here to help you read. The full terms below are what count.</p>
       <ul>
-        <li>Simple Host is free. It comes as it is, with no promises, and it can change or stop.</li>
+        <li>Simple Hack is free. It comes as it is, with no promises, and it can change or stop.</li>
         <li>What you publish is yours, and so is the responsibility for it. That includes what your sites collect from visitors.</li>
         <li>No illegal content, no stolen work, no scams, no malware, no abuse of children. We remove it and may close your account.</li>
         <li>Intimate images of a person shared without consent come down within 48 hours of a valid request.</li>
-        <li>To report a site, use the <a href="/report">report form</a> or email <a href="mailto:support@simple-host.app">support@simple-host.app</a> with its address and what is wrong.</li>
+        <li>To report a site, use the <a href="/report">report form</a> or email <a href="mailto:{contact}">{contact}</a> with its address and what is wrong.</li>
         <li>Keep your own copies. Sites and data can be lost.</li>
       </ul>
     </div>
 
-    <p>Sites are public and may appear in search engines unless protected by a passcode or named viewers, or taken offline. List on my profile only controls whether a site shows on the owner’s profile page; new sites start off. A site can also ask search engines to stay out with its own robots.txt or noindex meta tag.</p>
+    <p>Sites are public and may appear in search engines unless protected by a passcode or named viewers, or taken offline. A site can also ask search engines to stay out with its own robots.txt or noindex meta tag.</p>
     <h2 id="who">Who we are and what these terms cover</h2>
-    <p>Simple Host is run by Vineet Sriram, an individual (“we”, “us”). These terms are an agreement between you and us.</p>
-    <p>They cover the service at simple-host.app. That includes sites at their <code>&lt;site&gt;.&lt;handle&gt;.simple-host.app</code> addresses, your <code>&lt;handle&gt;.simple-host.app</code> page, the old <code>sites.simple-host.app</code> address, free <code>&lt;name&gt;.simple-host.app</code> addresses, sites on your own domain served by us, the dashboard, the API, and the Simple Host connector for AI apps.</p>
-    <p>They also cover Simple Hack at simple-hack.app, its event pages at <code>&lt;event&gt;.simple-hack.app</code>, team projects at <code>&lt;team&gt;.&lt;event&gt;.simple-hack.app</code>, and its API and connector at <code>https://simple-hack.app/mcp</code>. Organisers are responsible for their event rules and judging decisions; participants are responsible for the projects they publish. The acceptable-use and reporting rules below apply to both services.</p>
-    <p>By using the service you agree to these terms and to our <a href="/privacy.html">Privacy Policy</a>. If you do not agree, do not use Simple Host.</p>
-    <p>Simple Host is also open-source software. These terms do not cover copies of it that other people run themselves, such as a private instance for a hackathon. Whoever runs that copy is responsible for it.</p>
+    <p>Simple Hack is run by Vineet Sriram, an individual (“we”, “us”). These terms are an agreement between you and us.</p>
+    <p>They cover Simple Hack at simple-hack.app, its event pages at <code>&lt;event&gt;.simple-hack.app</code>, team projects at <code>&lt;team&gt;--&lt;event&gt;.simple-hack.app</code>, and its API and connector at <code>https://simple-hack.app/mcp</code>. Organisers are responsible for their event rules and judging decisions; participants are responsible for the projects they publish. The acceptable-use and reporting rules below apply to the service.</p>
+    <p>By using the service you agree to these terms and to our <a href="/privacy.html">Privacy Policy</a>. If you do not agree, do not use Simple Hack.</p>
+    <p>Simple Hack is also open-source software. These terms do not cover copies of it that other people run themselves, such as a private instance for a hackathon. Whoever runs that copy is responsible for it.</p>
 
-    <h2 id="service">What Simple Host is</h2>
-    <p>Simple Host publishes static websites. Each site can also save small amounts of data, such as RSVPs, votes, comments or orders.</p>
-    <p>You can use it from the dashboard, from an AI app through the Simple Host connector (ChatGPT, Claude, Grok and others), from a coding agent with an API key, or through the API.</p>
+    <h2 id="service">What Simple Hack is</h2>
+    <p>Simple Hack runs hackathons and hosts event and team websites. Each site can also save small amounts of data, such as RSVPs, votes, comments or orders.</p>
+    <p>You can use it from the website, from an AI app through the Simple Hack connector (ChatGPT, Claude, Grok and others), from a coding agent with an API key, or through the API.</p>
 
     <h2 id="free">It is free, and it can change</h2>
     <p>There are no paid plans. We do not promise it will stay free.</p>
@@ -210,19 +78,19 @@
     </ul>
 
     <h2 id="ai">AI apps and AI-built sites</h2>
-    <p>When you connect an AI app, it acts for you. It can publish, change and delete your sites and their data. Everything it does counts as done by you. You can disconnect an app at any time from your sites page.</p>
+    <p>When you connect an AI app, it acts for you. It can publish, change and delete your sites and their data. Everything it does counts as done by you. You can disconnect an app at any time from your Account page.</p>
     <p>AI makes mistakes. A site an AI builds may contain wrong facts, broken features, content that belongs to someone else, or forms that collect more than you meant. <strong>Review every site before you publish it and before you share it.</strong> You are responsible for it exactly as if you had written it yourself.</p>
 
     <h2 id="public">What is public</h2>
     <ul>
-      <li><strong>Every page is public unless you put a passcode on the whole site or open it only to people you name.</strong> Anyone with the link can see it. A site open only to named people asks each visitor to sign in with an email you named, and Simple Host can still read the site. A passcode keeps out people who don’t have it, such as search engines, link previews and anyone who finds or is forwarded the link without it. Anyone you give it to can open the site and pass it on. It is not a login, it doesn’t tell you who visited, and it doesn’t make saved data private per person. Pages people already opened may stay in their browser, and Simple Host can still read the site.</li>
+      <li><strong>Every page is public unless you put a passcode on the whole site or open it only to people you name.</strong> Anyone with the link can see it. A site open only to named people asks each visitor to sign in with an email you named, and Simple Hack can still read the site. A passcode keeps out people who don’t have it, such as search engines, link previews and anyone who finds or is forwarded the link without it. Anyone you give it to can open the site and pass it on. It is not a login, it doesn’t tell you who visited, and it doesn’t make saved data private per person. Pages people already opened may stay in their browser, and Simple Hack can still read the site.</li>
       <li><strong>New storage resources are private by default.</strong> Access rules determine who can read, add, edit, and delete KV, SQLite and file data. Public data can be read by visitors who can open the site.</li>
-      <li><strong>Private data has defined access rules.</strong> Owner tools can read visitor rows in owner-readable resources, including records and personal data; each visitor reads only their own rows. The Simple Host operator may access stored data for moderation, security, support, or legal requirements.</li>
+      <li><strong>Private data has defined access rules.</strong> Owner tools can read visitor rows in owner-readable resources, including records and personal data; each visitor reads only their own rows. The Simple Hack operator may access stored data for moderation, security, support, or legal requirements.</li>
     </ul>
     <p>Do not put passwords, secrets or sensitive personal information in a page or in public data.</p>
 
     <h2 id="rules">Acceptable use: what you may not do</h2>
-    <p>You may not use Simple Host to publish, store, link to or send anything that:</p>
+    <p>You may not use Simple Hack to publish, store, link to or send anything that:</p>
     <ul>
       <li>is illegal where you are, or in the United States, or helps someone break the law;</li>
       <li>infringes someone else's copyright, trademark, privacy or other rights;</li>
@@ -244,7 +112,7 @@
       <li>uses manipulated or made-up images, audio or video to deceive people about real events.</li>
     </ul>
     <p>Satire, parody and opinion are fine.</p>
-    <p><strong>Goods and services.</strong> Whether or not it is legal where you are, do not use Simple Host to sell, promote or take orders for: weapons, ammunition or explosives; illegal drugs, drug paraphernalia, or prescription medicines; tobacco, vapes or nicotine; real-money gambling; adult content or sexual services; counterfeit or stolen goods; fake IDs or forged documents; get-rich-quick, pyramid or advance-fee schemes; or loans, debt relief, credit repair, investments or cryptocurrency offerings, unless you are licensed to offer them and say who licensed you. Anything else that needs a licence needs you to have it.</p>
+    <p><strong>Goods and services.</strong> Whether or not it is legal where you are, do not use Simple Hack to sell, promote or take orders for: weapons, ammunition or explosives; illegal drugs, drug paraphernalia, or prescription medicines; tobacco, vapes or nicotine; real-money gambling; adult content or sexual services; counterfeit or stolen goods; fake IDs or forged documents; get-rich-quick, pyramid or advance-fee schemes; or loans, debt relief, credit repair, investments or cryptocurrency offerings, unless you are licensed to offer them and say who licensed you. Anything else that needs a licence needs you to have it.</p>
     <p><strong>Sensitive data.</strong> Your sites may not collect:</p>
     <ul>
       <li>payment card numbers or bank details;</li>
@@ -252,9 +120,9 @@
       <li>government ID numbers, such as Social Security, passport or driver's licence numbers;</li>
       <li>passwords for any service.</li>
     </ul>
-    <p>Simple Host is not built to protect that kind of data. Use a service made for it, such as a payment provider.</p>
-    <p><strong>Names and addresses.</strong> Do not choose a handle, site name or free <code>&lt;name&gt;.simple-host.app</code> address that is misleading. That includes names of brands, companies, banks, government bodies or people you are not, or names that are offensive. Do not say or suggest that Simple Host made, checked or endorses your site.</p>
-    <p><strong>The service itself.</strong> Simple Host is for websites people read. Do not use it:</p>
+    <p>Simple Hack is not built to protect that kind of data. Use a service made for it, such as a payment provider.</p>
+    <p><strong>Names and addresses.</strong> Do not choose an event or team name that is misleading. That includes names of brands, companies, banks, government bodies or people you are not, or names that are offensive. Do not say or suggest that Simple Hack made, checked or endorses your site.</p>
+    <p><strong>The service itself.</strong> Simple Hack is for websites people read. Do not use it:</p>
     <ul>
       <li>as a file store, download mirror, backup or CDN for another site or app, or to serve files hot-linked from elsewhere;</li>
       <li>to mine cryptocurrency in visitors' browsers, or to run any script that uses visitors' devices for something they did not ask for;</li>
@@ -262,16 +130,16 @@
       <li>to hold handles, site names or free addresses you do not use, or to sell or trade them;</li>
       <li>to send email or messages to people who did not ask for them.</li>
     </ul>
-    <p>Do not try to break, overload, probe or get around Simple Host's security or limits, and do not interfere with other people's sites or accounts. Do not create accounts in bulk or by automation. One person per account: do not sell, rent or share your account or keys.</p>
-    <p>Simple Host normally keeps your 4 latest versions. New websites created from the 2026-10-05 deployment have a 200 MB allowance for live files and kept versions; earlier websites have no total cap. Accounts have 1 GB for all website files and versions, including Recently deleted sites until they expire. Saved data and storage resources have their own limits. Operator exceptions apply. Checks happen after pruning and refuse new deploys without removing what is live. Shrink photos to about 1600 px wide, using WebP or JPEG at about 80% quality; phone photos are often 4–12 MB. Keep zip files, installers and videos elsewhere and link to them. Remove files you no longer use. Delete old sites you don't need. Rate limits and size caps apply to everyone. If a site uses far more bandwidth or storage than a normal website, we may limit it or ask you to move it. We tell you first where we can.</p>
-    <p><strong>Security problems.</strong> If you find a weakness in Simple Host, email <a href="mailto:support@simple-host.app">support@simple-host.app</a> with the subject “Security”. Test only against your own sites and data, and give us time to fix it before telling others. We do not act against good-faith reports that follow this.</p>
+    <p>Do not try to break, overload, probe or get around Simple Hack's security or limits, and do not interfere with other people's sites or accounts. Do not create accounts in bulk or by automation. One person per account: do not sell, rent or share your account or keys.</p>
+    <p>Site files, kept versions and saved data have size limits. Shrink photos to about 1600 px wide, using WebP or JPEG at about 80% quality; phone photos are often 4–12 MB. Keep zip files, installers and videos elsewhere and link to them. Remove files you no longer use. Delete old sites you don't need. Rate limits and size caps apply to everyone. If a site uses far more bandwidth or storage than a normal website, we may limit it or ask you to move it. We tell you first where we can.</p>
+    <p><strong>Security problems.</strong> If you find a weakness in Simple Hack, email <a href="mailto:{contact}">{contact}</a> with the subject “Security”. Test only against your own sites and data, and give us time to fix it before telling others. We do not act against good-faith reports that follow this.</p>
 
     <h2 id="children">Child sexual abuse material: zero tolerance</h2>
     <p>We do not allow any content that sexually exploits children, including drawn, AI-generated or edited images. When we find it or are told about it, we remove it, close the account, keep the evidence the law requires, and report it to the National Center for Missing &amp; Exploited Children (NCMEC) and to law enforcement. We do not warn the account first.</p>
 
     <h2 id="intimate-images">Intimate images shared without consent</h2>
     <p>We remove intimate images or videos of a person that were published without their consent. That includes realistic edited or AI-generated ones.</p>
-    <p>If you are the person shown, or you act for them, email <a href="mailto:support@simple-host.app">support@simple-host.app</a> with the subject “Intimate image removal”, or use the <a href="/report">report form</a>. Include:</p>
+    <p>If you are the person shown, or you act for them, email <a href="mailto:{contact}">{contact}</a> with the subject “Intimate image removal”, or use the <a href="/report">report form</a>. Include:</p>
     <ul>
       <li>your signature (typing your full name is enough);</li>
       <li>the exact URL of each image, video or page;</li>
@@ -315,7 +183,7 @@
     <p>You can take orders on a site. Payment happens with a payment provider, such as Stripe, PayPal or a payment link, never by typing card or bank details into a page hosted here. You are the seller. You are responsible for describing the goods honestly, delivering them, refunds, taxes, and the consumer laws where your buyers are. We are not part of the sale.</p>
 
     <h2 id="report">Reporting a site</h2>
-    <p>If a site hosted here is illegal, abusive, a scam, or breaks these terms, use the <a href="/report">report form</a> or email <a href="mailto:support@simple-host.app">support@simple-host.app</a>. Include:</p>
+    <p>If a site hosted here is illegal, abusive, a scam, or breaks these terms, use the <a href="/report">report form</a> or email <a href="mailto:{contact}">{contact}</a>. Include:</p>
     <ul>
       <li>the full address (URL) of the site or page;</li>
       <li>what is wrong with it, and why;</li>
@@ -324,7 +192,7 @@
     <p>For copyright complaints, follow <a href="#copyright">the copyright section below</a> instead.</p>
     <p>For a site that uses your trademark, name or likeness without permission, send the same details as a copyright notice, plus proof you hold the right. We do not judge defamation claims ourselves; for those we act on a court order.</p>
     <p>If someone is in immediate danger, contact your local emergency services first. Reports made in bad faith, or repeated about the same content after we have decided, may be ignored.</p>
-    <p>Police, courts and regulators: email <a href="mailto:support@simple-host.app">support@simple-host.app</a> with the subject “Legal request”. We act on valid legal process. We tell the account holder unless the law forbids it or it would put someone in danger.</p>
+    <p>Police, courts and regulators: email <a href="mailto:{contact}">{contact}</a> with the subject “Legal request”. We act on valid legal process. We tell the account holder unless the law forbids it or it would put someone in danger.</p>
     <p><strong>What happens next.</strong></p>
     <ol>
       <li>We look at every report we receive.</li>
@@ -332,13 +200,13 @@
       <li>Otherwise we decide what to do. We may remove content, limit a site, suspend the account, or do nothing if we find no problem.</li>
       <li>We tell the site owner what we did, as described in <a href="#appeals">If we act against your site or account</a>.</li>
     </ol>
-    <p>We try to act quickly. Simple Host is run by one person, so we cannot promise a response time.</p>
+    <p>We try to act quickly. Simple Hack is run by one person, so we cannot promise a response time.</p>
 
     <h2 id="copyright">Copyright complaints (notice and takedown)</h2>
     <p>We respond to notices of copyright infringement under the US Digital Millennium Copyright Act (DMCA) and similar laws.</p>
-    <p>Our designated agent for copyright notices is Vineet Sriram, Simple Host, registered with the US Copyright Office (DMCA-1081064). The agent's full contact details are listed in the Copyright Office's <a href="https://dmca.copyright.gov/">DMCA Designated Agent Directory</a> under “Simple Host”. Send notices to the address below.</p>
+    <p>Our designated agent for copyright notices is Vineet Sriram, registered with the US Copyright Office (DMCA-1081064). The agent's full contact details are listed in the Copyright Office's <a href="https://dmca.copyright.gov/">DMCA Designated Agent Directory</a> by registration number DMCA-1081064. Send notices to the address below.</p>
     <h3>To report infringement</h3>
-    <p>Email <a href="mailto:support@simple-host.app">support@simple-host.app</a> with the subject “Copyright notice”. Your notice must include:</p>
+    <p>Email <a href="mailto:{contact}">{contact}</a> with the subject “Copyright notice”. Your notice must include:</p>
     <ol>
       <li>your physical or electronic signature (typing your full name is enough);</li>
       <li>the work you say is infringed, or a list if there are several;</li>
@@ -349,13 +217,13 @@
     </ol>
     <p>We may ignore a notice that is missing any of this. We may send a copy of it, including your name and contact details, to the person whose content you reported. Knowingly false claims can make you liable for damages.</p>
     <h3>If your content was removed (counter-notice)</h3>
-    <p>If you believe we removed your content by mistake, or you have permission to use it, email a counter-notice to <a href="mailto:support@simple-host.app">support@simple-host.app</a>. It must include:</p>
+    <p>If you believe we removed your content by mistake, or you have permission to use it, email a counter-notice to <a href="mailto:{contact}">{contact}</a>. It must include:</p>
     <ol>
       <li>your physical or electronic signature;</li>
       <li>what was removed and the URL where it appeared;</li>
       <li>a statement, under penalty of perjury, that you believe in good faith it was removed by mistake or misidentification;</li>
       <li>your name, postal address and phone number;</li>
-      <li>a statement that you consent to the jurisdiction of the federal court for your district (or, if you are outside the US, any judicial district where Simple Host may be found), and that you will accept service of process from the person who sent the original notice.</li>
+      <li>a statement that you consent to the jurisdiction of the federal court for your district (or, if you are outside the US, any judicial district where Simple Hack may be found), and that you will accept service of process from the person who sent the original notice.</li>
     </ol>
     <p>We send your counter-notice to the person who complained. Unless they tell us within 10 business days that they have gone to court, we may restore the content within 10 to 14 business days.</p>
     <h3>Repeat infringers</h3>
@@ -366,7 +234,7 @@
     <ul>
       <li>remove, hide or disable any content or data;</li>
       <li>suspend or close any account or site;</li>
-      <li>take back a handle, site name or free <code>&lt;name&gt;.simple-host.app</code> address, for example if it is misleading, infringes a trademark, or is needed by the platform;</li>
+      <li>take back an event or team name, for example if it is misleading, infringes a trademark, or is needed by the platform;</li>
       <li>read any content or data on the service, including private data, when we need to for moderation, security, support or the law;</li>
       <li>keep and share information with police, courts or authorities when we believe the law requires it, or to protect people or the service;</li>
       <li>keep a copy of removed content and the account's records as evidence, for as long as the law requires or a claim could still be made.</li>
@@ -380,13 +248,13 @@
     <p>Sites and saved data can be lost through outages, bugs, mistakes, or the service closing. Keep your own copies of anything you care about. You can download a whole site, with its saved data, through the API, and everything you have with <strong>Download my data</strong> on your page.</p>
 
     <h2 id="warranty">No warranty</h2>
-    <p>Simple Host is provided “as is” and “as available”, without warranties of any kind, express or implied. That includes any warranty that it is fit for a particular purpose, secure, error-free, always available, or that data will be kept. Some places do not allow these exclusions. There, they apply as far as the law allows.</p>
+    <p>Simple Hack is provided “as is” and “as available”, without warranties of any kind, express or implied. That includes any warranty that it is fit for a particular purpose, secure, error-free, always available, or that data will be kept. Some places do not allow these exclusions. There, they apply as far as the law allows.</p>
 
     <h2 id="liability">Limit on our liability</h2>
     <p>As far as the law allows:</p>
     <ul>
       <li>We are not liable for indirect, incidental, special, consequential or punitive losses, or for lost profits, revenue, data, goodwill or business, even if we knew they were possible.</li>
-      <li>Our total liability to you for all claims about Simple Host is limited to the greater of the amount you paid us in the 12 months before the claim (which, while the service is free, is zero) or US $50.</li>
+      <li>Our total liability to you for all claims about Simple Hack is limited to the greater of the amount you paid us in the 12 months before the claim (which, while the service is free, is zero) or US $50.</li>
     </ul>
     <p>These limits apply whatever the legal theory. Nothing in these terms limits liability that the law does not allow to be limited, such as for fraud or, in some countries, for death or personal injury caused by negligence.</p>
 
@@ -395,15 +263,15 @@
 
     <h2 id="ending">Ending things</h2>
     <ul>
-      <li>You can delete any of your sites at any time. Deleting moves the site to Recently deleted, restorable for 7 days; after that every version and its saved data are removed. Copies in our backups are gone within about 14 days.</li>
-      <li>To close your account, choose <strong>Delete my account</strong> in the <strong>Your data</strong> section of your page. It deletes the account and all its data at once, and cannot be undone. Choose <strong>Download my data</strong> first to keep a copy.</li>
+      <li>You can delete any of your sites at any time. Deleting moves the site to Recently deleted, restorable for 7 days; after that every version and its saved data are removed.</li>
+      <li>To close your account, choose <strong>Delete account</strong> in <strong>Account</strong>. If you are the only organiser of a running event, add another organiser or end the event first. Your account is removed. Event records and team projects can remain. Choose <strong>Download my data</strong> first to keep a copy.</li>
       <li>We may suspend or close your account at any time, including if you break these terms or we stop the service.</li>
       <li>If we stop the service entirely, we will try to give notice so you can save your content.</li>
     </ul>
     <p>The sections on your content licence, visitor data, no warranty, limit on liability, indemnity, and disputes continue after your account ends.</p>
 
     <h2 id="changes">Changes to these terms</h2>
-    <p>We may update these terms. The date at the top shows the latest version. For changes that take away rights or add duties, we give at least 14 days' notice by email or on the site before they take effect, unless the law or a safety problem needs the change sooner. Other changes take effect when posted. If you keep using Simple Host after a change takes effect, you accept the new terms. If you do not agree, stop using the service.</p>
+    <p>We may update these terms. The date at the top shows the latest version. For changes that take away rights or add duties, we give at least 14 days' notice by email or on the site before they take effect, unless the law or a safety problem needs the change sooner. Other changes take effect when posted. If you keep using Simple Hack after a change takes effect, you accept the new terms. If you do not agree, stop using the service.</p>
 
     <h2 id="law">Disputes and governing law</h2>
     <p>These terms are governed by the laws of the State of California, USA, without regard to conflict-of-law rules. Any dispute will be decided only in the courts of the state and federal courts located in California, and you and we agree to their jurisdiction. If you are a consumer, you keep any protections the law of your country gives you that cannot be waived.</p>
@@ -411,7 +279,7 @@
 
     <h2 id="general">General</h2>
     <ul>
-      <li><strong>Entire agreement.</strong> These terms and the <a href="/privacy.html">Privacy Policy</a> are the whole agreement between you and us about Simple Host.</li>
+      <li><strong>Entire agreement.</strong> These terms and the <a href="/privacy.html">Privacy Policy</a> are the whole agreement between you and us about Simple Hack.</li>
       <li><strong>Severability.</strong> If any part is found unenforceable, it is limited as little as needed, and the rest stays in force.</li>
       <li><strong>No waiver.</strong> If we do not enforce a term right away, we can still enforce it later.</li>
       <li><strong>Transfer.</strong> You may not transfer these terms. We may transfer them, for example to a company that takes over the service.</li>
@@ -420,7 +288,7 @@
     </ul>
 
     <h2 id="contact">Contact</h2>
-    <p>Email <a href="mailto:support@simple-host.app">support@simple-host.app</a> for questions about these terms, reports, and copyright notices. To report a page, you can also use the <a href="/report">report form</a>. For help using the service, see <a href="/support">Support</a>. How we handle personal data is in the <a href="/privacy.html">Privacy Policy</a>.</p>
+    <p>Email <a href="mailto:{contact}">{contact}</a> for questions about these terms, reports, and copyright notices. To report a page, you can also use the <a href="/report">report form</a>. For help using the service, see <a href="/support">Support</a>. How we handle personal data is in the <a href="/privacy.html">Privacy Policy</a>.</p>
   </main>
   <!--sh:footer-->
 </body>

@@ -19,6 +19,7 @@
   .btn-primary:hover{background:var(--accent-hover);color:#fff}
   .nf form{display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:center}
 </style>
+<link rel="stylesheet" href="/hack/account.css"><script src="/hack/account.js" defer></script>
 </head>
 <body>
 <div class="pub">
@@ -26,7 +27,7 @@
 <header class="pub-top">
   <a class="wordmark" href="/">simple<b>·</b>hack</a>
   <span class="grow"></span>
-  <a class="btn quiet" href="/directory">Find a hackathon</a>
+  {account}
 </header>
 
 <main class="nf">
@@ -38,6 +39,7 @@
 
 <footer class="pub-foot">
   <span>Made with Simple Hack</span>
+  <a href="/features">Features</a>
   <a href="/privacy.html">Privacy</a>
   <a href="/terms">Terms</a>
   <a href="/report">Report a page</a>

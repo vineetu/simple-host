@@ -147,7 +147,8 @@ function EventScreen({ match }: { match: Match }) {
 }
 
 function PublicFrame({ title, children }: { title: string; children: ReactNode }) {
-  const signedIn = useMe().isSuccess;
+  const me = useMe();
+  const api = useHack();
   return (
     <div className="flex min-h-dvh flex-col">
       <title>{title + " · Simple Hack"}</title>
@@ -155,11 +156,13 @@ function PublicFrame({ title, children }: { title: string; children: ReactNode }
         <a href="/" className="mr-auto inline-flex min-h-11 items-center no-underline">
           <Wordmark />
         </a>
-        {signedIn && (
-          <a href="/events" className="inline-flex min-h-11 items-center px-2 text-ink-soft no-underline hover:text-ink">
-            Home
-          </a>
-        )}
+        <nav aria-label="Account" className="flex flex-wrap items-center justify-end gap-x-2 text-sm text-ink-soft">
+          {me.isSuccess ? <>
+            <a className="inline-flex min-h-11 items-center" href="/events">Your events</a>
+            <a className="inline-flex min-h-11 items-center" href="/account">Account</a>
+            <button className="min-h-11" onClick={async () => { await api.auth.signOut(); location.assign("/"); }}>Sign out</button>
+          </> : me.isError && <a className="inline-flex min-h-11 items-center" href="/signin">Sign in</a>}
+        </nav>
       </header>
       <main className="mx-auto w-full max-w-page flex-1 px-4 pb-8 md:px-6">{children}</main>
     </div>

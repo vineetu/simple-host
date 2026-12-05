@@ -26,7 +26,7 @@
       "onboardingSkill": "./skills/website-deploy/SKILL.md",
       "interface": {
         "displayName": "Simple Host",
-        "shortDescription": "Host and manage your websites",
+        "shortDescription": "Publish and host your websites",
         "longDescription": "Simple Host hosts websites you or your AI have made. Your AI puts the files online through the connector, at an address you can share, and Simple Host keeps them there. Publish a page you have made, update an existing site, or ask to see its saved entries.\n\nEach site can save data: tables, values and files. Rules control who can read, add, change and delete it, and new data is private to you by default. Use an inbox for submissions only you read, bookings each signed-in visitor keeps their own, or public data for content everyone may read. Visitors sign in with Google or an emailed code; no password.\n\nChoose who may open a site: anyone with the link, one passcode, or only people you name by email. Make an older version live again, take a site offline, and restore a deleted site for 7 days. Four recent versions are kept.\n\nConnect your own domain with HTTPS or choose a short name.simple-host.app address. Read visit numbers and top pages, and download a copy of everything.\n\nShare sites with a team: every member publishes and changes the team's sites with their own sign-in.\n\nConnect your Simple Host account through the app's sign-in flow. You can revoke the connection from the Simple Host dashboard. Simple Host is open source, made and run by Vineet Sriram.",
         "developerName": "Vineet Sriram",
         "category": "Productivity",

@@ -201,7 +201,7 @@ X([call("PATCH", "/v1/owners/me", "ana", {"display_name": "Ana"}),
    call("PATCH", "/v1/owners/me", "anon", {"display_name": "x"}),
    call("POST", "/v1/me/push", "ana", {"endpoint": "https://push.example.com/x", "name": "Phone"}),
    call("DELETE", "/v1/me/push/1", "ana"),
-   call("POST", "/v1/me/export", "ana", {}),
+   call("POST", "/v1/me/export", "ana", {}, mail_to="ana@example.com"),
    call("POST", "/v1/me/export", "anon", {}),
    get("/v1/exports/nonsense"),
    call("DELETE", "/v1/me/apps/00000000-0000-0000-0000-000000000000", "ana"),
@@ -338,7 +338,7 @@ T("admin_overview", {"range": "7d"}, who="ops")
 T("admin_overview", note="not operator")
 T("set_hold", {"site": "gone", "owner": "ana", "taken_down": True, "reason": "Again."}, who="ops")
 T("set_hold", {"person": "{{sam_me.id}}", "suspended": False}, who="ops", note="person")
-T("download_my_data", who="ben")
+S({"tool": "download_my_data", "as": "ben", "mail_to": "ben@example.com"})
 T("no_such_tool", note="unknown")
 # old tool names, through compat
 T("create_site", {"site": "oldie", "files": {"index.html": "<h1>old</h1>"}})

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"simplehost/app"
+	cw "simplehost/core/web"
 	"simplehost/products/hack/core"
 	"simplehost/products/hack/web/dist"
 )
@@ -26,6 +27,8 @@ var Files = []struct{ Path, File, Type string }{
 	{"/hack-watch-judge.mp3", "hack-watch-judge.mp3", "audio/mpeg"},
 	{"/hack-watch-organizer.mp3", "hack-watch-organizer.mp3", "audio/mpeg"},
 	{"/hack-watch-participant.mp3", "hack-watch-participant.mp3", "audio/mpeg"},
+	{"/hack/account.css", "hack/account.css", "text/css; charset=utf-8"},
+	{"/hack/account.js", "hack/account.js", "text/javascript; charset=utf-8"},
 	{"/site.css", "site.css", "text/css; charset=utf-8"},
 	{"/hack/kit.css", "hack/kit.css", "text/css; charset=utf-8"},
 	{"/hack/public.css", "hack/public.css", "text/css; charset=utf-8"},
@@ -95,7 +98,7 @@ func mountFiles(a *app.App, r *core.Router) {
 func file(name, ctype string, b []byte) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", ctype)
-		http.ServeContent(w, r, name, started, bytes.NewReader(b))
+		cw.ServeAsset(w, r, name, "", started, b)
 	})
 }
 

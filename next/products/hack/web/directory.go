@@ -86,8 +86,8 @@ func mountDirectory(a *app.App, r *core.Router) {
 			}
 			row := dirRow{Name: ev.Name, URL: core.EventURL(a, ev.Slug), Initials: initials(ev.Name), Color: colour(look.Color)}
 			row.Ink = "#fff"
-			if luminance(row.Color) > 0.45 {
-				row.Ink = "#2b2925"
+			if 1.05/(luminance(row.Color)+0.05) < 4.5 {
+				row.Ink = "#000"
 			}
 			row.Sub = strings.Join(nonEmpty(tagline, dates(ev)), " · ")
 			if hackevents.ApplicationsOpenNow(l.Signup.AcceptNewPeople, l.Signup.Listed, ev.Stage, ev.TakenDown()) {
@@ -101,13 +101,13 @@ func mountDirectory(a *app.App, r *core.Router) {
 		}
 		if err != nil {
 			log.Printf("hack: directory: %v", err)
-			messagePage(w, http.StatusInternalServerError, "Something broke on our side", "Try again in a minute.", "/", "Go to Simple Hack")
+			messagePage(w, req, http.StatusInternalServerError, "Something broke on our side", "Try again in a minute.", "/", "Go to Simple Hack")
 			return
 		}
 		policy(w)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
-		if err := directoryPage.Execute(w, map[string]any{"Groups": groups}); err != nil {
+		if err := directoryPage.Execute(w, map[string]any{"Groups": groups, "Account": accountLinks(signedIn(req))}); err != nil {
 			log.Printf("hack: directory page: %v", err)
 		}
 	}))

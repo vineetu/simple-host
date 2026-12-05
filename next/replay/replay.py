@@ -283,7 +283,7 @@ class Runner:
             self.keys[who] = self.saved[who + "_key"]["key"]
             return
         if "tool" in s:  # one MCP tool call
-            s = {"m": "POST", "path": "/mcp", "as": s.get("as", "ana"), "label": "tool " + s["tool"] + " " + s.get("note", ""),
+            s = {**s, "m": "POST", "path": "/mcp", "as": s.get("as", "ana"), "label": "tool " + s["tool"] + " " + s.get("note", ""),
                  "body": {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": s["tool"], "arguments": s.get("args", {})}},
                  "save": s.get("save")}
         elif "rpc" in s:
@@ -310,6 +310,14 @@ class Runner:
         res, raw = self.send(s.get("m", "GET"), s.get("host", APP), s["path"], s.get("as", "anon"), body, s.get("ctype"),
                              s.get("headers"), s.get("stream"))
         time.sleep(0.02)
+        # An export is mailed by a worker. Associate its mail with the request
+        # that queued it, even when a slow replay spans several worker ticks.
+        if recipient := s.get("mail_to"):
+            deadline = time.monotonic() + 65
+            while not any(m.get("to") == recipient or m.get("to") == [recipient] for m in Catcher.mails[before:]):
+                if time.monotonic() >= deadline:
+                    raise RuntimeError("no download mailed to " + recipient)
+                time.sleep(0.1)
         mails = Catcher.mails[before:]
         self.record(label, res, raw, mails)
         if s.get("save"):

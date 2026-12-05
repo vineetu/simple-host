@@ -4,6 +4,8 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
@@ -21,13 +23,8 @@ import (
 // leak is a mention of, or link to, the other product.
 var leak = regexp.MustCompile(`(?i)simple host|simple-host\.(app|site)|/dashboard\b`)
 
-// legal are the joint legal texts, served unchanged until the owner rules
-// on them: their mentions are counted, not refused.
-var legal = map[string]bool{"/terms": true, "/privacy": true, "/privacy.html": true}
-
 // TestEveryAddress is a scripted GET of every address the package serves:
-// status, type, and no mention of Simple Host (the legal pages' mentions
-// counted); then the app shell loads at every screen's address with every
+// status, type, and no mention of Simple Host; then the app shell loads at every screen's address with every
 // file it names, the skills zip holds the three skills, and the sitemap
 // lists the pages.
 func TestEveryAddress(t *testing.T) {
@@ -52,15 +49,12 @@ func TestEveryAddress(t *testing.T) {
 	for _, name := range web.Film {
 		addresses["/film/"+name] = want{200, map[bool]string{true: "video/", false: "image/jpeg"}[!strings.HasSuffix(name, ".jpg")]}
 	}
-	mentions := map[string]int{}
 	for path, w := range addresses {
 		r := get(path)
 		if r.Status != w.status || !strings.HasPrefix(r.Header.Get("Content-Type"), w.ctype) {
 			t.Errorf("GET %s: %d %s, want %d %s", path, r.Status, r.Header.Get("Content-Type"), w.status, w.ctype)
 		}
-		if n := len(leak.FindAllString(r.Body, -1)); legal[path] {
-			mentions[path] = n
-		} else if n > 0 {
+		if leak.MatchString(r.Body) {
 			m := leak.FindStringIndex(r.Body)
 			t.Errorf("GET %s says %q: ...%s...", path, r.Body[m[0]:m[1]], r.Body[max(0, m[0]-60):min(len(r.Body), m[1]+60)])
 		}
@@ -68,7 +62,23 @@ func TestEveryAddress(t *testing.T) {
 			t.Errorf("GET %s: the chrome is not in", path)
 		}
 	}
-	t.Logf("Simple Host mentions in the legal pages, served unchanged: %v", mentions)
+	for _, path := range []string{"/features", "/features.html"} {
+		body := get(path).Body
+		if strings.Count(body, "<details>") != 9 || !strings.Contains(body, `href="/features" aria-current="page"`) {
+			t.Errorf("%s: incomplete features map", path)
+		}
+	}
+	for _, path := range append([]string{"/hack/themes.css", "/auth.js"}, codePaths()...) {
+		r := get(path)
+		tag := r.Header.Get("ETag")
+		if r.Status != 200 || tag == "" || r.Header.Get("Cache-Control") != "no-cache" {
+			t.Errorf("%s: %d, cache %q, tag %q", path, r.Status, r.Header.Get("Cache-Control"), tag)
+			continue
+		}
+		if again := testkit.Call(t, nobody, "GET", hacktest.App+path, nil, "If-None-Match", tag); again.Status != 304 {
+			t.Errorf("%s: revalidation returned %d", path, again.Status)
+		}
+	}
 	// The owner's films play on the home and companies pages, and seek.
 	for page, film := range map[string]string{"/": "hack-film-", "/companies": "hack-companies-film-"} {
 		if b := get(page).Body; !strings.Contains(b, `id="player"`) || !strings.Contains(b, "/film/"+film+"1280-poster.jpg") {
@@ -92,7 +102,7 @@ func TestEveryAddress(t *testing.T) {
 			t.Fatalf("shell at %s: %d", p, r.Status)
 		}
 		for _, m := range shellFiles.FindAllStringSubmatch(r.Body, -1) {
-			if f := get(m[1]); f.Status != 200 {
+			if f := get(m[1]); f.Status != 200 || !strings.Contains(f.Header.Get("Cache-Control"), "immutable") {
 				t.Errorf("shell file %s: %d", m[1], f.Status)
 			}
 		}
@@ -193,4 +203,60 @@ func TestSignInWays(t *testing.T) {
 	if r := testkit.Call(t, on.Browser(), "GET", hacktest.App+"/signin", nil); !strings.Contains(r.Body, `<meta name="sh-google" content="1"><meta name="sh-company" content="your company account">`) {
 		t.Errorf("both configured: %s", r.Body)
 	}
+}
+
+func codePaths() []string {
+	var paths []string
+	for _, f := range web.Files {
+		if strings.HasSuffix(f.Path, ".css") || strings.HasSuffix(f.Path, ".js") {
+			paths = append(paths, f.Path)
+		}
+	}
+	return paths
+}
+
+// TestWriteCataloguePages captures the mounted routes and the files they load.
+func TestWriteCataloguePages(t *testing.T) {
+	dir := os.Getenv("SH_HACK_PAGES")
+	if dir == "" {
+		t.Skip("SH_HACK_PAGES not set")
+	}
+	k := hacktest.Start(t)
+	client := k.Browser()
+	save := func(name, path string, status int) {
+		t.Helper()
+		r := testkit.Call(t, client, "GET", hacktest.App+path, nil)
+		if r.Status != status {
+			t.Fatalf("GET %s: %d", path, r.Status)
+		}
+		name = filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(name), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte(r.Body), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, page := range web.Pages {
+		if strings.HasSuffix(page.Path, ".html") {
+			continue
+		}
+		save(page.File, page.Path, 200)
+	}
+	save("home.html", "/", 200)
+	event := k.Event(t, "makers", core.Open)
+	if r := k.Call(t, event.Organiser, "PATCH", "/v1/hack/events/makers/directory", map[string]bool{"listed": true}); r.Status != 200 {
+		t.Fatalf("list event: %d", r.Status)
+	}
+	save("directory.html", "/directory", 200)
+	save("notfound.html", "/missing-page", 404)
+	save("setup.html", "/setup", 404)
+	save("account-corner.html", "/account-corner", 200)
+	for _, f := range web.Files {
+		save(f.Path, f.Path, 200)
+	}
+	for _, name := range web.Film {
+		save("film/"+name, "/film/"+name, 200)
+	}
+	save("hack/themes.css", "/hack/themes.css", 200)
 }

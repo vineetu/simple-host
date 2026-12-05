@@ -15,7 +15,6 @@ import (
 	"io/fs"
 	"net/http"
 	"path"
-	"regexp"
 	"strings"
 	"time"
 
@@ -129,7 +128,7 @@ func (h *handler) branded(b []byte) []byte {
 
 // pages are the static pages under /{page}; appPages are the owner app's.
 var pages = map[string]bool{"home": true, "install": true, "docs": true, "terms": true, "privacy": true,
-	"support": true}
+	"support": true, "features": true}
 var appPages = map[string]bool{"signin": true, "admin": true, "dashboard": true}
 
 // page answers /{page}: a page's .html file, or a file at the root
@@ -144,7 +143,7 @@ func (h *handler) page(w http.ResponseWriter, r *http.Request) error {
 	case "robots.txt", "sitemap.xml":
 		return h.seo(w, name)
 	}
-	if name == "llms.txt" || name == "push-sw.js" {
+	if name == "llms.txt" || name == "push-sw.js" || name == "header.js" {
 		return serve(w, r, name, "public, max-age=300")
 	}
 	if appPages[name] {
@@ -168,7 +167,7 @@ func (h *handler) seo(w http.ResponseWriter, name string) error {
 	}
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
-	for _, p := range []string{"/", "/install", "/docs", "/terms", "/privacy", "/support"} {
+	for _, p := range []string{"/", "/install", "/docs", "/features", "/terms", "/privacy", "/support"} {
 		b.WriteString("  <url><loc>" + base + p + "</loc></url>\n")
 	}
 	b.WriteString("</urlset>\n")
@@ -212,24 +211,15 @@ func (h *handler) appFile(w http.ResponseWriter, r *http.Request) error {
 		return cw.NotFound
 	}
 	cache := "public, max-age=3600"
-	if hashed.MatchString(name) {
-		cache = "public, max-age=31536000, immutable"
-	}
-	if name == "sw.js" {
-		cache = "no-cache"
-	}
 	if strings.HasSuffix(name, ".webmanifest") {
 		w.Header().Set("Content-Type", "application/manifest+json")
 	}
 	if !strings.HasSuffix(name, ".png") && !strings.HasSuffix(name, ".woff2") {
 		body = h.branded(h.moved(body))
 	}
-	w.Header().Set("Cache-Control", cache)
-	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(body))
+	cw.ServeAsset(w, r, name, cache, time.Time{}, body)
 	return nil
 }
-
-var hashed = regexp.MustCompile(`^app/[^/]+-[A-Za-z0-9_-]{8}\.(js|css)$`)
 
 func (h *handler) asset(w http.ResponseWriter, r *http.Request) error {
 	return serve(w, r, "assets/"+r.PathValue("file"), "public, max-age=3600")
@@ -250,8 +240,7 @@ func serve(w http.ResponseWriter, r *http.Request, name, cache string) error {
 	if err != nil {
 		return cw.NotFound
 	}
-	w.Header().Set("Cache-Control", cache)
-	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(body))
+	cw.ServeAsset(w, r, name, cache, time.Time{}, body)
 	return nil
 }
 
@@ -268,9 +257,8 @@ func (h *handler) helper(w http.ResponseWriter, r *http.Request) error {
 	}
 	body = h.branded(bytes.ReplaceAll(body, []byte("__SH_APP__"), []byte(scheme+h.a.Config.AppDomain)))
 	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
-	w.Header().Set("Cache-Control", "public, max-age=300")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Write(body)
+	cw.ServeAsset(w, r, "auth.js", "", time.Time{}, body)
 	return nil
 }
 

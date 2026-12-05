@@ -9,8 +9,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=c">
 <link rel="icon" href="/favicon.ico?v=c" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=c">
-<link rel="stylesheet" href="/hack/kit.css">
-<link rel="stylesheet" href="/hack/public.css">
+<link rel="stylesheet" href="/hack-event.css">
+<link rel="stylesheet" href="/hack/account.css"><script src="/hack/account.js" defer></script>
 </head>
 <body>
 <div class="pub">
@@ -18,7 +18,7 @@
 <header class="pub-top">
   <a class="wordmark" href="/">simple<b>·</b>hack</a>
   <span class="grow"></span>
-  <a class="btn quiet" href="/events" id="top-account">Your events</a>
+  {{.Account}}
 </header>
 
 <main>
@@ -28,7 +28,7 @@
   <p>Public events on Simple Hack, from those happening now to past entry showcases. Listed events take applications; an organiser decides on each one.</p>
 </header>
 
-<p class="small"><a href="/events/new">Create an event</a></p>
+<p><a class="btn" href="/events/new">Create an event</a></p>
 {{range .Groups}}
 <section id="{{.ID}}">
   <h2 class="section-title">{{.Title}}</h2>
@@ -42,7 +42,7 @@
       {{- end}}
     </div>
   {{- else}}
-    <div class="empty">Nothing here yet.</div>
+    <div class="r muted">Nothing here yet.</div>
   {{- end}}
   </div>
 </section>
@@ -52,6 +52,7 @@
 
 <footer class="pub-foot">
   <span>Made with Simple Hack</span>
+  <a href="/features">Features</a>
   <a href="/privacy.html">Privacy</a>
   <a href="/terms">Terms</a>
   <a href="/report">Report a page</a>

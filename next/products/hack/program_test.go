@@ -18,12 +18,6 @@ import (
 	"simplehost/products/hack/web/dist"
 )
 
-// frontEndLeaks are the "Simple Host" words still in the built web app's
-// source (web/hack/src), which this phase does not change. Phase 3C fixes
-// them in web/hack/src/screens/website/data.ts (two), organiser-run/EntryDetail.tsx
-// and organiser-setup/eventpage-data.ts, then this list is emptied.
-var frontEndLeaks = []string{"Taken down by Simple Host.", "Simple Host can't accept"}
-
 var leak = regexp.MustCompile(`(?i)simple[ -]?host|simple-host\.(app|site)|/dashboard`)
 
 // TestNothingSaysSimpleHost crawls what the Simple Hack program serves and
@@ -194,11 +188,6 @@ func TestNothingSaysSimpleHost(t *testing.T) {
 	}
 
 	for what, text := range seen {
-		if strings.Contains(what, "/hack/app/") {
-			for _, known := range frontEndLeaks {
-				text = strings.ReplaceAll(text, known, "")
-			}
-		}
 		if m := leak.FindStringIndex(text); m != nil {
 			t.Errorf("%s says %q: ...%s...", what, text[m[0]:m[1]], text[max(0, m[0]-80):min(len(text), m[1]+80)])
 		}

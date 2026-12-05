@@ -58,7 +58,8 @@ type Sites struct {
 	// ID, its OwnerID and Managed set, when the caller may make it.
 	Resolve func(r *http.Request, name, owner string) (*Site, error)
 	// Address is the address of a site the product names ("" for the
-	// platform's own shape), so every answer, tool and mail gives it.
+	// platform's own shape), so every answer, tool and mail gives it. Setting
+	// the hook also fixes addresses: the API refuses domain and short-name changes.
 	Address func(site *Site) string
 
 	mu    sync.Mutex

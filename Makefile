@@ -151,8 +151,10 @@ HACK_DIST := next/products/hack/web/dist/files
 HACK_PAGES := $(abspath $(HACK_WEB)/hack/.catalogue-pages)
 hack-web-pages:
 	rm -rf $(HACK_PAGES)
-	SH_HACK_PAGES=$(HACK_PAGES) go test ./products/hack/public -run TestWriteEventPages -count=1
+	cd next && SH_HACK_PAGES=$(HACK_PAGES) go test ./products/hack/content -run TestWriteEventPages -count=1
+	# Legacy status examples are still in the catalogue.
 	SH_HACK_PAGES=$(HACK_PAGES) go test ./products/hack -run TestWriteCataloguePages -count=1
+	cd next && SH_HACK_PAGES=$(HACK_PAGES) go test ./products/hack/web -run TestWriteCataloguePages -count=1
 
 hack-web-deps:
 	@[ -d $(HACK_WEB)/node_modules ] || ($(HACK_NPM) ci --no-audit --no-fund)

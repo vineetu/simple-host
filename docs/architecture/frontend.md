@@ -228,6 +228,7 @@ check resolves references transitively in both contracts and public files.
 
 The platform feature catalogue is authored in `static/features.json`.
 `products/hack/webassets/features.part.json` carries explicit JSON Pointer
-sets, insertions and removals, plus the product's rendering metadata. The product
-owns its feature-page template; generated product JSON and HTML replace the
-platform files through the same asset precedence used by other product pages.
+sets, insertions and removals for the old server's generated files.
+The rebuilt Simple Hack program serves the hackathon map from
+`next/products/hack/web/static/pages/features.html` at both `/features` and
+`/features.html`. Its public pages link there through the Hack footer.

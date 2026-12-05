@@ -4,7 +4,7 @@
 // static/chrome put in at start), Find a hackathon (/directory, written from
 // the listed events on every request), the page files, the three hackathon
 // skills in one zip, llms.txt, the sitemap and the not-found page. Nothing
-// here names another service; the legal pages are served as they are.
+// here names another service.
 package web
 
 import (
@@ -15,6 +15,8 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"html"
+	"html/template"
+	"io"
 	"io/fs"
 	"net/http"
 	"net/mail"
@@ -77,11 +79,18 @@ func mountApp(a *app.App, r *core.Router) {
 	for _, p := range Screens {
 		r.Extra("web", "GET "+p, page)
 	}
-	files, _ := fs.Sub(dist.Files, "files")
-	assets := http.FileServerFS(files)
-	r.Extra("web", "GET /hack/app/", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-		assets.ServeHTTP(w, req)
+	r.Extra("web", "GET /hack/app/{file...}", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		name := "hack/app/" + req.PathValue("file")
+		body, err := fs.ReadFile(dist.Files, "files/"+name)
+		if err != nil {
+			http.NotFound(w, req)
+			return
+		}
+		// Event pages load their wordmark font from the product origin.
+		if strings.HasSuffix(name, ".woff2") {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+		}
+		web.ServeAsset(w, req, name, "public, max-age=31536000, immutable", started, body)
 	}))
 }
 
@@ -93,20 +102,41 @@ func contact(a *app.App) string {
 	return "hello@" + a.Config.AppDomain
 }
 
-// Pages are the server-written pages by address (SPEC b1 web). The two
-// legal pages are served unchanged.
+// Pages are the server-written pages by address (SPEC b1 web).
 var Pages = []struct{ Path, File string }{
-	{"/get-started", "get-started.html"}, {"/features", "features.html"}, {"/companies", "companies.html"},
+	{"/get-started", "get-started.html"}, {"/features", "features.html"}, {"/features.html", "features.html"}, {"/companies", "companies.html"},
 	{"/hackathons", "hackathons.html"}, {"/watch", "watch.html"}, {"/support", "support.html"}, {"/report", "report.html"},
 	{"/terms", "terms.html"}, {"/privacy", "privacy.html"}, {"/privacy.html", "privacy.html"},
 }
 
+func signedIn(r *http.Request) bool {
+	c := web.CallerOf(r)
+	return c.ID != "" && !c.Visitor()
+}
+
+func accountLinks(in bool) template.HTML {
+	links := `<a href="/signin">Sign in</a>`
+	if in {
+		links = `<a href="/events">Your events</a><a href="/account">Account</a><button type="button" data-sign-out>Sign out</button>`
+	}
+	return template.HTML(`<nav class="hack-account" aria-label="Account">` + links + `</nav>`)
+}
+
 // current are the footer links that mark the page they are on.
-var current = map[string]bool{"/companies": true, "/report": true}
+var current = map[string]bool{"/features": true, "/companies": true, "/report": true}
 
 func mountPages(a *app.App, r *core.Router) {
+	// Event addresses have their own cookies. Only this small navigation frame
+	// reads the account session on the product's origin.
+	r.Extra("web", "GET /account-corner", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Del("X-Frame-Options")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; base-uri 'self'; frame-ancestors 'self' https://*."+a.Config.AppDomain)
+		io.WriteString(w, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Simple Hack account</title><base target="_top"><link rel="stylesheet" href="/hack/account.css"><script src="/hack/account.js" defer></script></head><body class="account-frame">`+string(accountLinks(signedIn(req)))+`</body></html>`)
+	}))
 	for _, p := range Pages {
-		r.Extra("web", "GET "+p.Path, page(render(a, p.File, p.Path)))
+		r.Extra("web", "GET "+p.Path, page(render(a, p.File, strings.TrimSuffix(p.Path, ".html"))))
 	}
 	r.Extra("web", "GET /{$}", page(render(a, "home.html", "/")))
 	// Every other address on the program's own host: the not-found page
@@ -117,7 +147,7 @@ func mountPages(a *app.App, r *core.Router) {
 			web.JSON(w, http.StatusNotFound, web.NotFound)
 			return
 		}
-		messagePage(w, http.StatusNotFound, "Page not found", "The page you’re looking for doesn’t exist.", "/", "Go to Simple Hack")
+		messagePage(w, req, http.StatusNotFound, "Page not found", "The page you’re looking for doesn’t exist.", "/", "Go to Simple Hack")
 	}))
 }
 
@@ -146,29 +176,29 @@ func render(a *app.App, file, path string) []byte {
 
 // page answers a rendered page: never kept, the pages' content policy, its
 // scripts stamped with the nonce, and its header marked signed in when the
-// request carries the person's session (the header's script reads the mark;
-// the session cookie is not readable by a page).
+// request carries the person's session (Get started reads the mark).
 func page(b []byte) http.Handler {
-	in := bytes.Replace(b, []byte(`<header class="sh-header sh-hack">`), []byte(`<header class="sh-header sh-hack" data-signed-in>`), 1)
+	out := bytes.ReplaceAll(b, []byte("{account}"), []byte(accountLinks(false)))
+	in := bytes.Replace(bytes.ReplaceAll(b, []byte("{account}"), []byte(accountLinks(true))), []byte(`<header class="sh-header sh-hack">`), []byte(`<header class="sh-header sh-hack" data-signed-in>`), 1)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		nonce := policy(w)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
-		if c := web.CallerOf(r); c.ID != "" && !c.Visitor() {
+		if signedIn(r) {
 			w.Write(stamp(in, nonce))
 			return
 		}
-		w.Write(stamp(b, nonce))
+		w.Write(stamp(out, nonce))
 	})
 }
 
 // messagePage is Simple Hack's message page (the not-found page): the
 // public event page's frame with one message and one way on. The texts are
 // this package's own, never a caller's.
-func messagePage(w http.ResponseWriter, status int, message, subtext, back, label string) {
+func messagePage(w http.ResponseWriter, r *http.Request, status int, message, subtext, back, label string) {
 	policy(w)
 	b := strings.NewReplacer("{status}", strconv.Itoa(status), "{message}", message, "{subtext}", subtext,
-		"{back}", back, "{label}", label).Replace(string(read(static, "static/pages/message.html")))
+		"{account}", string(accountLinks(signedIn(r))), "{back}", back, "{label}", label).Replace(string(read(static, "static/pages/message.html")))
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Robots-Tag", "noindex")
