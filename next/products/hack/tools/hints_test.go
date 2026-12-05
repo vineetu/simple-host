@@ -72,8 +72,7 @@ func TestHackToolAnnotationsFollowTheRule(t *testing.T) {
 	p := k.Person(t, "auditor")
 	k.Exec(t, "UPDATE people SET operator=true WHERE id=$1", p.ID)
 	listed := mcp(t, k, p, "tools/list", nil)["tools"].([]any)
-	// The platform route test exercises the original handlers, including the
-	// saved-data rows only available here through discovery.
+	// The platform route test exercises the original platform handlers.
 	hints := func(r platformmcp.Tool) testkit.ToolHints {
 		return testkit.ToolHints{ReadOnly: r.ReadOnly, Destructive: r.Destructive, OpenWorld: r.OpenWorld, Idempotent: r.Idempotent}
 	}
@@ -81,19 +80,13 @@ func TestHackToolAnnotationsFollowTheRule(t *testing.T) {
 	for _, r := range platformmcp.HostTools {
 		inherited[r.Name] = hints(r)
 	}
-	catalog := testkit.ToolHints{ReadOnly: true, Idempotent: true}
-	runnable := catalog
 	for _, r := range hacktools.Table().Rows {
 		if !strings.HasPrefix(r.Name, "hack_") {
 			if original, ok := inherited[r.Name]; !ok || original != hints(r) {
 				t.Errorf("%s: hints differ from its platform routes", r.Name)
 			}
 		}
-		if !r.AppOnly {
-			runnable.Include(hints(r))
-		}
 	}
-	inherited["find_tools"], inherited["run_tool"] = catalog, runnable
 	original := k.App.Routes.Platform
 	probe := http.NewServeMux()
 	probe.Handle("POST /mcp", original)

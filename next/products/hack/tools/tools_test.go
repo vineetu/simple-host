@@ -32,7 +32,7 @@ func TestToolTable(t *testing.T) {
 		want = append(want, names...)
 	}
 	platform := map[string]bool{}
-	for _, n := range append(append([]string{}, Platform...), unlistedData...) {
+	for _, n := range Platform {
 		platform[n] = true
 	}
 	for _, r := range tab.Rows {

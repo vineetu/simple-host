@@ -16,6 +16,7 @@
 // left standing; the team sees its place and the judge's comment; the
 // organiser downloads the entries zip; an announcement and a team message go
 // both ways; and the only organiser cannot delete their account.
+import { pbkdf2Sync, randomBytes } from "node:crypto";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync, rmSync, copyFileSync } from "node:fs";
 import http from "node:http";
@@ -36,6 +37,8 @@ const PG = "sh-next-test";
 const DB = "hk3_" + Date.now().toString(36);
 const HOST = "hack.test";
 const APP = "https://" + HOST;
+const reviewerEmail = "reviewer@example.test";
+const reviewerPassword = randomBytes(24).toString("base64url");
 let PORT = 0;
 let server: ChildProcess;
 let mailer: http.Server;
@@ -56,12 +59,12 @@ function freePort(): Promise<number> {
 }
 
 /** get is one GET straight to the program (signed out), on host. */
-function get(path: string, host = HOST): Promise<{ status: number; body: string }> {
+function get(path: string, host = HOST): Promise<{ status: number; body: string; location?: string }> {
   return new Promise((resolve, reject) => {
     const req = http.request({ host: "127.0.0.1", port: PORT, method: "GET", path, headers: { host, "x-forwarded-proto": "https" } }, (res) => {
       let b = "";
       res.on("data", (c) => (b += c));
-      res.on("end", () => resolve({ status: res.statusCode!, body: b }));
+      res.on("end", () => resolve({ status: res.statusCode!, body: b, location: res.headers.location }));
     });
     req.on("error", reject);
     req.end();
@@ -119,7 +122,11 @@ test.beforeAll(async () => {
     env: { ...process.env, GOFLAGS: "-p=2" },
   });
   psql(`CREATE DATABASE ${DB}`);
+  const salt = randomBytes(16);
+  const key = pbkdf2Sync(reviewerPassword, salt, 600_000, 32, "sha256");
   const env: Record<string, string> = {
+    SH_REVIEW_EMAIL: reviewerEmail,
+    SH_REVIEW_PASSWORD_HASH: ["pbkdf2-sha256", 600_000, salt.toString("base64url"), key.toString("base64url")].join("$"),
     PATH: process.env.PATH || "/usr/bin:/bin",
     HOME: process.env.HOME || "/tmp",
     DATABASE_URL: `postgres://postgres:test@127.0.0.1:54329/${DB}?sslmode=disable`,
@@ -239,6 +246,38 @@ async function joinEvent(p: Person, joinPath: string, name: string) {
   await p.page.getByRole("button", { name: "Join event" }).click();
   await expect(p.page).toHaveURL(/\/team(\?|$)/);
 }
+
+test("reviewer signs in during connector approval without email", async ({ browser }) => {
+  const p = await person(browser, "reviewer", 390);
+  await p.page.goto(APP + "/signin");
+  await expect(p.page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(p.page.getByText("Other ways to sign in")).toHaveCount(0);
+  const redirect = "https://example.com/review-callback";
+  const registered = await api<{ client_id: string }>(p, "POST", "/oauth/register", {
+    client_name: "Review App", redirect_uris: [redirect], token_endpoint_auth_method: "none",
+  });
+  expect(registered.status).toBe(201);
+  const next = "/oauth/authorize?" + new URLSearchParams({
+    response_type: "code", client_id: registered.body.client_id, redirect_uri: redirect,
+    code_challenge: randomBytes(32).toString("base64url"), code_challenge_method: "S256",
+  });
+  await p.page.goto(APP + "/signin?hop=visitor&next=" + encodeURIComponent(next));
+  await expect(p.page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(p.page.getByText("Other ways to sign in")).toHaveCount(0);
+  const approval = await get(next);
+  expect(approval.status).toBe(302);
+  expect(approval.location).toMatch(/^\/signin\?next=/);
+  await p.page.goto(APP + approval.location);
+  await p.page.getByText("Other ways to sign in").click();
+  await p.page.getByLabel("Reviewer email").fill(reviewerEmail);
+  await p.page.getByLabel("Password").fill(reviewerPassword);
+  await p.page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(p.page.getByRole("button", { name: "Connect", exact: true })).toBeVisible();
+  await expect(p.page).toHaveURL(APP + next);
+  expect((await api(p, "GET", "/v1/me")).body.email).toBe(reviewerEmail);
+  expect(mails.filter((m) => m.to === reviewerEmail && /\b\d{6}\b/.test(m.text))).toHaveLength(0);
+  await p.ctx.close();
+});
 
 for (const width of [390, 1280]) {
   test(`a whole event, from sign-in to results @${width}`, async ({ browser }) => {

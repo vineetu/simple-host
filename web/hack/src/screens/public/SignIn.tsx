@@ -17,6 +17,7 @@ import type { Verified } from "@/lib/client/auth";
 import { eventHome } from "@/routes/resolve";
 import type { Role } from "@/lib/client";
 import { arrival, useAuth } from "./signin-auth";
+import { ReviewerSignIn } from "./ReviewerSignIn";
 import { BAD_EMAIL, consumeNext, digits, gmailURL, isGmail, landing, message, readNext, validEmail, ways } from "./signin";
 
 function Frame({ children }: { children: ReactNode }) {
@@ -332,6 +333,7 @@ export default function SignIn() {
           We email you a 6-digit code. No password to remember. By continuing you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy</a>.
           {hop && " The site's owners can see the email you sign in with."}
         </Fine>
+        {offer.reviewer && <ReviewerSignIn review={auth.review} busy={busy} setBusy={setBusy} onSuccess={goOn} />}
         {problem}
       </Card>
     </Frame>

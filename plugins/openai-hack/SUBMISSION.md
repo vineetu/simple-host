@@ -17,7 +17,7 @@
 | Brand colors (light / dark) | #a33f31 / #ee8f92 |
 | Composer icon / logo | assets/icon.png / assets/logo.png |
 | Commerce | No |
-| Release notes | Updated organiser, participant and judge workflows for the rebuilt event connector, including deadline-based entries, team sites and in-chat judging. |
+| Release notes | Updated organiser, participant and judge workflows include deadline-based entries, team sites and in-chat judging. Team sites now have individual tools for saved rows, values, files and SQL queries. |
 
 ### Long description
 
@@ -49,15 +49,15 @@ Connect through the Simple Hack sign-in window. Each call uses your permissions 
 
 Choose **With MCP**. Enter server name **simple-hack**, URL **https://simple-hack.app/mcp**, transport **Streamable HTTP**, authentication **OAuth**, dynamic client registration, authorization code with PKCE (S256). Use discovery. The approval button reads **Connect**.
 
-**Scan Tools** on an ordinary account should return **102 tools**, all model-visible. Two open in-chat screens (organiser and judge). The 102 include `find_tools` and `run_tool`. They can reach another 14 saved-data operations omitted from the listing. Operators have three additional rows. There are 119 operations including discovery, unlisted and operator tools. Paste the four annotations and their justifications from `chatgpt-app-submission.json`, keyed by scanned name.
+**Scan Tools** on an ordinary account should return **114 tools**, all model-visible. Two open in-chat screens (organiser and judge). Each of the 14 saved-data operations has its own schema and annotations. Three additional tools require an operator, for 117 tools in total. Paste the four annotations and their justifications from `chatgpt-app-submission.json`, keyed by scanned name.
 
 Upload `dist/simple-hack-openai-skills.zip` on the Skills tab. The full portable package is `dist/simple-hack-openai-plugin.zip`. Three skills ship from the same source as the service’s /skills.zip. Run Hackathon guides organisers, Join Hackathon covers team entry and publishing, and Judge Hackathon covers scoring and conflicts.
 
 ## Reviewer notes
 
-Connect through the Simple Hack sign-in window, sign in to the prepared ordinary reviewer account and choose **Connect**. The Hack sign-in page offers an emailed code and, when configured, Google or company sign-in. Before submission, supply a tested sign-in method the reviewer can complete independently and put its credentials in the private portal fields.
+Start the connector approval flow. In the Simple Hack sign-in window, expand **Other ways to sign in**, enter the reviewer email and password from the private portal fields, then choose **Sign in**. On the approval page, choose **Connect**.
 
-The service implements a reviewer-password endpoint configured by `SH_REVIEW_EMAIL` and `SH_REVIEW_PASSWORD_HASH`. The current Hack sign-in page has no reviewer-password control. If the owner chooses that method, the sign-in page must expose it before review.
+Before submission, configure `SH_REVIEW_EMAIL` and `SH_REVIEW_PASSWORD_HASH` for the prepared ordinary account and test its credentials. The reviewer can then complete approval without receiving an emailed code.
 
 Prepare fictional events for the same account in different roles. For P1 reserve a fresh free slug on each run. For P2 make the reviewer organiser of a draft named review-build-day. For P3 and P4 the reviewer belongs to a team with an editable entry and an unpublished site in review-team-day, in Building before the team deadline. For P5 the reviewer is a judge in review-judging-day during Judging, assigned to eligible team Pixel Pushers, with criteria allowing four points. Restore fixtures or use fresh events for repeats.
 

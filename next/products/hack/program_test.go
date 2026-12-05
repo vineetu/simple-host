@@ -111,7 +111,7 @@ func TestNothingSaysSimpleHost(t *testing.T) {
 	mcp("resources/list", nil)
 	mcp("tools/call", map[string]any{"name": "hack_get_event", "arguments": map[string]any{"slug": "night"}})
 	mcp("tools/call", map[string]any{"name": "who_am_i", "arguments": map[string]any{}})
-	mcp("tools/call", map[string]any{"name": "find_tools", "arguments": map[string]any{"query": "saved data rows"}})
+	mcp("tools/call", map[string]any{"name": "list_tables", "arguments": map[string]any{"site": "team-ann", "owner": "night"}})
 	mcp("tools/call", map[string]any{"name": "publish_site", "arguments": map[string]any{"site": "mine", "files": map[string]string{"index.html": "x"}}})
 	for _, p := range []string{"/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"} {
 		if r := get(nobody, "GET", p, nil); r.Status != 200 || !strings.Contains(r.Body, "simple-hack.app") {

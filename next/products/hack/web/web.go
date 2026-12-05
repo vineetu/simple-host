@@ -22,6 +22,7 @@ import (
 	"strings"
 	"time"
 
+	"simplehost/access/signin"
 	"simplehost/app"
 	"simplehost/core/web"
 	"simplehost/products/hack/core"
@@ -53,15 +54,23 @@ func Mount(a *app.App, r *core.Router) {
 // answers the built index.html, which routes on location.pathname.
 func mountApp(a *app.App, r *core.Router) {
 	tpl := template.Must(template.ParseFS(dist.Files, "files/index.html"))
-	var shell bytes.Buffer
-	if err := tpl.Execute(&shell, a.Config); err != nil {
-		panic(err)
+	shells := map[bool][]byte{}
+	for _, reviewer := range []bool{false, true} {
+		var shell bytes.Buffer
+		data := struct {
+			app.Config
+			Review bool
+		}{a.Config, reviewer}
+		if err := tpl.Execute(&shell, data); err != nil {
+			panic(err)
+		}
+		shells[reviewer] = shell.Bytes()
 	}
 	page := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Robots-Tag", "noindex")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(shell.Bytes())
+		w.Write(shells[signin.OfferReviewer(a.Config, req)])
 	})
 	for _, p := range Screens {
 		r.Extra("web", "GET "+p, page)

@@ -170,12 +170,18 @@ func (h *handler) app(w http.ResponseWriter, r *http.Request, cache string) erro
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", cache)
 
+	// The service worker reuses the generic shell for different browser URLs.
+	// Its client checks the destination when it displays the sign-in screen.
+	review := signin.OfferReviewer(h.a.Config, r)
+	if r.URL.Path != "/signin" {
+		review = signin.ReviewOn(h.a.Config)
+	}
 	return appShell.Execute(w, struct {
 		Brand          app.Brand
 		Mark           template.HTML
 		Under          string
 		Google, Review bool
-	}{h.a.Config.Brand, template.HTML(h.a.Config.Brand.Mark), h.under, h.a.Config.GoogleClientID != "", signin.ReviewOn(h.a.Config)})
+	}{h.a.Config.Brand, template.HTML(h.a.Config.Brand.Mark), h.under, h.a.Config.GoogleClientID != "", review})
 }
 
 // appFile is a file of the owner app's build. Names with a content hash

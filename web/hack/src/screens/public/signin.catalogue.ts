@@ -17,6 +17,14 @@ const HOP = "/signin?hop=h-lumbung";
 
 export const entries: Entry[] = [
   { id: "signin.email", title: "Sign in: the emailed code", url: "/signin?next=%2Fevents", api: out() },
+  {
+    id: "signin.reviewer",
+    title: "Sign in: app-directory reviewer",
+    url: "/signin?next=%2Foauth%2Fauthorize",
+    api: out(),
+    before: meta("sh-review", "1"),
+    steps: [{ click: "details summary" }],
+  },
   { id: "signin.google", title: "Sign in: Google or the emailed code", url: "/signin", api: out(), before: meta("sh-google", "1") },
   { id: "signin.company", title: "Sign in: the company sign-in or the emailed code", url: "/signin", api: out(), before: meta("sh-company", "Acme SSO") },
   { id: "signin.bad-email", title: "Sign in: the email does not look right", url: "/signin", api: out(), steps: [{ fill: ["#signin-email", "siti@"] }, { click: "text=Continue" }] },

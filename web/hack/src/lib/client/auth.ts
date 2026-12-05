@@ -7,6 +7,7 @@ export type Verified = { id?: string; email?: string; handle?: string; next?: st
 
 export const requestCode = (call: Call, email: string) => call<{ sent?: boolean }>("POST", "/v1/auth/code", { email });
 export const verify = (call: Call, body: { email?: string; code?: string; hop?: string; confirm?: boolean }) => call<Verified>("POST", "/v1/auth/verify", body);
+export const review = (call: Call, email: string, password: string) => call("POST", "/v1/auth/reviewer", { email, password });
 /** The provider sign-in is a page load, not a call: /v1/auth/oauth/{google|company}?next=… (or ?hop=… for a site's visitor). */
 export const oauthStart = (provider: string, q: { next?: string; hop?: string }) =>
   "/v1/auth/oauth/" + encodeURIComponent(provider) + "?" + new URLSearchParams(q.hop ? { hop: q.hop } : { next: q.next || "/signin" });

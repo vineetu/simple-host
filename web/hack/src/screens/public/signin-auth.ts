@@ -32,6 +32,7 @@ export function useAuth() {
   return useMemo(() => {
     const call = inCatalogue() ? fixtures : plain;
     return {
+      review: (email: string, password: string) => auth.review(call, email, password),
       requestCode: (email: string) => auth.requestCode(call, email),
       verify: (body: Parameters<typeof auth.verify>[1]) => auth.verify(call, body),
       /** who is the person this browser is signed in as, or null. */

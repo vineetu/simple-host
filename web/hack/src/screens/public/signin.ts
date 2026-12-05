@@ -66,11 +66,11 @@ export function consumeNext(search: string = location.search): string {
 }
 
 /** Ways is how else this install signs people in, beside the emailed code (the server fills the page's meta tags). */
-export type Ways = { google: boolean; company: string };
+export type Ways = { google: boolean; company: string; reviewer: boolean };
 
 export function ways(doc: Pick<Document, "querySelector"> = document): Ways {
   const meta = (name: string) => (doc.querySelector(`meta[name="${name}"]`)?.getAttribute("content") || "").trim();
-  return { google: meta("sh-google") === "1", company: meta("sh-company") };
+  return { google: meta("sh-google") === "1", company: meta("sh-company"), reviewer: meta("sh-review") === "1" };
 }
 
 const EMAIL_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;

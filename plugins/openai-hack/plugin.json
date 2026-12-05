@@ -50,7 +50,7 @@
         "logo": "./assets/logo.png"
       },
       "publication": {
-        "release_notes": "Updated organiser, participant and judge workflows for the rebuilt event connector, including deadline-based entries, team sites and in-chat judging."
+        "release_notes": "Updated organiser, participant and judge workflows include deadline-based entries, team sites and in-chat judging. Team sites now have individual tools for saved rows, values, files and SQL queries."
       },
       "review": {
         "commerce": false,

@@ -54,9 +54,9 @@ describe("what the card offers", () => {
     const name = /name="([^"]+)"/.exec(sel)?.[1] || "";
     return name in tags ? ({ getAttribute: () => tags[name] } as unknown as Element) : null;
   } });
-  it("reads Google and the company sign-in from the page", () => {
-    expect(ways(doc({}))).toEqual({ google: false, company: "" });
-    expect(ways(doc({ "sh-google": "1", "sh-company": "Acme SSO" }))).toEqual({ google: true, company: "Acme SSO" });
+  it("reads the sign-in methods offered by the page", () => {
+    expect(ways(doc({}))).toEqual({ google: false, company: "", reviewer: false });
+    expect(ways(doc({ "sh-google": "1", "sh-company": "Acme SSO", "sh-review": "1" }))).toEqual({ google: true, company: "Acme SSO", reviewer: true });
   });
   it("helps with the code", () => {
     expect(digits("12 34-56 7")).toBe("123456");

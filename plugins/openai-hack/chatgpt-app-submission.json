@@ -1408,32 +1408,200 @@
         "idempotent_justification": "Repeating the read changes no state."
       }
     },
-    "find_tools": {
+    "list_rows": {
       "annotations": {
-        "destructiveHint": false,
-        "idempotentHint": true,
+        "readOnlyHint": true,
         "openWorldHint": false,
-        "readOnlyHint": true
+        "destructiveHint": false,
+        "idempotentHint": true
       },
       "justifications": {
-        "read_only_justification": "Find tools for a job outside your list. Returns matching tools and their arguments; call your pick with run_tool.",
+        "read_only_justification": "Reads rows of a table with the caller's rights, as the site's pages do.",
+        "open_world_justification": "Reads only sites the caller may open.",
         "destructive_justification": "Changes nothing.",
-        "open_world_justification": "Returns information to the authorised caller.",
         "idempotent_justification": "Repeating the read changes no state."
       }
     },
-    "run_tool": {
+    "read_row": {
       "annotations": {
-        "destructiveHint": true,
-        "idempotentHint": false,
-        "openWorldHint": true,
-        "readOnlyHint": false
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
       },
       "justifications": {
-        "read_only_justification": "Runs a selected operation with the caller’s permissions, including writes.",
-        "destructive_justification": "The selected operation can replace files, delete data or revoke access.",
-        "open_world_justification": "The selected operation can publish content or send email.",
-        "idempotent_justification": "The selected operation can create a new record, version or invitation."
+        "read_only_justification": "Reads one row by id with the caller's rights.",
+        "open_world_justification": "Reads only sites the caller may open.",
+        "destructive_justification": "Changes nothing.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "add_row": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Adds one row with the caller's rights.",
+        "open_world_justification": "Acts only on sites the caller may open.",
+        "destructive_justification": "Adds a row; nothing is removed or replaced.",
+        "idempotent_justification": "Each call adds a new row."
+      }
+    },
+    "change_row": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Changes columns of one row with the caller's rights.",
+        "open_world_justification": "Acts only on sites the caller may open.",
+        "destructive_justification": "Overwrites the row's old values.",
+        "idempotent_justification": "Applying the same fields again leaves the row in the same state."
+      }
+    },
+    "delete_row": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Deletes one row with the caller's rights.",
+        "open_world_justification": "Acts only on sites the caller may open.",
+        "destructive_justification": "Permanent; the app asks first.",
+        "idempotent_justification": "The row stays deleted."
+      }
+    },
+    "list_values": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Reads named values with the caller's rights; each says whether it is the caller's, not who saved it.",
+        "open_world_justification": "Reads only sites the caller may open.",
+        "destructive_justification": "Changes nothing.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "read_value": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Reads one named value with the caller's rights; it says whether it is the caller's, not who saved it.",
+        "open_world_justification": "Reads only sites the caller may open.",
+        "destructive_justification": "Changes nothing.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "set_value": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Sets one named value with the caller's rights.",
+        "open_world_justification": "Acts only on sites the caller may open.",
+        "destructive_justification": "Replaces the value the key had.",
+        "idempotent_justification": "Repeating the write leaves the same value at the key."
+      }
+    },
+    "delete_value": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Deletes one named value with the caller's rights.",
+        "open_world_justification": "Acts only on sites the caller may open.",
+        "destructive_justification": "Permanent; the app asks first.",
+        "idempotent_justification": "The key stays deleted."
+      }
+    },
+    "list_files": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Lists a namespace's stored files with the caller's rights; each says whether it is the caller's, not who stored it.",
+        "open_world_justification": "Reads only sites the caller may open.",
+        "destructive_justification": "Changes nothing.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "save_file": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Stores one file in a namespace's file store with the caller's rights.",
+        "open_world_justification": "Acts only on sites the caller may open.",
+        "destructive_justification": "Replaces a file already at that path.",
+        "idempotent_justification": "Saving the same contents again leaves the same file at that path."
+      }
+    },
+    "delete_file": {
+      "annotations": {
+        "readOnlyHint": false,
+        "openWorldHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Deletes one stored file with the caller's rights.",
+        "open_world_justification": "Acts only on sites the caller may open.",
+        "destructive_justification": "Permanent; the app asks first.",
+        "idempotent_justification": "The file stays deleted."
+      }
+    },
+    "list_tables": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Reads the tables of a namespace of the owner's site and the space used.",
+        "open_world_justification": "Reads only the person's own site data.",
+        "destructive_justification": "Changes nothing.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "query_sql": {
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Runs one read-only SQL statement on the owner's site data; statements that change anything are refused.",
+        "open_world_justification": "Reads only the person's own site data.",
+        "destructive_justification": "Changes nothing.",
+        "idempotent_justification": "Repeating the read changes no state."
       }
     }
   },

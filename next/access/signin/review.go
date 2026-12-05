@@ -86,6 +86,17 @@ func ReviewOn(cfg app.Config) bool {
 	return err == nil
 }
 
+// OfferReviewer is the sh-review flag for a sign-in page. Both page shells
+// offer the password only when returning to approval, outside a visitor hop.
+func OfferReviewer(cfg app.Config, r *http.Request) bool {
+	if r.URL.Path != "/signin" {
+		return false
+	}
+	q := r.URL.Query()
+	next := q.Get("next")
+	return q.Get("hop") == "" && strings.HasPrefix(next, "/oauth/authorize") && web.LocalPath(next) && ReviewOn(cfg)
+}
+
 func review(cfg app.Config) (string, reviewHash, error) {
 	email := strings.ToLower(strings.TrimSpace(cfg.ReviewEmail))
 	if email == "" || cfg.ReviewPasswordHash == "" {

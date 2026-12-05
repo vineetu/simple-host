@@ -10,11 +10,13 @@ import (
 	"simplehost/products/hack/core/hacktest"
 )
 
-// Compare the kit to an ordinary account's wire listing, including discovery
-// tools added at mount time. Operator and unlisted tools do not go in the portal.
+// Compare the portal kit to the tools an ordinary account can see.
 func TestHackSubmissionToolsMatchChatGPTListing(t *testing.T) {
 	k := hacktest.Start(t)
 	rows := mcp(t, k, k.Person(t, "reviewer"), "tools/list", nil)["tools"].([]any)
+	if len(rows) != 114 {
+		t.Fatalf("Scan Tools returned %d tools, want 114", len(rows))
+	}
 	if path := os.Getenv("EXPORT_HACK_TOOLS"); path != "" {
 		data, err := json.MarshalIndent(rows, "", "  ")
 		if err != nil {
@@ -46,6 +48,9 @@ func TestHackSubmissionToolsMatchChatGPTListing(t *testing.T) {
 			continue
 		}
 		name := row["name"].(string)
+		if name == "find_tools" || name == "run_tool" {
+			t.Errorf("%s: the listing must expose each operation directly", name)
+		}
 		want := row["annotations"].(map[string]any)
 		delete(want, "title")
 		entry := kit.Tools[name]
