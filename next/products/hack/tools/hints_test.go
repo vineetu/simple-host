@@ -60,6 +60,9 @@ func routeHints(route testkit.ToolRoute) testkit.ToolHints {
 		h.OpenWorld = strings.Contains(route.Body, `"judging_ends_at":`) // judge reminders
 	case "/organisers", "/applications/{user}/decision", "/team/messages", "/team-messages", "/reminders":
 		h.OpenWorld = true // mail to event members or an invited address
+		if route.Method == "POST" {
+			h.Destructive = true // a sent email cannot be unsent
+		}
 	case "/v1/sites/{site}/notifications":
 		h.OpenWorld = true // deliveries to the caller's URL
 	case "/export/{file}/link":

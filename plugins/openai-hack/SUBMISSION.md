@@ -29,6 +29,8 @@ As a judge, open your queue, read each entry against the rubric and record point
 
 Connect through the Simple Hack sign-in window. Each call uses your permissions in the event. Manage connected apps on your Simple Hack Account page.
 
+Limits: it works only with events on simple-hack.app. Team websites are static files with built-in saved data, so it cannot run server code. It does not sell tickets or take payments.
+
 ### Starter prompts
 
 - What needs my attention in my hackathon?

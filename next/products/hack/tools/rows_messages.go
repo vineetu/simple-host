@@ -22,7 +22,7 @@ func init() {
 	handle("hack_get_team_messages", Read, "Read team messages",
 		"A team's thread with the organisers, newest first: your own team's, or for organisers the team named.",
 		in("slug!", slug, "team", str("Organisers: the team's slug.")), out("messages", list("The thread.", msg)), teamThread)
-	handle("hack_message_team", Change|External, "Message the organisers or teams",
+	handle("hack_message_team", Destructive|External, "Message the organisers or teams",
 		"A teammate writes to the organisers; an organiser writes to one or more teams (team_ids), each message landing in that team's thread only. The other side is emailed if their email updates are on.",
 		in("slug!", slug, "text!", str("The message, at most 1000 characters."), "team_ids", list("Organisers: 1 to 25 team ids.", str("A team's id."))),
 		out("sent", integer("Threads written to.")), sendThread)

@@ -36,7 +36,7 @@ func init() {
 		at("PUT", E+"/registration", "questions", "approval_required", "applications_open"), "join_code", "judge_code", "join_url", "judge_url")
 	handle("hack_regenerate_code", Destructive, "Make a new link", "Make a new join or judge link; the old one stops working. Ask first.",
 		in("slug!", slug, "kind!", enum("Which link.", "join", "judge")), out("kind", str("Which link."), "code", str("Its code."), "url", str("The new link.")), at("POST", E+"/codes/{kind}"), "code", "url")
-	handle("hack_invite_organiser", Change|External, "Invite an organiser", "Invite a co-organiser by email; they accept in Your events.",
+	handle("hack_invite_organiser", Destructive|External, "Invite an organiser", "Invite a co-organiser by email; they accept in Your events.",
 		in("slug!", slug, "email!", str("Their email address.")), out("invited", str("The email invited."), "id", str("The invitation's id.")), at("POST", E+"/organisers", "email"))
 	handle("hack_remove_organiser", Destructive|Repeatable, "Remove an organiser", "Remove a co-organiser. The last organiser stays. Ask first.",
 		in("slug!", slug, "user!", str("The organiser's id.")), out("removed", boolean("Done.")), at("DELETE", E+"/organisers/{user}"))

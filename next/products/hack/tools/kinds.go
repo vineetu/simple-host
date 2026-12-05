@@ -15,7 +15,7 @@ type Kind int
 const (
 	Read        Kind = 1 << iota // reads only
 	Change                       // changes Simple Hack's data
-	Destructive                  // removes or takes something away
+	Destructive                  // removes or takes something away, or sends mail that cannot be unsent
 	External                     // publishes content, enables outside access or sends mail
 	Repeatable                   // repeating the write has no further effect
 )
