@@ -27,9 +27,15 @@ func TestSignupQuestionsProtectAnswers(t *testing.T) {
 		"Service credentials", "Provide your database credential", "What is your passphrase?", "PIN", "PIN code", "Personal identification number", "Enter your debit card PIN",
 		"One-time code", "Verification code", "Backup codes", "Security code", "2FA code", "Share your login code",
 		"Private key", "Signing key", "SSH key", "Your licence key", "Wallet seed phrase", "Provide your recovery phrase",
-		"Card expiry", "Credit card expiration date", "CVV/CVC", "CVV", "CVC", "Bank routing number", "IBAN",
+		"Card expiry", "Credit card expiration date", "CVV/CVC", "CVV", "CVC", "Bank routing number", "IBAN", "Payment card information", "Credit card", "PHI", "Government identifiers",
 		"Social Security number", "SSN", "Passport number", "Government-issued ID", "Taxpayer identification number",
 		"National identity number", "Aadhaar number", "Voter ID number", "Tax file number", "PAN number", "Tax ID", "ITIN", "EIN", "Medical history", "Health details", "Blood group",
+		"Home address", "What is your home street address?", "Residential address", "Your street address",
+		"Provide your precise GPS coordinates", "Enter your current latitude and longitude", "Latitude", "Longitude", "Exact location", "City",
+		"Ethnic origin", "What is your religion?", "Sensitive personal data", "Political opinions", "Trade union membership", "Sexual orientation",
+		"Biometrics", "Biometric data", "Provide your genetic information", "Philosophical beliefs", "Sex life", "Gender identity",
+		"Chat history", "Paste your raw chat transcript", "Prior-turn arrays", "Accumulated conversation context",
+		"IP address", "Provide your session ID", "Query patterns", "Session timestamp", "What is your browsing history?",
 	}
 	allowed := []string{"Which password manager workshop will you attend?", "Will you attend the medical technology workshop?", "Which health track will your team enter?",
 		"Do you have any food allergies?", "What is your T-shirt size?", "Which token economy talk will you join?", "Do you need a parking pass?",
@@ -40,6 +46,9 @@ func TestSignupQuestionsProtectAnswers(t *testing.T) {
 		"What is your team name?", "When will you arrive?", "Which meal do you prefer?", "Dietary restrictions",
 		"Which security track interests you?", "Which health workshop will you attend?", "Do you need step-free access?",
 		"Will you attend the token workshop?", "What size shirt should we order?", "Please share your talk title",
+		"Event venue", "What is the venue street address?", "Which city should host the event?", "Travel and parking needs",
+		"Which mapping workshop will you attend?", "Which session covers GPS coordinates?", "Which workshop covers biometric data?",
+		"Race start time", "Which political science track interests you?", "What time will you arrive?",
 	}
 	for _, group := range []struct {
 		name       string

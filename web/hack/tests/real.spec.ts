@@ -560,7 +560,9 @@ for (const width of [390, 1280]) {
         expect(r.status(), path).toBe(200);
         return r.json();
       };
-      return { page: p.page, call, read };
+      // The local fixture can change the account role while keeping the same event and roster.
+      const setOperator = (enabled: boolean) => psql(`UPDATE people SET operator=${enabled} WHERE email='${p.email}'`, DB);
+      return { page: p.page, call, read, setOperator };
     };
     try {
       await chatJourney(account, width);

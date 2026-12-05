@@ -39,7 +39,12 @@ func TestSavedSignupQuestionsCannotCollectRestrictedAnswers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for i, prompt := range []string{"Enter your GitHub personal access token", "Enter your account recovery code", "Credit card security code"} {
+	for i, prompt := range []string{
+		"Enter your GitHub personal access token", "Enter your account recovery code", "Credit card security code",
+		"Government ID", "Medical history", "Home address", "What is your home street address?",
+		"Provide your precise GPS coordinates", "Enter your current latitude and longitude",
+		"Political opinions", "Provide your genetic information", "Paste your raw chat transcript", "IP address",
+	} {
 		t.Run(prompt, func(t *testing.T) {
 			questions := []arguments{{"id": "q", "prompt": prompt, "required": true}}
 			set := call(t, k, org, "hack_set_registration", arguments{"slug": event.Slug, "questions": questions})

@@ -116,6 +116,8 @@
     keys.forEach(function (k) { if (b && Object.prototype.hasOwnProperty.call(b, k)) out[k] = b[k]; });
     return out;
   }
+  // The People screen combines both rosters and uses the website's display
+  // name and approval labels. Applications is its pending-only list.
   function peopleRows(d) {
     return (d.organisers || []).map(function (p) {
       return Object.assign({}, p, { role: 'organiser', display_name: p.name });
@@ -154,6 +156,8 @@
     route('POST', E + '/assignments/generate', 'hack_assign_judges', function (c) { return { slug: c[0], apply: true }; }),
     route('DELETE', E + '/judging/former-judges/' + SEG, 'hack_delete_former_judge_scores', function (c) { return { slug: c[0], user: c[1] }; }),
     route('GET', E + '/results', 'hack_preview_results', slugOnly),
+    // The website has separate reads for published results and live standings.
+    // Only its judging preview calls the live rows "results".
     route('GET', E + '/judging/preview', 'hack_preview_results', slugOnly, function (d) { return Object.assign({}, d, { results: d.standings }); }),
     route('POST', E + '/results/publish', 'hack_publish_results', function (c, b) { return Object.assign({ slug: c[0] }, pick(b, ['rank_overrides'])); })
   ];
@@ -271,7 +275,7 @@
       ui: ui,
       event: state.orgData || {},
       // ctx.me is GET E's me, when it carries one.
-      me: { username: 'me', id: (state.orgData && state.orgData.me && state.orgData.me.id) || '', display_name: (state.orgData && state.orgData.me && state.orgData.me.display_name) || '' },
+      me: Object.assign({ username: 'me', id: '', display_name: '' }, state.orgData && state.orgData.me),
       params: paramsObj(params || {}),
       alive: function () { return generation === renderGeneration; },
       // SIM-341: no announcements route here, so organiser-overview.js skips
@@ -307,8 +311,11 @@
     var ev = Object.assign({ slug: data.slug }, view.event || {});
     if (ev.title === undefined) ev.title = ev.name;
     if (ev.submission_deadline === undefined) ev.submission_deadline = ev.deadline;
-    return { event: ev, role: 'organiser', can: view.can || {}, organiser: Object.assign({}, view.organiser), admin_view: false, me: "me" in view ? view.me : {},
-      checklist: view.checklist, next_step: view.next_step };
+    return Object.assign({ role: 'organiser', can: {}, organiser: {}, me: {} }, view, {
+      event: ev,
+      needs_you: ('needs_you' in view && view.needs_you) || [],
+      admin_view: 'admin_view' in view && view.admin_view === true
+    });
   }
   // Re-reads the event through hack_show_organiser itself, the same
   // pattern (and the same reason) as the judge app's refreshEvent: called
@@ -374,6 +381,7 @@
       if (generation !== renderGeneration) return;
       if (guidance.ok && guidance.data.checklist) {
         state.orgData.checklist = guidance.data.checklist;
+        // The card has a separate origin, so website-relative checklist links need the event origin.
         var links = (state.orgData.checklist.items || []).concat([state.orgData.checklist.next]).filter(Boolean);
         links.forEach(function (item) { if (item.link && item.link.href && item.link.href.startsWith('/')) item.link.href = window.__hackOrgOrigin + item.link.href; });
       }

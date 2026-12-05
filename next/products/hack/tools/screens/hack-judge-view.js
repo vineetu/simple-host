@@ -96,12 +96,14 @@
   }
   var SEG = '([^/]+)';
   var E = '/v1/hack/events/' + SEG;
+  // The queue and entry screens share a website card shape: unpack the entry
+  // fields, decode its tools list, resolve the track slug and adapt evidence links.
   function judgeQueue(data) {
     var tracks = state.event && state.event.tracks || [];
     return Object.assign({}, data, { queue: (data.queue || []).map(function (row) {
       var fields = row.fields || {}, evidence = row.evidence || {};
       var tools = fields.tools ? JSON.parse(fields.tools) : [];
-      return Object.assign({}, row, fields, {
+      return Object.assign({}, fields, row, {
         tagline: row.one_line, tools: tools || [],
         track: tracks.find(function (t) { return t.slug === row.track; }),
         video: evidence.video_url ? { url: evidence.video_url } : null,
@@ -115,10 +117,11 @@
     return out;
   }
   var routes = [
+    // The invite screen reads event facts at the top level and prints the organiser byline verbatim.
     route('GET', '/v1/hack/judge/' + SEG, 'hack_preview_link', function (c) { return { kind: 'judge', code: c[0] }; },
-      function (d) { var ev = d.event || {}; return Object.assign({}, d, { slug: ev.slug, title: ev.title || ev.name, organiser_name: d.organiser_name ? "Organised by " + d.organiser_name : "" }); }),
+      function (d) { var ev = d.event || {}; return Object.assign({ slug: ev.slug, title: ev.title || ev.name }, d, { organiser_name: d.organiser_name ? "Organised by " + d.organiser_name : "" }); }),
     route('POST', '/v1/hack/judge/' + SEG, 'hack_accept_link', function (c, b) { return { kind: 'judge', code: c[0], accept_coc: !!(b && b.accept_coc) }; },
-      function (d) { var ev = d.event || {}; return Object.assign({}, d, { slug: ev.slug }); }),
+      function (d) { var ev = d.event || {}; return Object.assign({ slug: ev.slug }, d); }),
     route('GET', E + '/judge/queue', 'hack_get_judge_queue', function (c) { return { slug: c[0] }; }, judgeQueue),
     route('GET', E + '/teams/' + SEG + '/screenshot', 'hack_get_entry_screenshot', function (c) { return { slug: c[0], team: c[1] }; }),
     route('GET', E + '/rubric', 'hack_get_rubric', function (c) { return { slug: c[0] }; }),
@@ -270,6 +273,7 @@
       ui: uiShim,
       event: { event: state.event },
       events: state.memberships,
+      // The invite needs a signed-in marker. The preview supplies the caller's actual account_name.
       me: { username: 'me', display_name: '' },
       params: paramsObj(params || {}),
       // This frame's own CSP is frame-src 'none': judge-scoring.js shows the
@@ -297,13 +301,13 @@
   }
   // eventOf is the event the screens read, from hack_show_judge's answer:
   // GET E's event with the website's names the screens use (title,
-  // submission_deadline), and whether scoring is open, from the queue.
+  // submission_deadline). Older event payloads take scoring_open from the queue.
   function eventOf(data) {
     var view = (data && data.event) || {};
     var ev = Object.assign({ slug: data.slug }, view.event || view);
     if (ev.title === undefined) ev.title = ev.name;
     if (ev.submission_deadline === undefined) ev.submission_deadline = ev.deadline;
-    if (data.queue && data.queue.scoring_open !== undefined) ev.scoring_open = data.queue.scoring_open;
+    if (ev.scoring_open === undefined && data.queue && data.queue.scoring_open !== undefined) ev.scoring_open = data.queue.scoring_open;
     return ev;
   }
   // Re-reads the event through hack_show_judge before every event-backed

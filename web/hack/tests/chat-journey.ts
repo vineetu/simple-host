@@ -5,6 +5,7 @@ import { openCard, screenshot, type Payload } from "./chat-host";
 
 type Account = {
   page: Page;
+  setOperator(enabled: boolean): void;
   read(path: string): Promise<Payload>;
   call(name: string, args: Payload): Promise<{ structuredContent: Payload; isError?: boolean; content: { text?: string }[] }>;
 };
@@ -145,6 +146,37 @@ async function scoreTeams(queue: FrameLocator, width: number) {
   await expect(queue.locator("[data-remove-conflict]")).toHaveCount(0);
 }
 
+// Opening a tab consumes the original show result. Switching tabs asks the
+// adapter to refresh it. Exercise each screen through both paths.
+async function checkOrganiserContext(actor: Account, slug: string, width: number, inspection: boolean | undefined, notice?: string) {
+  const show = await actor.call("hack_show_organiser", { slug });
+  expect((show.structuredContent.event as Payload).admin_view).toBe(inspection);
+  const views = ["overview", "people", "judging"];
+  const check = async (frame: FrameLocator, view: string) => {
+    // A tab change rereads several MCP tools before the navigation is repainted.
+    await expect(frame.locator(`[data-app-view="${view}"]`)).toHaveAttribute("aria-current", "page", { timeout: 20_000 });
+    const banner = frame.getByText(/viewing as (a )?platform admin/i);
+    if (inspection) await expect(banner).toBeVisible();
+    else await expect(banner).toHaveCount(0);
+    const controls = view === "overview" ? ["#ov-change-stage", "#ov-next-move"]
+      : view === "people" ? ["[data-remove-person]"] : ["#jg-conflicts-card button[type=submit]"];
+    for (const selector of controls) {
+      const control = frame.locator(selector).first();
+      if (inspection) await expect(control).toBeDisabled();
+      else await expect(control).toBeEnabled();
+    }
+    if (view === "overview" && notice) await expect(frame.getByText(notice, { exact: false })).toBeVisible();
+  };
+  for (const [i, view] of views.entries()) {
+    const frame = await openCard(actor.page, "organiser", { slug, view }, {}, width === 390 ? "dark" : "light", true);
+    await frame.getByRole("button", { name: "Open fullscreen" }).click();
+    await check(frame, view);
+    const next = views[(i + 1) % views.length];
+    await frame.locator(`[data-app-view="${next}"]`).click();
+    await check(frame, next);
+  }
+}
+
 export async function chatJourney(account: (name: string) => Promise<Account>, width: number) {
   const slug = "chat-" + width;
   const org = await account("chat-orga");
@@ -179,6 +211,20 @@ export async function chatJourney(account: (name: string) => Promise<Account>, w
       for (const p of [member, extra, second]) {
         await run(p, "accept_link", { kind: "join", code: joinCode, accept_coc: true });
       }
+    }
+    if (current === "building") {
+      await run(member, "message_team", { text: "When does the hall open?" });
+      const view = (await run(org, "show_organiser")).event as Payload;
+      const news = (view.needs_you as { kind: string; text: string }[]).find(item => item.kind === "news" && item.text.includes("Builders"));
+      expect(news?.text).toBeTruthy();
+      await checkOrganiserContext(org, slug, width, undefined, news!.text);
+      const inspector = await account("chat-inspector");
+      inspector.setOperator(true);
+      await observeCard(inspector, errors, invoked);
+      await checkOrganiserContext(inspector, slug, width, true);
+      org.setOperator(true);
+      await checkOrganiserContext(org, slug, width, false, news!.text);
+      org.setOperator(false);
     }
     let frame = await open("organiser");
     if (current === "building") {

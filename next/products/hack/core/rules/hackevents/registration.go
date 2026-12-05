@@ -52,14 +52,27 @@ const credential = `(?:(?:api|access|auth|bearer|refresh|session|login)[ -]?)?(?
 	`passwords?|passphrases?|passcodes?|pins?(?:[ -](?:number|code))?|login details|personal identification number`
 const authCode = `(?:otp|mfa|2fa)(?:[ -]codes?)?|(?:one[ -]time|verification|auth(?:entication)?|recovery|backup|security|login|sign[ -]?in|(?:two|multi)[ -]factor(?: authentication)?)[ -](?:codes?|passwords?)`
 const keyOrPhrase = `(?:api|private|secret|signing|access|ssh|licen[cs]e)[ -]?keys?|(?:seed|recovery)[ -]phrases?`
-const payment = `card[ -](?:numbers?|expir(?:y|ation)(?: date| month| year)?|cvv2?|cvc2?|security code)|cvv2?(?:/cvc2?)?|cvc2?|bank account(?: number)?|routing numbers?|iban(?: number)?`
-const governmentID = `(?:government[ -](?:issued[ -])?|voter[ -])(?:id|identifier)(?: number)?|` +
+const payment = `(?:credit|debit|payment) card(?: details| information| data)?|card[ -](?:numbers?|expir(?:y|ation)(?: date| month| year)?|cvv2?|cvc2?|security code)|cvv2?(?:/cvc2?)?|cvc2?|bank account(?: number)?|routing numbers?|iban(?: number)?`
+const governmentID = `(?:government[ -](?:issued[ -])?|voter[ -])(?:ids?|identifiers?)(?: number)?|` +
 	`social security number|ssn(?: number)?|passport(?: number)?|(?:driver(?:['’]s|s)?|driving)[ -]licen[cs]e(?: number)?|` +
 	`national (?:id|identifier|identity(?: card)?|insurance)(?: number)?|` +
 	`(?:tax(?:payer)?|employer) (?:id|identification|identifier)(?: number)?|tax (?:file|reference) number|(?:tin|itin|ein|aadhaar)(?: number)?|pan (?:card|number)`
-const medicalData = `(?:medical|health) (?:diagnos[ie]s|conditions?|history|information|records?|details|status)|diagnos[ie]s|medications?|blood (?:type|group)`
+const medicalData = `phi|(?:medical|health) (?:diagnos[ie]s|conditions?|history|information|data|records?|details|status)|diagnos[ie]s|medications?|blood (?:type|group)`
 
-var restrictedQuestion = regexp.MustCompile(questionStart + qualifiers + `(?:` + credential + `|` + authCode + `|` + keyOrPhrase + `|` + payment + `|` + governmentID + `|` + medicalData + `)` + questionEnd)
+const specialCategory = `race|ethnicity|(?:racial|ethnic) (?:origin|background)|political (?:opinions?|affiliations?)|` +
+	`religion|religious affiliation|(?:religious|philosophical) beliefs?|(?:trade[ -])?union membership|sexual orientation|gender identity|sex life|` +
+	`biometrics|(?:genetic|biometric) (?:data|information|identifiers?)|fingerprints?|(?:(?:regulated )?sensitive(?: personal)?|special[ -]category) data`
+const chatContext = `(?:chat|conversation) (?:history|histories|transcripts?|logs?|context)|prior[ -]turn arrays?|protected context|broad (?:context(?:ual fields?)?|profile data)`
+const trackingData = `ip address(?:es)?|(?:session|trace|request|correlation) ids?|(?:login|session|request|query) timestamps?|(?:query|browsing|search) (?:patterns?|history)|logging metadata|raw prompt text`
+
+// Keep location qualifiers specific to the person. A venue address or a
+// workshop's coordinates are valid logistics even when the same noun is used.
+const personalLocation = `(?:(?:current|personal|exact|precise|home|residential|mailing|postal|street|physical)[ -])*` +
+	`(?:address|city|(?:gps[ -])?(?:coordinates?|location)|latitude(?: (?:and|&) longitude|/longitude)?|longitude)`
+
+var restrictedQuestion = regexp.MustCompile(questionStart + `(?:` + qualifiers + `(?:` +
+	credential + `|` + authCode + `|` + keyOrPhrase + `|` + payment + `|` + governmentID + `|` + medicalData + `|` +
+	specialCategory + `|` + chatContext + `|` + trackingData + `)|` + personalLocation + `)` + questionEnd)
 
 // A workshop, track or talk can have a restricted noun as its subject.
 const sessionNoun = `(?:workshops?|tracks?|talks?|sessions?|topics?)\b`
