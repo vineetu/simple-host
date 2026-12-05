@@ -225,6 +225,11 @@ func (p *People) ByHandle(ctx context.Context, handle string) (Person, error) {
 	return scanPerson(p.DB.QueryRowContext(ctx, `SELECT `+personColumns+` WHERE n.name = $1`, strings.ToLower(handle)))
 }
 
+// ByEmail reads the account for a sign-in address without creating it.
+func (p *People) ByEmail(ctx context.Context, email string) (Person, error) {
+	return scanPerson(p.DB.QueryRowContext(ctx, `SELECT `+personColumns+` WHERE p.email = $1`, strings.ToLower(strings.TrimSpace(email))))
+}
+
 // Ensure returns the person with this email, making them if new. The email
 // is the person: one row per email.
 func (p *People) Ensure(ctx context.Context, email string) (Person, error) {

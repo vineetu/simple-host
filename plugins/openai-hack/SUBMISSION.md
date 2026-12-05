@@ -61,7 +61,9 @@ Start the connector approval flow. In the Simple Hack sign-in window, expand **O
 
 Before submission, configure `SH_REVIEW_EMAIL` and `SH_REVIEW_PASSWORD_HASH` for the prepared ordinary account and test its credentials. The reviewer can then complete approval without receiving an emailed code.
 
-Prepare fictional events for the same account in different roles. For P1 reserve a fresh free slug on each run. For P2 make the reviewer organiser of a draft named review-build-day. For P3 and P4 the reviewer belongs to a team with an editable entry and an unpublished site in review-team-day, in Building before the team deadline. For P5 the reviewer is a judge in review-judging-day during Judging, assigned to eligible team Pixel Pushers, with criteria allowing four points. Restore fixtures or use fresh events for repeats.
+Before each review run, run `hack-review-fixtures reset` with the Simple Hack service configuration, followed by `hack-review-fixtures check`. Check prints one line for each of P1–P5. Use the free slug printed for P1 in the prompt below. Simple Hack permanently retires a deleted event’s address, so after the first Review Jam the tool suggests a numbered address.
+
+The tool prepares review-build-day as the reviewer’s organiser-owned draft. In review-team-day, the reviewer and one sample teammate belong to Study Buddies, with a partially filled entry, an unpublished site and 30 days to build. In review-judging-day, the reviewer can score Pixel Pushers against three five-point criteria.
 
 Event roles determine which data a tool returns. Organisers can see sign-up answers and emails, teammates can see each other’s emails, and judges can see their assigned work. If connector monitoring is enabled, AgentCat receives tool arguments, results, account identifier and timing with designated secret fields omitted. The privacy policy covers these transfers.
 
@@ -77,7 +79,7 @@ The five positive tool sequences passed against a local rebuild. The separate mo
 
 **Expected tools**  hack_create_event
 
-**Expected result**  Creates one draft with slug review-jam and title Review Jam. Reports its returned stage and URL. If the name is taken, offers the suggested free name and waits for approval.
+**Expected result**  Creates one draft with the free slug from reset and title Review Jam. Reports its returned stage and URL. If the name is taken, offers the suggested free name and waits for approval.
 
 ### P2. Open sign-up for an organiser-owned draft.
 

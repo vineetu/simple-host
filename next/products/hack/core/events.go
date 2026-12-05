@@ -233,6 +233,35 @@ func TakeDownEvent(ctx context.Context, a *app.App, tx *sql.Tx, ev Event, on boo
 // first, as DeleteTeam), and its platform team with the event's own site.
 // Its slug stays retired.
 func DeleteEvent(ctx context.Context, a *app.App, tx *sql.Tx, ev Event) error {
+	if err := deleteEventTeams(ctx, a, tx, ev); err != nil {
+		return err
+	}
+	if err := access.Remove(ctx, tx, ev.ID); err != nil {
+		return err
+	}
+	a.Sites.Forget("")
+	return nil
+}
+
+// ResetEvent clears an existing event's programme, entrants and teams in the
+// caller's transaction. Its organiser account, event identity and permanent
+// name reservation survive. The caller must hold the event lock.
+func ResetEvent(ctx context.Context, a *app.App, tx *sql.Tx, ev Event, title string) (Event, error) {
+	name, err := eventTitle(title)
+	if err != nil {
+		return Event{}, err
+	}
+	if err := deleteEventTeams(ctx, a, tx, ev); err != nil {
+		return Event{}, err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM hack_events WHERE id = $1`, ev.ID); err != nil {
+		return Event{}, err
+	}
+	return scanEvent(tx.QueryRowContext(ctx, `INSERT INTO hack_events (id, slug, name, created_at)
+		VALUES ($1, $2, $3, $4) RETURNING `+eventFields, ev.ID, ev.Slug, name, ev.CreatedAt))
+}
+
+func deleteEventTeams(ctx context.Context, a *app.App, tx *sql.Tx, ev Event) error {
 	ts, err := Teams(ctx, tx, ev.ID)
 	if err != nil {
 		return err
@@ -242,10 +271,6 @@ func DeleteEvent(ctx context.Context, a *app.App, tx *sql.Tx, ev Event) error {
 			return err
 		}
 	}
-	if err := access.Remove(ctx, tx, ev.ID); err != nil {
-		return err
-	}
-	a.Sites.Forget("")
 	return nil
 }
 
