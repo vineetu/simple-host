@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,6 +16,7 @@ import (
 	"simplehost/app"
 	"simplehost/core/db"
 	"simplehost/core/testkit"
+	"simplehost/products/hack"
 	"simplehost/products/hack/core"
 	"simplehost/products/hack/core/hacktest"
 	"simplehost/products/hack/web"
@@ -120,6 +122,20 @@ func TestEveryAddress(t *testing.T) {
 			folders = append(folders, dir)
 		}
 	}
+	skill, err := zr.Open("join-hackathon/SKILL.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer skill.Close()
+	guide, err := io.ReadAll(skill)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rule := range []string{"Decline", "sell, promote or facilitate", "credit repair", "noncommercial demo"} {
+		if !strings.Contains(string(guide), rule) {
+			t.Errorf("website instructions omit %q", rule)
+		}
+	}
 	sort.Strings(folders)
 	if strings.Join(folders, " ") != "join-hackathon judge-hackathon run-hackathon" {
 		t.Errorf("skills zip holds %v", folders)
@@ -133,11 +149,20 @@ func TestEveryAddress(t *testing.T) {
 func TestPublishedEventAndAccountInformation(t *testing.T) {
 	k := hacktest.Start(t)
 	for page, facts := range map[string][]string{
-		"/privacy":     {"seven days", "Team messages stay", "180 days without use", "people, entries or results export", "each tool call to AgentCat", "what the app sent and what came back", "your account identifier", "never send passcodes or secrets", "under its own retention policy", "ask us to delete those records"},
+		"/privacy":     {"seven days", "Team messages stay", "180 days without use", "people, entries or results export", "each tool call to AgentCat", "what the app sent and what came back", "your account identifier", "never send passcodes or secrets", "https://agentcat.com/privacy/", "while our project exists", "30 days for export", "delete your tool call records", "Database backups are kept for up to 30 days, then deleted", "https://resend.com/legal/privacy-policy", "https://resend.com/security"},
+		"/terms":       {"account details", "files and saved data", "people, entries or results export", "regardless of licensing", "noncommercial demo"},
 		"/support":     {"account details", "files and saved data", "people, entries or results export"},
-		"/get-started": {"team--event.simple-hack.app", "winners by default", "anonymous judges’ comments"},
+		"/get-started": {"<b>Home</b>", "<b>Settings</b> → <b>Judging</b>", "<b>Event page</b> → <b>Tracks</b>", "choose <b>Connect</b> in the Simple Hack approval window", "team--event.simple-hack.app", "winners by default", "anonymous judges’ comments"},
 	} {
 		body := testkit.Call(t, k.Browser(), "GET", hacktest.App+page, nil)
+		for _, stale := range map[string][]string{
+			"/terms":       {"everything you have", "unless you are licensed"},
+			"/get-started": {"<b>Allow</b>", "<b>Overview</b>", "its <b>Tracks</b> tab"},
+		}[page] {
+			if strings.Contains(body.Body, stale) {
+				t.Errorf("%s still says %q", page, stale)
+			}
+		}
 		for _, fact := range facts {
 			if body.Status != 200 || !strings.Contains(body.Body, fact) {
 				t.Errorf("%s missing %q", page, fact)
@@ -147,7 +172,9 @@ func TestPublishedEventAndAccountInformation(t *testing.T) {
 }
 
 func TestContactIsEscapedInPageTextAndAttributes(t *testing.T) {
-	k := hacktest.Start(t, func(c *app.Config) { c.MailFrom = `Simple Hack <"<b>help</b>"@example.test>` })
+	t.Setenv("SH_SUPPORT_EMAIL", "<b>help</b>@example.test")
+	cfg := hack.Config()
+	k := hacktest.Start(t, func(c *app.Config) { c.SupportEmail = cfg.SupportEmail })
 	const escaped = "&lt;b&gt;help&lt;/b&gt;@example.test"
 	for _, path := range []string{"/privacy", "/terms", "/support", "/report"} {
 		body := testkit.Call(t, k.Browser(), "GET", hacktest.App+path, nil).Body

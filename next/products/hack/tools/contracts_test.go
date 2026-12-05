@@ -33,7 +33,11 @@ func TestEventToolContracts(t *testing.T) {
 		obj := r["structuredContent"].(map[string]any)
 		var textCopy any
 		block := r["content"].([]any)[0].(map[string]any)
-		if json.Unmarshal([]byte(block["text"].(string)), &textCopy) != nil || !reflect.DeepEqual(obj, textCopy) {
+		if name == "hack_get_entry_screenshot" {
+			if block["type"] != "image" || block["data"] != obj["content_base64"] || block["mimeType"] != obj["content_type"] {
+				t.Error("model did not receive the screenshot as an image")
+			}
+		} else if json.Unmarshal([]byte(block["text"].(string)), &textCopy) != nil || !reflect.DeepEqual(obj, textCopy) {
 			t.Errorf("%s: text and structured content differ", name)
 		}
 		if errs := testkit.Validate(schemas[name]["outputSchema"].(map[string]any), obj, "$"); len(errs) > 0 {
@@ -42,10 +46,16 @@ func TestEventToolContracts(t *testing.T) {
 		return obj
 	}
 	const picture = "iVBORw0KGgoAAAANSUhEUgAAAHgAAABACAIAAABeLyRFAAAAnUlEQVR42u3csQ2AIBRAQTFOxih0TkTnKKzBCAxB4w4mENR7PQWXHwINoba+aXw7AtCgBRo0aIEGLdCrdvx58ymXx2uvM5poRwdogQYt0KBBCzRovfwJPvNlbKIdHQINWqBBg9bge/Qnr7cmGrRAgxZo0KAFGrRAgwYt0KBBIwANWqBBgxZo0AINGrRmFHzHZqJBCzRo0AINWqBX7QYGtw73Txnt2gAAAABJRU5ErkJggg=="
-	check(f.Participant, "hack_update_entry", map[string]any{"screenshot_base64": picture})
-	shot := check(f.Organiser, "hack_get_entry_screenshot", map[string]any{"team": f.Team.Slug})
-	if shot["content_base64"] != picture || shot["content_type"] != "image/png" {
-		t.Error("screenshot bytes or type changed")
+	for _, image := range []struct{ mime, data string }{
+		{"image/png", picture},
+		{"image/jpeg", "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AL+AD//Z"},
+		{"image/webp", "UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoCAAIAAUAmJaQAA3AA/vz0AAA="},
+	} {
+		check(f.Participant, "hack_update_entry", map[string]any{"screenshot_base64": image.data})
+		shot := check(f.Organiser, "hack_get_entry_screenshot", map[string]any{"team": f.Team.Slug})
+		if shot["content_base64"] != image.data || shot["content_type"] != image.mime {
+			t.Errorf("%s screenshot bytes or type changed", image.mime)
+		}
 	}
 	if res := call(t, k, k.Person(t, "unrelated"), "hack_get_entry_screenshot", map[string]any{"slug": f.Event.Slug, "team": f.Team.Slug}); res["isError"] != true {
 		t.Error("nonmember received an entry screenshot")
@@ -171,7 +181,8 @@ func TestPublishedToolEffects(t *testing.T) {
 		descriptions[row["name"].(string)] = strings.ToLower(row["description"].(string))
 	}
 	for name, effects := range map[string][]string{
-		"hack_create_team": {"offers", "looking"}, "hack_join_team": {"requests", "deadline", "room"},
+		"hack_create_team": {"participant", "first member", "offers", "looking", "organiser", "empty team"}, "hack_join_team": {"requests", "deadline", "room"},
+		"hack_move_member": {"last member", "entry", "site", "deadline"}, "hack_remove_from_team": {"last member", "entry", "site", "deadline"},
 		"hack_ask_to_join": {"matching invitation", "immediately"}, "hack_invite_to_team": {"matching request", "immediately"},
 		"hack_leave_event": {"entry and site", "judge scores", "last organiser"}, "hack_remove_person": {"entry and site", "judge scores"},
 		"hack_set_event_stage": {"emails judges", "ending is final"}, "hack_invite_organiser": {"email"},

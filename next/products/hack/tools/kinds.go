@@ -1,7 +1,6 @@
 package tools
 
 import (
-	"encoding/base64"
 	"net/url"
 	"strings"
 
@@ -71,7 +70,7 @@ func fill(c *mcp.Call, path string) string {
 func file(path string) Route {
 	return func(c *mcp.Call) (string, string, any, error) {
 		f, err := c.DoFile("GET", fill(c, path), nil)
-		return "", "", map[string]any{"name": f.Name, "content_type": f.Type, "content_base64": base64.StdEncoding.EncodeToString(f.Bytes)}, err
+		return "", "", f, err
 	}
 }
 

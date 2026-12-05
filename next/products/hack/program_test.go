@@ -10,11 +10,13 @@ import (
 	"testing"
 
 	"simplehost/access/teams"
+	"simplehost/app"
 	"simplehost/core/testkit"
 	"simplehost/ops/export"
 	"simplehost/ops/idle"
 	"simplehost/products/hack/core"
 	"simplehost/products/hack/core/hacktest"
+	hackweb "simplehost/products/hack/web"
 	"simplehost/products/hack/web/dist"
 )
 
@@ -28,6 +30,21 @@ var leak = regexp.MustCompile(`(?i)simple[ -]?host|simple-host\.(app|site)|/dash
 // link, idle-site warning). Nothing may say Simple Host, simple-host.app or
 // .site, or /dashboard; and Simple Host's own surfaces are not there.
 func TestNothingSaysSimpleHost(t *testing.T) {
+	t.Run("public pages with shared mail sender", func(t *testing.T) {
+		k := hacktest.Start(t, func(c *app.Config) { c.MailFrom = "Mail <noreply@simple-host.app>" })
+		for _, page := range hackweb.Pages {
+			r := testkit.Call(t, k.Browser(), "GET", hacktest.App+page.Path, nil)
+			if r.Status != 200 || strings.Contains(strings.ToLower(r.Body), "simple-host.app") {
+				t.Errorf("%s: missing page or Simple Host address", page.Path)
+			}
+			switch page.Path {
+			case "/support", "/privacy", "/terms", "/report":
+				if !strings.Contains(r.Body, "mailto:hello@simple-hack.app") {
+					t.Errorf("%s lacks the support mailbox", page.Path)
+				}
+			}
+		}
+	})
 	k := hacktest.Start(t)
 	ctx := context.Background()
 	f := k.Event(t, "night", core.Building)

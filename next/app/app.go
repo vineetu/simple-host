@@ -7,7 +7,6 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
-	stdmail "net/mail"
 	"os"
 	"strings"
 	"time"
@@ -28,8 +27,9 @@ import (
 // its mail sender Config.MailFrom, each stored once. A product program sets
 // its own; FromEnv gives Simple Host's.
 type Brand struct {
-	Name    string // "Simple Host"
-	Support string // where a person gets help, a local path or a full address
+	Name         string // "Simple Host"
+	SupportEmail string // default public mailbox for the brand
+	Support      string // where a person gets help, a local path or a full address
 	// Links and icons used in the shared owner app. Optional links are
 	// omitted when the product does not mount that page.
 	InstallPath, DocsPath, IconPath, TouchIconPath string
@@ -56,7 +56,7 @@ func (b Brand) Slug() string {
 }
 
 // HostBrand is Simple Host's brand.
-var HostBrand = Brand{Name: "Simple Host", Support: "/support",
+var HostBrand = Brand{Name: "Simple Host", Support: "/support", SupportEmail: "support@simple-host.app",
 	InstallPath: "/install", DocsPath: "/docs", IconPath: "/assets/favicon.svg", TouchIconPath: "/app/icon-192.png",
 	Mark:    `<span class="sh-mark"><span class="a">simple</span><i>-</i>host</span>`,
 	Rebuilt: "The service was rebuilt on 25 November 2026.",
@@ -65,15 +65,16 @@ var HostBrand = Brand{Name: "Simple Host", Support: "/support",
 // Config is everything the service reads at start. The URLs of outside
 // services point at the real ones in production and at fakes in tests.
 type Config struct {
-	Brand       Brand
-	Addr        string // where to listen (127.0.0.1:8095)
-	DatabaseURL string
-	DataDir     string // /srv/simple-host-next
-	AppDomain   string // the service's own host, and the older address family
-	SiteDomain  string // the flat address family for new accounts
-	PasscodeKey string // PASSCODE_ENC_KEY, base64 of 32 bytes
-	MailKey     string // Resend
-	MailFrom    string
+	Brand        Brand
+	Addr         string // where to listen (127.0.0.1:8095)
+	DatabaseURL  string
+	DataDir      string // /srv/simple-host-next
+	AppDomain    string // the service's own host, and the older address family
+	SiteDomain   string // the flat address family for new accounts
+	PasscodeKey  string // PASSCODE_ENC_KEY, base64 of 32 bytes
+	MailKey      string // Resend
+	MailFrom     string
+	SupportEmail string // SH_SUPPORT_EMAIL overrides the brand mailbox
 
 	MailURL, TurnstileURL, DNSURL                string
 	TurnstileSiteKey, TurnstileSecret            string // the platform's one spam check key pair
@@ -114,10 +115,10 @@ type Config struct {
 
 // SupportContact is the public mailbox of this install.
 func (c Config) SupportContact() string {
-	if addr, err := stdmail.ParseAddress(c.MailFrom); err == nil {
-		return addr.Address
+	if c.SupportEmail != "" {
+		return c.SupportEmail
 	}
-	return "hello@" + c.AppDomain
+	return c.Brand.SupportEmail
 }
 
 // FromEnv reads the config from the environment, with production defaults.
@@ -136,6 +137,7 @@ func FromEnv() Config {
 		AppDomain:          env("SH_APP_DOMAIN", "simple-host.app"),
 		SiteDomain:         env("SH_SITE_DOMAIN", "simple-host.site"),
 		PasscodeKey:        env("PASSCODE_ENC_KEY", ""),
+		SupportEmail:       env("SH_SUPPORT_EMAIL", ""),
 		MailKey:            env("RESEND_API_KEY", ""),
 		MailFrom:           env("MAIL_FROM", "Simple Host <hello@simple-host.app>"),
 		MailURL:            env("SH_MAIL_URL", "https://api.resend.com/emails"),

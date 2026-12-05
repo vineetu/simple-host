@@ -41,7 +41,14 @@ func Line(s, field string, min, max int) (string, *ValidationError) {
 	return Text(s, field, min, max)
 }
 
-var restrictedQuestion = regexp.MustCompile(`(?i)(?:^(?:your\s+)?|\b(?:enter|paste|share|provide|send|type|what(?: is|'s))\s+(?:(?:your|the|a|an)\s+)?)(?:[\w-]+\s+)?(?:password|passcode|(?:api|private|secret|signing|access)[ -]?key|(?:credit |debit )?card number|government[ -](?:issued[ -])?(?:id|identifier)(?: number)?|social security number|ssn|passport number)(?:[?.:! ]*$|\s+(?:here|below|to (?:register|join))\b)`)
+// Match direct requests for restricted information, including short form labels.
+// An event can still ask which workshop or project track someone wants.
+const questionStart = `(?i)(?:^(?:your\s+)?|\b(?:enter|paste|share|provide|send|type|list|what(?: is|'s| are)|do you have)\s+(?:(?:your|the|a|an|any)\s+)?)`
+const credential = `password|passcode|(?:otp|mfa|2fa)(?: code)?|(?:one[ -]time|authentication|verification|sign[ -]?in|(?:two|multi)[ -]factor(?: authentication)?)[ -](?:code|password)|(?:api|private|secret|signing|access)[ -]?key`
+const personalData = `(?:credit |debit )?card number|government[ -](?:issued[ -])?(?:id|identifier)(?: number)?|social security number|ssn|passport number`
+const medicalData = `(?:medical|health) (?:diagnos[ie]s|conditions?|history|information|records?|details|status)|diagnos[ie]s|medications?`
+
+var restrictedQuestion = regexp.MustCompile(questionStart + `(?:[\w-]+\s+)?(?:` + credential + `|` + personalData + `|` + medicalData + `)(?:[?.:! ]*$|\s+(?:here|below|to (?:register|join))\b)`)
 
 func questionPolicy(prompt string) *ValidationError {
 	if restrictedQuestion.MatchString(prompt) {

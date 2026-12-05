@@ -954,8 +954,8 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Start a team as its first member. This clears your other offers and looking-for-team status.",
-        "destructive_justification": "Starting a team clears the creator’s pending team requests.",
+        "read_only_justification": "Participants start a team as its first member, clearing their other offers and looking-for-team status. Organisers create an empty team to populate.",
+        "destructive_justification": "Joining as the first participant clears that person’s pending team requests and looking status.",
         "open_world_justification": "The operation stays within the account or event.",
         "idempotent_justification": "Creates a new team with its own join link."
       }
@@ -997,7 +997,7 @@
       },
       "justifications": {
         "read_only_justification": "Take someone off a team. Revokes membership and can delete an emptied team.",
-        "destructive_justification": "Revokes membership and can delete an emptied team.",
+        "destructive_justification": "A teammate can remove a member before the team deadline. An organiser can remove one at any time. Removing the last member before the deadline deletes the team, its entry and its site. Ask first.",
         "open_world_justification": "Membership cleanup can remove an emptied team and its public site.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
@@ -1034,13 +1034,13 @@
       "annotations": {
         "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Place a person on a team. Can end membership of the former team.",
-        "destructive_justification": "Can end membership of the former team.",
-        "open_world_justification": "The operation stays within the account or event.",
+        "read_only_justification": "Moves a participant to the selected team.",
+        "destructive_justification": "Before the former team’s deadline, moving its last member deletes that team, its entry and its site.",
+        "open_world_justification": "Moving the last member before the former team’s deadline can remove its public site.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },

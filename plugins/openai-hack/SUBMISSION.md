@@ -4,7 +4,7 @@
 
 | Portal field | Value |
 | --- | --- |
-| Package / version | simple-hack / 1.1.1 |
+| Package / version | simple-hack / 1.1.2 |
 | Display name | Simple Hack |
 | Developer | Vineet Sriram |
 | Category | Productivity |
@@ -67,9 +67,9 @@ The tool prepares review-build-day as the reviewer’s organiser-owned draft. In
 
 Event roles determine which data a tool returns. Organisers can see sign-up answers and emails, teammates can see each other’s emails, and judges can see their assigned work.
 
-For each AI app tool call, we send AgentCat, our monitoring service, the tool name, what the app sent, what came back, the account identifier, the app’s name, the time and how long the call took so we can find what fails and why. We never send passcodes or secrets, and you can email hello@simple-hack.app to ask us to delete the records AgentCat keeps under its retention policy.
+For each AI app tool call, we send AgentCat, our monitoring service, the tool name, what the app sent, what came back, the account identifier, the app’s name, the time and how long the call took so we can find what fails and why. We never send passcodes or secrets, and you can email hello@simple-hack.app to ask us to delete your tool call records. AgentCat retains records while the project exists. Deleting the project starts a 30-day export period before permanent deletion. [AgentCat retention policy](https://agentcat.com/privacy/)
 
-**Owner before submission.** Confirm publisher identity, country availability and the commerce field. Verify reviewer sign-in and fixtures, run all eight conversations in ChatGPT, record the connection and a role-specific workflow, and supply a reviewer-accessible demo URL. Verify the domain, scan the live tools and complete portal attestations. The cases below are expected behaviour.
+**Owner before submission.** The public support mailbox defaults to hello@simple-hack.app. If you set `SH_SUPPORT_EMAIL` to another monitored address, use that address in the reviewer notes above. Confirm publisher identity, country availability and the commerce field. Verify reviewer sign-in and fixtures, run all eight conversations in ChatGPT, record the connection and a role-specific workflow, and supply a reviewer-accessible demo URL. Verify the domain, scan the live tools and complete portal attestations. The cases below are expected behaviour.
 
 The five positive tool sequences passed against a local rebuild. The separate model evaluation passed all 27 scenarios on each of two models. MCPJam passed protocol conformance for 2025-11-25, OAuth for 2025-06-18 and 2025-11-25, negative OAuth, host compatibility and Apps conformance. The repository also pins MCPJam to 2026-07-28 as a release check. The server negotiates a supported revision, so the pinned client fails its protocol handshake and OAuth’s authenticated listTools assertion. The submission requirements do not specify that revision. The OAuth assertion was: `listTools: FAIL — MCP server "__conformance_verify__" doesn't support MCP protocol version 2026-07-28, which this client is pinned to.` This repository check remains open.
 

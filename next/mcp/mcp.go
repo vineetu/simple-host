@@ -415,6 +415,9 @@ func errorCode(res map[string]any) string {
 // result is a route's JSON answer as a tool result. A passcode never goes in
 // it: the passcode screen gets it sealed (passcode.go).
 func result(v any) map[string]any {
+	if f, ok := v.(File); ok {
+		return f.result()
+	}
 	obj, ok := v.(map[string]any)
 	if !ok {
 		obj = map[string]any{"items": v}

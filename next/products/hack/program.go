@@ -41,7 +41,7 @@ import (
 
 // Brand is Simple Hack on its domain.
 func Brand(domain string) app.Brand {
-	return app.Brand{Name: "Simple Hack", Support: "https://" + domain + "/get-started",
+	return app.Brand{Name: "Simple Hack", SupportEmail: "hello@" + domain, Support: "https://" + domain + "/get-started",
 		InstallPath: "/get-started", IconPath: "/favicon.svg", TouchIconPath: "/apple-touch-icon.png",
 		Mark:          `<span class="sh-mark" style="color:#a33f31"><span style="color:#216c6a">simple</span>·hack</span>`,
 		ConsentPowers: "Within your event role, it can read registration answers and emails, decide admissions, manage memberships, email participants, change judging, score entries, publish results and publish, change or delete sites and their saved data.",
