@@ -130,6 +130,17 @@ func TestEveryAddress(t *testing.T) {
 	}
 }
 
+func TestContactIsEscapedInPageTextAndAttributes(t *testing.T) {
+	k := hacktest.Start(t, func(c *app.Config) { c.MailFrom = `Simple Hack <"<b>help</b>"@example.test>` })
+	const escaped = "&lt;b&gt;help&lt;/b&gt;@example.test"
+	for _, path := range []string{"/privacy", "/terms", "/support", "/report"} {
+		body := testkit.Call(t, k.Browser(), "GET", hacktest.App+path, nil).Body
+		if strings.Contains(body, "<b>help</b>") || !strings.Contains(body, `href="mailto:`+escaped+`">`+escaped+`</a>`) || path == "/report" && !strings.Contains(body, `data-support-contact="`+escaped+`"`) {
+			t.Errorf("%s: mailbox was not escaped in every context", path)
+		}
+	}
+}
+
 // TestDirectory is Find a hackathon's rules: only listed events appear,
 // never one in Draft or Ended; Apply shows only while the event takes
 // sign-ups and leads to the Apply screen; the page is written by the

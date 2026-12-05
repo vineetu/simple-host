@@ -185,7 +185,19 @@ export default function SignIn() {
           <Button variant="primary" size="lg" className="mt-3" onClick={() => void confirm()} disabled={busy}>
             Continue
           </Button>
-          <Button asChild size="lg" className="mt-2.5">
+          <Button
+            size="lg"
+            className="mt-2.5"
+            disabled={busy}
+            onClick={() => {
+              setStep("start");
+              setStartMsg("");
+              setTimeout(() => emailRef.current?.focus());
+            }}
+          >
+            Use another email
+          </Button>
+          <Button asChild variant="link" className="mt-2.5">
             <a href="/">Cancel</a>
           </Button>
           {problem}

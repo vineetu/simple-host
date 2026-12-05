@@ -37,7 +37,7 @@ func init() {
 		at("GET", E+"/my-results"))
 	handle("hack_export_entries", Read, "Export entries", "Organisers: a short-lived link to a zip of every entry: per team its card, its screenshot and its site's files, and one sheet of all. Keep it private.",
 		in("slug!", slug), out("url", str("The download link."), "name", str("The file's name."), "expires_at", str("When it stops working.")),
-		at("POST", E+"/export/entries.zip/link"))
+		at("POST", E+"/export/entries.zip/link"), "url")
 	handle("hack_export_results", Read, "Export results", "Organisers: the results spreadsheet: places, totals, track winners, people's choice votes and every judge's points.",
 		in("slug!", slug), out("name", str("The file's name."), "content_type", str("text/csv."), "content_base64", str("The file.")), file(E+"/export/results.csv"))
 	handle("hack_export_people", Read, "Export people", "Organisers: the people spreadsheet: name, email, role, team and sign-up answers. Keep it private.",

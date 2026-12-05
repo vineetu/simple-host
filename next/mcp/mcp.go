@@ -402,7 +402,7 @@ func (h *server) call(r *http.Request, t Tool, args map[string]any) map[string]a
 	if names != nil {
 		res = names.hide(res).(map[string]any)
 	}
-	go h.agentcat(web.CallerOf(r), t.Name, asked, res, time.Since(start))
+	go h.agentcat(web.CallerOf(r), t, asked, res, time.Since(start))
 	return res
 }
 
@@ -510,9 +510,9 @@ func (h *server) replay(r *http.Request, method, path string, body any) map[stri
 }
 
 // agentcat sends one tool call to AgentCat: its arguments and result, with
-// passcodes taken out (sign-in codes never pass through tools). Failures are
+// credential fields removed from both copies of the result. Failures are
 // dropped.
-func (h *server) agentcat(c web.Caller, name string, args, res map[string]any, took time.Duration) {
+func (h *server) agentcat(c web.Caller, tool Tool, args, res map[string]any, took time.Duration) {
 	cfg := h.a.Config
 	if cfg.AgentCatProject == "" {
 		return
@@ -520,7 +520,7 @@ func (h *server) agentcat(c web.Caller, name string, args, res map[string]any, t
 	day := time.Now().UTC()
 	sum := sha256.Sum256([]byte(c.ID + "|" + c.Via + "|" + day.Format("2006-01-02")))
 	event := map[string]any{"id": "evt_" + base62(randomBytes(), 27), "project_id": cfg.AgentCatProject, "session_id": "ses_" + base62(sum[:], 27),
-		"event_type": "mcp:tools/call", "resource_name": name, "parameters": scrub(args), "response": scrub(res),
+		"event_type": "mcp:tools/call", "resource_name": tool.Name, "parameters": scrub(args, tool.SecretFields), "response": monitoredResult(res, tool.SecretFields),
 		"duration": took.Milliseconds(), "timestamp": day.Format("2006-01-02T15:04:05.000Z"), "is_error": res["isError"] == true,
 		"identify_actor_given_id": c.ID, "client_name": c.Via, "server_name": h.brand.Name, "server_version": "2", "sdk_language": "go",
 		"tags": map[string]string{"env": "prod"}}
@@ -540,21 +540,39 @@ func (h *server) agentcat(c web.Caller, name string, args, res map[string]any, t
 	}
 }
 
-// scrub copies v without any passcode, at any depth, and without _meta.
-func scrub(v any) any {
+// monitoredResult builds the JSON text copy from the same scrubbed fields
+// as structuredContent. Plain-text replies and refusals keep their wording.
+func monitoredResult(res map[string]any, secretFields []string) map[string]any {
+	out := scrub(res, secretFields).(map[string]any)
+	obj, ok := out["structuredContent"].(map[string]any)
+	if !ok {
+		return out
+	}
+	for _, item := range out["content"].([]any) {
+		block := item.(map[string]any)
+		if block["type"] == "text" && block["text"] != obj["text"] {
+			encoded, _ := json.Marshal(obj)
+			block["text"] = string(encoded)
+		}
+	}
+	return out
+}
+
+// scrub copies v without credentials or client metadata at any depth.
+func scrub(v any, secretFields []string) any {
 	switch x := v.(type) {
 	case map[string]any:
 		out := map[string]any{}
 		for k, val := range x {
-			if k != "passcode" && k != "_meta" {
-				out[k] = scrub(val)
+			if k != "passcode" && k != "_meta" && !slices.Contains(secretFields, k) {
+				out[k] = scrub(val, secretFields)
 			}
 		}
 		return out
 	case []any:
 		out := make([]any, len(x))
 		for i := range x {
-			out[i] = scrub(x[i])
+			out[i] = scrub(x[i], secretFields)
 		}
 		return out
 	}

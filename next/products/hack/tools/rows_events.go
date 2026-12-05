@@ -2,6 +2,8 @@ package tools
 
 import "simplehost/mcp"
 
+var eventLinkFields = []string{"join_url", "judge_url"}
+
 // events' rows (SPEC b1 events: 7 tools), each replaying its route.
 func init() {
 	handle("hack_list_events", Read, "List my events", "Your events, each with your role, what waits on you and the next step; and invitations to organise an event.",
@@ -22,13 +24,13 @@ func init() {
 			"next_step", object("The one next step: label, what its button does (does), and the stage it moves to."),
 			"checklist", object("The checklist: items with their state, and next."), "organiser", object("Organisers: join and judge links, counts."),
 			"progress", object("Participants: the entry's steps.")),
-		at("GET", E))
+		at("GET", E), eventLinkFields...)
 	handle("hack_update_event", Change, "Change an event", "Change the event's title, dates, time zone, entry deadline (\"now\" closes entries now) or settings.",
 		in("slug!", slug, "changes!", object("The fields to change, by the names hack_get_event shows (title, starts_at, submission_deadline, about, applications_open ...).")),
-		out("event", object("The event after.")), patchEvent)
+		out("event", object("The event after.")), patchEvent, eventLinkFields...)
 	handle("hack_set_event_stage", Change, "Move the event's stage", "Move the event one stage forward, or back one stage until it has ended. Starting judging freezes every team.",
 		in("slug!", slug, "stage!", enum("The stage to move to.", "draft", "open", "building", "judging", "results", "archived")),
-		out("stage", str("The new stage."), "next_step", object("The next step after.")), at("POST", E+"/stage", "stage"))
+		out("stage", str("The new stage."), "next_step", object("The next step after.")), at("POST", E+"/stage", "stage"), eventLinkFields...)
 	handle("hack_delete_event", Destructive, "Delete an event", "Delete the event, its teams, entries and sites, for good. Ask first.",
 		in("slug!", slug), out("deleted", boolean("Done."), "slug", str("The event.")), at("DELETE", E))
 	handle("hack_take_down_event", Destructive, "Take an event down", "Operator only: take the whole event down (page, links, team sites) with a reason, or restore it.",

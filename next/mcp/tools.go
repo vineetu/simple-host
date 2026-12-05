@@ -37,6 +37,7 @@ import (
 type Tool struct {
 	Name, Title, About string
 	Input, Output      map[string]any
+	SecretFields       []string // credential fields omitted from connector monitoring, at any depth
 	ReadOnly           bool
 	Destructive        bool
 	OpenWorld          bool
@@ -217,8 +218,9 @@ var HostTools = []Tool{
 	{Name: "create_upload_link", Title: "Add photos",
 		About: "The photo picker, shown in the chat, where the person adds photos (shrunk on their device) straight to a namespace's file store: photos unless namespace says otherwise. " +
 			"A new photos namespace can be read by anyone who can open the site, and written only by the owner. The answer's url is the same picker as a page, for apps without screens.",
-		Input:  siteIn("namespace", str("Where photos and files go; photos when left out.")),
-		Output: out("url!", oStr, "namespace!", oStr, "expires_at!", oStr), OpenWorld: true, Screen: "photo-picker",
+		SecretFields: []string{"url", "put"},
+		Input:        siteIn("namespace", str("Where photos and files go; photos when left out.")),
+		Output:       out("url!", oStr, "namespace!", oStr, "expires_at!", oStr), OpenWorld: true, Screen: "photo-picker",
 		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("/upload-links", nil)
 			return "POST", p, map[string]any{"kind": "files", "namespace": c.or("namespace", "photos"), "public": c.str("namespace") == ""}, err
@@ -226,8 +228,9 @@ var HostTools = []Tool{
 	{Name: "create_site_upload_link", Title: "Upload a whole site",
 		About: "A one-time link, good for a day, where the person uploads a big site (many photos, a build) as one archive. " +
 			"Using it publishes the archive as a new version: it replaces the site's live files, unless the upload keeps the other files. Ask first.",
-		Input:  siteIn(),
-		Output: out("url!", oStr, "expires_at!", oStr), Destructive: true, OpenWorld: true,
+		SecretFields: []string{"url", "put"},
+		Input:        siteIn(),
+		Output:       out("url!", oStr, "expires_at!", oStr), Destructive: true, OpenWorld: true,
 		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("/upload-links", nil)
 			return "POST", p, map[string]any{"kind": "archive"}, err
@@ -312,23 +315,27 @@ var HostTools = []Tool{
 		Input: siteIn(), Output: outSite, View: siteView, Destructive: true, Idempotent: true, Route: patchSite(map[string]any{"sign_everyone_out": true})},
 	// The passcode screen's own calls (passcode.go): hidden from the model.
 	{Name: "passcode_screen_open", Title: "Passcode screen: open", AppOnly: true,
-		About:    "The passcode screen's first call: the site's passcode state and, with client_key, a sealed session.",
-		Input:    siteIn("client_key", str("The screen's P-256 public key, base64url.")),
-		Output:   out("site!", oStr, "owner!", oStr, "passcode_protected!", oBool, "server_key!", oStr, "session", oStr),
-		ReadOnly: true, Idempotent: true, Route: passcodeStep("begin")},
+		About:        "The passcode screen's first call: the site's passcode state and, with client_key, a sealed session.",
+		SecretFields: []string{"client_key", "server_key", "session"},
+		Input:        siteIn("client_key", str("The screen's P-256 public key, base64url.")),
+		Output:       out("site!", oStr, "owner!", oStr, "passcode_protected!", oBool, "server_key!", oStr, "session", oStr),
+		ReadOnly:     true, Idempotent: true, Route: passcodeStep("begin")},
 	{Name: "passcode_screen_show", Title: "Passcode screen: show", AppOnly: true,
-		About:    "Show the site's passcode in the screen, sealed for it alone, so it never enters the chat.",
-		Input:    siteIn("session!", str("The session passcode_screen_open gave.")),
-		Output:   out("site!", oStr, "passcode_protected!", oBool, "sealed", out("nonce!", oStr, "ciphertext!", oStr), "note", oStr),
-		ReadOnly: true, Idempotent: true, Route: passcodeStep("show")},
+		About:        "Show the site's passcode in the screen, sealed for it alone, so it never enters the chat.",
+		SecretFields: []string{"server_key", "session", "sealed"},
+		Input:        siteIn("session!", str("The session passcode_screen_open gave.")),
+		Output:       out("site!", oStr, "passcode_protected!", oBool, "sealed", out("nonce!", oStr, "ciphertext!", oStr), "note", oStr),
+		ReadOnly:     true, Idempotent: true, Route: passcodeStep("show")},
 	{Name: "passcode_screen_set", Title: "Passcode screen: set", AppOnly: true,
-		About:  "Set the passcode the person typed in the screen, sent sealed. Replaces the old passcode: visitors need the new one.",
-		Input:  siteIn("session!", str("The session passcode_screen_open gave."), "nonce!", str("AES-GCM nonce, base64url."), "ciphertext!", str("The sealed passcode, base64url.")),
-		Output: out("site!", oStr, "passcode_protected!", oBool), Destructive: true, Idempotent: true, Route: passcodeStep("set")},
+		About:        "Set the passcode the person typed in the screen, sent sealed. Replaces the old passcode: visitors need the new one.",
+		SecretFields: []string{"server_key", "session", "ciphertext"},
+		Input:        siteIn("session!", str("The session passcode_screen_open gave."), "nonce!", str("AES-GCM nonce, base64url."), "ciphertext!", str("The sealed passcode, base64url.")),
+		Output:       out("site!", oStr, "passcode_protected!", oBool), Destructive: true, Idempotent: true, Route: passcodeStep("set")},
 	{Name: "passcode_screen_generate", Title: "Passcode screen: new passcode", AppOnly: true,
-		About:  "Make a new random passcode and show it sealed in the screen. Replaces the old passcode: visitors need the new one.",
-		Input:  siteIn("session!", str("The session passcode_screen_open gave.")),
-		Output: out("site!", oStr, "passcode_protected!", oBool, "sealed", out("nonce!", oStr, "ciphertext!", oStr)), Destructive: true, Route: passcodeStep("generate")},
+		About:        "Make a new random passcode and show it sealed in the screen. Replaces the old passcode: visitors need the new one.",
+		SecretFields: []string{"server_key", "session", "sealed"},
+		Input:        siteIn("session!", str("The session passcode_screen_open gave.")),
+		Output:       out("site!", oStr, "passcode_protected!", oBool, "sealed", out("nonce!", oStr, "ciphertext!", oStr)), Destructive: true, Route: passcodeStep("generate")},
 	{Name: "set_site_address", Title: "Set a site's address",
 		About:  "Connect the site's own domain (answers with the DNS records to add and what is missing), or give it a free short name (<name>.simple-host.app, live at once). \"\" removes either. Ask first.",
 		Input:  siteIn("domain", str("Like shop.example.com."), "short_name", str("Like bakery.")),

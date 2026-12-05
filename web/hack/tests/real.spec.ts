@@ -17,7 +17,7 @@
 // organiser downloads the entries zip; an announcement and a team message go
 // both ways; and the only organiser cannot delete their account.
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, copyFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, openSync, readFileSync, writeFileSync, rmSync, copyFileSync } from "node:fs";
 import http from "node:http";
 import net from "node:net";
 import { tmpdir } from "node:os";
@@ -302,7 +302,9 @@ for (const width of [390, 1280]) {
     await skipTour(ayu.page);
     await expect(ayu.page.getByRole("heading", { name: "Website", level: 1 })).toBeVisible();
     const zipDir = mkdtempSync(join(tmpdir(), "hk3-zip-"));
-    execFileSync("sh", ["-c", `cd ${zipDir} && printf '<!doctype html><title>Lumbung</title><h1>Rice Ledger</h1>' > index.html && zip -q site.zip index.html`]);
+    writeFileSync(join(zipDir, "index.html"), `<!doctype html><title>Lumbung</title><h1>Rice Ledger</h1>
+      <a href="/_sh/signin?return=/">Sign in</a><form method="post" action="/_sh/signout"><button>Sign out</button></form>`);
+    execFileSync("zip", ["-q", "site.zip", "index.html"], { cwd: zipDir });
     await ayu.page.getByLabel("Your site archive").setInputFiles(join(zipDir, "site.zip"));
     await ayu.page.getByRole("button", { name: "Upload" }).click();
     await expect(ayu.page.getByText(/^Published version 1\./)).toBeVisible();
@@ -316,6 +318,18 @@ for (const width of [390, 1280]) {
     await expect(ayu.page.getByLabel("simple-hack home")).toHaveText("simple·hack");
     await expect(ayu.page.getByRole("link", { name: "Photo decoder licences and source" })).toHaveAttribute("href", "/_sh/upload/assets/photo-codecs/v3/README.txt");
     await expect(ayu.page.getByRole("link", { name: "Support" })).toHaveAttribute("href", APP + "/get-started");
+
+    const teamSite = `https://lumbung--${slug}.${HOST}/`;
+    await ayu.page.goto(teamSite);
+    await ayu.page.getByRole("link", { name: "Sign in" }).click();
+    await ayu.page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(ayu.page).toHaveURL(teamSite);
+    await ayu.page.getByRole("button", { name: "Sign out" }).click();
+    await ayu.page.getByRole("link", { name: "Sign in" }).click();
+    await expect(ayu.page.getByRole("heading", { name: "Continue as" })).toBeVisible();
+    await expect(ayu.page.getByText(ayu.email, { exact: true })).toBeVisible();
+    await ayu.page.getByRole("button", { name: "Use another email" }).click();
+    await expect(ayu.page.getByLabel("Email", { exact: true })).toBeFocused();
 
     await ayu.page.goto(APP + `/e/${slug}/team?s=entry`);
     await skipTour(ayu.page);

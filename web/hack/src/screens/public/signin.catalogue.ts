@@ -43,7 +43,7 @@ export const entries: Entry[] = [
   },
   {
     id: "signin.visitor-continue",
-    title: "Sign in: a visitor already signed in, asked once for this site",
+    title: "Sign in: a visitor already signed in, continue or use another email for this site",
     url: HOP,
     api: api({ "POST /v1/auth/verify": { id: "u-siti", email: "siti@example.com", confirm: "lumbung--jakarta-ai-night.simple-hack.app" } }),
   },

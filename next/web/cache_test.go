@@ -5,8 +5,10 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
+	"simplehost/app"
 	"simplehost/web/dist"
 )
 
@@ -55,5 +57,18 @@ func TestPageCodeIsRevalidated(t *testing.T) {
 		if w.Code != 304 {
 			t.Fatalf("%s: unchanged copy answered %d, want 304", name, w.Code)
 		}
+	}
+}
+
+func TestSelfHostedShellLinksToLocalSupport(t *testing.T) {
+	cfg := app.Config{Brand: app.HostBrand, AppDomain: "private.example.test"}
+	h := handler{a: &app.App{Config: cfg}}
+	w := httptest.NewRecorder()
+	if err := h.appPage(w, httptest.NewRequest("GET", "https://"+cfg.AppDomain+"/signin", nil)); err != nil {
+		t.Fatal(err)
+	}
+	body := w.Body.String()
+	if !strings.Contains(body, `data-support="/support"`) || strings.Contains(body, "simple-host.app") {
+		t.Fatal("self-hosted shell must link to its own support page")
 	}
 }

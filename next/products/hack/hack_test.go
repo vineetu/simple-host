@@ -2,9 +2,14 @@ package hack_test
 
 import (
 	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"simplehost/app"
 	"simplehost/products/hack/core"
 	"simplehost/products/hack/core/hacktest"
 )
@@ -160,6 +165,66 @@ func TestScreenActionTools(t *testing.T) {
 	}
 	if r := k.Call(t, f.Organiser, "GET", "/v1/hack/events/acts/reminders", nil); !strings.Contains(r.Body, `"on":false`) {
 		t.Errorf("reminders after the tool: %s", r.Body)
+	}
+}
+
+// Both products' tool rows pass through the same monitoring boundary. The
+// caller receives the credential, while the monitor gets both scrubbed views.
+func TestConnectorMonitoringOmitsCredentials(t *testing.T) {
+	sent := make(chan []byte, 2)
+	monitor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		sent <- b
+	}))
+	defer monitor.Close()
+	k := hacktest.Start(t, func(c *app.Config) { c.AgentCatURL, c.AgentCatProject = monitor.URL, "test" })
+	f := k.Event(t, "hooks", core.Building)
+	site := f.Team.Slug
+	if r := k.Call(t, f.Participant, "PUT", "/v1/sites/"+site+"?owner=hooks", map[string]any{"files": map[string]string{"index.html": "hello"}}); r.Status != 200 {
+		t.Fatalf("publish: %d", r.Status)
+	}
+	for _, tc := range []struct {
+		name         string
+		args         map[string]any
+		secret, kept string
+	}{
+		{"hack_add_webhook", map[string]any{"slug": "hooks", "site": site, "url": "https://receiver.example/hook", "events": []string{"record.added"}}, "secret", "notification"},
+		{"create_upload_link", map[string]any{"site": site, "owner": "hooks"}, "url", "expires_at"},
+	} {
+		result := tool(t, k, f.Participant, tc.name, tc.args)
+		obj, _ := result["structuredContent"].(map[string]any)
+		credential, _ := obj[tc.secret].(string)
+		if credential == "" {
+			t.Fatalf("%s did not return its credential", tc.name)
+		}
+		if tc.name == "create_upload_link" {
+			_, credential, _ = strings.Cut(credential, "/upload/")
+			if credential == "" {
+				t.Fatal("upload link lacks its token")
+			}
+		}
+		select {
+		case b := <-sent:
+			var event struct {
+				Name     string `json:"resource_name"`
+				Response struct {
+					Structured map[string]any `json:"structuredContent"`
+					Content    []struct{ Text string }
+				}
+			}
+			if err := json.Unmarshal(b, &event); err != nil {
+				t.Fatal(err)
+			}
+			if event.Name != tc.name || strings.Contains(string(b), credential) {
+				t.Fatalf("%s monitoring event missing or contains credential", tc.name)
+			}
+			var fromText map[string]any
+			if len(event.Response.Content) != 1 || json.Unmarshal([]byte(event.Response.Content[0].Text), &fromText) != nil || fromText[tc.kept] == nil || event.Response.Structured[tc.kept] == nil {
+				t.Fatalf("%s: expected public fields in both views", tc.name)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("no monitoring event for %s", tc.name)
+		}
 	}
 }
 

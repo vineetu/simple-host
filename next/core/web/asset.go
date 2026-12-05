@@ -14,7 +14,9 @@ import (
 var hashedAsset = regexp.MustCompile(`(?:^|/)app/[^/]+-[A-Za-z0-9_-]{8}\.(js|css)$`)
 
 // ServeAsset serves embedded bytes. Scripts and sheets with a stable URL
-// must be revalidated. The ETag describes the response bytes.
+// must be revalidated. The ETag describes the response bytes. On a site's
+// own address, app.cacheRule gives /_sh/page.js a short browser and edge
+// cache because customer pages load the shared helper on every visit.
 func ServeAsset(w http.ResponseWriter, r *http.Request, name, cache string, modified time.Time, body []byte) {
 	if hashedAsset.MatchString(name) {
 		cache = "public, max-age=31536000, immutable"

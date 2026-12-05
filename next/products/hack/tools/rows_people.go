@@ -16,11 +16,11 @@ func init() {
 		link, out("kind", str("What the link is."), "event", object("The event."), "organiser_name", str("Organisers’ account display names, when set on a join or judge link."), "questions", list("Its questions.", object("A question: id, prompt, required.")),
 			"code_of_conduct", str("Its code of conduct."), "open", boolean("Signing up works now."), "closed_reason", str("Why not, when it does not."),
 			"waits", boolean("A sign-up waits for an organiser's decision."), "me", object("Where you stand in the event, when you are in it.")),
-		linkRoute("GET"))
+		linkRoute("GET"), "code")
 	handle("hack_accept_link", Change, "Accept a link", "Join with a link: answers and the code of conduct in, your status out. Ask the person to accept the code of conduct first.",
 		obj([]any{"kind!", link["properties"].(map[string]any)["kind"], "code!", link["properties"].(map[string]any)["code"],
 			"answers", object("Answers by question id."), "accept_coc", boolean("The person accepts the code of conduct.")}),
-		out("event", object("The event."), "role", str("participant, judge or organiser."), "status", str("in, or waiting for an organiser.")), linkRoute("POST"))
+		out("event", object("The event."), "role", str("participant, judge or organiser."), "status", str("in, or waiting for an organiser.")), linkRoute("POST"), "code")
 	handle("hack_get_people", Read, "List the people", "The event's people with their sign-up answers, and who waits for a decision.",
 		in("slug!", slug), out("organisers", list("The organisers.", object("user_id, email, name.")),
 			"people", list("Participants and judges.", object("user_id, email, name, role, status (in, waiting, turned_down), joined_at, answers."))), at("GET", E+"/people"))
@@ -33,9 +33,9 @@ func init() {
 		in("slug!", slug, "questions", list("The questions.", object("A question.")), "approval_required", boolean("Join-link sign-ups wait for an organiser."),
 			"applications_open", boolean("Accept new people.")), out("questions", list("The questions.", object("A question.")), "approval_required", boolean("Approval."),
 			"applications_open", boolean("Accept new people."), "listed", boolean("Listed."), "join_url", str("The join link."), "judge_url", str("The judge link.")),
-		at("PUT", E+"/registration", "questions", "approval_required", "applications_open"))
+		at("PUT", E+"/registration", "questions", "approval_required", "applications_open"), "join_code", "judge_code", "join_url", "judge_url")
 	handle("hack_regenerate_code", Change, "Make a new link", "Make a new join or judge link; the old one stops working. Ask first.",
-		in("slug!", slug, "kind!", enum("Which link.", "join", "judge")), out("kind", str("Which link."), "code", str("Its code."), "url", str("The new link.")), at("POST", E+"/codes/{kind}"))
+		in("slug!", slug, "kind!", enum("Which link.", "join", "judge")), out("kind", str("Which link."), "code", str("Its code."), "url", str("The new link.")), at("POST", E+"/codes/{kind}"), "code", "url")
 	handle("hack_invite_organiser", Change|Email, "Invite an organiser", "Invite a co-organiser by email; they accept in Your events.",
 		in("slug!", slug, "email!", str("Their email address.")), out("invited", str("The email invited."), "id", str("The invitation's id.")), at("POST", E+"/organisers", "email"))
 	handle("hack_remove_organiser", Destructive, "Remove an organiser", "Remove a co-organiser. The last organiser stays. Ask first.",

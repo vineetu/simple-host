@@ -2,7 +2,11 @@ package sites_test
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/base64"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -71,7 +75,19 @@ func TestVisitorSavesAfterTheFreezeAndTheWebhookFires(t *testing.T) {
 	select {
 	case req := <-got:
 		body := <-bodies
-		if !strings.Contains(body, `"name":"record.added"`) || !strings.Contains(body, "Zoe") || !strings.HasPrefix(req.Header.Get("webhook-signature"), "v1,") {
+		var created struct{ Secret string }
+		if err := json.Unmarshal([]byte(r.Body), &created); err != nil {
+			t.Fatal(err)
+		}
+		key, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(created.Secret, "whsec_"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, ts := req.Header.Get("webhook-id"), req.Header.Get("webhook-timestamp")
+		mac := hmac.New(sha256.New, key)
+		io.WriteString(mac, id+"."+ts+"."+body)
+		wantSignature := "v1," + base64.StdEncoding.EncodeToString(mac.Sum(nil))
+		if id == "" || ts == "" || req.Header.Get("webhook-signature") != wantSignature || !strings.Contains(body, `"name":"record.added"`) || !strings.Contains(body, "Zoe") {
 			t.Fatalf("delivery: %s %v", body, req.Header)
 		}
 	default:
@@ -80,6 +96,84 @@ func TestVisitorSavesAfterTheFreezeAndTheWebhookFires(t *testing.T) {
 	sites.Deliver(ctx, k.App)
 	if len(got) != 0 {
 		t.Fatal("the same save was sent twice")
+	}
+}
+
+// A receiver can recover on another sweep. Once a pending change is
+// more than a day old, the cursor passes it and the next change can be delivered.
+func TestWebhookRetriesUntilTheChangeExpires(t *testing.T) {
+	k := hacktest.Start(t)
+	f := k.Event(t, "retry", core.Building)
+	site := "/v1/sites/" + f.Team.Slug
+	want(t, "publish", k.Call(t, f.Participant, "PUT", site+"?owner=retry", page("hello")), 200, `"version":1`)
+	statuses := make(chan int, 8)
+	attempts := make(chan string, 8)
+	receiver := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		attempts <- r.Header.Get("webhook-id")
+		select {
+		case status := <-statuses:
+			switch status {
+			case -1:
+				io.Copy(io.Discard, r.Body) // read the POST before waiting for its client to time out
+				<-r.Context().Done()
+				return
+			case 0:
+				panic(http.ErrAbortHandler)
+			}
+			w.WriteHeader(status)
+		default:
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+	defer receiver.Close()
+	hooks := site + "/notifications?event=retry"
+	want(t, "add hook", k.Call(t, f.Participant, "POST", hooks, map[string]any{"url": receiver.URL, "events": []string{"record.added"}}), 201, "whsec_")
+	want(t, "create notes", k.Call(t, f.Participant, "POST", site+"/storage/sqlite/notes/execute?owner=retry",
+		map[string]string{"sql": "CREATE TABLE notes (id INTEGER PRIMARY KEY, note TEXT)"}), 200, "changes")
+	save := func(note string) {
+		want(t, "save "+note, k.Call(t, f.Participant, "POST", site+"/storage/sqlite/notes/tables/notes/rows?owner=retry", map[string]string{"note": note}), 200, "last_insert_id")
+	}
+	sweep := func() []string {
+		sites.Deliver(context.Background(), k.App)
+		var ids []string
+		for len(attempts) > 0 {
+			ids = append(ids, <-attempts)
+		}
+		return ids
+	}
+	save("one")
+	var first string
+	for _, status := range []int{-1, 0, 429, 503, 200} {
+		statuses <- status
+		ids := sweep()
+		if len(ids) != 1 || ids[0] == "" || first != "" && ids[0] != first {
+			t.Fatalf("HTTP %d: attempts %v, expected the same change", status, ids)
+		}
+		first = ids[0]
+	}
+	if ids := sweep(); len(ids) != 0 {
+		t.Fatalf("after success: %v", ids)
+	}
+	save("two")
+	statuses <- 503
+	if ids := sweep(); len(ids) != 1 || ids[0] == first {
+		t.Fatalf("second change: %v", ids)
+	}
+	cfg := core.Conf()
+	defer core.Configure(cfg)
+	later := cfg
+	later.Now = func() time.Time { return time.Now().Add(24*time.Hour + time.Minute) }
+	core.Configure(later)
+	if ids := sweep(); len(ids) != 0 {
+		t.Fatalf("sent expired change: %v", ids)
+	}
+	core.Configure(cfg)
+	if ids := sweep(); len(ids) != 0 {
+		t.Fatalf("cursor still behind expired change: %v", ids)
+	}
+	save("three")
+	if ids := sweep(); len(ids) != 1 {
+		t.Fatalf("next change: %v", ids)
 	}
 }
 

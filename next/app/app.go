@@ -29,7 +29,7 @@ import (
 // its own; FromEnv gives Simple Host's.
 type Brand struct {
 	Name    string // "Simple Host"
-	Support string // where a person gets help, a full address
+	Support string // where a person gets help, a local path or a full address
 	// Links and icons used in the shared owner app. Optional links are
 	// omitted when the product does not mount that page.
 	InstallPath, DocsPath, IconPath, TouchIconPath string
@@ -55,7 +55,7 @@ func (b Brand) Slug() string {
 }
 
 // HostBrand is Simple Host's brand.
-var HostBrand = Brand{Name: "Simple Host", Support: "https://simple-host.app/support",
+var HostBrand = Brand{Name: "Simple Host", Support: "/support",
 	InstallPath: "/install", DocsPath: "/docs", IconPath: "/assets/favicon.svg", TouchIconPath: "/app/icon-192.png",
 	Mark:    `<span class="sh-mark"><span class="a">simple</span><i>-</i>host</span>`,
 	Rebuilt: "The service was rebuilt on 25 November 2026.",

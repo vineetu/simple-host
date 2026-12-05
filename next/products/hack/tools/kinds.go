@@ -30,8 +30,8 @@ var rows []mcp.Tool
 // a title, a one-line description, the input and output schemas (always
 // declared), and the route it replays. Called once per tool, from the
 // init of tools/rows_<package>.go.
-func handle(name string, k Kind, title, about string, input, output map[string]any, route Route) {
-	rows = append(rows, mcp.Tool{Name: name, Title: title, About: about, Input: input, Output: output, Route: route,
+func handle(name string, k Kind, title, about string, input, output map[string]any, route Route, secretFields ...string) {
+	rows = append(rows, mcp.Tool{Name: name, Title: title, About: about, Input: input, Output: output, Route: route, SecretFields: secretFields,
 		ReadOnly: k&Read != 0, Idempotent: k&Read != 0, Destructive: k&Destructive != 0, OpenWorld: k&Email != 0})
 }
 

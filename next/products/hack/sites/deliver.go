@@ -15,6 +15,7 @@ import (
 	"simplehost/app"
 	"simplehost/core/db"
 	"simplehost/core/web"
+	"simplehost/products/hack/core"
 )
 
 const (
@@ -52,10 +53,11 @@ func (h *handler) deliverHook(ctx context.Context, x hook) error {
 	if err != nil {
 		return err
 	}
+	oldest := core.Now().Add(-24 * time.Hour)
 	for _, c := range changes {
 		name := eventName(c.Body["target"], c.Body["action"])
 		ns := c.Body["namespace"]
-		if c.At.Before(x.CreatedAt) || !slices.Contains(x.Events, name) || x.Storage != "" && x.Storage != ns {
+		if c.At.Before(oldest) || c.At.Before(x.CreatedAt) || !slices.Contains(x.Events, name) || x.Storage != "" && x.Storage != ns {
 			if err := h.advance(ctx, x.ID, c.ID); err != nil {
 				return err
 			}
@@ -69,10 +71,7 @@ func (h *handler) deliverHook(ctx context.Context, x hook) error {
 		id := "evt_" + strconv.FormatInt(c.ID, 10)
 		if site.LiveVersion > 0 && !site.Offline && !site.TakenDown {
 			if err := h.send(ctx, x, id, name, c.At, c.ID, data); err != nil {
-				if ctx.Err() != nil {
-					return ctx.Err()
-				}
-				logf("hook %s, change %d: %v", x.ID, c.ID, err)
+				return err // leave the cursor here for the next sweep
 			}
 		}
 		if err := h.advance(ctx, x.ID, c.ID); err != nil {

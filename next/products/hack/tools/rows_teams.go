@@ -2,6 +2,8 @@ package tools
 
 import "simplehost/mcp"
 
+var teamLinkFields = []string{"link_code", "link_url", "code", "link"}
+
 // teams' rows (SPEC b1 teams: 14 tools).
 func init() {
 	team := str("The team's name in its address.")
@@ -9,23 +11,23 @@ func init() {
 		in("slug!", slug), out("teams", list("Teams: every team for organisers, open teams for participants.", object("A team.")),
 			"looking", list("People looking for a team, with their intro.", object("A person.")), "my_team", object("Your team with your teammates' emails, or null."),
 			"requests", list("Requests and invites to or from you or your team.", object("A request.")), "on_no_team", list("Organisers: participants on no team.", object("A person.")),
-			"team_size_max", integer("The largest a team may be."), "team_finding", boolean("Team finding is on.")), at("GET", E+"/teams"))
+			"team_size_max", integer("The largest a team may be."), "team_finding", boolean("Team finding is on.")), at("GET", E+"/teams"), teamLinkFields...)
 	handle("hack_create_team", Change, "Start a team", "Start a team; you are its first member.",
 		in("slug!", slug, "name!", str("The team's name."), "note", str("What the team is looking for.")), out("team", object("The team.")),
-		at("POST", E+"/teams", "name", "note"))
+		at("POST", E+"/teams", "name", "note"), teamLinkFields...)
 	handle("hack_join_team", Change, "Join a team", "Join a team by its link's code. Preview it first with hack_preview_link.",
-		in("slug!", slug, "code!", str("The team link's code.")), out("team", object("The team you joined.")), at("POST", E+"/teams/join", "code"))
+		in("slug!", slug, "code!", str("The team link's code.")), out("team", object("The team you joined.")), at("POST", E+"/teams/join", "code"), teamLinkFields...)
 	handle("hack_update_team", Change, "Change a team", "Change a team's name, note, track or lock. Any teammate, or an organiser.",
 		in("slug!", slug, "team!", team, "name", str("New name."), "note", str("What it is looking for."), "track", str("The track's id."), "locked", boolean("Locked: nobody joins.")),
-		out("team", object("The team after.")), at("PATCH", E+"/teams/{team}", "name", "note", "track", "locked"))
+		out("team", object("The team after.")), at("PATCH", E+"/teams/{team}", "name", "note", "track", "locked"), teamLinkFields...)
 	handle("hack_remove_from_team", Destructive, "Take someone off a team", "Take a member off a team. A teammate, or an organiser. Ask first.",
 		in("slug!", slug, "team!", team, "user!", str("The member's id.")), out("removed", boolean("Done."), "team_deleted", boolean("The team was emptied and deleted.")), at("DELETE", E+"/teams/{team}/members/{user}"))
 	handle("hack_leave_team", Destructive, "Leave my team", "Leave your team. A team emptied before its deadline is deleted with its site. Ask first.",
 		in("slug!", slug), out("left", boolean("Done."), "team_deleted", boolean("The team was deleted.")), at("POST", E+"/teams/leave"))
 	handle("hack_new_team_link", Change, "Make a new team link", "Make a new link for a team; the old one stops working.",
-		in("slug!", slug, "team!", team), out("code", str("Its code."), "url", str("The new link.")), at("POST", E+"/teams/{team}/link"))
+		in("slug!", slug, "team!", team), out("code", str("Its code."), "url", str("The new link.")), at("POST", E+"/teams/{team}/link"), "code", "url")
 	handle("hack_move_member", Change, "Place a person on a team", "Organisers: put a participant on a team, or move them from theirs.",
-		in("slug!", slug, "team!", team, "user_id!", str("The person's id.")), out("team", object("The team after.")), at("POST", E+"/teams/{team}/members", "user_id"))
+		in("slug!", slug, "team!", team, "user_id!", str("The person's id.")), out("team", object("The team after.")), at("POST", E+"/teams/{team}/members", "user_id"), teamLinkFields...)
 	handle("hack_delete_team", Destructive, "Delete a team", "Organisers: delete a team with its entry and site. Ask first.",
 		in("slug!", slug, "team!", team), out("deleted", boolean("Done.")), at("DELETE", E+"/teams/{team}"))
 	handle("hack_set_looking", Change, "Look for a team", "Mark yourself as looking for a team, with a one-line intro, or stop.",

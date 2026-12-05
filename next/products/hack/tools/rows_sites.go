@@ -27,7 +27,7 @@ func init() {
 	handle("hack_add_webhook", Change, "Add a webhook", "Have a site call your own server's address (https) when a visitor adds or changes a record or uploads a file. Answers the signing secret once: keep it.",
 		in("slug!", slug, "site", site, "url!", str("The https address to call."), "events!", list("What calls it.", enum("An event.", "record.added", "record.changed", "file.uploaded")),
 			"storage", str("Only this saved-data collection (all when left out)."), "label", str("A name for it.")),
-		out("notification", hook, "secret", str("The signing secret, shown this once.")), hooks("POST", "url", "events", "storage", "label"))
+		out("notification", hook, "secret", str("The signing secret, shown this once.")), hooks("POST", "url", "events", "storage", "label"), "secret")
 	handle("hack_remove_webhook", Destructive, "Remove a webhook", "Stop a site calling a webhook's address. Ask first.",
 		in("slug!", slug, "site", site, "id!", str("The webhook's id, from hack_get_webhooks.")), out("deleted", boolean("Done.")), hooks("DELETE"))
 }

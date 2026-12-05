@@ -136,7 +136,7 @@ func mountPages(a *app.App, r *core.Router) {
 // address.
 func render(a *app.App, file, path string) []byte {
 	b := read(static, "static/pages/"+file)
-	b = bytes.ReplaceAll(b, []byte("{contact}"), []byte(a.Config.SupportContact()))
+	b = bytes.ReplaceAll(b, []byte("{contact}"), []byte(template.HTMLEscapeString(a.Config.SupportContact())))
 	if !bytes.Contains(b, []byte("<!--sh:head-->")) {
 		return b
 	}
