@@ -21,7 +21,7 @@ export default defineConfig({
   },
   projects: [
     { name: "catalogue", testMatch: "visual.spec.ts", use: { baseURL: `http://127.0.0.1:${PORT}` } },
-    { name: "real", testMatch: "real.spec.ts", workers: 1, timeout: 120_000 },
+    { name: "real", testMatch: ["real.spec.ts", "chat.spec.ts"], workers: 1, timeout: 120_000 },
   ],
   webServer: {
     command: `npx vite preview --mode catalogue --port ${PORT} --strictPort --host 127.0.0.1`,

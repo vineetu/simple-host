@@ -33,6 +33,7 @@ func Mount(a *app.App, r *core.Router) {
 	const base = "/v1/sites/{site}/notifications"
 	r.Handle("sites", "GET "+base, h.hooks(h.listHooks))
 	r.Handle("sites", "POST "+base, h.hooks(h.createHook))
+	r.Handle("sites", "POST "+base+"/{id}/secret", h.hooks(h.replaceSecret))
 	r.Handle("sites", "DELETE "+base+"/{id}", h.hooks(h.deleteHook))
 }
 

@@ -43,6 +43,7 @@ type Brand struct {
 	// apps, as a sentence names it after "the" or "your" ("dashboard"), and
 	// AccountPath its address on the program's own host.
 	Account, AccountPath string
+	ConsentPowers        string
 	// Home is where a sign-in with no return address lands.
 	Home string
 }
@@ -95,6 +96,7 @@ type Config struct {
 	VAPIDKey string
 	// AgentCat receives every AI tool call (off when AgentCatProject is empty).
 	AgentCatURL, AgentCatProject string
+	OpenAIChallenge              string
 	// SelfHosted: an install someone runs for themselves; its operator may
 	// make accounts.
 	SelfHosted bool
@@ -151,9 +153,10 @@ func FromEnv() Config {
 		ACMEBindings:    []string{"", env("ACME_EAB_GOOGLE", ""), env("ACME_EAB_ZEROSSL", "")},
 		CompanyClientID: env("COMPANY_CLIENT_ID", ""), CompanyClientSecret: env("COMPANY_CLIENT_SECRET", ""),
 		CompanyAuthURL: env("COMPANY_AUTH_URL", ""), CompanyTokenURL: env("COMPANY_TOKEN_URL", ""), CompanyUserURL: env("COMPANY_USER_URL", ""),
-		CompanyLabel: env("OIDC_LABEL", "your company account"),
-		VAPIDKey:     env("SH_VAPID_KEY", ""),
-		AgentCatURL:  env("SH_AGENTCAT_URL", "https://api.agentcat.com/v1/public/events/"), AgentCatProject: env("AGENTCAT_PROJECT_ID", ""),
+		CompanyLabel:    env("OIDC_LABEL", "your company account"),
+		VAPIDKey:        env("SH_VAPID_KEY", ""),
+		OpenAIChallenge: env("SH_OPENAI_CHALLENGE", ""),
+		AgentCatURL:     env("SH_AGENTCAT_URL", "https://api.agentcat.com/v1/public/events/"), AgentCatProject: env("AGENTCAT_PROJECT_ID", ""),
 		SelfHosted:  env("SH_SELF_HOSTED", "") == "1",
 		CountryFile: env("SH_COUNTRY_FILE", ""),
 		CFZoneID:    env("CF_ZONE_ID", ""), CFAPIToken: env("CF_API_TOKEN", ""), CFAPIURL: env("SH_CF_API_URL", "https://api.cloudflare.com/client/v4"),

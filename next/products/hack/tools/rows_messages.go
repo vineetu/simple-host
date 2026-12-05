@@ -5,7 +5,7 @@ import "simplehost/mcp"
 // messages' rows (SPEC b1 messages: 8 tools).
 func init() {
 	ann := object("An announcement: id, title, body, body_html, pinned, created_at, emails_sent.")
-	msg := object("A message: id, text, sender_name, from_team, created_at.")
+	msg := object("A message: text, sender_name, from_team, created_at.")
 	handle("hack_get_announcements", Read, "Read announcements", "The event's announcements, the pinned one first, then newest.",
 		in("slug!", slug), out("announcements", list("Announcements.", ann)), at("GET", E+"/announcements"))
 	handle("hack_post_announcement", Destructive|External, "Post an announcement",
@@ -17,11 +17,19 @@ func init() {
 	handle("hack_edit_announcement", Destructive|External|Repeatable, "Edit an announcement", "Change an announcement's title, text or pin. It is not emailed again.",
 		in("slug!", slug, "id!", str("The announcement's id."), "title", str("The new title."), "body", str("The new text."), "pinned", boolean("Pinned.")),
 		out("announcement", ann), at("PUT", E+"/announcements/{id}", "title", "body", "pinned"))
-	handle("hack_delete_announcement", Destructive|Repeatable, "Delete an announcement", "Delete an announcement, and its emails not sent yet. Ask first.",
+	handle("hack_delete_announcement", Destructive|External|Repeatable, "Delete an announcement", "Delete an announcement, and its emails not sent yet. Ask first.",
 		in("slug!", slug, "id!", str("The announcement's id.")), out("deleted", boolean("Done.")), at("DELETE", E+"/announcements/{id}"))
 	handle("hack_get_team_messages", Read, "Read team messages",
 		"A team's thread with the organisers, newest first: your own team's, or for organisers the team named.",
 		in("slug!", slug, "team", str("Organisers: the team's slug.")), out("messages", list("The thread.", msg)), teamThread)
+	rows[len(rows)-1].View = func(_ *mcp.Call, v map[string]any) map[string]any {
+		messages, _ := v["messages"].([]any)
+		for _, item := range messages {
+			m, _ := item.(map[string]any)
+			delete(m, "id")
+		}
+		return v
+	}
 	handle("hack_message_team", Destructive|External, "Message the organisers or teams",
 		"A teammate writes to the organisers; an organiser writes to one or more teams (team_ids), each message landing in that team's thread only. The other side is emailed if their email updates are on.",
 		in("slug!", slug, "text!", str("The message, at most 1000 characters."), "team_ids", list("Organisers: 1 to 25 team ids.", str("A team's id."))),
@@ -30,7 +38,7 @@ func init() {
 		in("slug!", slug), out("cleared", boolean("Done.")), at("POST", E+"/notices/seen"))
 	handle("hack_set_reminders", Destructive|External|Repeatable, "Deadline reminders on or off", "Organisers: turn the event's reminder emails on or off (to teams 24 h and 1 h before their deadline when something is missing, to judges 24 h before judging closes).",
 		in("slug!", slug, "on!", boolean("On or off.")), out("on", boolean("After.")), at("PUT", E+"/reminders", "on"))
-	handle("hack_set_email_updates", Destructive|Repeatable, "Email updates", "Turn Simple Hack's emails to you on or off.",
+	handle("hack_set_email_updates", Destructive|Repeatable, "Email updates", "Turn optional event email updates on or off. Sign-in and requested account-export emails continue.",
 		in("email_updates!", boolean("On or off.")), out("email_updates", boolean("After.")), at("PATCH", "/v1/hack/preferences", "email_updates"))
 }
 

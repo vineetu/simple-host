@@ -41,6 +41,15 @@ func Line(s, field string, min, max int) (string, *ValidationError) {
 	return Text(s, field, min, max)
 }
 
+var restrictedQuestion = regexp.MustCompile(`(?i)(?:^(?:your\s+)?|\b(?:enter|paste|share|provide|send|type|what(?: is|'s))\s+(?:(?:your|the|a|an)\s+)?)(?:[\w-]+\s+)?(?:password|passcode|(?:api|private|secret|signing|access)[ -]?key|(?:credit |debit )?card number|government[ -](?:issued[ -])?(?:id|identifier)(?: number)?|social security number|ssn|passport number)(?:[?.:! ]*$|\s+(?:here|below|to (?:register|join))\b)`)
+
+func questionPolicy(prompt string) *ValidationError {
+	if restrictedQuestion.MatchString(prompt) {
+		return &ValidationError{"restricted_question", "Ask the organiser to replace the question with one about event logistics."}
+	}
+	return nil
+}
+
 func Questions(in []model.SignupQuestion) ([]model.SignupQuestion, *ValidationError) {
 	if len(in) > 8 {
 		return nil, &ValidationError{"too_many_questions", "up to eight sign-up questions are allowed"}
@@ -58,6 +67,9 @@ func Questions(in []model.SignupQuestion) ([]model.SignupQuestion, *ValidationEr
 		seen[id] = true
 		prompt, e := Line(q.Prompt, "question", 1, 160)
 		if e != nil {
+			return nil, e
+		}
+		if e := questionPolicy(prompt); e != nil {
 			return nil, e
 		}
 		out = append(out, model.SignupQuestion{ID: id, Prompt: prompt, Required: q.Required})
@@ -134,6 +146,9 @@ func SignupAnswers(questions []model.SignupQuestion, in map[string]string) ([]mo
 	answers := make([]model.SignupAnswer, 0, len(questions))
 	allowed := map[string]bool{}
 	for _, q := range questions {
+		if e := questionPolicy(q.Prompt); e != nil && (q.Required || in[q.ID] != "") {
+			return nil, e
+		}
 		allowed[q.ID] = true
 		answer, e := Text(in[q.ID], "answer", 0, 500)
 		if e != nil {

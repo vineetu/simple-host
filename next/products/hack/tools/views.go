@@ -6,6 +6,22 @@ import "simplehost/mcp"
 // same routes a person's AI reads, so a screen adds no powers and refuses
 // whom its routes refuse.
 
+func eventView(_ *mcp.Call, v map[string]any) map[string]any {
+	if me, ok := v["me"].(map[string]any); ok {
+		delete(me, "user_id")
+	}
+	return v
+}
+
+func readEvent(c *mcp.Call) (map[string]any, error) {
+	data, err := c.Do("GET", fill(c, E), nil)
+	if err != nil {
+		return nil, err
+	}
+	ev, _ := data.(map[string]any)
+	return eventView(c, ev), nil
+}
+
 // showOrganiser is hack_show_organiser: the event as GET E gives it, and the
 // view to open (overview, people or judging). GET E answers every role (each
 // sees their own view of the event), so the screen first reads the people
@@ -14,7 +30,7 @@ func showOrganiser(c *mcp.Call) (string, string, any, error) {
 	if _, err := c.Do("GET", fill(c, E+"/people"), nil); err != nil {
 		return "", "", nil, err
 	}
-	ev, err := c.Do("GET", fill(c, E), nil)
+	ev, err := readEvent(c)
 	view := c.Str("view")
 	if view != "people" && view != "judging" {
 		view = "overview"
@@ -29,7 +45,7 @@ func showJudge(c *mcp.Call) (string, string, any, error) {
 	if err != nil {
 		return "", "", nil, err
 	}
-	ev, err := c.Do("GET", fill(c, E), nil)
+	ev, err := readEvent(c)
 	out := map[string]any{"slug": c.Str("slug"), "view": "queue", "event": ev, "queue": queue}
 	if team := c.Str("team"); team != "" {
 		out["view"], out["team"] = "score", team

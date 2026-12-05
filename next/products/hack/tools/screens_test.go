@@ -17,7 +17,7 @@ import (
 // show tool opens it.
 func TestScreenAdapters(t *testing.T) {
 	a := &app.App{Config: app.Config{Brand: app.Brand{Name: "Simple Hack"}, AppDomain: "simple-hack.app"}}
-	tab := tools.Table()
+	tab := tools.Table(a.Config.SupportContact())
 	rows := map[string]string{}
 	for _, r := range tab.Rows {
 		rows[r.Name] = r.Screen

@@ -11,6 +11,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"html/template"
+	"io"
 	"log"
 	"net/http"
 	"net/url"
@@ -52,6 +53,14 @@ func Mount(a *app.App) {
 		log.Printf("connector: register Meta Muse: %v", err)
 	}
 	p := a.Routes.Platform
+	p.HandleFunc("GET /.well-known/openai-apps-challenge", func(w http.ResponseWriter, r *http.Request) {
+		if a.Config.OpenAIChallenge == "" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		io.WriteString(w, a.Config.OpenAIChallenge)
+	})
 	p.Handle("GET /.well-known/oauth-protected-resource/mcp", web.Func(h.resource))
 	p.Handle("GET /.well-known/oauth-protected-resource", web.Func(h.resource)) // apps that read the root one
 	p.Handle("GET /.well-known/oauth-authorization-server", web.Func(h.server))
@@ -290,7 +299,7 @@ func (h *handler) authorize(w http.ResponseWriter, r *http.Request) error {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'")
 	return approvalPage.Execute(w, map[string]any{"App": name, "Email": who.Email, "Host": u.Host, "Fields": fields, "Brand": h.a.Config.Brand.Name,
-		"Account": h.a.Config.Brand.Account})
+		"Powers": h.a.Config.Brand.ConsentPowers, "Account": h.a.Config.Brand.Account})
 }
 
 // approve is route 58 (POST): the person's answer on the approval page.
@@ -390,7 +399,7 @@ button { font: inherit; padding: 10px 18px; border-radius: 8px; border: 1px soli
 button.yes { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
 </style></head><body><main>
 <h1>Connect {{.App}}?</h1>
-<p>{{.App}} will act as you ({{.Email}}) on {{.Brand}}. It can do anything you can: publish, change and delete your sites and their data.</p>
+<p>{{.App}} will act as you ({{.Email}}) on {{.Brand}}. {{if .Powers}}{{.Powers}}{{else}}It can do anything you can: publish, change and delete your sites and their data.{{end}}</p>
 <p class="small">It sends you back to {{.Host}}. You can disconnect it at any time in your {{.Account}}.</p>
 <form method="post" action="/oauth/authorize">
 {{range $k, $v := .Fields}}<input type="hidden" name="{{$k}}" value="{{$v}}">

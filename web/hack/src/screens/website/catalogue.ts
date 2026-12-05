@@ -54,6 +54,7 @@ export const entries: Entry[] = [
     api: page(status(live), { ["POST " + HOOKS]: { secret: "whsec_7f3a9c2e41b84d0f" } }),
     steps: [open(2), { fill: ["#notif-url", "https://hooks.example.com/new"] }, { click: "text=Add notification" }],
   },
+  { id: "participant-website.replace-secret", title: "Website: replace a signing secret", url, api: page(status(live)), steps: [open(2), { click: "text=Replace signing secret" }] },
   { id: "participant-website.remove-hook", title: "Website: remove a notification", url, api: page(status(live)), steps: [open(2), { click: "text=Remove" }] },
   { id: "participant-website.taken-down", title: "Website: the site was taken down", url, api: page(status({ ...live, taken_down: true, taken_down_reason: "Taken down by the organiser: copyrighted images." })) },
   {

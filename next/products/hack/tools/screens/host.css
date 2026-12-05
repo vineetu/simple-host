@@ -1,0 +1,25 @@
+
+:root {
+  --on-accent: white;
+  color-scheme: light;
+  --paper: var(--color-background-primary, Canvas);
+  --surface: var(--color-background-primary, Canvas);
+  --side: var(--color-background-secondary, var(--paper));
+  --paper-hi: var(--color-background-secondary, var(--paper));
+  --line: var(--color-text-primary, CanvasText);
+  --line-soft: var(--color-text-secondary, var(--line));
+  --line-faint: var(--line-soft);
+  --rule: var(--color-border-secondary, GrayText);
+  --rule-hi: var(--color-border-primary, GrayText);
+}
+:root[data-theme="dark"] {
+  --on-accent: #171717;
+  color-scheme: dark;
+  --accent: #ee8f92;
+  --accent-hover: #f3aaac;
+  --accent-soft: #462729;
+  --ok: #a1deb0; --ok-soft: #193323;
+  --teal: #91dbd5; --teal-soft: #203535;
+  --danger: #ffa7a9; --danger-soft: #4a2325;
+  --warn: #f4d28c; --warn-soft: #392e18;
+}

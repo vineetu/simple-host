@@ -273,6 +273,7 @@ test("reviewer signs in during connector approval without email", async ({ brows
   await p.page.getByLabel("Password").fill(reviewerPassword);
   await p.page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(p.page.getByRole("button", { name: "Connect", exact: true })).toBeVisible();
+  await expect(p.page.getByText(/registration answers and emails, decide admissions/)).toBeVisible();
   await expect(p.page).toHaveURL(APP + next);
   expect((await api(p, "GET", "/v1/me")).body.email).toBe(reviewerEmail);
   expect(mails.filter((m) => m.to === reviewerEmail && /\b\d{6}\b/.test(m.text))).toHaveLength(0);
@@ -350,6 +351,15 @@ for (const width of [390, 1280]) {
     rmSync(zipDir, { recursive: true, force: true });
     expect((await get("/", `lumbung--${slug}.${HOST}`)).body).toContain("Rice Ledger");
     await check(ayu.page, "website", width);
+    await ayu.page.getByText("Notifications", { exact: true }).click();
+    await ayu.page.getByLabel("Notification URL").fill("https://receiver.example/test");
+    await ayu.page.getByRole("button", { name: "Add notification" }).click();
+    const signingSecret = ayu.page.locator('[role="status"] .font-mono');
+    await expect(signingSecret).toBeVisible();
+    const original = await signingSecret.textContent();
+    await ayu.page.getByRole("button", { name: "Replace signing secret" }).click();
+    await ayu.page.getByRole("button", { name: "Replace secret", exact: true }).click();
+    await expect(signingSecret).not.toHaveText(original!);
     const upload = await api(ayu, "POST", "/v1/sites/lumbung/upload-links?owner=" + slug, { kind: "archive" });
     expect(upload.status).toBe(200);
     await ayu.page.goto((upload.body as { url: string }).url);

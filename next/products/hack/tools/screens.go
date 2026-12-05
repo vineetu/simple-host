@@ -13,7 +13,7 @@ import (
 
 // The organiser and judge in-chat screens (card 20): the committed bundles of
 // the existing screens (built from the legacy screen files, kept in the root
-// module under products/hack/mcp/apps), unchanged, with their hand-written
+// module under products/hack/mcp/apps), with their hand-written
 // adapters (hack-*-view.js) mapping each address a screen calls to the
 // Simple Hack tool that does the same, and the bridge to the chat app. Each
 // page is filled under a fresh script nonce on every read.
@@ -47,7 +47,7 @@ func screenPage(id string) func(a *app.App) string {
 		if _, err := rand.Read(buf); err != nil {
 			return ""
 		}
-		return strings.NewReplacer("__ORIGIN__", html.EscapeString("https://"+a.Config.AppDomain), "__NONCE__", base64.RawURLEncoding.EncodeToString(buf), "__STYLE__", screenFile(id+"-kit.css"),
+		return strings.NewReplacer("__ORIGIN__", html.EscapeString("https://"+a.Config.AppDomain), "__NONCE__", base64.RawURLEncoding.EncodeToString(buf), "__STYLE__", screenFile(id+"-kit.css")+screenFile("host.css"),
 			"__BRIDGE__", screenFile("bridge.js"), "__BUNDLE__", screenFile(id+"-bundle.js"), "__VIEW__", screenFile(id+"-view.js")).Replace(screenFile(id + ".html"))
 	}
 }

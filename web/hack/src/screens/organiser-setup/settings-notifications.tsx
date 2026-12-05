@@ -4,6 +4,7 @@
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AskDialog, Dialog, DialogActions } from "@kit/components/ui/dialog";
+import { WebhookSecret } from "@/shared/WebhookSecret";
 import { Button } from "@kit/components/ui/button";
 import { Check } from "@kit/components/ui/choice";
 import { CopyButton } from "@kit/components/ui/copy";
@@ -161,6 +162,7 @@ export function NotificationsTab({ d }: TabProps) {
                   {(n.events || []).map(eventName).join(", ")} · {n.storage || "all saved data"}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
+                  <WebhookSecret id={n.id} disabled={!canManage} hooks={siteHooks(slug, slug)} onSecret={(secret) => setSecret({ secret, forId: n.id })} />
                   <Button variant="danger" disabled={!canManage} onClick={() => setAsk(n.id)}>
                     Remove
                   </Button>

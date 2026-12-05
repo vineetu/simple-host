@@ -21,17 +21,24 @@ func init() {
 		in("slug!", slug),
 		out("event", object("The event: slug, title, stage, dates, submission_deadline, url and every setting."), "role", str("Your role."),
 			"can", object("What you may do."), "me", object("Your sign-up and team."), "needs_you", list("What waits on you.", object("One thing.")),
-			"next_step", object("The one next step: label, what its button does (does), and the stage it moves to."),
+			"next_step", nullable(object("The one next step: label, what its button does (does), and the stage it moves to.")),
 			"checklist", object("The checklist: items with their state, and next."), "organiser", object("Organisers: join and judge links, counts."),
 			"progress", object("Participants: the entry's steps.")),
 		at("GET", E), eventLinkFields...)
+	rows[len(rows)-1].View = eventView
 	handle("hack_update_event", Destructive|External, "Change an event", "Change the event's title, dates, time zone, entry deadline (\"now\" closes entries now) or settings.",
-		in("slug!", slug, "changes!", object("The fields to change, by the names hack_get_event shows (title, starts_at, submission_deadline, about, applications_open ...).")),
+		in("slug!", slug, "changes!", fields("title", chars("Event name.", 1, 120), "time_zone", str("IANA time zone."), "starts_at", nullable(str("Start time.")), "ends_at", nullable(str("End time.")),
+			"submission_deadline", nullable(str("Deadline or now.")), "judging_ends_at", nullable(str("Judging close time.")),
+			"theme", enum("Event theme.", "", "poster", "confetti", "boardroom", "garden", "terminal"), "accent_color", enum("Accent.", "", "red", "teal", "indigo", "orange", "yellow", "grass", "blush"),
+			"tagline", chars("Tagline.", 0, 200), "about", chars("About.", 0, 10000), "rules", chars("Rules.", 0, 10000), "prizes", chars("Prizes.", 0, 5000),
+			"overall_prizes", items("Overall prizes.", 0, 3, chars("Prize.", 0, 200)), "coc_text", chars("Code of conduct.", 0, 10000),
+			"approval_required", boolean("Require approval."), "applications_open", boolean("Accept new people."), "listed", boolean("List publicly."),
+			"team_size_max", whole("Team size.", 1, 100), "team_finding", boolean("Enable team finding."), "submissions_public", boolean("Show entries publicly."))),
 		out("event", object("The event after.")), patchEvent, eventLinkFields...)
-	handle("hack_set_event_stage", Destructive|External|Repeatable, "Move the event's stage", "Move the event one stage forward, or back one stage until it has ended. Starting judging freezes every team.",
+	handle("hack_set_event_stage", Destructive|External|Repeatable, "Move the event's stage", "Move the event one stage forward, or back one stage until it has ended. Starting judging freezes entries and emails judges. Ending is final.",
 		in("slug!", slug, "stage!", enum("The stage to move to.", "draft", "open", "building", "judging", "results", "archived")),
-		out("stage", str("The new stage."), "next_step", object("The next step after.")), at("POST", E+"/stage", "stage"), eventLinkFields...)
-	handle("hack_delete_event", Destructive|Repeatable, "Delete an event", "Delete the event, its teams, entries and sites, for good. Ask first.",
+		out("stage", str("The new stage."), "next_step", nullable(object("The next step after."))), at("POST", E+"/stage", "stage"), eventLinkFields...)
+	handle("hack_delete_event", Destructive|External|Repeatable, "Delete an event", "Delete the event, its teams, entries and sites, for good. Ask first.",
 		in("slug!", slug), out("deleted", boolean("Done."), "slug", str("The event.")), at("DELETE", E))
 	handle("hack_take_down_event", Destructive|External, "Take an event down", "Operator only: take the whole event down (page, links, team sites) with a reason, or restore it.",
 		in("slug!", slug, "on!", boolean("Take down (true) or restore (false)."), "reason", str("Why.")),

@@ -130,6 +130,22 @@ func TestEveryAddress(t *testing.T) {
 	}
 }
 
+func TestPublishedEventAndAccountInformation(t *testing.T) {
+	k := hacktest.Start(t)
+	for page, facts := range map[string][]string{
+		"/privacy":     {"seven days", "Team messages stay", "180 days without use", "people, entries or results export", "AgentCat"},
+		"/support":     {"account details", "files and saved data", "people, entries or results export"},
+		"/get-started": {"team--event.simple-hack.app", "winners by default", "anonymous judges’ comments"},
+	} {
+		body := testkit.Call(t, k.Browser(), "GET", hacktest.App+page, nil)
+		for _, fact := range facts {
+			if body.Status != 200 || !strings.Contains(body.Body, fact) {
+				t.Errorf("%s missing %q", page, fact)
+			}
+		}
+	}
+}
+
 func TestContactIsEscapedInPageTextAndAttributes(t *testing.T) {
 	k := hacktest.Start(t, func(c *app.Config) { c.MailFrom = `Simple Hack <"<b>help</b>"@example.test>` })
 	const escaped = "&lt;b&gt;help&lt;/b&gt;@example.test"

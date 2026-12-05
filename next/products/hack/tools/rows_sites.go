@@ -24,10 +24,13 @@ func init() {
 	hook := object("A webhook: id, site, url, events, storage, label, created_at.")
 	handle("hack_get_webhooks", Read, "List webhooks", "The webhooks of your team's site, or (organisers) the event's own site: each address called when a visitor saves something.",
 		in("slug!", slug, "site", site), out("notifications", list("The webhooks.", hook), "limits", object("enabled, per_site, can_manage, can_create.")), hooks(""))
-	handle("hack_add_webhook", Change|External, "Add a webhook", "Have a site call your own server's address (https) when a visitor adds or changes a record or uploads a file. Answers the signing secret once: keep it.",
+	handle("hack_add_webhook", Destructive|External, "Add a webhook", "Have a site call your own server's address (https) when a visitor adds or changes a record or uploads a file. Confirm this ongoing delivery to the destination first. Manage the signing secret on the website under Notifications.",
 		in("slug!", slug, "site", site, "url!", str("The https address to call."), "events!", list("What calls it.", enum("An event.", "record.added", "record.changed", "file.uploaded")),
 			"storage", str("Only this saved-data collection (all when left out)."), "label", str("A name for it.")),
-		out("notification", hook, "secret", str("The signing secret, shown this once.")), hooks("POST", "url", "events", "storage", "label"), "secret")
+		out("notification", hook), hooks("POST", "url", "events", "storage", "label"))
+	rows[len(rows)-1].View = func(_ *mcp.Call, v map[string]any) map[string]any {
+		return map[string]any{"notification": v["notification"]}
+	}
 	handle("hack_remove_webhook", Destructive|Repeatable, "Remove a webhook", "Stop a site calling a webhook's address. Ask first.",
 		in("slug!", slug, "site", site, "id!", str("The webhook's id, from hack_get_webhooks.")), out("deleted", boolean("Done.")), hooks("DELETE"))
 }

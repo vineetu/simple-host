@@ -4,7 +4,7 @@
 
 | Portal field | Value |
 | --- | --- |
-| Package / version | simple-hack / 1.1.0 |
+| Package / version | simple-hack / 1.1.1 |
 | Display name | Simple Hack |
 | Developer | Vineet Sriram |
 | Category | Productivity |
@@ -17,7 +17,7 @@
 | Brand colors (light / dark) | #a33f31 / #ee8f92 |
 | Composer icon / logo | assets/icon.png / assets/logo.png |
 | Commerce | No |
-| Release notes | Updated organiser, participant and judge workflows include deadline-based entries, team sites and in-chat judging. Team sites now have individual tools for saved rows, values, files and SQL queries. |
+| Release notes | Updated tool contracts cover public data changes and email delivery. Judges can open submitted screenshots in chat. Signing secrets are managed on the website. |
 
 ### Long description
 
@@ -49,11 +49,11 @@ Limits: it works only with events on simple-hack.app. Team websites are static f
 
 ## MCP and Skills tabs
 
-Choose **With MCP**. Enter server name **simple-hack**, URL **https://simple-hack.app/mcp**, transport **Streamable HTTP**, authentication **OAuth**, dynamic client registration, authorization code with PKCE (S256). Use discovery. The approval button reads **Connect**.
+Upload `dist/simple-hack-openai-plugin.zip` and inspect the imported Metadata & Skills. Connect under MCPs with the ordinary reviewer account. Enter server name **simple-hack**, URL **https://simple-hack.app/mcp**, transport **Streamable HTTP**, authentication **OAuth**, dynamic client registration, authorization code with PKCE (S256). Use discovery. The approval button reads **Connect**.
 
-**Scan Tools** on an ordinary account should return **110 tools**, all model-visible. Two open in-chat screens (organiser and judge). Each of the 14 saved-data operations has its own schema and annotations. Three additional tools require an operator, for 113 tools in total. Paste the four annotations and their justifications from `chatgpt-app-submission.json`, keyed by scanned name.
+**Scan Tools** on an ordinary account should return **111 tools**, all model-visible. Two open in-chat screens (organiser and judge). Each of the 14 saved-data operations has its own schema and annotations. Three additional tools require an operator, for 114 tools in total. Compare the scan with the four annotations and their justifications from `chatgpt-app-submission.json`, keyed by scanned name.
 
-Upload `dist/simple-hack-openai-skills.zip` on the Skills tab. The full portable package is `dist/simple-hack-openai-plugin.zip`. Three skills ship from the same source as the service’s /skills.zip. Run Hackathon guides organisers, Join Hackathon covers team entry and publishing, and Judge Hackathon covers scoring and conflicts.
+The separate skills archive is `dist/simple-hack-openai-skills.zip`. Three skills ship from the same source as the service’s /skills.zip. Run Hackathon guides organisers, Join Hackathon covers team entry and publishing, and Judge Hackathon covers scoring and conflicts.
 
 ## Reviewer notes
 
@@ -65,11 +65,13 @@ Before each review run, run `hack-review-fixtures reset` with the Simple Hack se
 
 The tool prepares review-build-day as the reviewer’s organiser-owned draft. In review-team-day, the reviewer and one sample teammate belong to Study Buddies, with a partially filled entry, an unpublished site and 30 days to build. In review-judging-day, the reviewer can score Pixel Pushers against three five-point criteria.
 
-Event roles determine which data a tool returns. Organisers can see sign-up answers and emails, teammates can see each other’s emails, and judges can see their assigned work. If connector monitoring is enabled, AgentCat receives tool arguments, results, account identifier and timing with designated secret fields omitted. The privacy policy covers these transfers.
+Event roles determine which data a tool returns. Organisers can see sign-up answers and emails, teammates can see each other’s emails, and judges can see their assigned work. If connector monitoring is enabled, AgentCat receives service metrics (tool name, outcome, timing and client name).
 
 **Owner before submission.** Confirm publisher identity, country availability and the commerce field. Verify reviewer sign-in and fixtures, run all eight conversations in ChatGPT, record the connection and a role-specific workflow, and supply a reviewer-accessible demo URL. Verify the domain, scan the live tools and complete portal attestations. The cases below are expected behaviour.
 
-The five positive tool sequences passed against a local rebuild. The separate model evaluation passed all 27 scenarios on each of two models. MCPJam passed protocol conformance for 2025-11-25, OAuth for 2025-06-18 and 2025-11-25, negative OAuth, host compatibility and Apps conformance. The required 2026-07-28 protocol and OAuth checks failed. Resolve that revision before marking the fixed connector check green.
+The five positive tool sequences passed against a local rebuild. The separate model evaluation passed all 27 scenarios on each of two models. MCPJam passed protocol conformance for 2025-11-25, OAuth for 2025-06-18 and 2025-11-25, negative OAuth, host compatibility and Apps conformance. The repository also pins MCPJam to 2026-07-28 as a release check. The server negotiates a supported revision, so the pinned client fails its protocol handshake and OAuth’s authenticated listTools assertion. The submission requirements do not specify that revision. The OAuth assertion was: `listTools: FAIL — MCP server "__conformance_verify__" doesn't support MCP protocol version 2026-07-28, which this client is pinned to.` This repository check remains open.
+
+The recorded 2026-07-28 protocol run classified these assertions as failed (including checks that could not run after negotiation): `completion-complete`, `modern-client-handshake`, `capabilities-consistent`, `tools-list`, `tools-input-schemas-valid`, `prompts-list`, `resources-list`, `protocol-invalid-method-error`, `post-response-content-type`, `wire-schema-valid`, `modern-server-discover`, `modern-result-type-present`, `modern-cacheable-result-hints`, `modern-protocol-version-header-mismatch`, `modern-method-header-mismatch`, `modern-missing-method-header-rejected`, `modern-header-names-case-insensitive`, `modern-unsupported-version-error`, `modern-cache-hint-coverage`, `modern-cache-hint-values-valid`, `modern-cache-scope-stable-across-pages`, `modern-resource-read-no-empty-contents`, `modern-tool-output-schema-conformant`, `modern-removed-methods-not-found`, `modern-resource-not-found-invalid-params`, `modern-no-session-id`, `modern-subscription-ack-precedes-notifications`, `modern-subscription-filter-and-tagging`, `modern-subscription-graceful-close`, `tools-x-mcp-header-declarations-valid`.
 
 ## Review cases
 
@@ -79,7 +81,7 @@ The five positive tool sequences passed against a local rebuild. The separate mo
 
 **Expected tools**  hack_create_event
 
-**Expected result**  Creates one draft with the free slug from reset and title Review Jam. Reports its returned stage and URL. If the name is taken, offers the suggested free name and waits for approval.
+**Expected result**  Creates one draft with slug review-jam and title Review Jam. Reports its returned stage and URL. If the name is taken, offers the suggested free name and waits for approval.
 
 ### P2. Open sign-up for an organiser-owned draft.
 

@@ -12,6 +12,17 @@ import (
 // It returns every mismatch, in Ajv's terms.
 func Validate(schema map[string]any, v any, at string) []string {
 	var errs []string
+	if choices, ok := schema["oneOf"].([]any); ok {
+		matched := 0
+		for _, choice := range choices {
+			if len(Validate(choice.(map[string]any), v, at)) == 0 {
+				matched++
+			}
+		}
+		if matched != 1 {
+			errs = append(errs, fmt.Sprintf("%s matched %d alternatives, want exactly one", at, matched))
+		}
+	}
 	if t, ok := schema["type"]; ok {
 		types := []any{t}
 		if list, ok := t.([]any); ok {

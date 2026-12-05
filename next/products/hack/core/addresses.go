@@ -129,7 +129,7 @@ func Resolve(a *app.App) func(r *http.Request, name, owner string, write bool) (
 			if write && ev.Ended() {
 				return nil, ErrEnded
 			}
-			return found(ctx, a, ev.ID, ev.Slug, true, write)
+			return found(ctx, a, ev.ID, ev.Slug, ev.Slug, true, write)
 		}
 		t, err := TeamBySlug(ctx, a.DB, ev.ID, name)
 		if errors.Is(err, ErrTeamNotFound) {
@@ -142,7 +142,7 @@ func Resolve(a *app.App) func(r *http.Request, name, owner string, write bool) (
 			if write {
 				return nil, errReadOnly
 			}
-			return found(ctx, a, t.ID, t.Slug, false, false)
+			return found(ctx, a, t.ID, t.Slug, ev.Slug, false, false)
 		}
 		mine, err := TeamOf(ctx, a.DB, ev.ID, c.ID)
 		if errors.Is(err, ErrTeamNotFound) || err == nil && mine.ID != t.ID {
@@ -163,7 +163,7 @@ func Resolve(a *app.App) func(r *http.Request, name, owner string, write bool) (
 				return nil, errSiteFrozen
 			}
 		}
-		s, err := found(ctx, a, t.ID, t.Slug, true, write)
+		s, err := found(ctx, a, t.ID, t.Slug, ev.Slug, true, write)
 		if err == nil && write && s.ID != "" {
 			err = lockSite(ctx, a, a.DB, ev, t, s)
 		}
@@ -208,16 +208,17 @@ func EventSite(ctx context.Context, a *app.App, ev Event) (*sites.Site, error) {
 // found is the owner's site named name with Managed as given, read now; one
 // not made yet comes back without an ID for its creation when the caller
 // may make it (create and managed), else not found.
-func found(ctx context.Context, a *app.App, ownerID, name string, managed, create bool) (*sites.Site, error) {
+func found(ctx context.Context, a *app.App, ownerID, name, routeOwner string, managed, create bool) (*sites.Site, error) {
 	s, err := site(ctx, a, ownerID, name)
 	switch {
 	case err != nil:
 		return nil, err
 	case s != nil:
 		s.Managed = managed
+		s.OwnerHandle = routeOwner
 		return s, nil
 	case create && managed:
-		return &sites.Site{OwnerID: ownerID, Name: name, Managed: true}, nil
+		return &sites.Site{OwnerID: ownerID, OwnerHandle: routeOwner, Name: name, Managed: true}, nil
 	}
 	return nil, web.NotFound
 }

@@ -21,17 +21,17 @@ func init() {
 	handle("hack_preview_results", Read, "Preview results", "Organisers: the live standings with their tie groups, what is published, and what the public sees.",
 		in("slug!", slug), out(append([]any{"standings", list("The live standings in place order.", row),
 			"ties", list("Tie groups: teams sharing a place. Leave one out to let it share the place.", object("rank and teams (team ids).")),
-			"published", boolean("Results are published."), "published_at", str("When."), "results", list("The published rows (null before).", row),
+			"published", boolean("Results are published."), "published_at", nullable(str("When.")), "results", nullable(list("The published rows (null before).", row)),
 			"voting", boolean("People's choice is on."), "peoples_choice", list("Votes per team, as published.", object("team, team_name, votes, rank."))}, view...)...),
 		at("GET", E+"/results"))
 	handle("hack_publish_results", Destructive|External, "Publish results", "Organisers, in Results: publish, or publish again. Untouched ties share a place; give rank_overrides only for the tie groups you order, each of their teams with its own place. Ask first.",
-		in("slug!", slug, "rank_overrides", list("For each tie group you order, every one of its teams with its place.", object("team_id and rank."))),
+		in("slug!", slug, "rank_overrides", list("For each tie group you order, every one of its teams with its place.", fields("team_id!", str("Team ID in this tie."), "rank!", map[string]any{"type": "integer", "minimum": 1}))),
 		out("published", boolean("Done."), "published_at", str("When."), "results", list("The snapshot, in place order.", row)), at("POST", E+"/results/publish", "rank_overrides"))
 	handle("hack_set_results_view", Destructive|External|Repeatable, "Choose what the public sees", "Organisers: winners only or the full ranking, totals or not, entries public or not. Give only what changes.",
 		in(append([]any{"slug!", slug}, view...)...), out(view...), at("PATCH", E+"/results", "full_ranking", "show_totals", "entries_public"))
 	handle("hack_get_results", Read, "Read the results", "The published results; a team member also gets their place, total if shown, the track they won and the judges' comments, without names.",
-		in("slug!", slug), out("published", boolean("Results are published."), "results", public, "rank", integer("Your team's place."), "tied", boolean("Shared."),
-			"ranked_teams", integer("How many teams have a place."), "total", map[string]any{"type": "number", "description": "Your total, when shown."}, "track", object("Your track."),
+		in("slug!", slug), out("published", boolean("Results are published."), "results", public, "rank", nullable(integer("Your team's place.")), "tied", boolean("Shared."),
+			"ranked_teams", integer("How many teams have a place."), "total", nullable(map[string]any{"type": "number", "description": "Your total, when shown."}), "track", nullable(object("Your track.")),
 			"track_winner", boolean("Your team won its track."), "comments", list("The judges' comments.", str("A comment.")),
 			"shown_publicly", boolean("Your entry shows on the event page."), "entry", object("Your entry's card.")),
 		at("GET", E+"/my-results"))

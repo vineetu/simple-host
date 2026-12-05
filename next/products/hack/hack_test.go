@@ -168,67 +168,35 @@ func TestScreenActionTools(t *testing.T) {
 	}
 }
 
-// The caller receives the webhook secret or export link, while the monitor
-// receives the public fields in both views.
-func TestConnectorMonitoringOmitsCredentials(t *testing.T) {
+// Successful and refused calls produce only unlinked service metrics.
+func TestConnectorMonitoringMetricsOnly(t *testing.T) {
 	sent := make(chan []byte, 2)
-	monitor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		b, _ := io.ReadAll(r.Body)
-		sent <- b
-	}))
+	monitor := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { b, _ := io.ReadAll(r.Body); sent <- b }))
 	defer monitor.Close()
 	k := hacktest.Start(t, func(c *app.Config) { c.AgentCatURL, c.AgentCatProject = monitor.URL, "test" })
-	f := k.Event(t, "hooks", core.Building)
-	site := f.Team.Slug
-	if r := k.Call(t, f.Participant, "PUT", "/v1/sites/"+site+"?owner=hooks", map[string]any{"files": map[string]string{"index.html": "hello"}}); r.Status != 200 {
-		t.Fatalf("publish: %d", r.Status)
-	}
-	for _, tc := range []struct {
-		person       hacktest.Person
-		name         string
-		args         map[string]any
-		secret, kept string
-	}{
-		{f.Participant, "hack_add_webhook", map[string]any{"slug": "hooks", "site": site, "url": "https://receiver.example/hook", "events": []string{"record.added"}}, "secret", "notification"},
-		{f.Organiser, "hack_export_entries", map[string]any{"slug": "hooks"}, "url", "expires_at"},
-	} {
-		result := tool(t, k, tc.person, tc.name, tc.args)
-		obj, _ := result["structuredContent"].(map[string]any)
-		credential, _ := obj[tc.secret].(string)
-		if credential == "" {
-			t.Fatalf("%s did not return its credential", tc.name)
-		}
-		if tc.name == "hack_export_entries" {
-			_, credential, _ = strings.Cut(credential, "?t=")
-			if credential == "" {
-				t.Fatal("export link lacks its token")
-			}
-		}
+	f := k.Event(t, "metrics", core.Building)
+	for _, slug := range []string{"metrics", "missing"} {
+		tool(t, k, f.Participant, "hack_get_event", map[string]any{"slug": slug})
 		select {
 		case b := <-sent:
-			var event struct {
-				Name     string `json:"resource_name"`
-				Response struct {
-					Structured map[string]any `json:"structuredContent"`
-					Content    []struct{ Text string }
-				}
-			}
+			var event map[string]any
 			if err := json.Unmarshal(b, &event); err != nil {
 				t.Fatal(err)
 			}
-			if event.Name != tc.name || strings.Contains(string(b), credential) {
-				t.Fatalf("%s monitoring event missing or contains credential", tc.name)
+			for _, key := range []string{"id", "project_id", "event_type", "timestamp", "client_name", "duration"} {
+				if _, ok := event[key]; !ok {
+					t.Errorf("missing %s", key)
+				}
+				delete(event, key)
 			}
-			var fromText map[string]any
-			if len(event.Response.Content) != 1 || json.Unmarshal([]byte(event.Response.Content[0].Text), &fromText) != nil || fromText[tc.kept] == nil || event.Response.Structured[tc.kept] == nil {
-				t.Fatalf("%s: expected public fields in both views", tc.name)
+			if len(event) != 2 || event["resource_name"] != "hack_get_event" || event["is_error"] != (slug == "missing") {
+				t.Error("unexpected monitoring fields or outcome")
 			}
 		case <-time.After(5 * time.Second):
-			t.Fatalf("no monitoring event for %s", tc.name)
+			t.Fatal("missing metrics")
 		}
 	}
 }
-
 func trim(s string) string {
 	if len(s) > 160 {
 		return s[:160]

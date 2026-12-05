@@ -1,6 +1,8 @@
 # Portal: a private page for each client
 
-Use this for a client portal: documents and messages one client (or one family, or one team) sees, and nobody else.
+{{if .Scoped}}Use the existing site as one private shared space. Confirm with the team before restricting the entire site's audience, including judging access. Give access only to the agreed viewers. All of them can see the documents and messages. Use save_file for supplied documents.
+
+{{else}}Use this for a client portal: documents and messages one client (or one family, or one team) sees, and nobody else.
 
 Who sees what:
 - Each client gets their own site, opened only to their email (named viewers). They sign in on it with that email (an emailed code or Google); everyone else is asked to sign in, or to ask for access.
@@ -13,13 +15,13 @@ One site per client keeps one client's documents away from every other client.
 
 Name the site after the client (client-patel). Publish the page below, then lock the site to the client's email. Use only an email the owner gave you in this chat:
 
-allow_only_named_people {"site": "{{.Site}}", "emails": ["client@example.com"]}
+{{end}}allow_only_named_people {"site": "{{.Site}}",{{if .Scoped}} "owner": "{{.Owner}}",{{end}} "emails": ["client@example.com"]}
 
-run_sql {"site": "{{.Site}}", "namespace": "client", "sql": "CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, author TEXT NOT NULL, body TEXT NOT NULL, visitor_id TEXT, created_at TEXT)"}
+run_sql {"site": "{{.Site}}",{{if .Scoped}} "owner": "{{.Owner}}",{{end}} "namespace": "client", "sql": "CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, author TEXT NOT NULL, body TEXT NOT NULL, visitor_id TEXT, created_at TEXT)"}
 
-set_data_rules {"site": "{{.Site}}", "namespace": "client", "rules": {"messages": {"version": 1, "policies": [{"name": "read", "command": "read", "using": "true"}, {"name": "write", "command": "add", "check": "auth.signed_in"}]}, "_files": {"version": 1, "policies": [{"name": "read", "command": "read", "using": "true"}]}}}
+set_data_rules {"site": "{{.Site}}",{{if .Scoped}} "owner": "{{.Owner}}",{{end}} "namespace": "client", "rules": {"messages": {"version": 1, "policies": [{"name": "read", "command": "read", "using": "true"}, {"name": "write", "command": "add", "check": "auth.signed_in"}]}, "_files": {"version": 1, "policies": [{"name": "read", "command": "read", "using": "true"}]}}}
 
-On a site opened only to named viewers, "anyone" means the client and the owner, so these rules keep the data to them. Never use them on a site that is open to everyone. Documents go in with create_upload_link {"site": "{{.Site}}", "namespace": "client"}.
+On a site opened only to named viewers, "anyone" means the client and the owner, so these rules keep the data to them. Never use them on a site that is open to everyone. {{if .Scoped}}Use save_file with this site, its owner and the client namespace.{{else}}Documents go in with create_upload_link {"site": "{{.Site}}",{{if .Scoped}} "owner": "{{.Owner}}",{{end}} "namespace": "client"}.{{end}}
 
 ## The page (index.html)
 
@@ -102,6 +104,6 @@ other GET storage/sqlite/client/tables/messages/rows -> 403
 
 ## The owner's view
 
-query_sql {"site": "{{.Site}}", "namespace": "client", "sql": "SELECT id, author, body, created_at FROM messages ORDER BY id"}
+query_sql {"site": "{{.Site}}",{{if .Scoped}} "owner": "{{.Owner}}",{{end}} "namespace": "client", "sql": "SELECT id, author, body, created_at FROM messages ORDER BY id"}
 
-Answer as the owner: run_sql {"site": "{{.Site}}", "namespace": "client", "sql": "INSERT INTO messages (author, body, created_at) VALUES ('Patel Dental', ?, CURRENT_TIMESTAMP)", "params": ["Your next visit is on 3 December."]}
+Answer as the owner: run_sql {"site": "{{.Site}}",{{if .Scoped}} "owner": "{{.Owner}}",{{end}} "namespace": "client", "sql": "INSERT INTO messages (author, body, created_at) VALUES ('Patel Dental', ?, CURRENT_TIMESTAMP)", "params": ["Your next visit is on 3 December."]}

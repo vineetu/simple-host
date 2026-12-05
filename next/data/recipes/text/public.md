@@ -8,11 +8,11 @@ Who sees what:
 
 ## Setup (publish the page first, then run these as the owner)
 
-set_data_rules {"site": "{{.Site}}", "namespace": "menu", "rules": {"_values": {"version": 1, "policies": [{"name": "read", "command": "read", "using": "true"}]}}}
+set_data_rules {"site": "{{.Site}}",{{if .Scoped}} "owner": "{{.Owner}}",{{end}} "namespace": "menu", "rules": {"_values": {"version": 1, "policies": [{"name": "read", "command": "read", "using": "true"}]}}}
 
-run_sql {"site": "{{.Site}}", "namespace": "menu", "sql": "INSERT INTO _values (key, value) VALUES ('today', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP", "params": ["{\"hours\": \"8:00 to 15:00\", \"dishes\": [{\"name\": \"Idli\", \"price_cents\": 450}, {\"name\": \"Masala dosa\", \"price_cents\": 750}]}"]}
+run_sql {"site": "{{.Site}}",{{if .Scoped}} "owner": "{{.Owner}}",{{end}} "namespace": "menu", "sql": "INSERT INTO _values (key, value) VALUES ('today', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP", "params": ["{\"hours\": \"8:00 to 15:00\", \"dishes\": [{\"name\": \"Idli\", \"price_cents\": 450}, {\"name\": \"Masala dosa\", \"price_cents\": 750}]}"]}
 
-Named values live in the namespace's _values table, each value as JSON text. To change the menu, run the same statement with the new value; the page shows it on the next load. For many rows (a catalogue), make a table instead and give it the same read rule; the page reads it with SH.storage.sqlite("menu").table("products").list(). For the owner's own photos, use create_upload_link; never build an upload form for the owner.
+Named values live in the namespace's _values table, each value as JSON text. To change the menu, run the same statement with the new value; the page shows it on the next load. For many rows (a catalogue), make a table instead and give it the same read rule; the page reads it with SH.storage.sqlite("menu").table("products").list(). {{if .Scoped}}Use save_file to store a supplied photo on the existing site.{{else}}For the owner's own photos, use create_upload_link; never build an upload form for the owner.{{end}}
 
 ## The page (index.html)
 

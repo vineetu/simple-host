@@ -14,6 +14,7 @@
     });
   }
   function hostContext(update) {
+    const previousMode = context.displayMode;
     context = { ...context, ...update };
     const theme = context.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
@@ -22,6 +23,7 @@
     for (const [key, value] of Object.entries(context.styles?.variables || {})) {
       if (key.startsWith('--') && typeof value === 'string') document.documentElement.style.setProperty(key, value);
     }
+    if (currentCard && context.displayMode !== previousMode) currentCard();
   }
   window.addEventListener('message', event => {
     if (event.source !== window.parent || !event.data || event.data.jsonrpc !== '2.0') return;
@@ -47,7 +49,42 @@
     if (handler) handler(message.params || {});
     else if (message.id !== undefined) send({ id: message.id, error: { code: -32601, message: 'Method not supported' } });
   });
+  let currentCard;
+  function displayCard(main, title, summary, render) {
+    function paint() {
+      if (context.displayMode === 'fullscreen') {
+        const workspace = document.createElement('div');
+        main.replaceChildren(workspace);
+        render(workspace);
+        return;
+      }
+      const heading = document.createElement('h2'), text = document.createElement('p');
+      heading.textContent = title; text.textContent = summary;
+      main.replaceChildren(heading, text);
+      if (context.availableDisplayModes && !context.availableDisplayModes.includes('fullscreen')) return;
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'btn'; button.textContent = 'Open fullscreen';
+      main.append(button);
+      button.onclick = async () => {
+        button.disabled = true;
+        try {
+          const result = await window.SHApp.requestDisplayMode('fullscreen');
+          if (result.mode === 'fullscreen' && currentCard === paint && context.displayMode !== 'fullscreen') {
+            hostContext({ displayMode: result.mode });
+          } else if (button.isConnected) { button.textContent = 'Fullscreen unavailable'; }
+        } catch { button.textContent = 'Fullscreen unavailable'; }
+      };
+    }
+    currentCard = paint; paint();
+  }
   window.SHApp = {
+    displayCard,
+    resetCard(main) {
+      currentCard = undefined;
+      const notice = document.createElement('div');
+      main.replaceChildren(notice);
+      return notice;
+    },
     // Raw results retain host-only metadata (for example chart series).
     callToolResult: async (name, args = {}) => {
       const result = await request('tools/call', { name, arguments: args });

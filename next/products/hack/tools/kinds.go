@@ -112,3 +112,21 @@ func obj(pairs []any) map[string]any {
 
 // slug is the event argument every event tool takes.
 var slug = str("The event's name in its address, as in simple-hack.app/e/<slug>.")
+
+func nullable(s map[string]any) map[string]any { s["type"] = []any{s["type"], "null"}; return s }
+func chars(label string, min, max int) map[string]any {
+	return map[string]any{"type": "string", "description": label, "minLength": min, "maxLength": max}
+}
+func whole(label string, min, max int) map[string]any {
+	return map[string]any{"type": "integer", "description": label, "minimum": min, "maximum": max}
+}
+func items(label string, min, max int, item map[string]any) map[string]any {
+	s := list(label, item)
+	s["minItems"], s["maxItems"] = min, max
+	return s
+}
+func fields(pairs ...any) map[string]any {
+	s := in(pairs...)
+	s["additionalProperties"] = false
+	return s
+}

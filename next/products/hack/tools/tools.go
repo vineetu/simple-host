@@ -6,6 +6,7 @@
 package tools
 
 import (
+	"net/url"
 	"simplehost/mcp"
 )
 
@@ -26,9 +27,48 @@ const Instructions = "Simple Hack runs hackathons on simple-hack.app: organisers
 	"To edit individual pages, pass keep_other_files: true to publish_site so the team’s other files stay live."
 
 // Table declares the AI connection. MountedRows is the offered inventory.
-func Table() mcp.Table {
-	t := mcp.Table{Instructions: Instructions, Screens: Screens}
+func Table(supportContact string) mcp.Table {
+	t := mcp.Table{Instructions: Instructions, Screens: Screens, MetricsOnly: true}
 	t.Rows = append(t.Rows, rows...)
-	t.Rows = append(t.Rows, mcp.Pick(mcp.HostTools, Platform...)...)
+	for _, picked := range mcp.Pick(mcp.HostTools, Platform...) {
+		t.Rows = append(t.Rows, platformTool(picked, supportContact))
+	}
 	return t
+}
+
+// platformTool adapts the selected copy to this product's site model and public effects.
+func platformTool(row mcp.Tool, supportContact string) mcp.Tool {
+	switch row.Name {
+	case "run_sql", "add_row", "change_row", "delete_row", "set_value", "delete_value", "delete_file":
+		row.OpenWorld = true // rules can make the affected data public
+	case "save_file":
+		row.OpenWorld = true
+		row.About = "Save a file in a team's site namespace using its site and event owner. Replaces the file at that path. Public file rules can make it visible to everyone."
+	case "take_site_offline", "allow_only_named_people", "add_site_viewers":
+		row.OpenWorld = true // can withdraw a publicly accessible site
+	case "delete_account":
+		row.OpenWorld = true // leaving can delete the last member's team site
+		row.About = "Permanently delete your sign-in, keys, connections and memberships. Hand over or end any active event you organise alone first. Empty teams can lose their sites. Event records, scores and surviving teams’ entries and sites can remain. Confirm before deleting."
+	case "download_my_data":
+		row.Destructive = true // an emailed link cannot be recalled
+		row.About = "Confirm before emailing a seven-day download link to your account address. The ZIP contains account details and your teams’ sites, files and saved data. For event records, ask the organiser for exports or email " + supportContact + "."
+	case "who_am_i":
+		row.View = func(_ *mcp.Call, v map[string]any) map[string]any {
+			for _, key := range []string{"keys", "apps", "devices"} {
+				items, _ := v[key].([]any)
+				for i, item := range items {
+					m, _ := item.(map[string]any)
+					items[i] = map[string]any{"name": m["name"]}
+				}
+			}
+			return v
+		}
+	case "get_recipe":
+		row.About = "Get a working page and saved-data setup for an existing team site. Use the site name and event owner from hack_get_team_site."
+		row.Input = in("topic!", enum("Page type.", "inbox", "public", "personal", "comments", "portal", "gallery"), "site!", str("The site name."), "owner!", str("The event slug."))
+		row.Route = func(c *mcp.Call) (string, string, any, error) {
+			return "GET", "/v1/recipes/" + url.PathEscape(c.Str("topic")) + "?" + url.Values{"site": {c.Str("site")}, "owner": {c.Str("owner")}}.Encode(), nil, nil
+		}
+	}
+	return row
 }

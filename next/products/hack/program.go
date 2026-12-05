@@ -43,8 +43,9 @@ import (
 func Brand(domain string) app.Brand {
 	return app.Brand{Name: "Simple Hack", Support: "https://" + domain + "/get-started",
 		InstallPath: "/get-started", IconPath: "/favicon.svg", TouchIconPath: "/apple-touch-icon.png",
-		Mark:    `<span class="sh-mark" style="color:#a33f31"><span style="color:#216c6a">simple</span>·hack</span>`,
-		Account: "Account page", AccountPath: "/account", Home: "/events"}
+		Mark:          `<span class="sh-mark" style="color:#a33f31"><span style="color:#216c6a">simple</span>·hack</span>`,
+		ConsentPowers: "Within your event role, it can read registration answers and emails, decide admissions, manage memberships, email participants, change judging, score entries, publish results and publish, change or delete sites and their saved data.",
+		Account:       "Account page", AccountPath: "/account", Home: "/events"}
 }
 
 // Domain is Simple Hack's domain unless SH_APP_DOMAIN says otherwise.
@@ -130,14 +131,14 @@ func Compose(a *app.App) {
 	files.Mount(a)
 	datasql.Mount(a)
 	datarules.Mount(a)
-	recipes.Mount(a)
+	recipes.MountScoped(a)
 	// other
 	notify.MountStream(a)
 	platformweb.MountSiteHelper(a)
 	holds.Mount(a)
 	admin.Mount(a)
 	Mount(a)
-	mcp.Mount(a, tools.Table())
+	mcp.Mount(a, tools.Table(a.Config.SupportContact()))
 }
 
 // Jobs starts the platform's workers Simple Hack uses, then its own.

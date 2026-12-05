@@ -154,6 +154,7 @@ export const entries: Entry[] = [
     url: url("notifications"),
     api: svc({ ["GET /v1/sites/" + SLUG + "/notifications?event=" + SLUG]: { notifications: [], limits: { can_create: true, can_manage: true } } }, custom),
   },
+  { id: "organiser-settings.notifications-replace", title: "Settings → Notifications: replace signing secret", url: url("notifications"), api: svc({}, custom), steps: [{ click: "text=Replace signing secret" }] },
   { id: "organiser-settings.notifications-add", title: "Settings → Notifications: adding one", url: url("notifications"), api: svc({}, custom), steps: [{ click: "text=Add notification" }] },
   { id: "organiser-settings.danger", title: "Settings → Leave or delete", url: url("danger"), api: svc() },
   { id: "organiser-settings.danger-delete", title: "Settings → Leave or delete: delete asks for the name typed", url: url("danger"), api: svc(), steps: [{ click: "text=Delete event" }] },

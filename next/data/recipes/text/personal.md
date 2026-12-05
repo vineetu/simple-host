@@ -8,9 +8,9 @@ Who sees what:
 
 ## Setup (publish the page first, then run these as the owner)
 
-run_sql {"site": "{{.Site}}", "namespace": "bookings", "sql": "CREATE TABLE IF NOT EXISTS bookings (id INTEGER PRIMARY KEY, day TEXT NOT NULL, time TEXT NOT NULL, name TEXT NOT NULL, note TEXT, status TEXT NOT NULL DEFAULT 'requested', visitor_id TEXT, created_at TEXT, updated_at TEXT)"}
+run_sql {"site": "{{.Site}}",{{if .Scoped}} "owner": "{{.Owner}}",{{end}} "namespace": "bookings", "sql": "CREATE TABLE IF NOT EXISTS bookings (id INTEGER PRIMARY KEY, day TEXT NOT NULL, time TEXT NOT NULL, name TEXT NOT NULL, note TEXT, status TEXT NOT NULL DEFAULT 'requested', visitor_id TEXT, created_at TEXT, updated_at TEXT)"}
 
-set_data_rules {"site": "{{.Site}}", "namespace": "bookings", "rules": {"bookings": {"version": 1, "policies": [{"name": "add", "command": "add", "check": "auth.signed_in && visitor_id == auth.id && status == \"requested\""}, {"name": "read own", "command": "read", "using": "visitor_id == auth.id"}, {"name": "cancel own", "command": "delete", "using": "visitor_id == auth.id"}]}}}
+set_data_rules {"site": "{{.Site}}",{{if .Scoped}} "owner": "{{.Owner}}",{{end}} "namespace": "bookings", "rules": {"bookings": {"version": 1, "policies": [{"name": "add", "command": "add", "check": "auth.signed_in && visitor_id == auth.id && status == \"requested\""}, {"name": "read own", "command": "read", "using": "visitor_id == auth.id"}, {"name": "cancel own", "command": "delete", "using": "visitor_id == auth.id"}]}}}
 
 The server writes who added each row into visitor_id, and fills in created_at and updated_at; a visitor cannot change them. Another visitor's row answers 404, as if it did not exist.
 
@@ -93,6 +93,6 @@ visitor DELETE storage/sqlite/bookings/tables/bookings/rows/1 -> 200
 
 ## The owner's view
 
-query_sql {"site": "{{.Site}}", "namespace": "bookings", "sql": "SELECT id, day, time, name, note, status FROM bookings ORDER BY day, time"}
+query_sql {"site": "{{.Site}}",{{if .Scoped}} "owner": "{{.Owner}}",{{end}} "namespace": "bookings", "sql": "SELECT id, day, time, name, note, status FROM bookings ORDER BY day, time"}
 
-Confirm one after the owner says so: run_sql {"site": "{{.Site}}", "namespace": "bookings", "sql": "UPDATE bookings SET status = 'confirmed', updated_at = CURRENT_TIMESTAMP WHERE id = ?", "params": [1]}. This is personal data: read it only when the owner asks, and never put it in a page. To be told when a booking arrives, use set_notifications on the bookings table.
+Confirm one after the owner says so: run_sql {"site": "{{.Site}}",{{if .Scoped}} "owner": "{{.Owner}}",{{end}} "namespace": "bookings", "sql": "UPDATE bookings SET status = 'confirmed', updated_at = CURRENT_TIMESTAMP WHERE id = ?", "params": [1]}. This is personal data: read it only when the owner asks, and never put it in a page. To be told when a booking arrives, use set_notifications on the bookings table.

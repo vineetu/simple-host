@@ -225,6 +225,26 @@ func (h *handler) createHook(w http.ResponseWriter, r *http.Request, s subject) 
 	return err
 }
 
+// replaceSecret is a website action. Only the new key is displayed, once.
+func (h *handler) replaceSecret(w http.ResponseWriter, r *http.Request, s subject) error {
+	secret := newSecret()
+	sealed, err := h.a.Sites.Seal("hook:"+s.hook.ID, secret)
+	if err != nil {
+		return errNoKey
+	}
+	var id string
+	err = h.a.DB.QueryRowContext(r.Context(), `UPDATE hack_site_hooks SET secret=$1 WHERE id=$2 AND site_id=$3 RETURNING id`, sealed, s.hook.ID, s.site.ID).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return errHookNotFound
+	}
+	if err != nil {
+		return err
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	web.JSON(w, http.StatusOK, map[string]string{"secret": secret})
+	return nil
+}
+
 // watch asks the platform to record the site's data changes its active
 // hooks listen to (kind "hook"): every namespace when one hook names none.
 func watch(ctx context.Context, q db.Q, siteID string) error {

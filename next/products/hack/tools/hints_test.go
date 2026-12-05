@@ -53,7 +53,9 @@ func routeHints(route testkit.ToolRoute) testkit.ToolHints {
 		"/results", "/results/publish", "/voting", "/entry", "/entry/screenshot", "/teams/{team}/entry/include",
 		"/announcements", "/announcements/{id}", "/teams/{team}", "/takedown", "/teams/{team}/restore":
 		// These changes can put text, images, entries or a site on a public page.
-		h.OpenWorld = route.Method != "DELETE"
+		h.OpenWorld = true
+	case "/leave", "/teams/leave", "/teams/{team}/members/{user}", "/people/{user}":
+		h.OpenWorld = true // last member cleanup may remove a public site
 	case "/teams/{team}/deadline":
 		h.OpenWorld = true // setting or clearing the override can schedule team reminders
 	case "/judging/settings":
@@ -65,6 +67,7 @@ func routeHints(route testkit.ToolRoute) testkit.ToolHints {
 		}
 	case "/v1/sites/{site}/notifications":
 		h.OpenWorld = true // deliveries to the caller's URL
+		h.Destructive = route.Method == "POST"
 	case "/export/{file}/link":
 		h.OpenWorld = true // fresh bearer link to private files
 	}
@@ -85,9 +88,17 @@ func TestHackToolAnnotationsFollowTheRule(t *testing.T) {
 	}
 	inherited := map[string]testkit.ToolHints{}
 	for _, r := range platformmcp.HostTools {
-		inherited[r.Name] = hints(r)
+		want := hints(r)
+		switch r.Name {
+		case "download_my_data":
+			want.Destructive = true // irreversible email
+		case "delete_account", "take_site_offline", "allow_only_named_people", "add_site_viewers",
+			"run_sql", "add_row", "change_row", "delete_row", "set_value", "delete_value", "save_file", "delete_file":
+			want.OpenWorld = true // public site availability or publicly readable data can change
+		}
+		inherited[r.Name] = want
 	}
-	for _, r := range hacktools.Table().MountedRows() {
+	for _, r := range hacktools.Table(k.App.Config.SupportContact()).MountedRows() {
 		if !strings.HasPrefix(r.Name, "hack_") {
 			if original, ok := inherited[r.Name]; !ok || original != hints(r) {
 				t.Errorf("%s: hints differ from its platform routes", r.Name)

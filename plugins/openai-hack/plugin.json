@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "simple-hack",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Run hackathons on Simple Hack. Organisers manage events, participants build team sites and entries, and judges score projects against the event rubric.",
   "author": {
     "name": "Vineet Sriram",
@@ -50,7 +50,7 @@
         "logo": "./assets/logo.png"
       },
       "publication": {
-        "release_notes": "Updated organiser, participant and judge workflows include deadline-based entries, team sites and in-chat judging. Team sites now have individual tools for saved rows, values, files and SQL queries."
+        "release_notes": "Updated tool contracts cover public data changes and email delivery. Judges can open submitted screenshots in chat. Signing secrets are managed on the website."
       },
       "review": {
         "commerce": false,

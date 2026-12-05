@@ -13,25 +13,25 @@ func init() {
 	handle("hack_get_rubric", Read, "Read the rubric", "The rubric: each criterion with its weight and top points.",
 		in("slug!", slug), out("criteria", list("The criteria, in order.", criterion)), at("GET", E+"/rubric"))
 	handle("hack_set_rubric", Destructive, "Set the rubric", "Set the rubric. A criterion sent with its id keeps its scores; if the change would delete scores it is refused with how many, so ask, then send confirm.",
-		in("slug!", slug, "criteria!", list("The criteria, in order (1 to 10).", object("A criterion: id (to keep one), name, description, weight, max_points.")),
+		in("slug!", slug, "criteria!", items("Criteria in order. Weights must total 100.", 1, 10, fields("id", str("Existing criterion ID to keep."), "name!", chars("Criterion name.", 1, 80), "description", chars("What to assess.", 0, 300), "weight!", whole("Percent.", 0, 100), "max_points!", whole("Maximum points.", 1, 10))),
 			"confirm", boolean("Delete the scores the change removes.")),
 		out("criteria", list("The criteria after.", criterion)), setRubric)
 	handle("hack_set_judging_settings", Destructive|External|Repeatable, "Set judging", "Set any of the mode, judges per team, even out, tie criterion, organisers who judge, when judging closes, and track panels.",
 		in("slug!", slug,
 			"assignment_mode", enum("every: every judge sees every team; assigned: Assign plans who judges which team.", "every", "assigned"),
-			"judges_per_team", integer("Judges per team for Assign, 1 to 20."),
+			"judges_per_team", whole("Judges per team for Assign.", 1, 20),
 			"score_mode", enum("raw, or normalised to even out strict and generous judges.", "raw", "normalised"),
 			"tie_criterion_id", str("The criterion that splits equal totals (empty for none)."),
 			"organiser_judges", list("The organisers who judge too (their ids).", str("An organiser's id.")),
-			"judging_ends_at", str("When judging closes, as 2026-12-01T18:00:00Z (null for none)."),
-			"panels", list("Every track's panel: the judges Assign uses for its teams.", object("judge_id, track_id (the track's name in addresses)."))),
+			"judging_ends_at", nullable(str("RFC 3339 closing time. Omit to keep it, or send null to clear it.")),
+			"panels", list("Every track's panel: the judges Assign uses for its teams.", fields("judge_id!", str("Judge ID."), "track_id!", str("Track slug.")))),
 		out("assignment_mode", str("The mode."), "judges_per_team", integer("Judges per team."), "score_mode", str("raw or normalised."),
 			"tie_criterion_id", str("The tie criterion."), "organiser_judges", list("Organisers who judge.", str("An id.")),
-			"judging_ends_at", str("When judging closes."), "panels", list("The panels.", object("judge_id, judge_name, track_id."))),
+			"judging_ends_at", nullable(str("When judging closes.")), "panels", list("The panels.", object("judge_id, judge_name, track_id."))),
 		at("PATCH", E+"/judging/settings", "assignment_mode", "judges_per_team", "score_mode", "tie_criterion_id", "organiser_judges", "judging_ends_at", "panels"))
 	handle("hack_assign_judges", Destructive|Repeatable, "Assign judges", "Plan who judges which team (Assigned mode); previews unless apply is true, or saves hand edits as grid. If scores would stop counting it is refused with how many, so ask, then send confirm.",
 		in("slug!", slug, "apply", boolean("Apply the plan (default: preview)."), "confirm", boolean("Go ahead though scores stop counting."),
-			"grid", list("Hand edits: the whole grid.", object("judge_id, team_id."))),
+			"grid", list("Hand edits: the whole grid.", fields("judge_id!", str("Judge ID."), "team_id!", str("Team ID.")))),
 		out("assignments", gridOut, "short", list("Teams with fewer judges than asked.", str("A team id.")),
 			"would_stop_counting", integer("Scores that stop counting."), "applied", boolean("Saved.")), assign)
 	handle("hack_get_judging_dashboard", Read, "Judging progress", "Judging settings, the grid, each team's and judge's progress, conflicts and former judges' scores. No totals.",
@@ -53,7 +53,7 @@ func init() {
 			"assignment_mode", str("every or assigned."), "scoring_open", boolean("Scoring is open (Judging)."),
 			"scored", integer("Teams scored in full."), "left", integer("Teams left.")), at("GET", E+"/judge/queue"))
 	handle("hack_score_team", Destructive, "Score a team", "Save your whole points per criterion and a comment for one team, during Judging.",
-		in("slug!", slug, "team!", team, "points", object("Criterion id to whole points (0 to its top)."), "comment", str("A comment for the team, shown without your name.")),
+		in("slug!", slug, "team!", team, "points", map[string]any{"type": "object", "description": "Criterion IDs to whole points, up to each criterion maximum.", "additionalProperties": whole("Points.", 0, 10)}, "comment", chars("A comment for the team, shown without your name.", 0, 1000)),
 		out("team_id", str("The team."), "scores", list("Your points.", object("criterion_id, points.")), "comment", str("Your comment."),
 			"complete", boolean("Every criterion is scored.")), score)
 }

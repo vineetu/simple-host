@@ -1,5 +1,5 @@
 // Hand-written glue between the host bridge (apps/bridge.js) and the
-// bundled, otherwise-unmodified judge screens (hack-judge-bundle.js). Not
+// bundled judge screens (hack-judge-bundle.js). Not
 // generated: this is the MCP-specific adapter, the same role my-sites.js
 // and passcode.js play for the other apps.
 //
@@ -37,7 +37,7 @@
   //
   var JUDGE_TOOLS = {
     hack_show_judge: 1, hack_preview_link: 1, hack_accept_link: 1, hack_get_event: 1,
-    hack_get_judge_queue: 1, hack_get_rubric: 1, hack_score_team: 1, hack_set_conflict: 1
+    hack_get_entry_screenshot: 1, hack_get_judge_queue: 1, hack_get_rubric: 1, hack_score_team: 1, hack_set_conflict: 1
   };
   var WRITE_TOOLS = { hack_accept_link: 1, hack_score_team: 1, hack_set_conflict: 1 };
   var MAX_CONCURRENT = 4;
@@ -96,6 +96,19 @@
   }
   var SEG = '([^/]+)';
   var E = '/v1/hack/events/' + SEG;
+  function judgeQueue(data) {
+    var tracks = state.event && state.event.tracks || [];
+    return Object.assign({}, data, { queue: (data.queue || []).map(function (row) {
+      var fields = row.fields || {}, evidence = row.evidence || {};
+      var tools = fields.tools ? JSON.parse(fields.tools) : [];
+      return Object.assign({}, row, fields, {
+        tagline: row.one_line, tools: tools || [],
+        track: tracks.find(function (t) { return t.slug === row.track; }),
+        video: evidence.video_url ? { url: evidence.video_url } : null,
+        code_url: evidence.code_url
+      });
+    }) });
+  }
   function points(list) {
     var out = {};
     (list || []).forEach(function (s) { if (s && s.criterion_id) out[s.criterion_id] = s.points; });
@@ -106,7 +119,8 @@
       function (d) { var ev = d.event || {}; return Object.assign({}, d, { slug: ev.slug, title: ev.title || ev.name, organiser_name: d.organiser_name ? "Organised by " + d.organiser_name : "" }); }),
     route('POST', '/v1/hack/judge/' + SEG, 'hack_accept_link', function (c, b) { return { kind: 'judge', code: c[0], accept_coc: !!(b && b.accept_coc) }; },
       function (d) { var ev = d.event || {}; return Object.assign({}, d, { slug: ev.slug }); }),
-    route('GET', E + '/judge/queue', 'hack_get_judge_queue', function (c) { return { slug: c[0] }; }),
+    route('GET', E + '/judge/queue', 'hack_get_judge_queue', function (c) { return { slug: c[0] }; }, judgeQueue),
+    route('GET', E + '/teams/' + SEG + '/screenshot', 'hack_get_entry_screenshot', function (c) { return { slug: c[0], team: c[1] }; }),
     route('GET', E + '/rubric', 'hack_get_rubric', function (c) { return { slug: c[0] }; }),
     route('GET', E, 'hack_get_event', function (c) { return { slug: c[0] }; }),
     route('GET', E + '/judge/scores/' + SEG, 'hack_get_judge_queue', function (c) { return { slug: c[0] }; }, function (d, c) {
@@ -234,7 +248,8 @@
   // here, rather than in both the stub and the click handler.
   var VIEW_ALIAS = { scoring: 'score', home: 'queue' };
   function normalizeView(view) { return VIEW_ALIAS[view] || view; }
-  var main = document.getElementById('app');
+  var root = document.getElementById('app');
+  var main = root;
   // history is a tiny back-stack of {view, params}, pushed on every normal
   // navigation and popped by goBack() (wired to the rubric's own Back
   // control -- the reused judge-rubric.js screen has no return link of its
@@ -249,6 +264,7 @@
   function ctxFor(view, params) {
     return {
       main: main,
+      alive: function () { return state.view === view && state.params === params && app.hostContext.displayMode === 'fullscreen'; },
       refresh: function () { return renderView(view, params); },
       api: { api: api, isSignedOut: isSignedOut, getEvent: getEvent },
       ui: uiShim,
@@ -409,18 +425,24 @@
   });
 
   // --- bootstrap ----------------------------------------------------
-  app.on('tool-cancelled', function () { showError('Loading was cancelled. Try again from the chat.'); });
+  app.on('tool-cancelled', function () { main = app.resetCard(root); showError('Loading was cancelled. Try again from the chat.'); });
   app.on('tool-result', function (result) {
-    if (result.isError) { showError((result.content && result.content[0] && result.content[0].text) || 'Could not open this view.'); return; }
+    if (result.isError) { main = app.resetCard(root); showError((result.content && result.content[0] && result.content[0].text) || 'Could not open this view.'); return; }
     var data = result.structuredContent || {};
     state.slug = data.slug || '';
     state.event = data.event ? eventOf(data) : null;
     state.history = [];
     var params = {};
-    if (data.team) params.team = data.team;
+    if (data.team) {
+      var selected = ((data.queue && data.queue.queue) || []).find(function (row) {
+        return row.team_id === data.team || (row.team && row.team.slug === data.team);
+      });
+      if (!selected) { main = app.resetCard(root); showError('This team is unavailable in your judging queue.'); return; }
+      params.team = selected.team_id;
+    }
     // replace: true -- this is a fresh open (the model called
     // hack_show_judge again), not an in-frame navigation.
-    renderView(data.view || 'queue', params, { replace: true, skipRefresh: true });
+    app.displayCard(root, (state.event && state.event.title) || state.slug, data.team ? 'Requested team: ' + data.team : ((data.queue && data.queue.left) || 0) + ' teams left to score.', function (workspace) { main = workspace; renderView(data.view || 'queue', params, { replace: true, skipRefresh: true }); });
   });
   app.start().catch(function () { showError('Could not connect. Use the chat to try again.'); });
 })();

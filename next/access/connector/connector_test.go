@@ -118,3 +118,18 @@ func TestConnectAnApp(t *testing.T) {
 		t.Fatalf("token after disconnect: %d %s", r.Status, r.Body)
 	}
 }
+
+func TestDomainChallenge(t *testing.T) {
+	k := testkit.Start(t, connector.Mount)
+	get := func() testkit.Res {
+		return testkit.Call(t, k.Browser(), "GET", base+"/.well-known/openai-apps-challenge", nil)
+	}
+	if r := get(); r.Status != 404 {
+		t.Fatalf("unset: %d", r.Status)
+	}
+	t.Setenv("SH_OPENAI_CHALLENGE", "domain-proof")
+	k.App.Config.OpenAIChallenge = app.FromEnv().OpenAIChallenge
+	if r := get(); r.Status != 200 || r.Body != "domain-proof" || !strings.HasPrefix(r.Header.Get("Content-Type"), "text/plain") {
+		t.Errorf("configured: %d", r.Status)
+	}
+}

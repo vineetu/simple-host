@@ -1,6 +1,7 @@
 // Team-site webhooks. The signing secret is shown when the hook is added.
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { WebhookSecret } from "@/shared/WebhookSecret";
 import { Button } from "@kit/components/ui/button";
 import { CopyButton } from "@kit/components/ui/copy";
 import { AskDialog } from "@kit/components/ui/dialog";
@@ -60,6 +61,7 @@ export function Hooks({ slug, team }: { slug: string; team: string }) {
                 <p className="font-medium break-words">{receiver(n)}</p>
                 <p className="text-sm break-words text-ink-soft">{hookLine(n)}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
+                  <WebhookSecret id={n.id} disabled={!canManage} hooks={h} onSecret={setSecret} />
                   <Button variant="danger" disabled={!canManage} onClick={() => setAsk(n)}>
                     Remove
                   </Button>
@@ -71,7 +73,7 @@ export function Hooks({ slug, team }: { slug: string; team: string }) {
         {secret && (
           <div className="mt-3 rounded-field border-[1.5px] border-good bg-card px-4 py-3" role="status">
             <p>
-              Added. Signing secret (shown once): <span className="font-mono break-all">{secret}</span>
+              Signing secret (shown once): <span className="font-mono break-all">{secret}</span>
             </p>
             <div className="mt-2">
               <CopyButton text={secret} />

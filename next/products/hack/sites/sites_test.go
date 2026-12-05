@@ -58,6 +58,21 @@ func TestVisitorSavesAfterTheFreezeAndTheWebhookFires(t *testing.T) {
 	hooks := site + "/notifications?event=night"
 	r := k.Call(t, ann, "POST", hooks, map[string]any{"url": receiver.URL + "/in", "events": []string{"record.added"}})
 	want(t, "a webhook", r, 201, `"secret":"whsec_`)
+	var added struct {
+		Notification struct{ ID string }
+		Secret       string
+	}
+	if err := json.Unmarshal([]byte(r.Body), &added); err != nil {
+		t.Fatal(err)
+	}
+	rotate := site + "/notifications/" + added.Notification.ID + "/secret?event=night"
+	r = k.Call(t, ann, "POST", rotate, nil)
+	if r.Status != 200 || strings.Contains(r.Body, added.Secret) {
+		t.Fatal("rotation must issue a fresh signing secret")
+	}
+	if res := k.Call(t, f.Judge, "POST", rotate, nil); res.Status == 200 {
+		t.Fatal("judge rotated team secret")
+	}
 	want(t, "the team sees it", k.Call(t, ann, "GET", hooks, nil), 200, receiver.URL)
 
 	k.Tx(t, func(tx *sql.Tx) error {
@@ -66,6 +81,7 @@ func TestVisitorSavesAfterTheFreezeAndTheWebhookFires(t *testing.T) {
 	})
 	want(t, "publish after the deadline", k.Call(t, ann, "PUT", site+"?owner=night", page("late")), 409, "site_frozen")
 	want(t, "rollback after the deadline", k.Call(t, ann, "PATCH", site+"?owner=night", map[string]any{"live_version": 1}), 409, "site_frozen")
+	want(t, "rotation after deadline", k.Call(t, ann, "POST", rotate, nil), 409, "site_frozen")
 	want(t, "a new webhook after the deadline", k.Call(t, ann, "POST", hooks, map[string]any{"url": receiver.URL, "events": []string{"record.added"}}), 409, "site_frozen")
 
 	visitor := "https://team-ann--night.simple-hack.app" + site + "/storage/sqlite/guests/tables/guests/rows"

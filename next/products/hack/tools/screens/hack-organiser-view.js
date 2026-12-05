@@ -1,5 +1,5 @@
 // Hand-written glue between the host bridge (apps/bridge.js) and the
-// bundled, otherwise-unmodified organiser screens (hack-organiser-
+// bundled organiser screens (hack-organiser-
 // bundle.js: organiser-overview.js, organiser-people.js, organiser-
 // judging.js and their shared _orgA-util.js). Not generated: this is the
 // MCP-specific adapter, the same role hack-judge-view.js plays for the
@@ -116,12 +116,20 @@
     keys.forEach(function (k) { if (b && Object.prototype.hasOwnProperty.call(b, k)) out[k] = b[k]; });
     return out;
   }
+  function peopleRows(d) {
+    return (d.organisers || []).map(function (p) {
+      return Object.assign({}, p, { role: 'organiser', display_name: p.name });
+    }).concat((d.people || []).map(function (p) {
+      var approval = { waiting: 'pending', turned_down: 'rejected', in: 'approved' };
+      return Object.assign({}, p, { display_name: p.name, approval_status: approval[p.status] });
+    }));
+  }
   var routes = [
     route('GET', E + '/checklist', 'hack_get_event', slugOnly, function (d) { return { checklist: d.checklist || { items: [], next: d.next_step || null } }; }),
     route('POST', E + '/stage', 'hack_set_event_stage', function (c, b) { return { slug: c[0], stage: (b && b.stage) || '' }; }),
-    route('GET', E + '/people', 'hack_get_people', slugOnly, function (d) { return d.people || []; }),
+    route('GET', E + '/people', 'hack_get_people', slugOnly, peopleRows),
     route('GET', E + '/applications', 'hack_get_people', slugOnly, function (d) {
-      return (d.people || []).filter(function (p) { return p.status === 'waiting'; }).map(function (p) { return Object.assign({}, p, { status: 'pending' }); });
+      return peopleRows(d).filter(function (p) { return p.status === 'waiting'; }).map(function (p) { return Object.assign({}, p, { status: 'pending' }); });
     }),
     route('POST', E + '/applications/' + SEG + '/decision', 'hack_decide_application', function (c, b) { return { slug: c[0], user: c[1], decision: (b && b.decision) || '' }; }),
     route('DELETE', E + '/people/' + SEG, 'hack_remove_person', function (c) { return { slug: c[0], user: c[1] }; }),
@@ -146,7 +154,7 @@
     route('POST', E + '/assignments/generate', 'hack_assign_judges', function (c) { return { slug: c[0], apply: true }; }),
     route('DELETE', E + '/judging/former-judges/' + SEG, 'hack_delete_former_judge_scores', function (c) { return { slug: c[0], user: c[1] }; }),
     route('GET', E + '/results', 'hack_preview_results', slugOnly),
-    route('GET', E + '/judging/preview', 'hack_preview_results', slugOnly),
+    route('GET', E + '/judging/preview', 'hack_preview_results', slugOnly, function (d) { return Object.assign({}, d, { results: d.standings }); }),
     route('POST', E + '/results/publish', 'hack_publish_results', function (c, b) { return Object.assign({ slug: c[0] }, pick(b, ['rank_overrides'])); })
   ];
 
@@ -237,7 +245,8 @@
   // what a given screen's own render() does with `main`.
   var VIEW_ORDER = ['overview', 'people', 'judging'];
   var VIEW_LABELS = { overview: 'Home', people: 'People', judging: 'Judging' };
-  var main = document.getElementById('app');
+  var root = document.getElementById('app');
+  var main = root;
   // history is a tiny back-stack of {view, params}, pushed on every normal
   // navigation and popped by goBack() -- same purpose as the judge app's:
   // none of these three screens have a Back control of their own (that
@@ -465,9 +474,9 @@
   });
 
   // --- bootstrap ----------------------------------------------------
-  app.on('tool-cancelled', function () { showError('Loading was cancelled. Try again from the chat.'); });
+  app.on('tool-cancelled', function () { main = app.resetCard(root); showError('Loading was cancelled. Try again from the chat.'); });
   app.on('tool-result', function (result) {
-    if (result.isError) { showError((result.content && result.content[0] && result.content[0].text) || 'Could not open this view.'); return; }
+    if (result.isError) { main = app.resetCard(root); showError((result.content && result.content[0] && result.content[0].text) || 'Could not open this view.'); return; }
     var data = result.structuredContent || {};
     state.slug = data.slug || '';
     state.history = [];
@@ -476,7 +485,7 @@
     // called hack_show_organiser again), not an in-frame navigation, so it
     // must not refresh-then-overwrite the event it just received, and must
     // not push the previous view onto history.
-    renderView(data.view || 'overview', {}, { replace: true, skipRefresh: true });
+    app.displayCard(root, state.orgData.event.title || state.slug, (data.event.next_step || {}).label || ('Event stage: ' + state.orgData.event.stage), function (workspace) { main = workspace; renderView(data.view || 'overview', {}, { replace: true, skipRefresh: true }); });
   });
   app.start().catch(function () { showError('Could not connect. Use the chat to try again.'); });
 })();

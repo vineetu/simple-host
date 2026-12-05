@@ -15,6 +15,7 @@ type Table struct {
 	Rows         []Tool
 	Screens      []Screen
 	Instructions string
+	MetricsOnly  bool // monitor tool outcomes without task content or an account identifier
 	Old          func(a *app.App, r *http.Request, name string, args map[string]any, listed string, run func(string, map[string]any) (map[string]any, bool)) (map[string]any, bool)
 	OldArgs      func(name string, args map[string]any) bool
 }
