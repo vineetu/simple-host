@@ -1178,8 +1178,8 @@
         "readOnlyHint": true
       },
       "justifications": {
-        "read_only_justification": "Reads one site's address, versions, access, domain status, saved data, rules and use; named people's emails only when include_emails is true.",
-        "open_world_justification": "Reads only a site the caller may open.",
+        "read_only_justification": "Read a team or event site's fixed address, versions, access, saved data, rules, notifications and use. Gives the named-viewer count. Set include_emails only when asked who can open it.",
+        "open_world_justification": "Reads only a team or event site the caller can inspect.",
         "destructive_justification": "Changes nothing.",
         "idempotent_justification": "Repeating the read changes no state."
       }
@@ -1192,7 +1192,7 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Publishes files to a site, making the site if it is new, and returns the live address.",
+        "read_only_justification": "Publish files to the team's site during Building before its deadline, or to the organisers' event site. Returns the site address. A custom event page appears there when custom mode is selected. Replaces the live files unless keep_other_files is true.",
         "open_world_justification": "Puts pages on the public internet: anyone with the address can open an open site.",
         "destructive_justification": "Replaces the live files: those not sent are removed unless keep_other_files is true. Earlier versions can be made live again, which does not make it non-destructive.",
         "idempotent_justification": "Creates a new site version."
@@ -1206,8 +1206,8 @@
         "readOnlyHint": true
       },
       "justifications": {
-        "read_only_justification": "Reads one published file of a site.",
-        "open_world_justification": "Reads only a site the caller may open.",
+        "read_only_justification": "Read one published file from a team or event site you can inspect, such as index.html, before changing it.",
+        "open_world_justification": "Reads only a team or event site the caller can inspect.",
         "destructive_justification": "Changes nothing.",
         "idempotent_justification": "Repeating the read changes no state."
       }
@@ -1220,7 +1220,7 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Takes a site offline: its address shows a plain offline page.",
+        "read_only_justification": "Take the team or custom event site offline. Files and saved data are kept. Ask first.",
         "open_world_justification": "Withdraws a site that visitors can currently open.",
         "destructive_justification": "Visitors lose the site until it is put back online; the app asks first. Files and data are kept.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
@@ -1234,8 +1234,8 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Puts an offline site back online.",
-        "open_world_justification": "The site is readable again by whoever may open it, which may be anyone on the internet.",
+        "read_only_justification": "Put the team site or uploaded event site back online. An event address shows its uploaded site when custom mode is selected.",
+        "open_world_justification": "Can restore visitor access to the team site or the custom event site.",
         "destructive_justification": "Brings back what was there; nothing is removed, replaced or narrowed.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
@@ -1248,9 +1248,9 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Makes a kept older version of a site live.",
-        "open_world_justification": "The older version's pages become the public ones: anyone who can open the site sees them.",
-        "destructive_justification": "Replaces what visitors see now; the app asks first. The current version stays kept.",
+        "read_only_justification": "Restore a kept version of the uploaded site files. The current version stays kept. An event address shows the restored files in custom mode. Ask first.",
+        "open_world_justification": "The restored files can be visible on the team site or the custom event site.",
+        "destructive_justification": "Replaces the current uploaded files with a kept version. The app asks first.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
@@ -1262,9 +1262,9 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Lets anyone with the address open a site: no passcode, no named people.",
-        "open_world_justification": "Makes the site readable by anyone on the internet.",
-        "destructive_justification": "Removes the passcode or named-people lock; the app asks first.",
+        "read_only_justification": "Set site access to public. Draft-event privacy and site holds still apply. Ask first.",
+        "open_world_justification": "Can make the site readable to anyone with its address.",
+        "destructive_justification": "Removes the restriction to named viewers. The app asks first.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
@@ -1276,9 +1276,9 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Opens a site only to the people named by email, replacing the list.",
+        "read_only_justification": "Limit visitors to the people named by email. They sign in on the site. Site managers retain access. Supplying a list replaces the existing list immediately. Ask first.",
         "open_world_justification": "Can withdraw public access and restrict the site to named viewers.",
-        "destructive_justification": "Anyone left off the list loses access at once; the app asks first.",
+        "destructive_justification": "Replacing the list revokes the viewer access of anyone left off. The app asks first.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
@@ -1290,9 +1290,9 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Adds people by email to those who may open a site.",
+        "read_only_justification": "Add people by email to the site's named viewers. A public site becomes restricted to named viewers and site managers. Ask first.",
         "open_world_justification": "Can switch a public site to named-viewer access.",
-        "destructive_justification": "A site open to anyone, or behind a passcode, becomes open only to the named people; the app asks first.",
+        "destructive_justification": "Can restrict a previously public site to named viewers and site managers. The app asks first.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
@@ -1304,9 +1304,9 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Removes people by email from those who may open a site.",
-        "open_world_justification": "Changes only who may open the person's own site.",
-        "destructive_justification": "Those removed lose access at once; the app asks first.",
+        "read_only_justification": "Remove emails from the named viewer list. Those people lose access granted by that list. Ask first.",
+        "open_world_justification": "Changes the viewer list of the specified team or event site.",
+        "destructive_justification": "Revokes access granted by the named viewer list. The app asks first.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
@@ -1318,8 +1318,8 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Sets what the owner is told about on a site: data changes or access requests.",
-        "open_world_justification": "Notifies only the owner, in the app and by browser push.",
+        "read_only_justification": "Set which site data changes and access requests generate notifications. Replaces the site's notification list. An empty list turns them off.",
+        "open_world_justification": "Changes the selected site’s notification preferences.",
         "destructive_justification": "Replaces the notification list.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
@@ -1332,7 +1332,7 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Runs one SQL statement that changes the owner's site data: schema or rows.",
+        "read_only_justification": "Run one SQL statement in a team or event site's namespace, creating the namespace if new. Supports CREATE, ALTER, INSERT, UPDATE, DELETE and DROP. Ask first before deleting or dropping. Use query_sql for reads.",
         "open_world_justification": "Changes saved rows that the site’s data rules can expose to public visitors.",
         "destructive_justification": "Can change or delete rows and tables; the app asks first before deleting.",
         "idempotent_justification": "An INSERT or other statement can change more data on repetition."
@@ -1346,7 +1346,7 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Sets who may read, add, change and delete each table, value set and file store of a namespace.",
+        "read_only_justification": "Replace a site namespace's rules for tables, _values and _files. By default only the site's managers have access. Rules can let anyone on the internet read or write. Ask first before widening access.",
         "open_world_justification": "Rules can let anyone on the internet read or write the data.",
         "destructive_justification": "Replaces the namespace's rules and can narrow access; the app asks first when it widens access.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."
@@ -1514,7 +1514,7 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Save a file in a team's site namespace using its site and event owner. Replaces the file at that path. Public file rules can make it visible to everyone.",
+        "read_only_justification": "Save a file in a team or event site namespace. Replaces the file at that path. Public file rules can make it visible to everyone.",
         "open_world_justification": "Changes saved files that the site’s data rules can expose to public visitors.",
         "destructive_justification": "Replaces a file already at that path.",
         "idempotent_justification": "Saving the same contents again leaves the same file at that path."
@@ -1542,8 +1542,8 @@
         "readOnlyHint": true
       },
       "justifications": {
-        "read_only_justification": "Reads the tables of a namespace of the owner's site and the space used.",
-        "open_world_justification": "Reads only the person's own site data.",
+        "read_only_justification": "Inspect a team or event site's namespace. Returns every table with its CREATE statement and the space used by the namespace and site.",
+        "open_world_justification": "Reads data from the specified site within the caller’s permissions.",
         "destructive_justification": "Changes nothing.",
         "idempotent_justification": "Repeating the read changes no state."
       }
@@ -1556,8 +1556,8 @@
         "readOnlyHint": true
       },
       "justifications": {
-        "read_only_justification": "Runs one read-only SQL statement on the owner's site data; statements that change anything are refused.",
-        "open_world_justification": "Reads only the person's own site data.",
+        "read_only_justification": "Run one read-only SELECT or WITH ... SELECT on a team or event site's namespace. Values are in _values and stored file records in _files. People appear as you or visitor-<8 hex>. Use that label in SQL or params to refer to that person.",
+        "open_world_justification": "Reads data from the specified site within the caller’s permissions.",
         "destructive_justification": "Changes nothing.",
         "idempotent_justification": "Repeating the read changes no state."
       }

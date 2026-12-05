@@ -12,7 +12,6 @@
   __export(ui_exports, {
     AGE_RANGE_LABELS: () => AGE_RANGE_LABELS,
     AI_SUGGESTIONS: () => AI_SUGGESTIONS,
-    ERROR_MESSAGES: () => ERROR_MESSAGES,
     GENDER_LABELS: () => GENDER_LABELS,
     MATURITY: () => MATURITY,
     TOOL_SUGGESTIONS: () => TOOL_SUGGESTIONS,
@@ -57,7 +56,7 @@
     zoneAbbr: () => zoneAbbr
   });
   var esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  var stages = { draft: "Not open yet", open: "Sign-up open", building: "Building", closed: "Entries closed", judging: "Judging", results: "Results", archived: "Ended", ended: "Ended" };
+  var stages = { draft: "Not open yet", open: "Sign-up open", building: "Building", judging: "Judging", results: "Results", archived: "Ended" };
   var stageLabel = (stage) => stages[stage] || stage || "";
   var roleLabel = (role) => ({ organiser: "Organiser", participant: "Participant", judge: "Judge" })[role] || "";
   var initials = (name) => String(name || "").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => w.match(/[\p{L}\p{N}]/u)[0]).join("").toUpperCase();
@@ -124,8 +123,9 @@
     draft: ["Starts", "Entries close", "Ends"],
     open: ["Starts", "Entries close", "Ends"],
     building: ["Entries close", "Ends"],
-    closed: ["Ends"],
-    judging: ["Judging closes"]
+    judging: ["Judging closes"],
+    results: [],
+    archived: []
   };
   function nextDeadline(event) {
     const now = Date.now();
@@ -196,71 +196,7 @@
       if (msg) toast(msg, near || main, kind === "err" || kind === true);
     };
   }
-  var ERROR_MESSAGES = {
-    coc_required: "Please agree to the code of conduct.",
-    invalid_display_name: "Enter your name on one line, without special formatting.",
-    already_member: "You are already in this event.",
-    admin_cannot_join: "The platform admin cannot join an event.",
-    judging_closed: "Judging is closed for this event.",
-    event_taken_down: "This event has been taken down.",
-    invalid_code: "This link does not work any more.",
-    event_closed: "This event has ended.",
-    scores_locked: "Judging is locked.",
-    scoring_not_open: "Scoring opens when judging starts.",
-    judging_setup_locked: "Judging has started. Move the event back to Entries closed to change this.",
-    team_not_found: "That team was not found.",
-    judge_not_found: "That judge was not found.",
-    conflict_not_found: "That conflict wasn't found. It may already be gone.",
-    criterion_not_found: "That criterion is not in the event\u2019s current rubric.",
-    invalid_request: "Something in that request wasn't right. Reload and try again.",
-    rate_limited: "Too many changes at once. Wait a moment and try again.",
-    team_finding_off: "Team finding is off.",
-    team_action_unavailable: "This team action is not available.",
-    invalid_looking_for: "Keep the looking-for note to one line, up to 120 characters.",
-    invalid_intro: "Keep your intro to one line, up to 120 characters.",
-    invalid_title: "The title must be one line, up to 80 characters.",
-    invalid_tagline: "The tagline must be one line, up to 160 characters.",
-    invalid_description: "The description is too long or has characters we can't keep.",
-    invalid_team_name: "Give the team a name of up to 80 characters, on one line.",
-    invalid_track: "Choose a listed track.",
-    already_in_team: "You are already on a team.",
-    team_full: "That team is full.",
-    team_name_taken: "There is already a team with that name.",
-    teams_locked: "Teams are fixed now.",
-    invalid_url: "Enter a full link starting with https://",
-    no_team: "Join or start a team first.",
-    submissions_closed: "Entries are closed for your team. Ask the organiser if you need more time.",
-    team_sites_not_ready: "Your team's address is still being set up. Try again in a few minutes.",
-    image_too_large: "The screenshot must be 2 MB or smaller.",
-    unsupported_image: "The screenshot must be a PNG, JPEG or WebP image.",
-    team_site_taken_down: "The organiser has taken your team's site down.",
-    deleted: "That no longer exists.",
-    not_found: "That no longer exists.",
-    invalid_events: "Choose at least one notification event.",
-    too_many_notifications: "This site already has as many notifications as it can hold.",
-    notification_access_ended: "Notifications for this site are no longer available.",
-    notifications_not_enabled: "Notifications are unavailable on this server.",
-    joining_closed: "Sign-up has closed for this event.",
-    // Cosmetic #1 (retest 3): the event address check (GET /names/{slug} and
-    // POST /events) wrote its own lowercase, comma-run sentences straight
-    // into the help text -- friendly, capitalised copy for Create event's
-    // address field.
-    invalid_name: "Use 3 to 39 lowercase letters, numbers or hyphens. It can't start or end with a hyphen.",
-    name_reserved: "That name is reserved.",
-    name_taken: "That name is already in use.",
-    name_check_unavailable: "Could not check whether this name is free. Try again.",
-    answer_required: "Answer every required question.",
-    invalid_answers: "Something in that request wasn't right. Reload and try again.",
-    // Teams redesign (2026-10-31): admins, locking, the team link.
-    team_admin_only: "Only the team's admins can do that.",
-    team_locked: "This team isn't taking new people.",
-    last_team_admin: "Make someone else admin first.",
-    team_kept: "This team can't take new members.",
-    team_link_not_found: "That link or code doesn't match a team in this event."
-  };
-  function errText(r, { codes, fallback } = {}) {
-    const code = r && r.data && r.data.code;
-    if (codes && code && codes[code]) return codes[code];
+  function errText(r, { fallback } = {}) {
     if (r && r.status >= 500) return "Something went wrong. Try again.";
     if (r && r.data && typeof r.data.error === "string" && r.data.error) return r.data.error;
     return fallback || "Something went wrong.";
@@ -865,7 +801,7 @@
   });
 
   // products/hack/mcp/apps/legacy/screens/_judge-util.js
-  var errText2 = (r, fallback) => errText(r, { codes: ERROR_MESSAGES, fallback });
+  var errText2 = (r, fallback) => errText(r, { fallback });
   var safeHref2 = safeHref;
   function newTabLink(url, label, cls) {
     const href2 = safeHref2(url);
@@ -937,7 +873,7 @@
       main.innerHTML = `<div class="pub"><div class="note bad" role="alert">Cannot reach the server. Try the link again in a moment.</div></div>`;
       return;
     }
-    if (r.status === 404 || r.data && r.data.code === "invalid_code") {
+    if (r.data && r.data.code === "event_not_found") {
       main.innerHTML = badLink;
       return;
     }
@@ -948,8 +884,8 @@
     const info = r.data;
     document.title = `Judge ${info.title || "this event"} \xB7 Simple Hack`;
     const eventHref = ui.esc("/e/" + encodeURIComponent(info.slug));
-    if (info.joinable === false) {
-      const sentence = info.stage === "draft" ? "This event is not open yet." : info.stage === "archived" ? "This event is over." : "This judge invite isn\u2019t open any more.";
+    if (info.open === false) {
+      const sentence = info.event.stage === "archived" ? "This event is over." : "This judge invite isn\u2019t open any more.";
       main.innerHTML = `<div class="pub"><section class="hero"><h1>${ui.esc(sentence.replace(/\.$/, ""))}</h1><p>${ui.esc(info.title || "")}</p></section><p><a class="btn" href="${eventHref}">See the event page</a></p></div>`;
       return;
     }
@@ -1002,10 +938,6 @@
         submit.disabled = false;
         return;
       }
-      if (jr.data && jr.data.code === "already_member") {
-        main.querySelector("#pj-accept").outerHTML = `<section class="card"><h2>You\u2019re already in ${ui.esc(info.title || "this event")}</h2><p><a class="btn primary" href="${ui.esc("/e/" + encodeURIComponent(info.slug) + "/judge")}">Open it</a></p></section>`;
-        return;
-      }
       if (!jr.ok) {
         errBox.textContent = errText2(jr);
         submit.disabled = false;
@@ -1024,52 +956,6 @@
     render: () => render2,
     title: () => title2
   });
-
-  // products/hack/mcp/apps/legacy/checklist.js
-  async function bindAcknowledgement(ctx, { node = ctx.main, id, label, role, after, version, help = "", doneText = "" }) {
-    const { ui, api, event } = ctx;
-    if (id !== "j.conflicts" && !version) return;
-    const base = `/v1/hack/events/${encodeURIComponent(event.event.slug)}/checklist`;
-    const r = await api.api("GET", base + (role ? "?role=" + role : ""));
-    if (ctx.alive && !ctx.alive()) return;
-    if (!r.ok) {
-      ui.live(node)(ui.errText(r), "err");
-      return;
-    }
-    const item = r.data.checklist?.items.find((i) => i.id === id);
-    if (!item || item.id === id && item.state === "done" && (!version || item.version === version) || !version && !item.version && id !== "j.conflicts") return;
-    const displayedVersion = version ?? item.version;
-    const button = ui.el("button", { class: "btn", type: "button", text: label });
-    button.disabled = !!ui.writeLockReason(event.event, event.admin_view);
-    const row = ui.el("div", { class: "ack-row" });
-    const note = ui.el("span", { class: "small muted", text: help });
-    row.append(note, button);
-    node.append(row);
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      try {
-        const result = await api.api("POST", base + "/acknowledgements/" + id, displayedVersion ? { version: displayedVersion } : {});
-        if (ctx.alive && !ctx.alive()) return;
-        if (!result.ok) {
-          ui.live(node)(ui.errText(result), "err", button);
-          if (result.data?.code === "stale_checklist_version" && ctx.refresh) await ctx.refresh();
-          else button.disabled = false;
-          return;
-        }
-        if (doneText) {
-          note.textContent = doneText;
-          button.remove();
-        } else {
-          button.textContent = "Done";
-          ui.live(node)("Saved", "ok", button);
-        }
-        if (after) await after();
-      } catch (_) {
-        button.disabled = false;
-        ui.live(node)("Cannot reach the server.", "err", button);
-      }
-    });
-  }
 
   // products/hack/mcp/apps/frame/judge-nav.js
   function href(role, slug, section) {
@@ -1159,9 +1045,9 @@
     }
     function emptyToScore() {
       if (scored.length) return "Nothing left \u2014 you\u2019ve scored everyone assigned to you.";
-      if (queueRes.data.candidates?.length > 0 && !queue.length) return "Nothing to score \u2014 you know someone on every team on your list.";
-      if (queueRes.data.assignment_mode && queueRes.data.assignment_mode !== "open") return "Nothing to score yet. No team with an entry is on your list.";
-      return "Nothing to score yet. No team has an entry to judge.";
+      if (queueRes.data.candidates?.length > 0 && queueRes.data.candidates.every((team) => team.conflicted)) return "Nothing to score \u2014 you know someone on every team on your list.";
+      const empty = { every: "Nothing to score yet. No team has an entry to judge.", assigned: "Nothing to score yet. No team with an entry is on your list." };
+      return empty[queueRes.data.assignment_mode] || "Nothing to score yet.";
     }
     const mode = resultsOut || locked ? "readonly" : "open";
     const toScorePanel = toScore.length ? '<div class="list">' + toScore.map((r, i) => rowFor(r, mode === "readonly" ? "readonly" : "to-score", i === 0)).join("") + "</div>" : `<div class="note">${ui.esc(emptyToScore())}</div>`;
@@ -1178,10 +1064,6 @@
     ];
     const active = tabs.find((t) => t.id === ctx.params.get("tab")) || tabs.find((t) => t.count > 0) || tabs[0];
     main.innerHTML = `<div class="ph"><div class="t"><h1>My teams</h1><p>Teams you are scoring.</p></div></div>` + banner + `<nav class="subtabs" aria-label="My teams filters">${tabs.map((t) => `<a href="#" data-tab="${t.id}"${t.id === active.id ? ' aria-current="page"' : ""}>${ui.esc(t.label)} <span class="count">${t.count}</span></a>`).join("")}</nav>` + tabs.map((t) => `<section data-panel="${t.id}"${t.id === active.id ? "" : " hidden"}>${t.panel}</section>`).join("");
-    if (!locked && !resultsOut) {
-      await bindAcknowledgement(ctx, { node: main.querySelector("#conflicts"), id: "j.conflicts", label: "I don't know any of these teams", role: "judge", help: "Checked the list and know nobody on it? Say so once.", doneText: "Saved: you don't know anyone on these teams." });
-      if (ctx.alive && !ctx.alive()) return;
-    }
     main.querySelectorAll("[data-tab]").forEach((a) => a.addEventListener("click", (e) => {
       e.preventDefault();
       main.querySelectorAll("[data-tab]").forEach((x) => x.removeAttribute("aria-current"));
@@ -1357,7 +1239,6 @@
     const desc = String(row.description || "").trim();
     const teamName = row.team.name || title5;
     const noFrames = !!ctx.noFrames;
-    const judgeFirst = (queueRes.data && queueRes.data.judge_first) === "site" ? "site" : "video";
     const card = ui.entryCard({
       // The team line names the team only when the entry has its own title,
       // so a team without one doesn't read "SafeRoute / SafeRoute" (UX-1 A2).
@@ -1383,11 +1264,9 @@
     const cardHTML = cardHost.innerHTML;
     const incompleteNote = row.incomplete ? '<p class="small muted">Not complete at the deadline. Judge it as it is.</p>' : "";
     const video = row.video && ui.safeHref(row.video.url) ? row.video : null;
-    const site = row.site || null;
     const siteOpen = siteHref(row);
     const codeHref = ui.safeHref(row.code_url);
     const embedURL = video && !noFrames && typeof video.embed_url === "string" && /^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/|www\.loom\.com\/embed\/|drive\.google\.com\/file\/d\/)/.test(video.embed_url) ? video.embed_url : "";
-    const framed = site && site.frameable && !noFrames && ui.safeHref(site.preview_url) && ui.hostLabel(site.preview_url) === String(site.host || "").toLowerCase() && /^https:/.test(site.preview_url) ? site.preview_url : "";
     function videoBlock() {
       if (!video) return "";
       const host = video.host || ui.hostLabel(video.url);
@@ -1397,27 +1276,16 @@
       }
       return `<section class="media" id="jsc-video" data-tour="video"><div class="mbar"><b>Demo video</b><span class="host">${ui.esc(host)}</span></div><a class="video-link" href="${ui.esc(ui.safeHref(video.url))}" target="_blank" rel="noopener noreferrer"><span class="play"></span><span><b>Watch the demo video</b><br><span class="small muted">Opens ${ui.esc(host)} in a new tab</span></span></a></section>`;
     }
-    const WHY = {
-      passcode: "This site asks visitors for a passcode, so it can\u2019t show here.",
-      viewers: "Only people the team named can open this site, so it can\u2019t show here.",
-      offline: "The team took this site offline.",
-      taken_down: "The organiser took this site down.",
-      not_ready: "This site can\u2019t show here."
-    };
     function siteBlock() {
       const shot = row.has_screenshot ? `<div class="site-frame"><img id="jsc-shot" alt="Screenshot of ${ui.esc(teamName)}" hidden></div>` : "";
-      if (!site && !siteOpen) {
+      if (!siteOpen) {
         return shot ? `<section class="media" id="jsc-site"><div class="mbar"><b>Screenshot</b></div><div class="media-body">${shot}</div></section>` : "";
       }
       const label = row.pinned_version != null ? "Website \xB7 as submitted" : "Website";
-      const host = site && site.host || ui.hostLabel(siteOpen);
+      const host = ui.hostLabel(siteOpen);
       const openHref = siteOpen;
       const bar = `<div class="mbar"><b>${ui.esc(label)}</b><span class="host">${ui.esc(host)}</span><span class="grow"></span>${openHref ? `<a class="btn quiet sm" href="${ui.esc(openHref)}" target="_blank" rel="noopener noreferrer">Open \u2197</a>` : ""}</div>`;
-      if (framed) {
-        return `<section class="media" id="jsc-site" data-tour="site">${bar}<div class="site-preview"><iframe id="jsc-site-frame" title="${ui.esc(teamName)} website" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe></div></section>`;
-      }
-      const why = noFrames ? "" : WHY[site && site.not_frameable_why] || "";
-      const body = openHref ? `${shot}${why ? `<p class="small muted">${ui.esc(why)}</p>` : ""}<p><a class="btn primary" data-tour="site" href="${ui.esc(openHref)}" target="_blank" rel="noopener noreferrer">Open website \u2197</a></p>` : `${shot}<p class="muted">${site && site.not_frameable_why === "taken_down" ? ui.esc(WHY.taken_down) : "Nothing published."}</p>`;
+      const body = shot + `<p><a class="btn primary" data-tour="site" href="${ui.esc(openHref)}" target="_blank" rel="noopener noreferrer">Open website ↗</a></p>`;
       return `<section class="media" id="jsc-site">${bar}<div class="media-body">${body}</div></section>`;
     }
     function codeBlock() {
@@ -1425,7 +1293,7 @@
       const host = ui.hostLabel(codeHref);
       return `<section class="media" id="jsc-code"><div class="mbar"><b>Code</b><span class="host">${ui.esc(host)}</span><span class="grow"></span><a class="btn quiet sm" href="${ui.esc(codeHref)}" target="_blank" rel="noopener noreferrer">Open \u2197</a></div></section>`;
     }
-    const media = judgeFirst === "site" ? siteBlock() + codeBlock() + videoBlock() : videoBlock() + siteBlock() + codeBlock();
+    const media = videoBlock() + siteBlock() + codeBlock();
     const left = `<div class="jhead"><a class="muted small" href="${ui.esc(href("judge", slug, "queue"))}">\u2190 My teams</a><span class="grow"></span><span class="small muted">Team ${index + 1} of ${orderedQueue.length}</span></div>` + cardHTML + incompleteNote + `<p class="small jump"><a href="#score" id="jsc-goscore">Go to scoring \u2193</a></p>` + media + (desc ? `<details class="card"><summary>More detail from the team</summary><p>${ui.esc(desc)}</p></details>` : "");
     const weightSum = rubric.reduce((sum, c) => sum + (Number(c.weight) || 0), 0);
     function weightPct(crit) {
@@ -1464,8 +1332,6 @@
     if (shotImg) {
       ui.showImage(ctx, shotImg, `/v1/hack/events/${encodeURIComponent(slug)}/teams/${encodeURIComponent(row.team.slug)}/screenshot`);
     }
-    const siteFrame = main.querySelector("#jsc-site-frame");
-    if (siteFrame && framed) siteFrame.src = framed;
     const play = main.querySelector("#jsc-play");
     if (play && embedURL) {
       play.addEventListener("click", () => {
@@ -1726,7 +1592,6 @@
     const prizes = paragraphs(ev.prizes).map((p) => `<p>${ui.esc(p)}</p>`).join("");
     const aboutCard = about || rules || prizes ? `<section class="card">${about ? `<h3>About this event</h3>${about}` : ""}${rules ? `<hr class="rule"><h3>Rules</h3>${rules}` : ""}${prizes ? `<hr class="rule"><h3>Prizes</h3>${prizes}` : ""}</section>` : "";
     main.innerHTML = `<div class="ph"><div class="t"><h1>Rubric &amp; brief</h1><p>What each score means.</p></div></div>${rubricCard}${aboutCard}`;
-    await bindAcknowledgement(ctx, { node: main.querySelector(".card"), id: "j.rubric", label: "I've read it", role: "judge", version: "version" in r.data ? r.data.version : undefined });
   }
 
   // products/hack/mcp/apps/entry/judge.js

@@ -1,3 +1,4 @@
+import "./card-vocabulary";
 // Exercise the embedded pages over their normal host message transport.
 import { expect, test } from "@playwright/test";
 
@@ -97,3 +98,18 @@ for (const [width, theme] of [[390, "dark"], [1280, "light"]] as const) {
     await expect(changed.getByRole("dialog")).toContainText("seven days");
   });
 }
+
+test("judge empty queue distinguishes Every, Assigned and conflicts", async ({ page }) => {
+  for (const [mode, conflicted, text] of [
+    ["every", false, "No team has an entry to judge."],
+    ["assigned", false, "No team with an entry is on your list."],
+    ["every", true, "you know someone on every team on your list."],
+  ] as const) {
+    const queue = { assignment_mode: mode, scoring_open: true, queue: [], left: 0,
+      candidates: [{ team_id: "b", team_name: "Builders", conflicted }], conflicts: [] };
+    const frame = await openCard(page, "judge", { slug: event.slug, event: { event }, view: "queue", queue },
+      { hack_get_judge_queue: queue }, "light");
+    await frame.getByRole("button", { name: "Open fullscreen" }).click();
+    await expect(frame.locator('[data-panel="to-score"]')).toContainText(text);
+  }
+});

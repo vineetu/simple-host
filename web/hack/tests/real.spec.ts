@@ -540,7 +540,8 @@ for (const width of [390, 1280]) {
     const account = async (name: string) => {
       const p = await person(browser, name, width);
       contexts.push(p.ctx);
-      await p.page.goto(APP + "/signin");
+      // API sign-in needs the app origin. A static page cannot redirect while the card host opens.
+      await p.page.goto(APP + "/robots.txt");
       await api(p, "POST", "/v1/auth/code", { email: p.email });
       const code = /\b(\d{6})\b/.exec(mails.filter(m => m.to === p.email).at(-1)!.text)![1];
       expect((await api(p, "POST", "/v1/auth/verify", { email: p.email, code })).status).toBe(200);

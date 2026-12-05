@@ -115,9 +115,24 @@ func TestTeamSiteAddressArgument(t *testing.T) {
 	k := hacktest.Start(t)
 	f := k.Event(t, "by-address", core.Building)
 	args, address := privateSite(t, k, f)
+	for _, owner := range []string{"", f.Team.Slug} {
+		delete(args, "owner")
+		if owner != "" {
+			args["owner"] = owner
+		}
+		result := call(t, k, f.Participant, "read_value", args)
+		if result["isError"] != true || !strings.Contains(fmt.Sprint(result), "not_an_event_site") {
+			t.Errorf("bare site with owner %q: %v", owner, result)
+		}
+	}
+	args["owner"] = f.Event.Slug
+	teamTool(t, k, f.Participant, "read_value", args)
 	args["site"] = address
 	for _, owner := range []string{"", f.Event.Slug} {
-		args["owner"] = owner
+		delete(args, "owner")
+		if owner != "" {
+			args["owner"] = owner
+		}
 		result := teamTool(t, k, f.Participant, "read_value", args)
 		if !strings.Contains(fmt.Sprint(result), "private") {
 			t.Errorf("address resolved to wrong site: %v", result)

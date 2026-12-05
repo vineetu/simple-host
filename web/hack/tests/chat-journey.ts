@@ -297,12 +297,27 @@ export async function chatJourney(account: (name: string) => Promise<Account>, w
     }
     if (current === "open") {
       await run(extra, "leave_event");
-      await run(extra, "accept_link", { kind: "judge", code: links.judge_url.split("/").pop(), accept_coc: true });
       await run(second, "create_team", { name: "Zebras" });
       await run(second, "update_entry", { card: { title: "Zebra project", description: "A second entry." } });
 
       await run(member, "create_team", { name: "Builders" });
       await run(member, "update_entry", { card: { title: "Our project", tagline: "A working demo", description: "A detailed report.", video_url: "https://example.test/video", code_url: "https://example.test/demo" }, screenshot_base64: screenshot });
+      for (const mode of ["every", "assigned"] as const) {
+        await run(org, "set_judging_settings", { assignment_mode: mode, judges_per_team: 2 });
+        const dashboard = await run(org, "get_judging_dashboard");
+        const coverage = dashboard.coverage as { target: number; short: { name: string; have: number }[] };
+        expect(coverage.target).toBe(mode === "every" ? 1 : 2);
+        expect(coverage.short).toHaveLength(mode === "every" ? 0 : 2);
+        const progress = (await open("organiser", { view: "judging" })).locator("#jg-progress-card");
+        await expect(progress).toContainText("Builders", { timeout: 20_000 });
+        await expect(progress.locator(".pill.warn")).toHaveCount(coverage.short.length);
+        for (const team of coverage.short) {
+          await expect(progress.locator(".r").filter({ hasText: team.name })).toContainText(`Needs ${coverage.target} judges, ${team.have} can score it`);
+        }
+      }
+      await run(org, "set_judging_settings", { assignment_mode: "every" });
+      await run(extra, "accept_link", { kind: "judge", code: links.judge_url.split("/").pop(), accept_coc: true });
+      frame = await open("organiser");
     }
     if (current === "judging") {
       const queue = judge.page.frameLocator("iframe");
@@ -348,11 +363,18 @@ export async function chatJourney(account: (name: string) => Promise<Account>, w
       await expect(frame.getByRole("button", { name: "Publish again", exact: true })).toHaveCount(0);
       await frame.getByRole("button", { name: "End the event", exact: true }).click();
     } else if (current === "building") {
+      await run(org, "set_judging_settings", { assignment_mode: "assigned" });
+      await frame.locator("#ov-change-stage").click();
+      await frame.locator("#stage-pick").selectOption("judging");
+      await expect(frame.locator("[data-judging-setup]")).toContainText("Mode: Assigned");
+      await expect(frame.locator("[data-judging-setup]")).toContainText("Judges per team: 2");
+      await frame.locator("[data-cancel]").click();
+      await run(org, "set_judging_settings", { assignment_mode: "every" });
       await frame.locator("#ov-end").click();
       await frame.locator("[data-cancel]").click();
       await frame.locator("#ov-change-stage").click();
       await frame.locator("#stage-pick").selectOption("judging");
-      await expect(frame.locator("[data-judging-setup]")).toContainText("Who judges:");
+      await expect(frame.locator("[data-judging-setup]")).toContainText("Mode: Every");
       const coverageLink = frame.locator("[data-judging-setup] a").last();
       await expect(coverageLink).toHaveAttribute("href", "/e/" + slug + "/manage?s=judging");
       await coverageLink.click();

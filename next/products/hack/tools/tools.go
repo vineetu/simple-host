@@ -6,7 +6,9 @@
 package tools
 
 import (
+	"maps"
 	"net/url"
+
 	"simplehost/mcp"
 )
 
@@ -40,12 +42,34 @@ func Table(supportContact string) mcp.Table {
 
 // platformTool adapts the selected copy to this product's site model and public effects.
 func platformTool(row mcp.Tool, supportContact string) mcp.Tool {
+	// The operator's hold and the recipe have separate input contracts.
+	props := row.Input["properties"].(map[string]any)
+	if _, site := props["site"]; site && !row.Operator && row.Name != "get_recipe" {
+		row.Input = maps.Clone(row.Input)
+		props = maps.Clone(props)
+		row.Input["properties"] = props
+		descriptions := map[string]string{
+			"site":  "The returned team or event site name, or the full site address.",
+			"owner": "The event slug returned as owner by hack_get_team_site or the event website read. Required with a bare site name; omit when site is the full site address.",
+		}
+		if row.Name == "allow_only_named_people" {
+			descriptions["emails"] = "The replacement named viewer list. Omit to keep the people already named."
+		}
+		for field, description := range descriptions {
+			property := maps.Clone(props[field].(map[string]any))
+			property["description"] = description
+			props[field] = property
+		}
+		if about, ok := siteDescriptions[row.Name]; ok {
+			row.About = about
+		}
+	}
 	switch row.Name {
 	case "run_sql", "add_row", "change_row", "delete_row", "set_value", "delete_value", "delete_file":
 		row.OpenWorld = true // rules can make the affected data public
 	case "save_file":
 		row.OpenWorld = true
-		row.About = "Save a file in a team's site namespace using its site and event owner. Replaces the file at that path. Public file rules can make it visible to everyone."
+		row.About = "Save a file in a team or event site namespace. Replaces the file at that path. Public file rules can make it visible to everyone."
 	case "take_site_offline", "allow_only_named_people", "add_site_viewers":
 		row.OpenWorld = true // can withdraw a publicly accessible site
 	case "delete_account":
@@ -73,6 +97,25 @@ func platformTool(row mcp.Tool, supportContact string) mcp.Tool {
 		}
 	}
 	return row
+}
+
+// Product wording for platform operations whose scope or visible effects differ here.
+var siteDescriptions = map[string]string{
+	"get_site":                "Read a team or event site's fixed address, versions, access, saved data, rules, notifications and use. Gives the named-viewer count. Set include_emails only when asked who can open it.",
+	"publish_site":            "Publish files to the team's site during Building before its deadline, or to the organisers' event site. Returns the site address. A custom event page appears there when custom mode is selected. Replaces the live files unless keep_other_files is true.",
+	"read_site_file":          "Read one published file from a team or event site you can inspect, such as index.html, before changing it.",
+	"take_site_offline":       "Take the team or custom event site offline. Files and saved data are kept. Ask first.",
+	"put_site_online":         "Put the team site or uploaded event site back online. An event address shows its uploaded site when custom mode is selected.",
+	"rollback_site":           "Restore a kept version of the uploaded site files. The current version stays kept. An event address shows the restored files in custom mode. Ask first.",
+	"open_site_to_anyone":     "Set site access to public. Draft-event privacy and site holds still apply. Ask first.",
+	"allow_only_named_people": "Limit visitors to the people named by email. They sign in on the site. Site managers retain access. Supplying a list replaces the existing list immediately. Ask first.",
+	"add_site_viewers":        "Add people by email to the site's named viewers. A public site becomes restricted to named viewers and site managers. Ask first.",
+	"remove_site_viewers":     "Remove emails from the named viewer list. Those people lose access granted by that list. Ask first.",
+	"set_notifications":       "Set which site data changes and access requests generate notifications. Replaces the site's notification list. An empty list turns them off.",
+	"run_sql":                 "Run one SQL statement in a team or event site's namespace, creating the namespace if new. Supports CREATE, ALTER, INSERT, UPDATE, DELETE and DROP. Ask first before deleting or dropping. Use query_sql for reads.",
+	"set_data_rules":          "Replace a site namespace's rules for tables, _values and _files. By default only the site's managers have access. Rules can let anyone on the internet read or write. Ask first before widening access.",
+	"list_tables":             "Inspect a team or event site's namespace. Returns every table with its CREATE statement and the space used by the namespace and site.",
+	"query_sql":               "Run one read-only SELECT or WITH ... SELECT on a team or event site's namespace. Values are in _values and stored file records in _files. People appear as you or visitor-<8 hex>. Use that label in SQL or params to refer to that person.",
 }
 
 // declaredOnly makes a Simple Hack tool answer only the fields its output

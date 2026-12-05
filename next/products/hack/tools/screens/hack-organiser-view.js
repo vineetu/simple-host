@@ -176,7 +176,7 @@
   // A refusal reaches here as the tool result's one text, "code: fix" (the
   // platform's form). The status is not carried, so a refusal that says the
   // event is gone or not the caller's is told by its code.
-  var GONE = { sign_in: 401, not_your_role: 403, event_not_found: 404, not_in_event: 404, event_taken_down: 410 };
+  var GONE = { sign_in: 401, not_your_role: 403, application_waiting: 403, application_turned_down: 403, event_not_found: 404, not_in_event: 404, event_taken_down: 410 };
   function parseToolError(err) {
     var msg = ((err && err.message) || 'Something went wrong.').split('\n')[0];
     var m = /^([a-z0-9_]+): (.*)$/.exec(msg);
@@ -354,7 +354,7 @@
     } catch (e) {
       if (superseded()) return { status: 'superseded' };
       var parsed = parseToolError(e);
-      if (parsed.status === 401 || parsed.status === 403 || parsed.status === 404) {
+      if (parsed.status === 401 || parsed.status === 403 || parsed.status === 404 || parsed.status === 410) {
         state.orgData = null;
         return { status: 'refused', message: parsed.error || 'This event is no longer available.' };
       }

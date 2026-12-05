@@ -2116,7 +2116,6 @@
   __export(ui_exports, {
     AGE_RANGE_LABELS: () => AGE_RANGE_LABELS,
     AI_SUGGESTIONS: () => AI_SUGGESTIONS,
-    ERROR_MESSAGES: () => ERROR_MESSAGES,
     GENDER_LABELS: () => GENDER_LABELS,
     MATURITY: () => MATURITY,
     TOOL_SUGGESTIONS: () => TOOL_SUGGESTIONS,
@@ -2161,7 +2160,7 @@
     zoneAbbr: () => zoneAbbr
   });
   var esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  var stages = { draft: "Not open yet", open: "Sign-up open", building: "Building", closed: "Entries closed", judging: "Judging", results: "Results", archived: "Ended", ended: "Ended" };
+  var stages = { draft: "Not open yet", open: "Sign-up open", building: "Building", judging: "Judging", results: "Results", archived: "Ended" };
   var stageLabel = (stage) => stages[stage] || stage || "";
   var roleLabel = (role) => ({ organiser: "Organiser", participant: "Participant", judge: "Judge" })[role] || "";
   var initials = (name) => String(name || "").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => w.match(/[\p{L}\p{N}]/u)[0]).join("").toUpperCase();
@@ -2229,7 +2228,9 @@
     open: ["Starts", "Entries close", "Ends"],
     building: ["Entries close", "Ends"],
 
-    judging: ["Judging closes"]
+    judging: ["Judging closes"],
+    results: [],
+    archived: []
   };
   function nextDeadline(event) {
     const now = Date.now();
@@ -2300,71 +2301,7 @@
       if (msg) toast(msg, near || main, kind === "err" || kind === true);
     };
   }
-  var ERROR_MESSAGES = {
-    coc_required: "Please agree to the code of conduct.",
-    invalid_display_name: "Enter your name on one line, without special formatting.",
-    already_member: "You are already in this event.",
-    admin_cannot_join: "The platform admin cannot join an event.",
-    judging_closed: "Judging is closed for this event.",
-    event_taken_down: "This event has been taken down.",
-    invalid_code: "This link does not work any more.",
-    event_closed: "This event has ended.",
-    scores_locked: "Judging is locked.",
-    scoring_not_open: "Scoring opens when judging starts.",
-    judging_setup_locked: "Judging has started. Move the event back to Entries closed to change this.",
-    team_not_found: "That team was not found.",
-    judge_not_found: "That judge was not found.",
-    conflict_not_found: "That conflict wasn't found. It may already be gone.",
-    criterion_not_found: "That criterion is not in the event\u2019s current rubric.",
-    invalid_request: "Something in that request wasn't right. Reload and try again.",
-    rate_limited: "Too many changes at once. Wait a moment and try again.",
-    team_finding_off: "Team finding is off.",
-    team_action_unavailable: "This team action is not available.",
-    invalid_looking_for: "Keep the looking-for note to one line, up to 120 characters.",
-    invalid_intro: "Keep your intro to one line, up to 120 characters.",
-    invalid_title: "The title must be one line, up to 80 characters.",
-    invalid_tagline: "The tagline must be one line, up to 160 characters.",
-    invalid_description: "The description is too long or has characters we can't keep.",
-    invalid_team_name: "Give the team a name of up to 80 characters, on one line.",
-    invalid_track: "Choose a listed track.",
-    already_in_team: "You are already on a team.",
-    team_full: "That team is full.",
-    team_name_taken: "There is already a team with that name.",
-    teams_locked: "Teams are fixed now.",
-    invalid_url: "Enter a full link starting with https://",
-    no_team: "Join or start a team first.",
-    submissions_closed: "Entries are closed for your team. Ask the organiser if you need more time.",
-    team_sites_not_ready: "Your team's address is still being set up. Try again in a few minutes.",
-    image_too_large: "The screenshot must be 2 MB or smaller.",
-    unsupported_image: "The screenshot must be a PNG, JPEG or WebP image.",
-    team_site_taken_down: "The organiser has taken your team's site down.",
-    deleted: "That no longer exists.",
-    not_found: "That no longer exists.",
-    invalid_events: "Choose at least one notification event.",
-    too_many_notifications: "This site already has as many notifications as it can hold.",
-    notification_access_ended: "Notifications for this site are no longer available.",
-    notifications_not_enabled: "Notifications are unavailable on this server.",
-    joining_closed: "Sign-up has closed for this event.",
-    // Cosmetic #1 (retest 3): the event address check (GET /names/{slug} and
-    // POST /events) wrote its own lowercase, comma-run sentences straight
-    // into the help text -- friendly, capitalised copy for Create event's
-    // address field.
-    invalid_name: "Use 3 to 39 lowercase letters, numbers or hyphens. It can't start or end with a hyphen.",
-    name_reserved: "That name is reserved.",
-    name_taken: "That name is already in use.",
-    name_check_unavailable: "Could not check whether this name is free. Try again.",
-    answer_required: "Answer every required question.",
-    invalid_answers: "Something in that request wasn't right. Reload and try again.",
-    // Teams redesign (2026-10-31): admins, locking, the team link.
-    team_admin_only: "Only the team's admins can do that.",
-    team_locked: "This team isn't taking new people.",
-    last_team_admin: "Make someone else admin first.",
-    team_kept: "This team can't take new members.",
-    team_link_not_found: "That link or code doesn't match a team in this event."
-  };
-  function errText(r, { codes, fallback } = {}) {
-    const code = r && r.data && r.data.code;
-    if (codes && code && codes[code]) return codes[code];
+  function errText(r, { fallback } = {}) {
     if (r && r.status >= 500) return "Something went wrong. Try again.";
     if (r && r.data && typeof r.data.error === "string" && r.data.error) return r.data.error;
     return fallback || "Something went wrong.";
@@ -2973,100 +2910,27 @@
     return record && field in record ? record[field] : undefined;
   }
   function checklistActionLabel(item) {
-    const verb = { "j.rubric": "Read", "j.conflicts": "Check", "j.scores": "Score" }[optional(item, "id") || item.item_id];
-    if (verb) return verb;
     return navigation.targets.find((t) => t.id === item.target_id)?.action_label || "Open";
   }
-  var blockedText = {
-    event_taken_down: "This event has been taken down.",
-    entry_rules_closed: "Entry rules are closed.",
-    tie_rule_closed: "Tie-break is closed.",
-    judging_setup_locked: "Move back to Entries closed to change this.",
-    scores_locked: "Scoring is locked.",
-    judging_closed: "Scoring is closed.",
-    judging_not_open: "Judging is not open yet.",
-    nothing_assigned: "No teams assigned yet.",
-    join_team_first: "Join a team first.",
-    entry_not_ready: "Finish the steps above first.",
-    teams_locked: "Teams are closed.",
-    entry_unavailable: "Entries are closed.",
-    conduct_record_only: "No acceptance recorded."
-  };
-  function renderChecklist({ ui, checklist, title: title4 = "Checklist", renderAction, before = "", listStyle = "" }) {
+  function renderChecklist({ ui, checklist, title }) {
     const card = ui.el("section", { class: "card" });
-    card.innerHTML = `<h2>${ui.esc(title4)}</h2>${before}`;
-    let number = 0;
-    function list(items2) {
-      const ul = ui.el("ul", { class: "steps" });
-      if (listStyle) ul.setAttribute("style", listStyle);
-      items2.forEach((item) => {
-        number++;
-        const done = item.state === "done";
-        const opted = item.state === "not_needed";
-        const isOptional = optional(item, "optional");
-        const canDismiss = !done && optional(item, "can_dismiss");
-        const cls = [done ? "done" : "", isOptional || optional(item, "settled") ? "opt" : "", !done && checklist.next?.item_id === item.id ? "now" : ""].filter(Boolean).join(" ");
-        const li = ui.el("li", { class: cls, "data-checklist-id": item.id, ...item.id === "j.invite" ? { id: "invite" } : item.id === "j.coc" ? { id: "conduct" } : item.id === "j.closes" ? { id: "closes" } : {}, tabindex: "-1" });
-        const tick = done ? '<span class="tick">\u2713</span>' : `<span class="tick"><span class="num">${number}</span></span>`;
-        const detail = [isOptional && !done && !opted && item.id !== "j.closes" ? "Optional" : "", opted ? "Not needed" : optional(item, "detail") || !done && blockedText[optional(item, "blocked_reason")] || ""].filter(Boolean).join(" \xB7 ");
-        li.innerHTML = tick + `<span class="what"><b>${ui.esc(item.label)}</b><span class="sub">${ui.esc(detail)}</span></span>`;
-        const actions = canDismiss ? ui.el("span", { class: "step-actions act" }) : li;
-        if (!done && !opted && optional(item, "actionable")) {
-          const custom = renderAction?.(item);
-          if (typeof custom === "string") li.insertAdjacentHTML("beforeend", custom);
-          else if (custom) li.append(custom);
-          else if (!renderAction && item.link?.href) actions.append(ui.el("a", { class: `btn${checklist.next?.item_id === item.id ? " primary" : " quiet"} sm${canDismiss ? "" : " act"}`, href: item.link.href, text: checklistActionLabel(item) }));
-        }
-        if (canDismiss) {
-          actions.append(ui.el("button", { class: "btn quiet sm", type: "button", "data-checklist-mark": item.id, "data-restore": String(opted), "data-dismiss": "", text: opted ? "Use this item" : "Not needed" }));
-          li.append(actions);
-        }
-        ul.append(li);
-      });
-      return ul;
-    }
-    const items = checklist.items || [];
-    for (const [group, label] of [["earlier_required", "Earlier required"], ["current", ""], ["earlier_optional", "Earlier items"], ["history", "History"]]) {
-      const rows = items.filter((i) => (optional(i, "group") || "current") === group);
-      if (!rows.length) continue;
-      if (!label) card.append(list(rows));
-      else {
-        const details = ui.el("details", {});
-        details.open = group === "earlier_required" && rows.some((i) => i.actionable && i.state !== "done");
-        details.append(ui.el("summary", { text: label }), list(rows));
-        card.append(details);
+    card.append(ui.el("h2", { text: title }));
+    const list = ui.el("ul", { class: "steps" });
+    for (const [index, item] of checklist.items.entries()) {
+      const done = item.state === "done";
+      const current = checklist.next?.item_id === item.id;
+      const cls = [done && "done", optional(item, "optional") && "opt", !done && current && "now"].filter(Boolean).join(" ");
+      const li = ui.el("li", { class: cls, "data-checklist-id": item.id, tabindex: "-1" });
+      const tick = done ? '<span class="tick">✓</span>' : `<span class="tick"><span class="num">${index + 1}</span></span>`;
+      const detail = [!done && optional(item, "optional") && "Optional", optional(item, "detail")].filter(Boolean).join(" · ");
+      li.innerHTML = tick + `<span class="what"><b>${ui.esc(item.label)}</b><span class="sub">${ui.esc(detail)}</span></span>`;
+      if (item.state === "todo" && item.link?.href) {
+        li.append(ui.el("a", { class: "btn quiet sm act", href: item.link.href, text: checklistActionLabel(item) }));
       }
+      list.append(li);
     }
+    card.append(list);
     return card;
-  }
-  function bindChecklist(node, { api, slug, refresh, alive = () => true, ui }) {
-    const live2 = ui.live(node);
-    node.querySelectorAll("[data-checklist-mark]").forEach((button) => button.addEventListener("click", async () => {
-      const id = button.dataset.checklistMark;
-      button.disabled = true;
-      try {
-        const r = await api.api(button.dataset.restore === "true" ? "DELETE" : "POST", `/v1/hack/events/${encodeURIComponent(slug)}/checklist/not-needed/${encodeURIComponent(id)}`);
-        if (!alive()) return;
-        if (!r.ok) {
-          button.disabled = false;
-          live2(ui.errText(r), "err", button);
-          return;
-        }
-        await refresh();
-        const row = document.querySelector(`[data-checklist-id="${id}"]`);
-        if (row) {
-          const details = row.closest("details");
-          if (details) details.open = true;
-          (row.querySelector("[data-checklist-mark]") || row).focus();
-          ui.live(row.closest("main") || row)("Saved", "ok");
-        }
-      } catch (_) {
-        if (alive()) {
-          button.disabled = false;
-          live2("Cannot reach the server.", "err", button);
-        }
-      }
-    }));
   }
 
   // products/hack/mcp/apps/legacy/screens/_orgA-util.js
@@ -3102,23 +2966,18 @@
   };
   async function judgingSetupSummary(ctx) {
     const base = "/v1/hack/events/" + encodeURIComponent(ctx.event.event.slug);
-    const [settings, dashboard] = await Promise.all([
-      ctx.api.api("GET", base + "/judging/settings"),
-      ctx.api.api("GET", base + "/judging/dashboard")
-    ]);
-    if (!settings.ok || !dashboard.ok) throw new Error("Could not load judging setup.");
-    const data = settings.data, coverage = dashboard.data.coverage;
+    const dashboard = await ctx.api.api("GET", base + "/judging/dashboard");
+    if (!dashboard.ok) throw new Error("Could not load judging setup.");
+    const { settings: data, coverage } = dashboard.data;
     const root = "/e/" + encodeURIComponent(ctx.event.event.slug) + "/manage?s=";
     const setup = root + "settings&tab=judging#";
-    const grid = root + "assignments&grid=" + (data.assignment_mode === "panel" ? "panel" : "manual") + "#jg-grid-rows";
     const selection = setup + "organiser-judges";
-    const automatic = data.assignment_mode === "automatic";
-    const restricted = ["manual", "panel"].includes(data.assignment_mode);
-    const range = coverage.min === coverage.max ? String(coverage.min) : coverage.min + "\u2013" + coverage.max;
-    const perTeam = automatic ? "Judges per team: " + data.judges_per_team : restricted ? range + " per team" : "Every team can be scored by " + range + (coverage.max === 1 ? " judge" : " judges");
+    const assigned = data.assignment_mode === "assigned";
+    const modes = { every: "Every", assigned: "Assigned" };
+    const range = coverage.min === coverage.max ? String(coverage.min) : coverage.min + "–" + coverage.max;
     const lines = [
-      ["Mode: " + ({ open: "Open", automatic: "Automatic", manual: "Manual", panel: "Panel" }[data.assignment_mode] || data.assignment_mode), setup + "mode"],
-      [perTeam, restricted ? grid : setup + (automatic ? "jg-per" : "organiser-judges")],
+      ["Mode: " + modes[data.assignment_mode], setup + "mode"],
+      [assigned ? "Judges per team: " + coverage.target : "Every team can be scored by " + range + (coverage.max === 1 ? " judge" : " judges"), assigned ? root + "assignments" : selection],
       ["Who judges: " + (data.judges.map((j) => j.name + (j.organiser ? " (organiser)" : "")).join(", ") || "No judges"), selection],
       [coverage.short.length ? "Short: " + coverage.short.map((t) => t.name + " (" + t.have + " of " + coverage.target + ")").join(", ") : "Every team has at least " + coverage.min + (coverage.min === 1 ? " judge" : " judges"), root + "judging"]
     ];
@@ -3244,7 +3103,7 @@
   function cueHeading(ui, ev, step, now = Date.now()) {
     const c = optional(step, "cue");
     if (!c) return "";
-    const label = MOVES[step.kind === "publish_results" ? "publish_results" : optional(step, "stage")] || step.label;
+    const label = MOVES[step.kind === "stage" ? step.stage : step.kind] || step.label;
     const nowIso = new Date(now).toISOString();
     const at = sameDay(ui, c.start_at, nowIso, ev) ? timeOnly(ui, c.start_at, ev) : ui.dateTime(c.start_at, ev);
     let phrase;
@@ -3254,9 +3113,6 @@
         break;
       case "event_start":
         phrase = c.now ? "The event starts now" : "The event started at " + at;
-        break;
-      case "event_end":
-        phrase = c.now ? "The event ends now" : "The event ended at " + at;
         break;
       case "judging_end":
         phrase = c.now ? "Judging closes now" : "Judging closed at " + at;
@@ -3621,7 +3477,7 @@
     if (stage === "building") return "When do entries freeze?";
     if (stage === "judging") return "How do I finish judging?";
     if (stage === "results") return "How do I publish results?";
-    if (stage === "archived" || stage === "ended") return "Where do I download the results?";
+    if (stage === "archived") return "Where do I download the results?";
     return "Is my setup done?";
   }
   function checklistChipSafe(checklist) {
@@ -4234,12 +4090,9 @@
   function title(ctx) {
     return "Home";
   }
-  function nextStepContent(ev, step, settingsHref, entriesHref) {
-    if (!step || step.kind === "none") {
+  function nextStepContent(ev, step, settingsHref) {
+    if (!step) {
       return { h2: ev.stage === "archived" ? "This event has ended" : ev.taken_down ? "This event is taken down" : "Read-only view", sentence: ev.stage === "archived" ? "The public page stays up as a record." : "", confirmBody: "", button: null };
-    }
-    if (step.kind === "entry_rules") {
-      return { h2: step.label, sentence: "Video or website is selected now. Change it if you want a code link too.", button: step.label, navHref: entriesHref };
     }
     if (step.kind === "publish_results") {
       return {
@@ -4249,7 +4102,10 @@
         button: step.label
       };
     }
-    switch (optional(step, "stage")) {
+    if (step.kind === "link") {
+      return { h2: step.label, sentence: "", button: step.link ? checklistActionLabel(step) : null, navHref: step.link?.href };
+    }
+    switch (step.stage) {
       case "open":
         return { h2: "Open sign-up when your page is ready", sentence: "People can join with your link, and judges can use their invite link.", button: step.label };
       case "building":
@@ -4260,23 +4116,10 @@
       case "results":
         return { h2: "Finish judging when every judge is done", sentence: "Scoring stops and judging locks. Next you publish results.", button: step.label };
       case "archived":
-        if (optional(step, "blocked") === "archive_needs_participants") {
-          return { h2: "End the event when you're done", sentenceHTML: `Nobody is in this event, so it can't be ended. Delete it in <a href="${settingsHref}">Settings</a> instead.`, confirmBody: "", button: step.label, blocked: true };
-        }
         return { h2: "End the event when you're done", sentence: "Scoring and sign-up lock for good. Team sites stay online. After three idle months, teams receive a warning and have 30 days to use the site before it enters the bin for seven days.", button: step.label, isEnd: true };
       default:
         return { h2: step.label || "", sentence: "", button: step.label };
     }
-  }
-  function judgingPoolLine(e) {
-    const n = e.judged || 0;
-    const none = e.no_entry || 0;
-    const out = e.excluded || 0;
-    const teams = (k) => k + (k === 1 ? " team" : " teams");
-    let line = n ? teams(n) + " will be judged." : "No team has an entry to judge yet.";
-    if (none) line += " " + teams(none) + (none === 1 ? " has no entry, so it won't be." : " have no entry, so they won't be.");
-    if (out) line += " " + teams(out) + (out === 1 ? " you excluded stays out." : " you excluded stay out.");
-    return line;
   }
   var END_CONFIRM = {
     title: "End this event?",
@@ -4295,10 +4138,7 @@
     const setLive = ui.live(main);
     const archived = ev.stage === "archived";
     const settingsHref = href("organiser", ev.slug, "settings");
-    const entriesHandInHref = resolve2("o.entry-rules", ev.slug).href;
-    const guidance = data.checklist?.next;
-    let step = data.checklist ? guidance || { kind: "none" } : data.next_step || { kind: "none" };
-    if (optional(step, "blocked_reason")) step.blocked = step.blocked_reason;
+    let step = data.checklist ? data.checklist.next : data.next_step;
     if (!admin && !ev.taken_down && ["results", "archived"].includes(ev.stage) && ev.results_published) {
       try {
         const state = await loadStandings(ctx);
@@ -4308,73 +4148,47 @@
         if (!client.isSignedOut(e)) setLive("Cannot reach the server.", "err");
       }
     }
-    if (["o.publish", "o.ties"].includes(step.item_id) && step.target_id !== "o.lock") step = { ...step, kind: "publish_results", label: "Publish results" };
-    if (!admin && !ev.taken_down && ev.stage === "results" && !ev.results_published && step.kind !== "publish_results") step = { kind: "publish_results", label: "Publish results" };
-    if (step.kind === "link" && step.target_id === "o.lock") step = { ...step, kind: "stage", stage: "results" };
-    const content = nextStepContent(ev, step, ui.esc(settingsHref), entriesHandInHref);
-    if (step.kind === "link" && step.link) Object.assign(content, { h2: step.label, sentence: "", button: checklistActionLabel(step), navHref: step.link.href });
-    const cue = content.button && !content.blocked ? cueHeading(ui, ev, step) : "";
+    if (!admin && !ev.taken_down && ev.stage === "results" && !ev.results_published && step?.kind !== "publish_results") step = { kind: "publish_results", label: "Publish results" };
+    const content = nextStepContent(ev, step, ui.esc(settingsHref));
+    const cue = content.button && step.kind !== "link" ? cueHeading(ui, ev, step) : "";
     if (cue) {
-      if (step.kind === "link") content.cueNote = cueHeading(ui, ev, data.next_step);
-      else {
-        content.h2 = cue;
-        content.cueNote = "From your schedule. Nothing changes until you press " + content.button + ".";
-      }
+      content.h2 = cue;
+      content.cueNote = "From your schedule. Nothing changes until you press " + content.button + ".";
     }
     let judgesOnly = counts.judges ?? 0;
     let pendingCount = 0;
-    let noTrackTeams = [];
-    let judgingEntries = null;
-    const atStartJudging = step.kind === "stage" && step.stage === "judging";
+    const atStartJudging = step?.kind === "stage" && step.stage === "judging";
     try {
       const base = "/v1/hack/events/" + encodeURIComponent(ev.slug);
       const calls = [api("GET", base + "/judging/settings")];
-      if (step.kind === "stage" && step.stage === "building") calls.push(api("GET", base + "/applications"));
-      if (atStartJudging) calls.push(api("GET", base + "/judging/settings"), api("GET", base + "/teams"), api("GET", base + "/judging/dashboard"));
+      if (step?.kind === "stage" && step.stage === "building") calls.push(api("GET", base + "/applications"));
       const results = await Promise.all(calls);
       const p = results[0];
       if (p.ok) judgesOnly = p.data.judges.length;
-      if (step.kind === "stage" && step.stage === "building") {
+      if (step?.kind === "stage" && step.stage === "building") {
         const a = results[1];
         if (a && a.ok && Array.isArray(a.data)) pendingCount = a.data.filter((x) => x.status === "pending").length;
-      }
-      if (atStartJudging) {
-        const settingsRes = results[1];
-        const teamsRes = results[2];
-        const dashRes = results[3];
-        if (dashRes && dashRes.ok && dashRes.data && "entries" in dashRes.data) judgingEntries = dashRes.data.entries;
-        if (settingsRes && settingsRes.ok && settingsRes.data && settingsRes.data.assignment_mode === "panel" && teamsRes && teamsRes.ok && teamsRes.data && Array.isArray(teamsRes.data.teams)) {
-          noTrackTeams = teamsRes.data.teams.filter((t) => !t.track);
-        }
       }
     } catch (e) {
     }
     if (!ctx.alive()) return;
     let headsUp = content.headsUp || "";
-    if (step.kind === "stage" && step.stage === "building" && pendingCount > 0) {
+    if (step?.kind === "stage" && step.stage === "building" && pendingCount > 0) {
       headsUp = pendingCount + (pendingCount === 1 ? " person is" : " people are") + " still waiting for approval. You can approve them later too.";
-    } else if (step.kind === "stage" && step.stage === "judging" && judgesOnly === 0) {
+    } else if (step?.kind === "stage" && step.stage === "judging" && judgesOnly === 0) {
       headsUp = "No judges have joined yet. Share the judge link first.";
-    } else if (atStartJudging && noTrackTeams.length > 0) {
-      const n = noTrackTeams.length;
-      headsUp = n + " team" + (n === 1 ? "" : "s") + " with no track won't be judged until " + (n === 1 ? "it picks" : "they pick") + " one, or you assign one.";
     }
-    const teamsHref = href("organiser", ev.slug, "teams");
-    const noTrackNoteHTML = atStartJudging && noTrackTeams.length > 0 ? `<div class="note warn">${noTrackTeams.length} team${noTrackTeams.length === 1 ? "" : "s"} with no track won't be judged until ${noTrackTeams.length === 1 ? "it picks" : "they pick"} one, or you assign one: ${noTrackTeams.map((t) => ui.esc(t.name || "A team")).join(", ")}. <a href="${ui.esc(teamsHref)}">Go to Teams</a></div>` : "";
     const openWalk = params.get("walkthrough") === "1";
     const needsLines = (data.needs_you || []).map((n) => {
       const section = optional(n, "section");
-      const team = optional(n, "team");
-      const target = href("organiser", ev.slug, section === "home" ? void 0 : section) + (team ? "&team=" + encodeURIComponent(team) : "");
-      const label = n.kind === "application_new" ? "Review applications" : n.kind === "team_inbound" ? "Read and reply" : "Open";
-      return `<div class="note info">${ui.esc(n.text)} <a href="${ui.esc(target)}">${label}</a></div>`;
+      const link = n.kind === "application_new" && section ? ` <a href="${ui.esc(href("organiser", ev.slug, section))}">Review applications</a>` : "";
+      return `<div class="note info">${ui.esc(n.text)}${link}</div>`;
     }).join("");
     const hostHTML = ui.esc(ev.url.replace(/^https?:\/\//, "")).split(".").join(".<wbr>");
     main.innerHTML = `
 <div class="ph organiser-home-head"><div class="t"><h1>Home</h1></div><button class="btn quiet sm" type="button" id="ov-change-stage" data-tour="change-stage"${archived ? " disabled" : ""}>Change stage</button>${canScoreAsJudge(data) ? `<a class="btn quiet sm" href="${ui.esc(href("judge", ev.slug, "home"))}">Score as a judge</a>` : ""}</div>
 <p class="ov-public-url"><a href="${ui.esc(ev.url)}" target="_blank" rel="noopener">${hostHTML}</a></p>
 ${content.button ? `<section${content.isEnd ? ' id="ov-end-target"' : ""} class="next${content.warn ? " warn" : ""}"><div class="t"><p class="k">Your next step</p><h2>${ui.esc(content.h2)}</h2><p>${content.sentenceHTML || ui.esc(content.sentence)}</p>${content.cueNote ? `<p class="small" id="ov-cue-note">${ui.esc(content.cueNote)}</p>` : ""}</div>${content.navHref ? `<a class="btn primary lg" id="ov-next-move" data-tour="next-move" href="${ui.esc(content.navHref)}">${ui.esc(content.button)}</a>` : `<button data-help="checklist" class="btn primary lg" type="button" id="ov-next-move" data-tour="next-move"${content.blocked ? " disabled" : ""}>${ui.esc(content.button)}</button>`}</section>` : `<section class="next"><div class="t"><p class="k">Your next step</p><h2>${ui.esc(content.h2)}</h2><p>${content.sentenceHTML || ui.esc(content.sentence)}</p></div></section>`}
-${noTrackNoteHTML}
 ${needsLines}
 <h2 class="section-title">Snapshot</h2>
 <div class="grid4">
@@ -4393,7 +4207,6 @@ ${archived || content.isEnd ? "" : `<section class="danger-zone" id="ov-end-targ
     if (data.checklist) {
       const card = renderChecklist({ ui, checklist: data.checklist, title: "This stage" });
       main.querySelector(".next").after(card);
-      bindChecklist(card, { api: client, slug: ev.slug, refresh: ctx.refresh, alive: ctx.alive, ui });
     }
     adminLock(main, admin);
     async function callStage(target) {
@@ -4453,7 +4266,6 @@ ${archived || content.isEnd ? "" : `<section class="danger-zone" id="ov-end-targ
           return;
         }
         const bodyNodes = [ui.el("p", { text: content.confirmBody || content.sentence || "" })];
-        if (atStartJudging && judgingEntries) bodyNodes.push(ui.el("p", { text: judgingPoolLine(judgingEntries) }));
         if (headsUp) bodyNodes.push(ui.el("p", { class: "note warn", text: headsUp }));
         let short = false;
         if (atStartJudging) {
@@ -4471,7 +4283,7 @@ ${archived || content.isEnd ? "" : `<section class="danger-zone" id="ov-end-targ
         nextMoveBtn.disabled = true;
         try {
           const move = step.stage;
-          const r = await callStage(step.stage);
+          const r = await callStage(move);
           if (!r.ok) {
             setLive(ui.errText(r), "err");
             nextMoveBtn.disabled = false;
@@ -4706,14 +4518,11 @@ ${showApplications ? `<h2 class="section-title">Applications</h2>${pending.lengt
     const tieClosed = () => locked || !!adminLockReason || ["judging", "results", "archived"].includes(ev.stage);
     const beforeClosed = () => !["judging", "results", "archived"].includes(ev.stage);
     let rubric = [];
-    let settings = { assignment_mode: "open", judges_per_team: 2, score_mode: "raw", tie_criterion_id: "", public_scores: false, public_ranks: false };
+    let settings = { judges: [] };
     let conflicts = [];
     let people = [];
     let teams = [];
-    let assignmentsCount = 0;
     let formerJudges = [];
-    let draftMode = settings.assignment_mode;
-    let draftPerTeam = settings.judges_per_team;
     const restBlock = `
 <section class="card" id="jg-progress-card"><h2>Progress</h2><p class="note">Loading\u2026</p></section>
 <section class="card" id="jg-conflicts-card"><h2>Judges who know a team</h2><p class="note">Loading\u2026</p></section>
@@ -4814,7 +4623,8 @@ ${locked && !ev.results_published ? `<p>Publish from <a href="${ui.esc(href("org
       paintConflicts();
       await reloadDashboard();
     }
-    function paintProgress(teamsRows, judgeRows) {
+    function paintProgress(dashboard) {
+      const { teams: teamsRows, judges: judgeRows, coverage } = dashboard;
       const card = $("jg-progress-card");
       card.textContent = "";
       const head = ui.el("div", { class: "row-flex" });
@@ -4825,20 +4635,8 @@ ${locked && !ev.results_published ? `<p>Publish from <a href="${ui.esc(href("org
         head.appendChild(refresh);
       }
       card.appendChild(head);
-      if (settings.assignment_mode === "automatic" && assignmentsCount === 0) {
+      if (dashboard.settings.assignment_mode === "assigned" && dashboard.assignments.length === 0) {
         card.appendChild(ui.el("div", { class: "note info", text: "Assignments not generated yet" }));
-      }
-      if (settings.assignment_mode === "panel") {
-        const noTrack = teams.filter((t) => !t.track);
-        if (noTrack.length) {
-          const note = ui.el("div", { class: "note warn" });
-          const n = noTrack.length;
-          note.appendChild(document.createTextNode(
-            n + " team" + (n === 1 ? "" : "s") + " with no track won't be judged until " + (n === 1 ? "it picks" : "they pick") + " a track, or you assign one: " + noTrack.map((t) => t.name || "A team").join(", ") + ". "
-          ));
-          note.appendChild(ui.el("a", { class: "btn sm", href: href("organiser", slug, "teams"), text: "Go to Teams" }));
-          card.appendChild(note);
-        }
       }
       card.appendChild(ui.el("p", { class: "section-title", text: "Teams" }));
       const tlist = ui.el("div", { class: "list" });
@@ -4849,7 +4647,7 @@ ${locked && !ev.results_published ? `<p>Publish from <a href="${ui.esc(href("org
         mainEl.appendChild(ui.el("b", { text: t.team_name || "A team" }));
         row.appendChild(mainEl);
         const text = t.judges_scored === 0 ? "No scores yet" : t.judges_scored + " judge" + (t.judges_scored === 1 ? "" : "s") + " scored";
-        const target = settings.assignment_mode !== "open" ? settings.judges_per_team : 0;
+        const target = coverage.target;
         const short = target > 0 && t.judges_eligible < target;
         row.appendChild(ui.el("span", { class: "meta", text }));
         if (short) row.appendChild(ui.el("span", { class: "pill warn", text: "Needs " + target + " judges, " + t.judges_eligible + " can score it" }));
@@ -4910,7 +4708,7 @@ ${locked && !ev.results_published ? `<p>Publish from <a href="${ui.esc(href("org
         return;
       }
       formerJudges = r.data && r.data.former_judges || [];
-      paintProgress(r.data && r.data.teams || [], r.data && r.data.judges || []);
+      paintProgress(r.data);
     }
     async function deleteFormerJudge(f, btn) {
       const name = f.display_name || "This judge";
@@ -4940,16 +4738,15 @@ ${locked && !ev.results_published ? `<p>Publish from <a href="${ui.esc(href("org
       setLive("Scores deleted", "ok");
       await reloadDashboard();
     }
-    let rubricR, settingsR, conflictsR, peopleR, teamsR, assignR;
+    let rubricR, settingsR, conflictsR, peopleR, teamsR;
     try {
       ;
-      [rubricR, settingsR, conflictsR, peopleR, teamsR, assignR] = await Promise.all([
+      [rubricR, settingsR, conflictsR, peopleR, teamsR] = await Promise.all([
         api("GET", base + "/rubric"),
         api("GET", base + "/judging/settings"),
         api("GET", base + "/conflicts"),
         api("GET", base + "/people"),
-        api("GET", base + "/teams"),
-        api("GET", base + "/assignments")
+        api("GET", base + "/teams")
       ]);
     } catch (e) {
       if (!client.isSignedOut(e)) setLive("Cannot reach the server.", "err");
@@ -4961,9 +4758,6 @@ ${locked && !ev.results_published ? `<p>Publish from <a href="${ui.esc(href("org
     if (conflictsR.ok) conflicts = conflictsR.data && conflictsR.data.conflicts || [];
     if (peopleR.ok) people = peopleR.data || [];
     if (teamsR.ok) teams = teamsR.data && teamsR.data.teams || [];
-    if (assignR.ok) assignmentsCount = (assignR.data && assignR.data.assignments || []).length;
-    draftMode = settings.assignment_mode;
-    draftPerTeam = settings.judges_per_team;
     paintConflicts();
     await reloadDashboard();
   }
