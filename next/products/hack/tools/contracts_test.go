@@ -2,6 +2,7 @@ package tools_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -45,6 +46,7 @@ func TestEventToolContracts(t *testing.T) {
 		}
 		return obj
 	}
+	t.Run("combined entry update", func(t *testing.T) { checkCombinedEntryUpdate(t, k, f) })
 	const picture = "iVBORw0KGgoAAAANSUhEUgAAAHgAAABACAIAAABeLyRFAAAAnUlEQVR42u3csQ2AIBRAQTFOxih0TkTnKKzBCAxB4w4mENR7PQWXHwINoba+aXw7AtCgBRo0aIEGLdCrdvx58ymXx2uvM5poRwdogQYt0KBBCzRovfwJPvNlbKIdHQINWqBBg9bge/Qnr7cmGrRAgxZo0KAFGrRAgwYt0KBBIwANWqBBgxZo0AINGrRmFHzHZqJBCzRo0AINWqBX7QYGtw73Txnt2gAAAABJRU5ErkJggg=="
 	for _, image := range []struct{ mime, data string }{
 		{"image/png", picture},
@@ -116,6 +118,42 @@ func TestEventToolContracts(t *testing.T) {
 	check(f.Organiser, "hack_publish_results", nil)
 	check(f.Participant, "hack_get_results", nil)
 	check(f.Judge, "hack_get_event", nil)
+}
+
+func checkCombinedEntryUpdate(t *testing.T, k *hacktest.Kit, f hacktest.Fixture) {
+	t.Helper()
+	const originalPNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"
+	const replacementPNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC"
+	slug := f.Event.Slug
+	for _, tc := range []struct {
+		code  string
+		card  arguments
+		image string
+	}{
+		{"invalid_url", arguments{"title": "Changed", "video_url": "not-an-http-url"}, replacementPNG},
+		{"invalid_track", arguments{"title": "Changed", "track": "unknown-track"}, replacementPNG},
+		{"unsupported_image", arguments{"title": "Changed"}, "bm90IGFuIGltYWdl"},
+	} {
+		t.Run(tc.code, func(t *testing.T) {
+			saved := teamTool(t, k, f.Participant, "hack_update_entry", arguments{"slug": slug, "card": arguments{"title": "Original"}, "screenshot_base64": originalPNG})
+			wantCard := saved["structuredContent"].(arguments)["entry"].(arguments)
+			if wantCard["title"] != "Original" || wantCard["has_screenshot"] != true {
+				t.Fatalf("combined save returned %v", wantCard)
+			}
+			result := call(t, k, f.Participant, "hack_update_entry", arguments{"slug": slug, "card": tc.card, "screenshot_base64": tc.image})
+			if result["isError"] != true || !strings.Contains(fmt.Sprint(result["content"]), tc.code) {
+				t.Fatalf("expected %s refusal, got %v", tc.code, result)
+			}
+			entry := teamTool(t, k, f.Participant, "hack_get_entry", arguments{"slug": slug})
+			if got := entry["structuredContent"].(arguments)["entry"]; !reflect.DeepEqual(got, wantCard) {
+				t.Errorf("refused update changed the card: got %v, want %v", got, wantCard)
+			}
+			shot := teamTool(t, k, f.Organiser, "hack_get_entry_screenshot", arguments{"slug": slug, "team": f.Team.Slug})
+			if shot["structuredContent"].(arguments)["content_base64"] != originalPNG {
+				t.Error("refused update replaced the screenshot")
+			}
+		})
+	}
 }
 
 func TestTeamSiteRecipeExamples(t *testing.T) {

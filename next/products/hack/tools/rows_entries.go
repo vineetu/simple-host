@@ -1,10 +1,8 @@
 package tools
 
 import (
-	"encoding/base64"
-	"net/http"
+	"maps"
 
-	"simplehost/core/web"
 	"simplehost/mcp"
 	"simplehost/products/hack/core/rules/hackentries"
 )
@@ -55,22 +53,13 @@ func init() {
 		in("slug!", slug), out("submissions", list("Entries.", object("An entry: team, team_name, the card, site_url."))), at("GET", E+"/submissions"))
 }
 
-// updateEntry sends the screenshot first, when there is one, then the card.
+// updateEntry replays one entry edit with the card fields and optional screenshot.
 func updateEntry(c *mcp.Call) (string, string, any, error) {
-	if raw := c.Str("screenshot_base64"); raw != "" {
-		b, err := base64.StdEncoding.DecodeString(raw)
-		if err != nil {
-			return "", "", nil, web.Refuse(http.StatusBadRequest, "bad_image", "Send the screenshot as standard base64.")
-		}
-		if _, err := c.Do("PUT", fill(c, E+"/entry/screenshot"), mcp.File{Bytes: b, Type: "application/octet-stream"}); err != nil {
-			return "", "", nil, err
-		}
-	}
 	card, _ := c.Arg("card").(map[string]any)
-	if card == nil {
-		card = map[string]any{}
-	}
-	return "PUT", fill(c, E+"/entry"), card, nil
+	body := map[string]any{}
+	maps.Copy(body, card)
+	body["screenshot_base64"] = c.Str("screenshot_base64")
+	return "PUT", fill(c, E+"/entry"), body, nil
 }
 
 func setRules(c *mcp.Call) (string, string, any, error) {

@@ -166,20 +166,14 @@ func (h *handler) writable(w http.ResponseWriter, r *http.Request, fn func(ctx c
 	return err
 }
 
-// putEntry is PUT E/entry: the card's fields that are sent (card 7). The
-// track is the team's own (core's), chosen from the event's tracks. The
-// last save wins.
+// putEntry saves the supplied card fields, track and optional screenshot together.
 func (h *handler) putEntry(w http.ResponseWriter, r *http.Request) error {
-	var in cardInput
-	if err := web.Read(r, &in); err != nil {
-		return err
-	}
-	c, err := in.check()
+	c, err := readEntryChange(w, r)
 	if err != nil {
 		return err
 	}
 	return h.writable(w, r, func(ctx context.Context, tx *sql.Tx, ev core.Event, t core.Team) error {
-		if c.track != nil && *c.track != t.Track {
+		if c.track != nil {
 			if *c.track != "" {
 				tracks, err := core.Tracks.Get(ctx, h.a, tx, ev.ID)
 				if err != nil {
@@ -190,6 +184,11 @@ func (h *handler) putEntry(w http.ResponseWriter, r *http.Request) error {
 				}
 			}
 			if _, err := core.UpdateTeam(ctx, tx, t, core.TeamChange{Track: c.track}); err != nil {
+				return err
+			}
+		}
+		if c.screenshot != nil {
+			if err := setShot(ctx, tx, t, c.screenshot, c.mime); err != nil {
 				return err
 			}
 		}

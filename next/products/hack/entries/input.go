@@ -5,6 +5,8 @@ package entries
 
 import (
 	"bytes"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"image"
 	_ "image/jpeg"
@@ -35,11 +37,40 @@ type cardInput struct {
 	Track       *string   `json:"track"`
 }
 
+// readEntryChange accepts the website's flat card fields and an optional
+// base64 screenshot, allowing room for both in the same JSON body.
+func readEntryChange(w http.ResponseWriter, r *http.Request) (change, error) {
+	var in struct {
+		cardInput
+		Screenshot string `json:"screenshot_base64"`
+	}
+	maxBody := (1 << 20) + base64.StdEncoding.EncodedLen(shotMax)
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, int64(maxBody))).Decode(&in); err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			return change{}, errShotSize
+		}
+		return change{}, web.Refuse(http.StatusBadRequest, "bad_json", "Send a JSON body that matches the documented fields.")
+	}
+	c, err := in.check()
+	if err != nil || in.Screenshot == "" {
+		return c, err
+	}
+	data, err := base64.StdEncoding.DecodeString(in.Screenshot)
+	if err != nil {
+		return c, web.Refuse(http.StatusBadRequest, "bad_image", "Send the screenshot as standard base64.")
+	}
+	c.screenshot, c.mime, err = checkImage(data)
+	return c, err
+}
+
 // change is a checked card change.
 type change struct {
-	fields map[string]string
-	tools  *[]string
-	track  *string
+	fields     map[string]string
+	tools      *[]string
+	track      *string
+	screenshot []byte
+	mime       string
 }
 
 type textField struct {
@@ -163,7 +194,7 @@ var (
 func readImage(w http.ResponseWriter, r *http.Request) ([]byte, string, error) {
 	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, shotMax+1))
 	var tooBig *http.MaxBytesError
-	if errors.As(err, &tooBig) || len(data) > shotMax {
+	if errors.As(err, &tooBig) {
 		return nil, "", errShotSize
 	}
 	if err != nil {
@@ -174,6 +205,9 @@ func readImage(w http.ResponseWriter, r *http.Request) ([]byte, string, error) {
 
 // checkImage is data's type, when it is a screenshot Simple Hack keeps.
 func checkImage(data []byte) ([]byte, string, error) {
+	if len(data) > shotMax {
+		return nil, "", errShotSize
+	}
 	mime, ok := imageType(data)
 	if !ok {
 		return nil, "", errShotType

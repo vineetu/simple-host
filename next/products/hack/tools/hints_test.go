@@ -131,7 +131,7 @@ func TestHackToolAnnotationsFollowTheRule(t *testing.T) {
 		"hack_take_down_team_site":  {{"on": false}},
 		"hack_set_entry_excluded":   {{"excluded": false}},
 		"hack_set_event_icon":       {{"image_base64": "eA=="}},
-		"hack_update_entry":         {{"screenshot_base64": "eA=="}},
+		"hack_update_entry":         {{"card": arguments{"title": "Project"}, "screenshot_base64": "eA=="}},
 		"hack_assign_judges":        {{"grid": []any{}}, {"apply": true}},
 		"hack_fill_teams":           {{"apply": true}},
 		"hack_update_event":         {{"changes": map[string]any{"submission_deadline": "now"}}},
@@ -153,8 +153,18 @@ func TestHackToolAnnotationsFollowTheRule(t *testing.T) {
 				for k, v := range extra {
 					args[k] = v
 				}
+				first := len(routes)
 				if res := call(t, k, p, name, args); res["isError"] == true {
 					t.Fatalf("route refused: %v", res)
+				}
+				writes := 0
+				for _, r := range routes[first:] {
+					if !routeHints(r).ReadOnly {
+						writes++
+					}
+				}
+				if writes > 1 {
+					t.Errorf("one tool call replayed %d writing requests: %v", writes, routes[first:])
 				}
 			}
 			if len(routes) == 0 {
