@@ -22,7 +22,7 @@ var Schema string
 
 // Version is the schema version the embedded files describe. A database
 // at an older version gets the changes in upgrades, in order.
-const Version = 3
+const Version = 4
 
 // upgrades[v] takes a database from version v to v+1.
 var upgrades = map[int]string{
@@ -31,6 +31,11 @@ ALTER TABLE notify_rules DROP CONSTRAINT IF EXISTS notify_rules_kind_check;
 ALTER TABLE notify_rules ADD CONSTRAINT notify_rules_kind_check CHECK (kind IN ('data', 'access', 'hook'));`,
 	2: `ALTER TABLE oauth_codes ADD COLUMN IF NOT EXISTS grant_id UUID REFERENCES oauth_grants(id) ON DELETE SET NULL;
 ALTER TABLE oauth_tokens ADD COLUMN IF NOT EXISTS used_at TIMESTAMPTZ;`,
+	3: `ALTER TABLE events ADD COLUMN hook_namespace TEXT GENERATED ALWAYS AS (CASE WHEN kind = 'hook' THEN body->>'namespace' END) STORED;
+DELETE FROM events e WHERE kind = 'hook' AND NOT EXISTS (
+	SELECT 1 FROM namespaces n WHERE n.site_id = e.site_id AND n.name = e.hook_namespace AND n.created_at <= e.at);
+ALTER TABLE events ADD FOREIGN KEY (site_id, hook_namespace) REFERENCES namespaces(site_id, name) ON DELETE CASCADE;
+CREATE INDEX events_hook_at ON events (at) WHERE kind = 'hook';`,
 }
 
 // Q is a *sql.DB or a *sql.Tx.

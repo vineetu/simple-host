@@ -28,7 +28,7 @@ import (
 const (
 	accessLife  = time.Hour
 	refreshLife = 90 * 24 * time.Hour
-	codeLife    = 10 * time.Minute
+	codeLife    = "10 minutes"
 	scope       = "sites"
 
 	// Meta Muse neither registers itself nor publishes metadata, so it is
@@ -319,8 +319,8 @@ func (h *handler) approve(w http.ResponseWriter, r *http.Request) error {
 	}
 	code := access.NewSecret("shac_")
 	if _, err := h.a.DB.ExecContext(r.Context(), `INSERT INTO oauth_codes (code_hash, client_id, person_id, redirect_uri, code_challenge, scope, expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)`, access.Hash(code), q.Get("client_id"), who.ID, q.Get("redirect_uri"),
-		q.Get("code_challenge"), sc, time.Now().Add(codeLife)); err != nil {
+		VALUES ($1, $2, $3, $4, $5, $6, now() + interval '`+codeLife+`')`, access.Hash(code), q.Get("client_id"), who.ID, q.Get("redirect_uri"),
+		q.Get("code_challenge"), sc); err != nil {
 		return err
 	}
 	return h.back(w, r, q, url.Values{"code": {code}})

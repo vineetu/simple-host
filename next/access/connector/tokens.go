@@ -42,9 +42,13 @@ func (h *handler) token(w http.ResponseWriter, r *http.Request) error {
 	return oauthError(w, http.StatusBadRequest, "unsupported_grant_type", "use authorization_code or refresh_token")
 }
 
+// An unspent code has only expires_at (Postgres LEAST ignores NULL).
+// Spending it adds a second deadline for revoking its grant.
+const codeDeadline = `LEAST(expires_at, used_at + interval '` + codeLife + `')`
+
 // redeem spends a code once (only its own app can), whatever happens next,
 // then checks it. An app without a secret must have used PKCE. A code that
-// its own app presents again after it was spent was copied: the connection
+// its own app presents again within the reuse window was copied: the connection
 // its first use made ends (RFC 6749 section 4.1.2). Another app's id ends
 // nothing.
 func (h *handler) redeem(w http.ResponseWriter, r *http.Request, c client) error {
@@ -59,7 +63,7 @@ func (h *handler) redeem(w http.ResponseWriter, r *http.Request, c client) error
 	err = tx.QueryRowContext(ctx, `UPDATE oauth_codes SET used_at = now() WHERE code_hash = $1 AND client_id = $2 AND used_at IS NULL AND expires_at > now()
 		RETURNING person_id, redirect_uri, code_challenge, scope`, hash, c.id).Scan(&personID, &redirect, &challenge, &sc)
 	if err == sql.ErrNoRows {
-		if err := h.reused(tx, r, `SELECT grant_id FROM oauth_codes WHERE code_hash = $1 AND client_id = $2 AND used_at IS NOT NULL`, hash, c, "authorization code"); err != nil {
+		if err := h.reused(tx, r, `SELECT grant_id FROM oauth_codes WHERE code_hash = $1 AND client_id = $2 AND used_at IS NOT NULL AND `+codeDeadline+` > now()`, hash, c, "authorization code"); err != nil {
 			return err
 		}
 		return oauthError(w, http.StatusBadRequest, "invalid_grant", "unknown, used or expired code")
@@ -162,13 +166,11 @@ func (h *handler) issue(w http.ResponseWriter, r *http.Request, tx *sql.Tx, gran
 	return nil
 }
 
-// Work removes spent refresh tokens once they are older than a refresh
-// token's life (by then a copy would have expired anyway), daily until ctx
-// ends.
+// Work sweeps connector credentials daily until ctx ends.
 func Work(ctx context.Context, a *app.App) {
 	for {
 		if err := Sweep(ctx, a.DB); err != nil && ctx.Err() == nil {
-			log.Printf("connector: removing spent refresh tokens: %v", err)
+			log.Printf("connector: sweeping credentials: %v", err)
 		}
 		select {
 		case <-ctx.Done():
@@ -178,8 +180,11 @@ func Work(ctx context.Context, a *app.App) {
 	}
 }
 
-// Sweep removes the refresh tokens spent more than refreshLife ago.
+// Sweep removes obsolete codes and refresh tokens spent more than refreshLife ago.
 func Sweep(ctx context.Context, db *sql.DB) error {
+	if _, err := db.ExecContext(ctx, `DELETE FROM oauth_codes WHERE `+codeDeadline+` <= now()`); err != nil {
+		return err
+	}
 	_, err := db.ExecContext(ctx, `DELETE FROM oauth_tokens WHERE used_at < $1`, time.Now().Add(-refreshLife))
 	return err
 }

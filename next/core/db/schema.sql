@@ -9,9 +9,13 @@ CREATE TABLE events (
   owner_id  UUID NOT NULL REFERENCES people(id) ON DELETE CASCADE,
   site_id   UUID REFERENCES sites(id) ON DELETE CASCADE,
   body      JSONB NOT NULL DEFAULT '{}',
-  pushed_at TIMESTAMPTZ
+  pushed_at TIMESTAMPTZ,
+  -- Copied fields belong to the store that produced the hook event.
+  hook_namespace TEXT GENERATED ALWAYS AS (CASE WHEN kind = 'hook' THEN body->>'namespace' END) STORED,
+  FOREIGN KEY (site_id, hook_namespace) REFERENCES namespaces(site_id, name) ON DELETE CASCADE
 );
 CREATE INDEX events_owner ON events (owner_id, id);
+CREATE INDEX events_hook_at ON events (at) WHERE kind = 'hook';
 
 -- What a site's owner wants to be told about: data changes in one table or
 -- file store of a namespace, or someone asking for access.

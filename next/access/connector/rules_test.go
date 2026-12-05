@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"simplehost/access/connector"
+	credentials "simplehost/access/core"
 	"simplehost/access/signin"
 	"simplehost/core/testkit"
 )
@@ -87,6 +88,53 @@ func TestReuseEndsTheConnection(t *testing.T) {
 	refused(again, "unknown or expired refresh token; connect the app again")
 	works(access, false)
 	works(fresh, false)
+}
+
+// A later connection survives replay of a code outside either time limit.
+func TestCodeReplayWindow(t *testing.T) {
+	k := testkit.Start(t, signin.Mount, connector.Mount, whoami)
+	nina := k.Person(t, "nina")
+	b, app := k.Browser(), k.Browser()
+	testkit.Call(t, b, "POST", base+"/v1/auth/code", map[string]string{"email": nina.Email})
+	testkit.Call(t, b, "POST", base+"/v1/auth/verify", map[string]string{"email": nina.Email,
+		"code": regexp.MustCompile(`\d{6}`).FindString(k.Mail.To(nina.Email)[0].Text)})
+	verifier := strings.Repeat("v", 50)
+	id, codes := approved(t, k, b, app, "Notes", verifier, 5)
+	exchange := func(code string) url.Values {
+		return url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {redirect}, "client_id": {id}, "code_verifier": {verifier}}
+	}
+
+	// One spent code exceeds the reuse window, another reaches its own expiry first.
+	tokens(t, app, exchange(codes[0]))
+	tokens(t, app, exchange(codes[1]))
+	k.Exec(t, `UPDATE oauth_codes SET used_at = now() - interval '11 minutes' WHERE code_hash = $1`, credentials.Hash(codes[0]))
+	k.Exec(t, `UPDATE oauth_codes SET expires_at = now() WHERE code_hash IN ($1, $2)`, credentials.Hash(codes[1]), credentials.Hash(codes[3]))
+	current, _ := tokens(t, app, exchange(codes[2]))
+	for _, code := range codes[:2] {
+		r := testkit.Call(t, app, "POST", base+"/oauth/token", exchange(code).Encode(), "Content-Type", form)
+		if r.Status != 400 || !strings.Contains(r.Body, `"error":"invalid_grant"`) {
+			t.Fatalf("old code returned %d", r.Status)
+		}
+		if r := testkit.Call(t, app, "GET", base+"/test/me", nil, "Authorization", "Bearer "+current); r.Status != 200 {
+			t.Fatalf("reconnected token returned %d", r.Status)
+		}
+	}
+
+	if err := connector.Sweep(t.Context(), k.App.DB); err != nil {
+		t.Fatal(err)
+	}
+	var remaining int
+	if err := k.App.DB.QueryRow(`SELECT count(*) FROM oauth_codes WHERE client_id = $1`, id).Scan(&remaining); err != nil || remaining != 2 {
+		t.Fatalf("sweep kept %d codes, want the current and unused codes: %v", remaining, err)
+	}
+	fresh, _ := tokens(t, app, exchange(codes[4]))
+	r := testkit.Call(t, app, "POST", base+"/oauth/token", exchange(codes[2]).Encode(), "Content-Type", form)
+	if r.Status != 400 || !strings.Contains(r.Body, `"error":"invalid_grant"`) {
+		t.Fatalf("recently spent code returned %d", r.Status)
+	}
+	if r := testkit.Call(t, app, "GET", base+"/test/me", nil, "Authorization", "Bearer "+fresh); r.Status != 401 {
+		t.Fatalf("token after replay inside the window returned %d", r.Status)
+	}
 }
 
 // Registration takes https, http only back to this computer, or an app's

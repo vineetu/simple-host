@@ -295,6 +295,10 @@ func Work(ctx context.Context, a *app.App) {
 // is for. A push that fails is not retried; a device the push service says
 // is gone is removed. Events nobody asked for are only marked.
 func Deliver(ctx context.Context, a *app.App) error {
+	// Hook watchers retry for a day. Remove their copies even when push is off.
+	if _, err := a.DB.ExecContext(ctx, `DELETE FROM events WHERE kind = 'hook' AND at <= now() - interval '24 hours'`); err != nil {
+		return err
+	}
 	key, err := vapid(a.Config.VAPIDKey)
 	if err != nil {
 		return err

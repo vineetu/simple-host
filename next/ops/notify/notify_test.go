@@ -13,6 +13,7 @@ import (
 
 	"simplehost/api"
 	"simplehost/core/testkit"
+	data "simplehost/data/core"
 	"simplehost/data/rows"
 	datarules "simplehost/data/rules"
 	datasql "simplehost/data/sql"
@@ -84,4 +85,45 @@ func TestDataChangeTellsTheOwner(t *testing.T) {
 	if events, err := notify.Feed(context.Background(), k.App, vera.ID, 0); err != nil || len(events) != 0 {
 		t.Fatalf("the visitor's feed: %v %v", events, err)
 	}
+}
+
+func TestWatchedFieldsExpireWithDeliveryOrTheirStore(t *testing.T) {
+	k := testkit.Start(t)
+	ctx, a := t.Context(), k.App
+	nina := k.Person(t, "nina")
+	site, err := a.Sites.Create(ctx, nina.ID, "cafe")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := notify.Watch(ctx, a.DB, site.ID, []notify.Rule{{Kind: "hook"}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, ns := range []string{"expired", "deleted", "kept"} {
+		if err := a.Data.Create(ctx, site, ns); err != nil {
+			t.Fatal(err)
+		}
+		if err := a.Data.Changed(ctx, site, ns, "_values", "put", data.Write{Key: "order", Fields: "coffee"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(ns string, want int) {
+		t.Helper()
+		var count int
+		err := a.DB.QueryRow(`SELECT count(*) FROM events WHERE site_id = $1 AND kind = 'hook'
+			AND body->>'namespace' = $2 AND body ? 'fields'`, site.ID, ns).Scan(&count)
+		if err != nil || count != want {
+			t.Fatalf("%s has %d copied rows, want %d: %v", ns, count, want, err)
+		}
+	}
+	k.Exec(t, `UPDATE events SET at = now() - interval '25 hours' WHERE body->>'namespace' = 'expired'`)
+	if err := notify.Deliver(ctx, a); err != nil {
+		t.Fatal(err)
+	}
+	check("expired", 0)
+	check("deleted", 1)
+	k.Exec(t, `DELETE FROM namespaces WHERE site_id = $1 AND name = 'deleted'`, site.ID)
+	check("deleted", 0)
+	check("kept", 1)
+	k.Exec(t, `DELETE FROM sites WHERE id = $1`, site.ID)
+	check("kept", 0)
 }
