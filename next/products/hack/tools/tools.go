@@ -29,7 +29,9 @@ const Instructions = "Simple Hack runs hackathons on simple-hack.app: organisers
 // Table declares the AI connection. MountedRows is the offered inventory.
 func Table(supportContact string) mcp.Table {
 	t := mcp.Table{Instructions: Instructions, Screens: Screens}
-	t.Rows = append(t.Rows, rows...)
+	for _, row := range rows {
+		t.Rows = append(t.Rows, declaredOnly(row))
+	}
 	for _, picked := range mcp.Pick(mcp.HostTools, Platform...) {
 		t.Rows = append(t.Rows, platformTool(picked, supportContact))
 	}
@@ -69,6 +71,30 @@ func platformTool(row mcp.Tool, supportContact string) mcp.Tool {
 		row.Route = func(c *mcp.Call) (string, string, any, error) {
 			return "GET", "/v1/recipes/" + url.PathEscape(c.Str("topic")) + "?" + url.Values{"site": {c.Str("site")}, "owner": {c.Str("owner")}}.Encode(), nil, nil
 		}
+	}
+	return row
+}
+
+// declaredOnly makes a Simple Hack tool answer only the fields its output
+// schema declares: whatever else the website's route returns for the screens
+// (internal ids, bookkeeping) never reaches an AI app. A row's own View runs
+// first. A file answer is left as it is.
+func declaredOnly(row mcp.Tool) mcp.Tool {
+	declared, _ := row.Output["properties"].(map[string]any)
+	if _, file := declared["content_base64"]; len(declared) == 0 || file {
+		return row // a file answer is built whole (its image block included)
+	}
+	own := row.View
+	row.View = func(c *mcp.Call, v map[string]any) map[string]any {
+		if own != nil {
+			v = own(c, v)
+		}
+		for key := range v {
+			if _, ok := declared[key]; !ok {
+				delete(v, key)
+			}
+		}
+		return v
 	}
 	return row
 }
