@@ -1,17 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-brand="{{.Brand.Name}}" data-brand-slug="{{.Brand.Slug}}" data-support="{{.Brand.Support}}" data-assets="{{.Under}}" data-install="{{.Brand.InstallPath}}" data-docs="{{.Brand.DocsPath}}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <base href="{{.Under}}/">
     <meta name="theme-color" content="#f6f4e9">
     <meta name="robots" content="noindex">
-    <meta name="sh-google" content="__SH_GOOGLE__">
-    <meta name="sh-review" content="__SH_REVIEW__">
-    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/app/icon-192.png">
-    <title>Simple Host</title>
+    <meta name="sh-google" content="{{if .Google}}1{{end}}">
+    <meta name="sh-review" content="{{if .Review}}1{{end}}">
+    {{if .Brand.IconPath}}<link rel="icon" href="{{.Brand.IconPath}}" type="image/svg+xml">{{end}}
+    {{if .Brand.TouchIconPath}}<link rel="apple-touch-icon" href="{{.Brand.TouchIconPath}}">{{end}}
+    {{if not .Under}}<link rel="manifest" href="/manifest.webmanifest">{{end}}
+    <title>{{.Brand.Name}}</title>
   </head>
   <body>
+    <template id="brand-mark">{{.Mark}}</template>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

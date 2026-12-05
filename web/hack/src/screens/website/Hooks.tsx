@@ -1,23 +1,16 @@
-// Notifications (webhooks) for the team's site: a signed message when a
-// visitor saves something or uploads a file. Each one lists its deliveries,
-// and the person can send a test, pause or resume it, rotate its signing
-// secret or remove it; a new one is added with an https address. The secret
-// is shown once, when it is made or rotated.
+// Team-site webhooks. The signing secret is shown when the hook is added.
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@kit/components/ui/button";
 import { CopyButton } from "@kit/components/ui/copy";
 import { AskDialog } from "@kit/components/ui/dialog";
 import { Field, Input } from "@kit/components/ui/input";
-import { Notice } from "@kit/components/ui/notice";
 import { useToast } from "@kit/components/ui/toast";
 import { siteHooks } from "@/lib/client/webhooks";
 import { useHack } from "@/lib/client";
-import { dateTime } from "@/lib/time";
 import { say, signedOut } from "../team/words";
-import { EVENT_LABEL, NOTIFY_EVENTS, deliveryLine, hookLine, receiver, testLine, type Delivery, type Hook, type HookList } from "./data";
+import { NOTIFY_EVENTS, hookLine, receiver, type Hook, type HookList } from "./data";
 
-type Secret = { secret: string; action: "added" | "rotated"; previous?: string };
 
 export function Hooks({ slug, team }: { slug: string; team: string }) {
   const api = useHack();
@@ -26,10 +19,9 @@ export function Hooks({ slug, team }: { slug: string; team: string }) {
   const h = siteHooks(team, slug);
   const key = ["team-hooks", slug, team];
   const q = useQuery({ queryKey: key, queryFn: () => api.webhooks.list(h) as Promise<HookList> });
-  const [secret, setSecret] = useState<Secret | null>(null);
-  const [ask, setAsk] = useState<null | { kind: "off" | "rotate"; n: Hook }>(null);
+  const [secret, setSecret] = useState<string | null>(null);
+  const [ask, setAsk] = useState<Hook | null>(null);
   const [busy, setBusy] = useState("");
-  const [open, setOpen] = useState<Record<string, boolean>>({});
   // The add form.
   const [url, setUrl] = useState("");
   const [urlErr, setUrlErr] = useState("");
@@ -68,47 +60,10 @@ export function Hooks({ slug, team }: { slug: string; team: string }) {
                 <p className="font-medium break-words">{receiver(n)}</p>
                 <p className="text-sm break-words text-ink-soft">{hookLine(n)}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Button aria-expanded={!!open[n.id]} onClick={() => setOpen((o) => ({ ...o, [n.id]: !o[n.id] }))}>
-                    {open[n.id] ? "Hide deliveries" : "Deliveries"}
-                  </Button>
-                  {canManage && n.source === "owner" && n.state !== "expired" && (
-                    <Button
-                      disabled={busy === "t" + n.id}
-                      onClick={async () => {
-                        setBusy("t" + n.id);
-                        try {
-                          const r = (await api.webhooks.test(h, n.id)) as { delivered?: boolean; result?: string; status?: number };
-                          toast(testLine(r), { bad: !r.delivered });
-                        } catch (err) {
-                          if (!signedOut(err)) toast(say(err), { bad: true });
-                        } finally {
-                          setBusy("");
-                        }
-                      }}
-                    >
-                      Send test
-                    </Button>
-                  )}
-                  {canManage && (
-                    <Button
-                      disabled={busy === "p" + n.id}
-                      onClick={async () => {
-                        const paused = !(n.state === "paused" || n.state === "suspended");
-                        if (await run("p" + n.id, () => api.webhooks.update(h, n.id, { paused }))) {
-                          setSecret(null);
-                          await reload();
-                        }
-                      }}
-                    >
-                      {n.state === "paused" || n.state === "suspended" ? "Resume" : "Pause"}
-                    </Button>
-                  )}
-                  {canManage && n.source === "owner" && <Button onClick={() => setAsk({ kind: "rotate", n })}>Rotate secret</Button>}
-                  <Button variant="danger" onClick={() => setAsk({ kind: "off", n })}>
+                  <Button variant="danger" disabled={!canManage} onClick={() => setAsk(n)}>
                     Remove
                   </Button>
                 </div>
-                {open[n.id] && <Deliveries id={n.id} team={team} slug={slug} />}
               </li>
             ))}
           </ul>
@@ -116,11 +71,10 @@ export function Hooks({ slug, team }: { slug: string; team: string }) {
         {secret && (
           <div className="mt-3 rounded-field border-[1.5px] border-good bg-card px-4 py-3" role="status">
             <p>
-              {secret.action === "rotated" ? "Rotated." : "Added."} Signing secret (shown once): <span className="font-mono break-all">{secret.secret}</span>
-              {secret.previous ? " The previous secret keeps working until " + dateTime(secret.previous) + "." : ""}
+              Added. Signing secret (shown once): <span className="font-mono break-all">{secret}</span>
             </p>
             <div className="mt-2">
-              <CopyButton text={secret.secret} />
+              <CopyButton text={secret} />
             </div>
           </div>
         )}
@@ -140,7 +94,7 @@ export function Hooks({ slug, team }: { slug: string; team: string }) {
               setBusy("add");
               try {
                 const r = (await api.webhooks.create(h, body)) as { secret?: string };
-                setSecret(r.secret ? { secret: r.secret, action: "added" } : null);
+                setSecret(r.secret || null);
                 setUrl("");
                 setStorage("");
                 setLabel("");
@@ -168,56 +122,19 @@ export function Hooks({ slug, team }: { slug: string; team: string }) {
         )}
       </div>
       <AskDialog
-        open={ask?.kind === "off"}
+        open={!!ask}
         onOpenChange={(o) => !o && setAsk(null)}
         title="Turn off this notification?"
-        body={"Stop sending notifications to " + (ask ? receiver(ask.n) : "") + "."}
+        body={"Stop sending notifications to " + (ask ? receiver(ask) : "") + "."}
         confirmLabel="Turn off"
         danger
         onConfirm={async () => {
-          if (ask && (await run("o", () => api.webhooks.remove(h, ask.n.id)))) {
+          if (ask && (await run("o", () => api.webhooks.remove(h, ask.id)))) {
             setSecret(null);
             await reload();
           }
         }}
       />
-      <AskDialog
-        open={ask?.kind === "rotate"}
-        onOpenChange={(o) => !o && setAsk(null)}
-        title="Rotate the signing secret?"
-        body="A new secret replaces it. The old one keeps working for a short overlap, then stops."
-        confirmLabel="Rotate secret"
-        onConfirm={async () => {
-          if (!ask) return;
-          try {
-            const r = (await api.webhooks.rotateSecret(h, ask.n.id)) as { secret?: string; previous_valid_until?: string };
-            setSecret({ secret: r.secret || "", action: "rotated", previous: r.previous_valid_until || "" });
-            await reload();
-          } catch (err) {
-            if (!signedOut(err)) toast(say(err), { bad: true });
-          }
-        }}
-      />
     </details>
-  );
-}
-
-function Deliveries({ id, team, slug }: { id: string; team: string; slug: string }) {
-  const api = useHack();
-  const q = useQuery({
-    queryKey: ["team-hook-deliveries", slug, team, id],
-    queryFn: () => api.webhooks.deliveries(siteHooks(team, slug), id).then((r) => ((r as { deliveries?: Delivery[] }).deliveries || []) as Delivery[]),
-  });
-  if (q.isPending) return <p className="mt-2 text-sm text-ink-soft">Loading…</p>;
-  if (q.isError) return <Notice tone="bad" title={say(q.error)} />;
-  if (!q.data.length) return <p className="mt-2 text-sm text-ink-soft">No deliveries in this period.</p>;
-  return (
-    <ul className="m-0 mt-2 list-none p-0" aria-label="Deliveries">
-      {q.data.map((v, i) => (
-        <li key={i} className="py-1 text-sm">
-          <span className="font-medium">{EVENT_LABEL[v.name] || v.name}</span> <span className="text-ink-soft">{deliveryLine(v)}</span>
-        </li>
-      ))}
-    </ul>
   );
 }

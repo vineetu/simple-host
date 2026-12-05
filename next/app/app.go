@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
+	stdmail "net/mail"
 	"os"
 	"strings"
 	"time"
@@ -29,6 +30,9 @@ import (
 type Brand struct {
 	Name    string // "Simple Host"
 	Support string // where a person gets help, a full address
+	// Links and icons used in the shared owner app. Optional links are
+	// omitted when the product does not mount that page.
+	InstallPath, DocsPath, IconPath, TouchIconPath string
 	// Mark is the name as the small "Hosted on" line of gate pages draws it
 	// (HTML); "" draws Name as plain text.
 	Mark string
@@ -52,6 +56,7 @@ func (b Brand) Slug() string {
 
 // HostBrand is Simple Host's brand.
 var HostBrand = Brand{Name: "Simple Host", Support: "https://simple-host.app/support",
+	InstallPath: "/install", DocsPath: "/docs", IconPath: "/assets/favicon.svg", TouchIconPath: "/app/icon-192.png",
 	Mark:    `<span class="sh-mark"><span class="a">simple</span><i>-</i>host</span>`,
 	Rebuilt: "The service was rebuilt on 25 November 2026.",
 	Account: "dashboard", AccountPath: "/dashboard/account", Home: "/dashboard"}
@@ -103,6 +108,14 @@ type Config struct {
 	// The plugin reviewer's one password sign-in (access/signin/review.go):
 	// off unless both are set.
 	ReviewEmail, ReviewPasswordHash string
+}
+
+// SupportContact is the public mailbox of this install.
+func (c Config) SupportContact() string {
+	if addr, err := stdmail.ParseAddress(c.MailFrom); err == nil {
+		return addr.Address
+	}
+	return "hello@" + c.AppDomain
 }
 
 // FromEnv reads the config from the environment, with production defaults.
@@ -390,17 +403,6 @@ func cacheRule(h http.Header, r *http.Request, p sites.Place, status int) {
 func pageView(r *http.Request) bool {
 	return (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
 		!strings.HasPrefix(r.URL.Path, "/v1/") && !strings.HasPrefix(r.URL.Path, "/_sh/")
-}
-
-// Branded is a text written for Simple Host (a page, a script, a recipe) as
-// this program's brand says it: unchanged in Simple Host; another brand gets
-// its name, domain and slug in place of Simple Host's.
-func (a *App) Branded(s string) string {
-	b := a.Config.Brand
-	if b.Name == HostBrand.Name {
-		return s
-	}
-	return strings.NewReplacer("Simple Host", b.Name, "simple-host.app", a.Config.AppDomain, "simple-host", b.Slug()).Replace(s)
 }
 
 // Close releases the database.

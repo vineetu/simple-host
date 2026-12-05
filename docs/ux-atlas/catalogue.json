@@ -1260,11 +1260,6 @@
        "pic": "organiser-settings-notifications-add"
       },
       {
-       "id": "organiser-settings.notifications-deliveries",
-       "title": "Settings → Notifications: a webhook’s deliveries",
-       "pic": "organiser-settings-notifications-deliveries"
-      },
-      {
        "id": "organiser-settings.danger",
        "title": "Settings → Leave or delete",
        "pic": "organiser-settings-danger"
@@ -1868,11 +1863,6 @@
        "pic": "participant-website-notifications"
       },
       {
-       "id": "participant-website.deliveries",
-       "title": "Website: a notification's deliveries",
-       "pic": "participant-website-deliveries"
-      },
-      {
        "id": "participant-website.secret",
        "title": "Website: a notification added, its secret shown once",
        "pic": "participant-website-secret"
@@ -1881,11 +1871,6 @@
        "id": "participant-website.remove-hook",
        "title": "Website: remove a notification",
        "pic": "participant-website-remove-hook"
-      },
-      {
-       "id": "participant-website.rotate",
-       "title": "Website: rotate a signing secret",
-       "pic": "participant-website-rotate"
       },
       {
        "id": "participant-website.taken-down",

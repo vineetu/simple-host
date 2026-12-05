@@ -24,7 +24,7 @@ self.onmessage = async function (event) {
       const base = self.photoCodecBase || '';
       if (self.photoCodecBase) importScripts(base + 'wasm.js');
       importScripts(base + 'libheif.js');
-      const heif = await libheif({ ...(self.photoWasm ? { wasmBinary: Uint8Array.from(atob(self.photoWasm), c => c.charCodeAt(0)) } : {}), stdin: () => null, locateFile: name => '/assets/photo-codecs/v3/' + name });
+      const heif = await libheif({ ...(self.photoWasm ? { wasmBinary: Uint8Array.from(atob(self.photoWasm), c => c.charCodeAt(0)) } : {}), stdin: () => null, locateFile: name => new URL(name, self.location.href).href });
       const decoder = new heif.HeifDecoder();
       const images = decoder.decode(new Uint8Array(buffer));
       if (!images.length) throw new Error('Could not read this HEIC photo.');

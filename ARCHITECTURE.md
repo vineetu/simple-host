@@ -20,7 +20,7 @@ a sibling feature; what two features need goes in their module's `core`.
 | module cores | `access/core` | people, names, sessions, keys, teams, OAuth, visitor sessions |
 | | `sites/core` | sites, versions, viewers, hostnames, addresses, the visit decision, the publish lock, the three address hooks |
 | | `data/core` (+ `data/core/rules`) | namespaces (SQLite), rules, the spam check, data-change events |
-| service | `app` | `app.App`, `app.Config` + `FromEnv` (the only place the environment is read), `app.Brand`, `HostBrand`, `a.Branded` |
+| service | `app` | `app.App`, `app.Config` + `FromEnv` (the only place the environment is read), `app.Brand`, `HostBrand` |
 | features | `access/{connector,keys,signin,teams,visitors}` | OAuth server, keys, sign-in, teams (+ `teams.Invite/Accept/Pending` for a product's own invitations), visitor sign-in |
 | | `sites/{domains,locks,manage,publicpage,publish,serve,shortnames,stats,uploads}` | each one feature |
 | | `data/{files,recipes,rows,rules,sql,values}` | each one kind of saved data |
@@ -56,7 +56,7 @@ the tests (`core/hacktest`) start that same list; `cmd/simple-hack` only reads t
 `hack.Compose` and `hack.Jobs`. This is the stated pattern for every product.
 
 **The seam** a product plugs into, and nothing else: `app.Brand` (name and support page, e.g. Hack's
-`https://simple-hack.app/get-started`), `a.Branded`; product schema steps (`app.New(ctx, cfg, Schema...)`,
+`https://simple-hack.app/get-started`); product schema steps (`app.New(ctx, cfg, Schema...)`,
 `product_schema`); `Sites.Places`, `Sites.Resolve` (a product refuses every site it does not own, a person's
 own included), `Sites.Address`; the publishing lock (`a.Sites.ClosePublishing`, `sites.PublishOpen`);
 `access.AddMember/RemoveMember/RemoveMemberAllowEmpty/Members/MembersJoined/TeamsOf`; `teams.Invite/Accept/Pending`;
@@ -98,7 +98,8 @@ Exceptions that exist today are listed with a count and a reason in `next/arch/a
 
 **Add a platform capability**
 1. Find its module: people and credentials → `access`; sites and addresses → `sites`; saved data → `data`; spans modules → `ops`; a plain helper → `core/*`.
-2. Write the function in the feature package `next/<module>/<feature>/`, or in `next/<module>/core/` if two features need it. Generic words only; any text a person sees takes the brand (`a.Branded`, `a.Config.Brand.Name`, `a.Config.AppDomain`).
+2. Write the function in the feature package `next/<module>/<feature>/`, or in `next/<module>/core/` if two features need it. Generic words only; any text a person sees takes the brand (`a.Config.Brand.Name`, `a.Config.AppDomain`).
+   Shared page shells, scripts and recipes take named template inputs from that configuration. The owner app reads its brand from the shell and uses relative build assets, so a second mount can serve identical files under its own prefix (owner decision, 2026-12-04).
 3. Its routes go in the feature's `func Mount(a *app.App)` (`a.Routes.Platform|Site|Page.Handle("METHOD /path", web.Func(h))`). A product that needs only part of a surface gets a second mount function (`MountStream`), with no logic change.
 4. Mount it with one line in `next/cmd/simple-host-next/main.go` (`mount` or `work`), and in a product's `Compose` only if that product exposes it.
 5. One test per feature in the package (`package <x>_test`, `core/testkit`).

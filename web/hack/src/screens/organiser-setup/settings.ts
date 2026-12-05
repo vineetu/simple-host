@@ -108,25 +108,9 @@ export const NOTIFY_EVENTS: [string, string][] = [
   ["record.changed", "A visitor changes something they saved"],
   ["file.uploaded", "A visitor uploads a file"],
 ];
-export const NOTIFY_STATES: Record<string, string> = { active: "Active", paused: "Paused", suspended: "Suspended after failures", pending: "Waiting for check", expired: "Expired" };
-export const NOTIFY_RESULTS: Record<string, string> = {
-  secret_unreadable: "Stored secret cannot be read with this server’s key; rotate it or add the notification again.",
-  ok: "Delivered",
-  connection_refused: "Connection refused",
-  timeout: "Receiver took too long",
-  tls_error: "Secure connection failed",
-  http_4xx: "Receiver rejected the message",
-  http_5xx: "Receiver had a server error",
-  redirect: "Receiver redirected the request",
-  refused_address: "Receiver address is not allowed",
-  dns_error: "Receiver address could not be found",
-  challenge_failed: "Receiver check failed",
-  site_unavailable: "Site unavailable",
-};
-export const NOTIFY_DELIVERY_STATES: Record<string, string> = { pending: "Waiting for delivery", delivered: "Delivered", failed: "Failed", skipped: "Skipped" };
 export const eventName = (e: string) => NOTIFY_EVENTS.find((x) => x[0] === e)?.[1] || e;
 
-export type Hook = { id: string; url?: string; label?: string; source?: string; app_name?: string; events?: string[]; storage?: string; state?: string; last_attempt_at?: string; last_result?: string };
+export type Hook = { id: string; url?: string; label?: string; source?: string; app_name?: string; events?: string[]; storage?: string };
 
 /** receiverName is how a webhook is named in its row: the app, its label, or its address's host. */
 export function receiverName(n: Hook): string {
@@ -137,10 +121,4 @@ export function receiverName(n: Hook): string {
   } catch {
     return n.url || "";
   }
-}
-
-/** testLine is what a test delivery's answer says. */
-export function testLine(r: { delivered?: boolean; result?: string; status?: number }): string {
-  const base = r.delivered ? "Test delivered" : NOTIFY_RESULTS[r.result || ""] || "Could not deliver the test";
-  return base.replace(/\.$/, "") + (r.status ? ` (HTTP ${r.status})` : "") + ".";
 }

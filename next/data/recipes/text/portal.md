@@ -13,13 +13,13 @@ One site per client keeps one client's documents away from every other client.
 
 Name the site after the client (client-patel). Publish the page below, then lock the site to the client's email. Use only an email the owner gave you in this chat:
 
-allow_only_named_people {"site": "{site}", "emails": ["client@example.com"]}
+allow_only_named_people {"site": "{{.Site}}", "emails": ["client@example.com"]}
 
-run_sql {"site": "{site}", "namespace": "client", "sql": "CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, author TEXT NOT NULL, body TEXT NOT NULL, visitor_id TEXT, created_at TEXT)"}
+run_sql {"site": "{{.Site}}", "namespace": "client", "sql": "CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, author TEXT NOT NULL, body TEXT NOT NULL, visitor_id TEXT, created_at TEXT)"}
 
-set_data_rules {"site": "{site}", "namespace": "client", "rules": {"messages": {"version": 1, "policies": [{"name": "read", "command": "read", "using": "true"}, {"name": "write", "command": "add", "check": "auth.signed_in"}]}, "_files": {"version": 1, "policies": [{"name": "read", "command": "read", "using": "true"}]}}}
+set_data_rules {"site": "{{.Site}}", "namespace": "client", "rules": {"messages": {"version": 1, "policies": [{"name": "read", "command": "read", "using": "true"}, {"name": "write", "command": "add", "check": "auth.signed_in"}]}, "_files": {"version": 1, "policies": [{"name": "read", "command": "read", "using": "true"}]}}}
 
-On a site opened only to named viewers, "anyone" means the client and the owner, so these rules keep the data to them. Never use them on a site that is open to everyone. Documents go in with create_upload_link {"site": "{site}", "namespace": "client"}.
+On a site opened only to named viewers, "anyone" means the client and the owner, so these rules keep the data to them. Never use them on a site that is open to everyone. Documents go in with create_upload_link {"site": "{{.Site}}", "namespace": "client"}.
 
 ## The page (index.html)
 
@@ -35,8 +35,8 @@ On a site opened only to named viewers, "anyone" means the client and the owner,
   li { margin: 4px 0; } textarea { font: inherit; width: 100%; box-sizing: border-box; } button { font: inherit; padding: 6px 14px; cursor: pointer; }
   .msg { border-bottom: 1px solid #ddd; padding: 6px 0; } .who { color: #666; font-size: 14px; } .error { color: #b00020; }
 </style>
-<script>window.SH_CONFIG = { site: "{site}" };</script>
-<script src="https://simple-host.app/auth.js"></script>
+<script>window.SH_CONFIG = { site: "{{.Site}}" };</script>
+<script src="https://{{.Domain}}/auth.js"></script>
 </head>
 <body>
 <div id="sh-auth"></div>
@@ -102,6 +102,6 @@ other GET storage/sqlite/client/tables/messages/rows -> 403
 
 ## The owner's view
 
-query_sql {"site": "{site}", "namespace": "client", "sql": "SELECT id, author, body, created_at FROM messages ORDER BY id"}
+query_sql {"site": "{{.Site}}", "namespace": "client", "sql": "SELECT id, author, body, created_at FROM messages ORDER BY id"}
 
-Answer as the owner: run_sql {"site": "{site}", "namespace": "client", "sql": "INSERT INTO messages (author, body, created_at) VALUES ('Patel Dental', ?, CURRENT_TIMESTAMP)", "params": ["Your next visit is on 3 December."]}
+Answer as the owner: run_sql {"site": "{{.Site}}", "namespace": "client", "sql": "INSERT INTO messages (author, body, created_at) VALUES ('Patel Dental', ?, CURRENT_TIMESTAMP)", "params": ["Your next visit is on 3 December."]}

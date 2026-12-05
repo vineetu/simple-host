@@ -1,3 +1,4 @@
+import { supportURL } from "@kit/lib/brand";
 // One site: its name, address and state at the top with Open site (the one
 // filled button), then its sections as tabs. The open tab is the #hash.
 import { Link, useLocation, useNavigate, useParams } from "react-router";
@@ -111,7 +112,7 @@ function Loaded({ site }: { site: Site }) {
       {site.taken_down && (
         <Notice tone="bad" title="The operator took this site down">
           Every address shows “This site has been taken down” and changes are refused until it is restored. Nothing has been deleted. If you
-          think this is a mistake, write to <a href="/support">support</a>.
+          think this is a mistake, write to <a href={supportURL}>support</a>.
         </Notice>
       )}
       {site.offline && !site.taken_down && (

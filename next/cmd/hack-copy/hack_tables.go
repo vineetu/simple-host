@@ -117,7 +117,7 @@ func (r *runner) hackTables() []sharedcopy.Table {
 			SELECT user_id, day, questions, 0 FROM hack_assistant_usage WHERE user_id IN {people}
 			UNION ALL SELECT '00000000-0000-0000-0000-000000000000', month, 0, cost_micro_usd FROM hack_assistant_spend`),
 		// sites: webhooks on carried sites, their secrets sealed again (hooks.go)
-		sharedcopy.G("hack_site_hooks", 1, "id site_id url events storage label secret prev_secret prev_secret_until paused cursor failures created_at last_attempt_at last_success_at last_result", r.hooks),
+		sharedcopy.G("hack_site_hooks", 1, "id site_id url events storage label secret cursor created_at", r.hooks),
 	}
 }
 

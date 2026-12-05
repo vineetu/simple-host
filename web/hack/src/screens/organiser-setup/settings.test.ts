@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldsEqual, impactLine, receiverName, testLine, withIds } from "./settings";
+import { fieldsEqual, impactLine, receiverName, withIds } from "./settings";
 
 describe("settings logic", () => {
   it("compares rules, a missing line being optional", () => {
@@ -13,10 +13,8 @@ describe("settings logic", () => {
   it("gives new questions unused ids", () => {
     expect(withIds([{ id: "q2", prompt: "a", required: false }, { id: "", prompt: "b", required: true }, { id: "", prompt: "c", required: false }]).map((q) => q.id)).toEqual(["q2", "q1", "q3"]);
   });
-  it("names webhooks and test results", () => {
+  it("names webhooks", () => {
     expect(receiverName({ id: "1", url: "https://hooks.example.com/x" })).toBe("hooks.example.com");
     expect(receiverName({ id: "1", source: "mcp" })).toBe("Connected app");
-    expect(testLine({ delivered: false, result: "timeout", status: 0 })).toBe("Receiver took too long.");
-    expect(testLine({ delivered: true, status: 200 })).toBe("Test delivered (HTTP 200).");
   });
 });

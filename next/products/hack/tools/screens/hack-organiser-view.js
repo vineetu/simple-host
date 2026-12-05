@@ -16,6 +16,7 @@
 // tools/screens_test.go checks every tool named here is in the table.
 (function () {
   'use strict';
+  window.__hackOrgOrigin = document.documentElement.dataset.origin;
   var screens = window.__HACKO.screens;
   var ui = window.__HACKO.ui;
 

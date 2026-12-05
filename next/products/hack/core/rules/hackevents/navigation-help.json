@@ -1527,15 +1527,13 @@
         }
       ],
       "effects": [
-        "Set the receiver URL and optional label, storage filter and authentication header. Creation depends on website notification allowances.",
-        "Deliveries shows history. Send test checks the receiver. Pause stops delivery; Resume restarts it. States include Active, Paused, Suspended after failures, Waiting for check and Expired.",
-        "Copy the one-time signing secret. Rotation keeps the previous secret valid for 24 hours. Remove stops delivery. Connected-app subscriptions offer Pause, Resume and Remove, but no Send test or Rotate secret. Organiser-website delivery stops after End; new subscriptions require the website to be open for edits."
+        "Set the HTTPS receiver URL and optional label and storage filter.",
+        "Copy the signing secret when you add the webhook. Remove it to stop delivery."
       ],
       "keywords": [
         "webhook",
         "notification URL",
-        "signing secret",
-        "deliveries"
+        "signing secret"
       ],
       "related": [
         "website",

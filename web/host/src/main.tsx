@@ -36,5 +36,5 @@ createRoot(document.getElementById("root")!).render(
 
 // The offline worker (vite.config.ts). A page left open across a deploy asks for a
 // screen's file that is gone: load the page again, which brings the new build.
-if (import.meta.env.PROD && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+if (import.meta.env.PROD && !document.documentElement.dataset.assets && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 window.addEventListener("vite:preloadError", () => window.location.reload());

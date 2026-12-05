@@ -1,3 +1,4 @@
+import { brandName } from "@kit/lib/brand";
 import { createContext, useContext } from "react";
 
 /** ApiError is a refusal from the service: its code and the one-line fix it gave. */
@@ -26,7 +27,7 @@ export const fetchCall: Call = async <T,>(method: string, path: string, body?: u
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, "offline", "Cannot reach Simple Host. Check your connection and try again.");
+    throw new ApiError(0, "offline", `Cannot reach ${brandName}. Check your connection and try again.`);
   }
   const answer = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, answer.code || "error", answer.fix || "That did not work. Try again.");

@@ -21,14 +21,14 @@ func init() {
 
 func init() {
 	site := str("The site: the team's name in its address for a team site; leave it out for the event's own site.")
-	hook := object("A webhook: id, site, url, events, storage, label, state (active or paused), created_at, last_attempt_at, last_success_at, last_result.")
+	hook := object("A webhook: id, site, url, events, storage, label, created_at.")
 	handle("hack_get_webhooks", Read, "List webhooks", "The webhooks of your team's site, or (organisers) the event's own site: each address called when a visitor saves something.",
-		in("slug!", slug, "site", site), out("notifications", list("The webhooks.", hook), "limits", object("enabled, per_site, history_days, can_manage, can_create.")), hooks(""))
+		in("slug!", slug, "site", site), out("notifications", list("The webhooks.", hook), "limits", object("enabled, per_site, can_manage, can_create.")), hooks(""))
 	handle("hack_add_webhook", Change, "Add a webhook", "Have a site call your own server's address (https) when a visitor adds or changes a record or uploads a file. Answers the signing secret once: keep it.",
 		in("slug!", slug, "site", site, "url!", str("The https address to call."), "events!", list("What calls it.", enum("An event.", "record.added", "record.changed", "file.uploaded")),
 			"storage", str("Only this saved-data collection (all when left out)."), "label", str("A name for it.")),
 		out("notification", hook, "secret", str("The signing secret, shown this once.")), hooks("POST", "url", "events", "storage", "label"))
-	handle("hack_remove_webhook", Destructive, "Remove a webhook", "Stop a site calling a webhook's address, and drop its history. Ask first.",
+	handle("hack_remove_webhook", Destructive, "Remove a webhook", "Stop a site calling a webhook's address. Ask first.",
 		in("slug!", slug, "site", site, "id!", str("The webhook's id, from hack_get_webhooks.")), out("deleted", boolean("Done.")), hooks("DELETE"))
 }
 

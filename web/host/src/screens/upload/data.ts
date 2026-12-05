@@ -1,3 +1,4 @@
+import { brandName, assetRoot } from "@kit/lib/brand";
 // The upload link's page (route /upload/<token>): what it talks to. A link is
 // checked with GET /v1/uploads/<token> ({kind: "files", namespace} or
 // {kind: "archive"}) and used once with PUT /v1/uploads/<token>: every file in
@@ -40,7 +41,7 @@ export const realDeps: UploadDeps = {
     try {
       res = await fetch("/v1/uploads/" + encodeURIComponent(token), { credentials: "omit", cache: "no-store" });
     } catch {
-      throw new ApiError(0, "offline", "Cannot reach Simple Host. Check your connection and try again.");
+      throw new ApiError(0, "offline", `Cannot reach ${brandName}. Check your connection and try again.`);
     }
     const b = await res.json().catch(() => ({}));
     if (!res.ok) throw sentence(res.status, b, "This upload link does not work. Ask your chat for a new one.");
@@ -52,7 +53,7 @@ export const realDeps: UploadDeps = {
       x.open("PUT", "/v1/uploads/" + encodeURIComponent(token));
       if (type) x.setRequestHeader("Content-Type", type);
       x.upload.onprogress = (e) => e.lengthComputable && progress(e.loaded, e.total);
-      x.onerror = () => reject(new ApiError(0, "offline", "The upload stopped: Simple Host could not be reached. Check your connection and try again."));
+      x.onerror = () => reject(new ApiError(0, "offline", `The upload stopped: ${brandName} could not be reached. Check your connection and try again.`));
       x.onload = () => {
         let b: Record<string, unknown> = {};
         try {
@@ -82,7 +83,7 @@ function photos(): Promise<SHPhotos> {
   if (w.SHPhotos) return Promise.resolve(w.SHPhotos);
   loading ??= new Promise((resolve, reject) => {
     const s = document.createElement("script");
-    s.src = "/assets/photo-process.js";
+    s.src = assetRoot + "/assets/photo-process.js";
     s.onload = () => (w.SHPhotos ? resolve(w.SHPhotos) : reject(new Error("Could not load the photo tools. Reload the page.")));
     s.onerror = () => {
       loading = null;

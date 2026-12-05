@@ -1,3 +1,4 @@
+import { brandName } from "@kit/lib/brand";
 // Your sites: the dashboard's home. The list (search, filter, sort; a table
 // from 700 px, cards on a phone), invitations to teams, the first steps for a
 // new account, and the sites deleted in the last 7 days.
@@ -118,7 +119,7 @@ function NoSites({ me }: { me: Me }) {
     <div className="mx-auto my-8 max-w-prose rounded-wobble border-[1.5px] border-dashed border-ink-soft px-5 py-6 md:px-8">
       <p className="type-section text-xl">No sites yet</p>
       <p className="mt-1 text-ink-soft">
-        The quickest way is to ask your AI app: “Make me a one-page site for my bakery on Simple Host.” Your sites appear here, at addresses
+        The quickest way is to ask your AI app: “Make me a one-page site for my bakery on {brandName}.” Your sites appear here, at addresses
         under <strong className="text-ink">{me.handle}</strong>.
       </p>
       {!me.apps.length && (
@@ -341,7 +342,7 @@ function FirstHandle({ me }: { me: Me }) {
             }
           }}
         >
-          <Field id="handle" label="Your name on Simple Host" error={error} hint="Lower-case letters, digits and single hyphens. It is part of every site's address.">
+          <Field id="handle" label={`Your name on ${brandName}`} error={error} hint="Lower-case letters, digits and single hyphens. It is part of every site's address.">
             <Input
               id="handle"
               value={handle}

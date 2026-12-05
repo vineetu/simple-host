@@ -4,8 +4,6 @@ import (
 	"sort"
 	"strings"
 	"testing"
-
-	"simplehost/app"
 )
 
 // spec is every Hack tool SPEC b1 names, by package (75), and the five an
@@ -28,8 +26,7 @@ var spec = map[string][]string{
 // schema, and hints that follow its label; the platform rows SPEC picks are
 // all there, under Simple Hack's words.
 func TestToolTable(t *testing.T) {
-	a := &app.App{Config: app.Config{Brand: app.Brand{Name: "Simple Hack"}, AppDomain: "simple-hack.app"}}
-	tab := Table(a)
+	tab := Table()
 	var want, got []string
 	for _, names := range spec {
 		want = append(want, names...)

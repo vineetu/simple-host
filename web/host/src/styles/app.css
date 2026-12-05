@@ -64,3 +64,6 @@ html[data-shell="app"] {
     --sh-rail: 224px;
   }
 }
+
+.sh-mark .a { color: var(--color-coral); }
+.sh-mark i { color: var(--color-ink-faint); font-style: normal; padding-inline: .03em; }

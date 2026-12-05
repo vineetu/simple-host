@@ -108,8 +108,9 @@ func TestPageContract(t *testing.T) {
 	if err := json.Unmarshal(raw, &want); err != nil {
 		t.Fatal(err)
 	}
-	got := run(t, want.Steps)
-	surface := helperAnswers(t, want.Steps, got)
+	k := testkit.Start(t, all...)
+	got := run(t, k, want.Steps)
+	surface := helperAnswers(t, k, want.Steps, got)
 	if *update {
 		want.Answers, want.Surface = got, surface
 		b, _ := json.MarshalIndent(want, "", " ")
@@ -158,8 +159,7 @@ func norm(v any) any {
 }
 
 // run seeds the same sites as the old service's comparison did and makes every call.
-func run(t *testing.T, steps []step) []answer {
-	k := testkit.Start(t, all...)
+func run(t *testing.T, k *testkit.Kit, steps []step) []answer {
 	ctx := context.Background()
 	olive := k.Person(t, "olive")
 	people := map[string]testkit.Who{"alice": k.Person(t, "alice"), "bob": k.Person(t, "bob"), "carol": k.Person(t, "carol"), "owner": olive}
@@ -335,7 +335,7 @@ func pinned(v any) map[string]any {
 // what its promise resolves to, or the code it rejects with; it returns the
 // helper's surface. Without node the helper half is skipped (the server
 // half still runs).
-func helperAnswers(t *testing.T, steps []step, got []answer) any {
+func helperAnswers(t *testing.T, k *testkit.Kit, steps []step, got []answer) any {
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Log("no node: the helper's answers are not checked")
@@ -353,7 +353,12 @@ func helperAnswers(t *testing.T, steps []step, got []answer) any {
 	b, _ := json.Marshal(in)
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "in.json"), b, 0o644)
-	cmd := exec.Command(node, "testdata/helper-run.js", "static/auth.js", filepath.Join(dir, "in.json"))
+	helper := testkit.Call(t, k.Browser(), "GET", "https://simple-host.app/auth.js", nil)
+	script := filepath.Join(dir, "auth.js")
+	if err := os.WriteFile(script, []byte(helper.Body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(node, "testdata/helper-run.js", script, filepath.Join(dir, "in.json"))
 	res, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("helper run: %v %s", err, res)
@@ -368,7 +373,7 @@ func helperAnswers(t *testing.T, steps []step, got []answer) any {
 	for _, o := range outs {
 		got[o.ID].Helper = o.Result
 	}
-	res, err = exec.Command(node, "testdata/helper-run.js", "static/auth.js", "--surface").Output()
+	res, err = exec.Command(node, "testdata/helper-run.js", script, "--surface").Output()
 	var surface any
 	if err != nil || json.Unmarshal(res, &surface) != nil {
 		t.Fatalf("helper surface: %v %s", err, res)

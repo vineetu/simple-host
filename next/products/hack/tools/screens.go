@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"embed"
 	"encoding/base64"
+	"html"
 	"strings"
 
 	"simplehost/app"
@@ -38,7 +39,7 @@ func screenFile(name string) string {
 }
 
 // screenPage is a screen's HTML with its style, bridge, bundle and view
-// inlined. The organiser bundle names the website's origin (__ORIGIN__).
+// inlined byte-for-byte. The frame adapter reads the origin from its shell.
 // A nonce that cannot be made leaves the page empty rather than guessable.
 func screenPage(id string) func(a *app.App) string {
 	return func(a *app.App) string {
@@ -46,8 +47,7 @@ func screenPage(id string) func(a *app.App) string {
 		if _, err := rand.Read(buf); err != nil {
 			return ""
 		}
-		bundle := strings.ReplaceAll(screenFile(id+"-bundle.js"), "__ORIGIN__", "https://"+a.Config.AppDomain)
-		return strings.NewReplacer("__NONCE__", base64.RawURLEncoding.EncodeToString(buf), "__STYLE__", screenFile(id+"-kit.css"),
-			"__BRIDGE__", screenFile("bridge.js"), "__BUNDLE__", bundle, "__VIEW__", screenFile(id+"-view.js")).Replace(screenFile(id + ".html"))
+		return strings.NewReplacer("__ORIGIN__", html.EscapeString("https://"+a.Config.AppDomain), "__NONCE__", base64.RawURLEncoding.EncodeToString(buf), "__STYLE__", screenFile(id+"-kit.css"),
+			"__BRIDGE__", screenFile("bridge.js"), "__BUNDLE__", screenFile(id+"-bundle.js"), "__VIEW__", screenFile(id+"-view.js")).Replace(screenFile(id + ".html"))
 	}
 }

@@ -179,6 +179,9 @@ func TestNothingSaysSimpleHost(t *testing.T) {
 			kinds["invite"] = true
 		case strings.Contains(m.Subject, "removed in 30 days"):
 			kinds["idle"] = true
+			if !strings.HasPrefix(m.Subject, "Your Simple Hack site ") {
+				t.Errorf("idle subject: %s", m.Subject)
+			}
 		default:
 			kinds["download"] = true
 		}

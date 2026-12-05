@@ -80,7 +80,7 @@ var brandFiles = map[string]bool{"app/app.go": true}
 
 // checkBrand: "Simple Host" and simple-host.app are written only in the
 // brand defaults; everything else says a.Config.Brand / a.Config.AppDomain
-// (or a.Branded). In a product, never.
+// in shared text. In a product, never.
 func checkBrand(t *tree) []finding {
 	var out []finding
 	for _, f := range t.files {
@@ -89,7 +89,7 @@ func checkBrand(t *tree) []finding {
 		}
 		for _, l := range f.literals() {
 			if strings.Contains(l.text, "Simple Host") || strings.Contains(l.text, "simple-host.app") {
-				msg := "\"Simple Host\" or simple-host.app written in code: take the brand (a.Config.Brand.Name, a.Config.AppDomain, a.Branded)"
+				msg := "\"Simple Host\" or simple-host.app written in code: take the brand (a.Config.Brand.Name, a.Config.AppDomain)"
 				if placeOf(f.dir).kind == "product" {
 					msg = "a product names Simple Host: inside a product the platform never shows as Simple Host (DECISIONS 4)"
 				}

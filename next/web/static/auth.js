@@ -1,8 +1,8 @@
 /*
- * Simple Host page helper: visitor sign-in and saved data, for pages on a
+ * Page helper: visitor sign-in and saved data, for pages on a
  * site's own address. Load it with a plain script tag in the head:
  *
- *   <script src="https://simple-host.app/auth.js"></script>
+ *   <script src="{{.Origin}}/auth.js"></script>
  *   <section id="sh-auth"></section>
  *   <script>document.addEventListener('DOMContentLoaded', function () { SH.mount('#sh-auth'); });</script>
  *
@@ -33,11 +33,10 @@
 (function () {
   "use strict";
   var cfg = window.SH_CONFIG || {};
-  var APP = "__SH_APP__";
-  if (APP.indexOf("__") === 0) APP = "https://simple-host.app";
+  var APP = {{js .Origin}}, BRAND = {{js .Name}};
   var host = location.hostname, noBackend = false;
   if (!cfg.site && (location.protocol === "file:" || host === "localhost" || host === "127.0.0.1")) {
-    console.info("[SH] set window.SH_CONFIG = {site: 'your-site'}, or publish this page on Simple Host.");
+    console.info("[SH] set window.SH_CONFIG = {site: 'your-site'}, or publish this page on " + BRAND + ".");
     noBackend = true;
   }
   var SITE = cfg.site || host.split(".")[0].split("--")[0];
@@ -258,7 +257,7 @@
       panel.appendChild(text("h2", "Sign in to continue", "font:650 21px/1.25 system-ui,-apple-system,'Segoe UI',sans-serif;margin:0 0 6px;color:#103f49"));
       panel.appendChild(text("p", "No password and no account to make. The site owner sees the email you sign in with.", "margin:0 0 16px;font-size:15px;color:#45646a"));
       panel.appendChild(go);
-      panel.appendChild(text("p", "Use Google or a 6-digit code we email you. Sign-in by Simple Host.", "margin:14px 0 0;font-size:13px;color:#45646a"));
+      panel.appendChild(text("p", "Use Google or a 6-digit code we email you. Sign-in by " + BRAND + ".", "margin:14px 0 0;font-size:13px;color:#45646a"));
       wrap.appendChild(panel);
       function cancel() {
         wrap.remove();

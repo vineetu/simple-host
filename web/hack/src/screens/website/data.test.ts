@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@kit/api/call";
-import { archiveError, fill, hookLine, lockLine, prompt, siteLine, strip, testLine } from "./data";
+import { archiveError, fill, hookLine, lockLine, prompt, siteLine, strip } from "./data";
 
 const NOW = Date.parse("2026-11-20T10:00:00Z");
 
@@ -36,7 +36,6 @@ describe("Website words", () => {
     expect(fill("Sign in with {email} in {app}", "Claude", "<x>@y")).toBe("Sign in with <b>&lt;x&gt;@y</b> in Claude");
   });
   it("describes a notification and a test", () => {
-    expect(hookLine({ id: "1", events: ["record.added"], state: "paused" })).toBe("new entries · all saved data · Paused · No deliveries yet");
-    expect(testLine({ delivered: false, result: "timeout", status: 0 })).toBe("Receiver took too long.");
+    expect(hookLine({ id: "1", events: ["record.added"] })).toBe("new entries · all saved data");
   });
 });

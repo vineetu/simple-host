@@ -13,7 +13,7 @@ import { Notice } from "@kit/components/ui/notice";
 import type { ApiError } from "@kit/api/call";
 import { useHack } from "@/lib/client";
 import type { ScreenProps } from "@/routes/registry";
-import { JOIN_ERRORS, OFFLINE_LOAD, accountName, checkJoin, errText, isGone, isOffline, joinBody, memberLine, unanswered, closedLine, type JoinInfo } from "./data";
+import { JOIN_ERRORS, OFFLINE_LOAD, accountName, checkJoin, errText, isGone, isOffline, joinBody, memberLine, organiserLine, unanswered, closedLine, type JoinInfo } from "./data";
 import { Actions, Coc, LinkButton, LinkLoading, NameLine, Page, Problem, SignInStep, eventPage, useAccount, useLink } from "./parts";
 
 const team = (slug: string) => eventPage(slug) + "/team";
@@ -21,14 +21,13 @@ const team = (slug: string) => eventPage(slug) + "/team";
 function Already({ info, title, approval }: { info: JoinInfo; title: string; approval?: string }) {
   const line = memberLine(approval, title);
   return (
-    <Page title={"Join " + title} lines={[organiser(info)]}>
+    <Page title={"Join " + title} lines={[organiserLine(info)]}>
       <Notice tone={line.tone} title={line.text} />
       <Actions>{line.open === "team" ? <LinkButton primary href={team(info.slug)}>Go to the event</LinkButton> : <LinkButton href={eventPage(info.slug)}>Open the event</LinkButton>}</Actions>
     </Page>
   );
 }
 
-const organiser = (info: JoinInfo) => (info.organiser_name ? info.organiser_name + (info.organisation ? " · " + info.organisation : "") : "");
 
 function Form({ code, info, title, name }: { code: string; info: JoinInfo; title: string; name: string }) {
   const api = useHack();
@@ -59,7 +58,7 @@ function Form({ code, info, title, name }: { code: string; info: JoinInfo; title
   };
 
   return (
-    <Page title={"Join " + title} lines={[organiser(info), <a key="p" href={eventPage(info.slug)}>See the event page</a>]}>
+    <Page title={"Join " + title} lines={[organiserLine(info), <a key="p" href={eventPage(info.slug)}>See the event page</a>]}>
       <Card>
         <form noValidate onSubmit={send}>
           <h2 className="mb-4 type-section">{info.approval_required ? "Apply" : "Your details"}</h2>
@@ -105,7 +104,7 @@ export default function Join({ match }: ScreenProps) {
   if (member && mine.data && !mine.data.admin_view) return <Already info={info} title={title} approval={mine.data.me?.approval_status} />;
   if (info.joinable === false)
     return (
-      <Page title={"Join " + title} lines={[organiser(info)]}>
+      <Page title={"Join " + title} lines={[organiserLine(info)]}>
         <Notice title={closedLine(info.stage, "join")} />
         <Actions>
           <LinkButton href={eventPage(info.slug)}>Open the event</LinkButton>
@@ -115,7 +114,7 @@ export default function Join({ match }: ScreenProps) {
   if (!acct.signedIn) {
     const questions = info.signup_questions || [];
     return (
-      <Page title={"Join " + title} lines={[organiser(info), <a key="p" href={eventPage(info.slug)}>See the event page</a>]}>
+      <Page title={"Join " + title} lines={[organiserLine(info), <a key="p" href={eventPage(info.slug)}>See the event page</a>]}>
         <SignInStep title="What you'll be asked" label="Sign in to join">
           <ul className="m-0 list-disc pl-5">
             {questions.length ? (

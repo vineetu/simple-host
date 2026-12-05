@@ -2881,7 +2881,7 @@
         {
           "name": "Notifications",
           "contents": [
-            "Receiver, secret, pause/resume/test/delete, deliveries"
+            "Add a receiver, copy its signing secret, or remove it"
           ]
         },
         {
@@ -3109,7 +3109,7 @@
           "label": "Notifications",
           "url": "?s=settings&tab=notifications",
           "holds": [
-            "Receiver, secret, pause/resume/test/delete, deliveries"
+            "Add a receiver, copy its signing secret, or remove it"
           ],
           "save": "Existing individual save conventions and stage locks"
         },

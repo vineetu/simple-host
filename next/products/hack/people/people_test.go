@@ -2,6 +2,7 @@ package people_test
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -144,4 +145,34 @@ func TestTitleLineAndInviteLimit(t *testing.T) {
 	}
 	r := k.Call(t, f.Organiser, "POST", "/v1/hack/events/spam/organisers", map[string]string{"email": "one-more@example.com"})
 	want(t, "the 21st invitation in an hour", r.Status, r.Body, 429, "limit_hack_organiser_invites")
+}
+
+func TestLinkPreviewsUseOrganiserDisplayNames(t *testing.T) {
+	k := hacktest.Start(t)
+	f := k.Event(t, "night", core.Open)
+	registration := k.Call(t, f.Organiser, "GET", "/v1/hack/events/night/registration", nil)
+	check := func(want string) {
+		t.Helper()
+		for _, kind := range []string{"join", "judge"} {
+			r := k.Call(t, f.Participant, "GET", "/v1/hack/"+kind+"/"+field(t, registration.Body, kind+"_code"), nil)
+			if r.Status != 200 || field(t, r.Body, "organiser_name") != want {
+				t.Errorf("%s preview: %s", kind, r.Body)
+			}
+		}
+	}
+	check("")
+	name := func(p hacktest.Person, display string) {
+		r := k.Call(t, p, "PATCH", "/v1/owners/me", map[string]string{"display_name": display})
+		want(t, "set name", r.Status, r.Body, 200, display)
+	}
+	name(f.Organiser, "Ayu")
+	check("Ayu")
+	for _, guest := range []struct{ login, display string }{{"budi", "Budi"}, {"unnamed", ""}, {"jo", "Jo"}} {
+		person := k.Person(t, guest.login)
+		k.Tx(t, func(tx *sql.Tx) error { return core.AddOrganiser(context.Background(), k.App, tx, f.Event, person.ID) })
+		if guest.display != "" {
+			name(person, guest.display)
+		}
+	}
+	check("Ayu, Budi and Jo")
 }

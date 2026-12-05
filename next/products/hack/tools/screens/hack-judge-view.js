@@ -103,7 +103,7 @@
   }
   var routes = [
     route('GET', '/v1/hack/judge/' + SEG, 'hack_preview_link', function (c) { return { kind: 'judge', code: c[0] }; },
-      function (d) { var ev = d.event || {}; return Object.assign({}, d, { slug: ev.slug, title: ev.title || ev.name }); }),
+      function (d) { var ev = d.event || {}; return Object.assign({}, d, { slug: ev.slug, title: ev.title || ev.name, organiser_name: d.organiser_name ? "Organised by " + d.organiser_name : "" }); }),
     route('POST', '/v1/hack/judge/' + SEG, 'hack_accept_link', function (c, b) { return { kind: 'judge', code: c[0], accept_coc: !!(b && b.accept_coc) }; },
       function (d) { var ev = d.event || {}; return Object.assign({}, d, { slug: ev.slug }); }),
     route('GET', E + '/judge/queue', 'hack_get_judge_queue', function (c) { return { slug: c[0] }; }),

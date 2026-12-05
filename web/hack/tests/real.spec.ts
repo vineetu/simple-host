@@ -309,6 +309,13 @@ for (const width of [390, 1280]) {
     rmSync(zipDir, { recursive: true, force: true });
     expect((await get("/", `lumbung--${slug}.${HOST}`)).body).toContain("Rice Ledger");
     await check(ayu.page, "website", width);
+    const upload = await api(ayu, "POST", "/v1/sites/lumbung/upload-links?owner=" + slug, { kind: "archive" });
+    expect(upload.status).toBe(200);
+    await ayu.page.goto((upload.body as { url: string }).url);
+    await expect(ayu.page).toHaveTitle("Publish the site · Simple Hack");
+    await expect(ayu.page.getByLabel("simple-hack home")).toHaveText("simple·hack");
+    await expect(ayu.page.getByRole("link", { name: "Photo decoder licences and source" })).toHaveAttribute("href", "/_sh/upload/assets/photo-codecs/v3/README.txt");
+    await expect(ayu.page.getByRole("link", { name: "Support" })).toHaveAttribute("href", APP + "/get-started");
 
     await ayu.page.goto(APP + `/e/${slug}/team?s=entry`);
     await skipTour(ayu.page);
@@ -348,8 +355,10 @@ for (const width of [390, 1280]) {
       await skipTour(jo.page);
       for (const crit of ["Idea", "Execution", "Design", "Demo"]) await jo.page.getByRole("radiogroup", { name: crit }).getByRole("radio", { name: "4", exact: true }).click();
       await jo.page.getByLabel("Comment for the team").fill("Strong idea. Show it on a phone.");
-      await jo.page.getByRole("button", { name: /^Save & (next|finish)$/ }).click();
       await expect(jo.page.getByText("Score saved").first()).toBeVisible();
+      const scoringURL = jo.page.url();
+      await jo.page.getByRole("button", { name: /^Save & (next|finish)$/ }).click();
+      await expect(jo.page).not.toHaveURL(scoringURL);
     }
     await jo.page.goto(APP + `/e/${slug}/judge?s=queue`);
     await expect(jo.page.getByRole("heading", { name: "My teams", level: 1 })).toBeVisible();

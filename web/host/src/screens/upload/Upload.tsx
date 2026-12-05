@@ -1,3 +1,4 @@
+import { assetRoot } from "@kit/lib/brand";
 // The page behind a one-time upload link (/upload/<token>), opened from a chat,
 // often on a phone, by someone who may not be signed in. Files mode: choose
 // photos and files, name each, save them to the site's file store in one go.
@@ -69,7 +70,7 @@ export function Upload() {
           <FilesForm token={token} namespace={link.namespace || "files"} />
         )}
         <p className="mt-10 text-sm text-ink-faint">
-          <a href="/assets/photo-codecs/v3/README.txt">Photo decoder licences and source</a>
+          <a href={assetRoot + "/assets/photo-codecs/v3/README.txt"}>Photo decoder licences and source</a>
         </p>
       </div>
     </PageShell>

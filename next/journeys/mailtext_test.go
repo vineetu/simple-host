@@ -76,7 +76,7 @@ func TestMailText(t *testing.T) {
 			"nina@example.com invited you to the team studio on Simple Host.\n\nTo accept, sign in at https://simple-host.app/dashboard with this email address."},
 		{"nina@example.com", "Your Simple Host data is ready",
 			"Your download is ready. It holds every site, its files and saved data, and your account details.\n\nhttps://simple-host.app/v1/exports/<token>\n\nThe link works for 7 days."},
-		{"nina@example.com", "Your site old will be removed in 30 days",
+		{"nina@example.com", "Your Simple Host site old will be removed in 30 days",
 			"Your site old has had no visits and no changes for 3 months.\n\nTo keep it, visit it or publish a change in the next 30 days. " +
 				"Otherwise it moves to the bin, where it stays 7 days before it is gone for good.\n\nThis is the abandoned-site rule on our privacy page."},
 	}

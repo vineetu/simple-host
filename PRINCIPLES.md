@@ -195,3 +195,5 @@ Kept here so nobody mistakes them for the design.
 - When the owner rules on something new: add it here with the date and his words.
 - When two principles conflict in a new way: add a row to the table, do not improvise.
 - A review of the code is a review against this file.
+
+On 2026-12-04 the owner approved rebuilding the shared app to take its brand from configuration. Serve the files as built, so the same content hash always names the same bytes.

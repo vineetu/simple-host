@@ -12,10 +12,12 @@ import (
 	"bytes"
 	"embed"
 	"encoding/json"
+	"html/template"
 	"io/fs"
 	"net/http"
 	"path"
 	"strings"
+	texttemplate "text/template"
 	"time"
 
 	"simplehost/access/signin"
@@ -92,23 +94,6 @@ func MountUploadPage(a *app.App) {
 // uploadFiles is where MountUploadPage serves the owner app's files.
 const uploadFiles = "/_sh/upload"
 
-// moved is an owner app file as MountUploadPage serves it: its addresses of
-// app files (/app/..., the build's "app/..." preload list, the photo
-// shrinker and its licences) under h.under, and the wordmark as the brand's
-// name. Simple Host's own pages (h.under "") are unchanged.
-func (h *handler) moved(b []byte) []byte {
-	if h.under == "" {
-		return b
-	}
-	return []byte(strings.NewReplacer(`"/app/`, `"`+h.under+`/app/`, `"app/`, `"`+h.under[1:]+`/app/`, `url(/app/`, `url(`+h.under+`/app/`,
-		`"/assets/photo-`, `"`+h.under+`/assets/photo-`, wordmark, `children:`+jsString(h.a.Config.Brand.Name)).Replace(string(b)))
-}
-
-// wordmark is the owner app's built "simple-host" wordmark (web/kit's Wordmark).
-const wordmark = `children:[r.jsx("span",{className:"text-coral",children:"simple"}),r.jsx("span",{className:"px-[.03em] text-ink-faint",children:"-"}),"host"]`
-
-func jsString(s string) string { b, _ := json.Marshal(s); return string(b) }
-
 func (h *handler) siteHelper() {
 	h.a.Routes.Platform.Handle("GET /auth.js", cw.Func(h.helper))
 	h.a.Routes.Site.Handle("GET /_sh/page.js", cw.Func(h.helper))
@@ -116,14 +101,6 @@ func (h *handler) siteHelper() {
 
 func (h *handler) uploadPage() {
 	h.a.Routes.Platform.Handle("GET /upload/{token}", cw.Func(h.picker))
-}
-
-// branded is a platform file as the program's brand says it (App.Branded).
-func (h *handler) branded(b []byte) []byte {
-	if h.a.Config.Brand.Name == app.HostBrand.Name {
-		return b
-	}
-	return []byte(h.a.Branded(string(b)))
 }
 
 // pages are the static pages under /{page}; appPages are the owner app's.
@@ -176,6 +153,13 @@ func (h *handler) seo(w http.ResponseWriter, name string) error {
 	return nil
 }
 
+// Immutable app files are served directly. Only the shell is a template.
+var appShell = template.Must(template.ParseFS(dist.Files, "index.html"))
+var helperScript = texttemplate.Must(texttemplate.New("auth.js").Funcs(texttemplate.FuncMap{"js": func(s string) string {
+	b, _ := json.Marshal(s)
+	return string(b)
+}}).ParseFS(static, "auth.js"))
+
 // appPage is the owner app's one page; it reads its screen from the address.
 // It is told whether this install offers Google sign-in.
 func (h *handler) appPage(w http.ResponseWriter, r *http.Request) error {
@@ -183,23 +167,15 @@ func (h *handler) appPage(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) app(w http.ResponseWriter, r *http.Request, cache string) error {
-	body, err := fs.ReadFile(dist.Files, "index.html")
-	if err != nil {
-		return err
-	}
-	google := ""
-	if h.a.Config.GoogleClientID != "" {
-		google = "1"
-	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", cache)
-	review := "" // the plugin reviewer's password form (access/signin/review.go)
-	if signin.ReviewOn(h.a.Config) {
-		review = "1"
-	}
-	body = bytes.Replace(body, []byte("__SH_REVIEW__"), []byte(review), 1)
-	w.Write(h.branded(h.moved(bytes.Replace(body, []byte("__SH_GOOGLE__"), []byte(google), 1))))
-	return nil
+
+	return appShell.Execute(w, struct {
+		Brand          app.Brand
+		Mark           template.HTML
+		Under          string
+		Google, Review bool
+	}{h.a.Config.Brand, template.HTML(h.a.Config.Brand.Mark), h.under, h.a.Config.GoogleClientID != "", signin.ReviewOn(h.a.Config)})
 }
 
 // appFile is a file of the owner app's build. Names with a content hash
@@ -213,9 +189,6 @@ func (h *handler) appFile(w http.ResponseWriter, r *http.Request) error {
 	cache := "public, max-age=3600"
 	if strings.HasSuffix(name, ".webmanifest") {
 		w.Header().Set("Content-Type", "application/manifest+json")
-	}
-	if !strings.HasSuffix(name, ".png") && !strings.HasSuffix(name, ".woff2") {
-		body = h.branded(h.moved(body))
 	}
 	cw.ServeAsset(w, r, name, cache, time.Time{}, body)
 	return nil
@@ -247,18 +220,17 @@ func serve(w http.ResponseWriter, r *http.Request, name, cache string) error {
 // helper is the page helper with this service's own address filled in, so
 // sign-in and the spam check reach the platform from any site address.
 func (h *handler) helper(w http.ResponseWriter, r *http.Request) error {
-	body, err := fs.ReadFile(static, "auth.js")
-	if err != nil {
-		return err
-	}
 	scheme := "https://"
 	if !cw.HTTPS(r) {
 		scheme = "http://"
 	}
-	body = h.branded(bytes.ReplaceAll(body, []byte("__SH_APP__"), []byte(scheme+h.a.Config.AppDomain)))
+	var body bytes.Buffer
+	if err := helperScript.Execute(&body, struct{ Origin, Name string }{scheme + h.a.Config.AppDomain, h.a.Config.Brand.Name}); err != nil {
+		return err
+	}
 	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
-	cw.ServeAsset(w, r, "auth.js", "", time.Time{}, body)
+	cw.ServeAsset(w, r, "auth.js", "", time.Time{}, body.Bytes())
 	return nil
 }
 

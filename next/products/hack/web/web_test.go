@@ -194,13 +194,13 @@ func TestHeaderReadsTheSession(t *testing.T) {
 // when they are configured.
 func TestSignInWays(t *testing.T) {
 	off := hacktest.Start(t, func(c *app.Config) { c.GoogleClientID = "" })
-	if r := testkit.Call(t, off.Browser(), "GET", hacktest.App+"/signin", nil); !strings.Contains(r.Body, `<meta name="sh-google" content=""><meta name="sh-company" content="">`) {
+	if r := testkit.Call(t, off.Browser(), "GET", hacktest.App+"/signin", nil); !strings.Contains(r.Body, `<meta name="sh-google" content="">`) || !strings.Contains(r.Body, `<meta name="sh-company" content="">`) {
 		t.Errorf("nothing configured: %s", r.Body)
 	}
 	on := hacktest.Start(t, func(c *app.Config) {
 		c.GoogleClientID, c.CompanyClientID, c.CompanyLabel = "g", "c", "your company account"
 	})
-	if r := testkit.Call(t, on.Browser(), "GET", hacktest.App+"/signin", nil); !strings.Contains(r.Body, `<meta name="sh-google" content="1"><meta name="sh-company" content="your company account">`) {
+	if r := testkit.Call(t, on.Browser(), "GET", hacktest.App+"/signin", nil); !strings.Contains(r.Body, `<meta name="sh-google" content="1">`) || !strings.Contains(r.Body, `<meta name="sh-company" content="your company account">`) {
 		t.Errorf("both configured: %s", r.Body)
 	}
 }

@@ -1,5 +1,5 @@
 // Website in every state: loading, did not load, no team, nothing published
-// (each app's steps, other apps), setting up, published (with notifications and deliveries),
+// (each app's steps, other apps), setting up, published (with notifications),
 // taken down, closed after the deadline, a zip refused, and each dialog.
 import { refuse, type Entry } from "@kit/catalogue/harness";
 import { api } from "@/catalogue/fixtures";
@@ -26,11 +26,8 @@ const hooks: HookList = {
       url: "https://hooks.example.com/lumbung",
       events: ["record.added", "record.changed"],
       storage: "signups",
-      state: "active",
-      last_attempt_at: "2026-11-20T09:30:00Z",
-      last_result: "ok",
     },
-    { id: "h2", source: "mcp", app_name: "Claude", events: ["file.uploaded"], state: "paused" },
+    { id: "h2", url: "https://example.org/uploads", events: ["file.uploaded"] },
   ],
 };
 const entry = { entry: { problem: "Village co-ops lose track of who lent what", tagline: "A shared ledger farmers keep by voice message." } };
@@ -51,20 +48,6 @@ export const entries: Entry[] = [
   { id: "participant-website.publish-again", title: "Website: published, Publish again open", url, api: page(status(live)), steps: [open(0)] },
   { id: "participant-website.notifications", title: "Website: notifications", url, api: page(status(live)), steps: [open(2)] },
   {
-    id: "participant-website.deliveries",
-    title: "Website: a notification's deliveries",
-    url,
-    api: page(status(live), {
-      ["/v1/sites/lumbung/notifications/h1/deliveries?event=" + SLUG]: {
-        deliveries: [
-          { name: "record.added", created_at: "2026-11-20T09:30:00Z", state: "delivered", result: "ok", last_http: 200, attempts: 1 },
-          { name: "record.changed", created_at: "2026-11-20T08:10:00Z", state: "failed", result: "timeout", attempts: 3 },
-        ],
-      },
-    }),
-    steps: [open(2), { click: "text=Deliveries" }],
-  },
-  {
     id: "participant-website.secret",
     title: "Website: a notification added, its secret shown once",
     url,
@@ -72,7 +55,6 @@ export const entries: Entry[] = [
     steps: [open(2), { fill: ["#notif-url", "https://hooks.example.com/new"] }, { click: "text=Add notification" }],
   },
   { id: "participant-website.remove-hook", title: "Website: remove a notification", url, api: page(status(live)), steps: [open(2), { click: "text=Remove" }] },
-  { id: "participant-website.rotate", title: "Website: rotate a signing secret", url, api: page(status(live)), steps: [open(2), { click: "text=Rotate secret" }] },
   { id: "participant-website.taken-down", title: "Website: the site was taken down", url, api: page(status({ ...live, taken_down: true, taken_down_reason: "Taken down by the organiser: copyrighted images." })) },
   {
     id: "participant-website.closed-nothing",

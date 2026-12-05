@@ -1,18 +1,11 @@
 package sites
 
-// The delivery job: each active hook's site changes after its cursor
-// (db.EventsAfter, kind "hook"), posted signed to its url. A failed send is
-// tried again on the next pass, up to maxAttempts times, then recorded as
-// failed and passed. Visitors' saves keep arriving after a team's deadline,
-// so their webhooks keep firing.
-
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
-	"net"
+	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -22,27 +15,16 @@ import (
 	"simplehost/app"
 	"simplehost/core/db"
 	"simplehost/core/web"
-	"simplehost/products/hack/core"
 )
 
 const (
-	maxAttempts = 5
 	maxBody     = 16 << 10
 	sendTimeout = 5 * time.Second
 )
 
-// result is one send's outcome, also the answer of a test send.
-type result struct {
-	Delivered bool   `json:"delivered"`
-	Status    int    `json:"status"`
-	Result    string `json:"result"`
-}
-
-// deliver runs one pass over every active hook, then drops history older
-// than a week.
 func deliver(ctx context.Context, a *app.App) {
 	h := &handler{a}
-	xs, err := hooksWhere(ctx, a.DB, `NOT paused ORDER BY created_at`)
+	xs, err := hooksWhere(ctx, a.DB, `ORDER BY created_at`)
 	if err != nil {
 		logf("hooks: %v", err)
 		return
@@ -54,9 +36,6 @@ func deliver(ctx context.Context, a *app.App) {
 		if err := h.deliverHook(ctx, x); err != nil {
 			logf("hook %s: %v", x.ID, err)
 		}
-	}
-	if _, err := a.DB.ExecContext(ctx, `DELETE FROM hack_hook_deliveries WHERE created_at < now() - $1 * interval '1 day'`, historyDays); err != nil {
-		logf("hook history: %v", err)
 	}
 }
 
@@ -88,30 +67,17 @@ func (h *handler) deliverHook(ctx context.Context, x hook) error {
 			data["fields"] = json.RawMessage(f)
 		}
 		id := "evt_" + strconv.FormatInt(c.ID, 10)
-		start := time.Now()
-		res := result{Result: "site_unavailable"}
 		if site.LiveVersion > 0 && !site.Offline && !site.TakenDown {
-			res = h.send(ctx, x, id, name, c.At, c.ID, data)
-		}
-		state, attempts := "delivered", x.Failures+1
-		switch {
-		case res.Result == "site_unavailable":
-			state = "skipped"
-		case !res.Delivered && attempts < maxAttempts:
-			state = "pending"
-		case !res.Delivered:
-			state = "failed"
-		}
-		if err := h.record(ctx, x, id, name, state, res, attempts, time.Since(start)); err != nil {
-			return err
-		}
-		if state == "pending" {
-			return nil // tried again on the next pass
+			if err := h.send(ctx, x, id, name, c.At, c.ID, data); err != nil {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				logf("hook %s, change %d: %v", x.ID, c.ID, err)
+			}
 		}
 		if err := h.advance(ctx, x.ID, c.ID); err != nil {
 			return err
 		}
-		x.Failures = 0
 	}
 	return nil
 }
@@ -139,37 +105,14 @@ func kindOf(target string) string {
 }
 
 func (h *handler) advance(ctx context.Context, id string, cursor int64) error {
-	_, err := h.a.DB.ExecContext(ctx, `UPDATE hack_site_hooks SET cursor = $2, failures = 0 WHERE id = $1 AND cursor < $2`, id, cursor)
+	_, err := h.a.DB.ExecContext(ctx, `UPDATE hack_site_hooks SET cursor = $2 WHERE id = $1 AND cursor < $2`, id, cursor)
 	return err
-}
-
-// record writes the attempt to the history and the hook's last result.
-func (h *handler) record(ctx context.Context, x hook, id, name, state string, res result, attempts int, took time.Duration) error {
-	return core.InTx(ctx, h.a, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM hack_hook_deliveries WHERE hook_id = $1 AND event_id = $2`, x.ID, id); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO hack_hook_deliveries (hook_id, event_id, name, state, status, result, attempts, duration_ms)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, x.ID, id, name, state, res.Status, res.Result, attempts, took.Milliseconds()); err != nil {
-			return err
-		}
-		if state == "skipped" {
-			return nil
-		}
-		fails := attempts
-		if state != "pending" {
-			fails = 0
-		}
-		_, err := tx.ExecContext(ctx, `UPDATE hack_site_hooks SET last_attempt_at = now(), last_result = $2, failures = $3,
-			last_success_at = CASE WHEN $4 THEN now() ELSE last_success_at END WHERE id = $1`, x.ID, res.Result, fails, res.Delivered)
-		return err
-	})
 }
 
 // send posts one signed event to the hook through the platform's guarded
 // client (public addresses only, no redirects). The headers are Standard
 // Webhooks' (and Svix's, which read the same).
-func (h *handler) send(ctx context.Context, x hook, id, name string, at time.Time, cursor int64, data map[string]any) result {
+func (h *handler) send(ctx context.Context, x hook, id, name string, at time.Time, cursor int64, data map[string]any) error {
 	envelope := func() []byte {
 		b, _ := json.Marshal(map[string]any{"eventId": id, "name": name, "timestamp": at.UTC().Format(time.RFC3339),
 			"cursor": "c_" + strconv.FormatInt(cursor, 10), "data": data})
@@ -182,29 +125,22 @@ func (h *handler) send(ctx context.Context, x hook, id, name string, at time.Tim
 		body = envelope()
 	}
 	if !validURL(x.URL) {
-		return result{Result: "bad_url"}
+		return errHookURL
 	}
 	ts := strconv.FormatInt(time.Now().Unix(), 10)
 	secret, err := h.a.Sites.Open("hook:"+x.ID, x.Secret)
 	if err != nil {
-		return result{Result: "secret_unreadable"}
+		return errors.New("cannot read signing secret")
 	}
 	sig, err := signature(secret, id, ts, body)
 	if err != nil {
-		return result{Result: "secret_unreadable"}
-	}
-	if len(x.PrevSecret) > 0 && x.PrevSecretUntil.Valid && core.Now().Before(x.PrevSecretUntil.Time) {
-		if prev, err := h.a.Sites.Open("hook:"+x.ID+":prev", x.PrevSecret); err == nil {
-			if old, err := signature(prev, id, ts, body); err == nil {
-				sig += " " + old
-			}
-		}
+		return errors.New("cannot read signing secret")
 	}
 	ctx, cancel := context.WithTimeout(ctx, sendTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, x.URL, bytes.NewReader(body))
 	if err != nil {
-		return result{Result: "connection_refused"}
+		return err
 	}
 	agent := strings.ReplaceAll(h.a.Config.Brand.Name, " ", "") + "-Webhooks/1"
 	for k, v := range map[string]string{"Content-Type": "application/json", "User-Agent": agent, "webhook-id": id, "webhook-timestamp": ts,
@@ -213,33 +149,11 @@ func (h *handler) send(ctx context.Context, x hook, id, name string, at time.Tim
 	}
 	res, err := h.a.Guarded.Do(req)
 	if err != nil {
-		return result{Result: category(err)}
+		return errors.New("receiver unavailable")
 	}
 	defer res.Body.Close()
-	switch s := res.StatusCode; {
-	case s >= 200 && s < 300:
-		return result{Delivered: true, Status: s, Result: "ok"}
-	case s >= 300 && s < 400:
-		return result{Status: s, Result: "redirect"}
-	case s >= 400 && s < 500:
-		return result{Status: s, Result: "http_4xx"}
-	default:
-		return result{Status: s, Result: "http_5xx"}
+	if res.StatusCode/100 != 2 {
+		return fmt.Errorf("receiver answered HTTP %d", res.StatusCode)
 	}
-}
-
-// category is the stored result of a send that failed with err.
-func category(err error) string {
-	var ne net.Error
-	switch {
-	case strings.Contains(err.Error(), "refused") || strings.Contains(err.Error(), "not public"):
-		return "refused_address"
-	case strings.Contains(err.Error(), "dns_error"):
-		return "dns_error"
-	case errors.As(err, &ne) && ne.Timeout():
-		return "timeout"
-	case strings.Contains(strings.ToLower(err.Error()), "tls") || strings.Contains(err.Error(), "x509"):
-		return "tls_error"
-	}
-	return "connection_refused"
+	return nil
 }

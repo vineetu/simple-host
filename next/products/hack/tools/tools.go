@@ -6,7 +6,6 @@
 package tools
 
 import (
-	"simplehost/app"
 	"simplehost/mcp"
 )
 
@@ -31,22 +30,17 @@ const Instructions = "Simple Hack runs hackathons on simple-hack.app: organisers
 	"A team's project is a website at <team>--<event>.simple-hack.app: hack_get_team_site names it, then publish it with publish_site."
 
 // Table is the AI connection's table.
-func Table(a *app.App) mcp.Table {
+func Table() mcp.Table {
 	t := mcp.Table{Instructions: Instructions, Screens: Screens}
 	t.Rows = append(t.Rows, rows...)
 	for _, r := range mcp.Pick(mcp.HostTools, Platform...) {
-		t.Rows = append(t.Rows, branded(a, r))
+		r.Screen = ""
+		t.Rows = append(t.Rows, r)
 	}
 	for _, r := range mcp.Pick(mcp.HostTools, unlistedData...) {
 		r.Unlisted = true
-		t.Rows = append(t.Rows, branded(a, r))
+		r.Screen = ""
+		t.Rows = append(t.Rows, r)
 	}
 	return t
-}
-
-// branded is a platform row with its words under Simple Hack's brand, and
-// without Simple Host's in-chat screen (Simple Hack has its own two).
-func branded(a *app.App, r mcp.Tool) mcp.Tool {
-	r.Title, r.About, r.Screen = a.Branded(r.Title), a.Branded(r.About), ""
-	return r
 }

@@ -53,4 +53,4 @@ Ask first before opening sign-up or emailing people. The same goes for new join 
 
 **Leaving.** `hack_leave_event` says what happened. A departed judge's scores keep counting. `hack_delete_former_judge_scores` removes them, after you ask.
 
-Webhooks call your own server when a visitor saves something on a site: `hack_get_webhooks`, `hack_add_webhook` (its signing secret is shown once) and `hack_remove_webhook`, for the event's own site. Pause, test and the delivery log are on the website. The Ask helper is on the website only.
+Webhooks call your own server when a visitor saves something on a site: `hack_get_webhooks`, `hack_add_webhook` (its signing secret is shown once) and `hack_remove_webhook`, for a team site or the event's own site. The Ask helper is on the website only.

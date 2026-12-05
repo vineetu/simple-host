@@ -10,8 +10,8 @@ brand | compat/notice.go | 2 | compat is temporary (goes 2026-12-25); not fixed,
 brand | compat/routes.go | 1 | compat is temporary (goes 2026-12-25); not fixed, deleted
 brand | compat/shapes.go | 1 | compat is temporary (goes 2026-12-25); not fixed, deleted
 brand | compat/tools.go | 4 | compat is temporary (goes 2026-12-25); not fixed, deleted
-brand | mcp/mcp.go | 1 | Simple Host's own tool table and instructions (mcp.HostTable); should go through a.Branded so a picked row never leaks
-brand | mcp/tools.go | 2 | Simple Host's own tool table and instructions (mcp.HostTable); should go through a.Branded so a picked row never leaks
+brand | mcp/mcp.go | 1 | Simple Host's own tool table and instructions (mcp.HostTable); the branded descriptions belong to Host-only rows
+brand | mcp/tools.go | 2 | Simple Host's own tool table and instructions (mcp.HostTable); the branded descriptions belong to Host-only rows
 brand | ops/notify/push.go | 1 | VAPID contact is fixed to hello@simple-host.app; should be the brand sender (Config.MailFrom)
 
 # env

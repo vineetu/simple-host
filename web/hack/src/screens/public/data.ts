@@ -140,13 +140,14 @@ export function applyField(code: string | undefined): string {
 /** article is "a" or "an" before a role ("an organiser"). */
 export const article = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");
 
+export const organiserLine = (info: JoinInfo) => info.organiser_name ? "Organised by " + info.organiser_name : "";
+
 // The payloads (typed here; the client's invites/people functions return them untyped).
 export type Question = { id: string; prompt: string; required?: boolean };
 export type JoinInfo = {
   slug: string;
   title?: string;
   organiser_name?: string;
-  organisation?: string;
   joinable?: boolean;
   stage?: string;
   approval_required?: boolean;

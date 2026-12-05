@@ -2414,23 +2414,14 @@ changing, a person asking for access to a named-viewers site, and a person's fir
 site. Simple Hack keeps the three record events for now, and Enterprise has not ported the site
 events. Plain webhooks
 (dashboard Notifications or REST), MCP Events, and Web Push (SIM-360, behind `WEB_PUSH_ACCOUNTS`)
-use one engine and subscription table.
-Simple Hack, including the company package with OIDC, uses the same engine. Team members
-subscribe before the submission deadline; existing subscriptions keep delivering afterward.
-Subscriptions belong to each approved member and are deleted on leaving, removal, moves, or
-loss of approval. Organisers subscribe to their event website until the event ends, when its
-deliveries stop. The Hack app has team and organiser controls for history, test, pause,
-removal, and rotation. Event accounts cannot subscribe. MCP takes `site` and `owner` (the event's name) for a team site
-or the organiser website; the two
-notification tools join Hack's full personal tool list. Organiser REST routes use
-`/v1/hack/events/{slug}/website/notifications`,
-`/v1/hack/events/{slug}/website/notifications/{id}`,
-`/v1/hack/events/{slug}/website/notifications/{id}/deliveries`,
-`/v1/hack/events/{slug}/website/notifications/{id}/test`, and
-`/v1/hack/events/{slug}/website/notifications/{id}/rotate-secret`.
-Team REST routes accept `?event=<slug>` to distinguish same-named teams across events.
-New subscriptions need `PASSCODE_ENC_KEY`; callbacks still require public HTTPS addresses.
-Apply `zj-hack-notifications.sql` on both databases before deployment. Enterprise still needs a port of the site events.
+use one engine and subscription table on the old service.
+
+In the Simple Hack rebuild, teams and organisers can list and add signed HTTPS webhooks at
+`/v1/sites/{site}/notifications?event={slug}` and remove one by id. The matching tools are
+`hack_get_webhooks`, `hack_add_webhook` and `hack_remove_webhook`. Creation returns the signing
+secret once. Saved-data changes keep delivering after the team deadline.
+
+Legacy service surfaces:
 
 | Surface | Details |
 |---|---|

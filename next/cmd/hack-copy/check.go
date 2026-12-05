@@ -137,6 +137,7 @@ func (r *runner) report(ctx context.Context, out io.Writer) (int, error) {
 		UNION ALL SELECT 'carried', 'sites', count(*) FROM sites WHERE id IN {copied}
 		UNION ALL SELECT 'left', 'sites', count(*) FROM sites WHERE id NOT IN {copied}
 		UNION ALL SELECT 'carried', 'webhooks', count(*) FROM `+hooks+`
+		UNION ALL SELECT 'left', 'inactive webhooks', count(*) FROM site_notifications WHERE kind = 'webhook' AND COALESCE(state, 'active') <> 'active' AND site_id IN {copied}
 		UNION ALL SELECT 'left', 'webhook auth headers (the new webhooks send none)', count(*) FROM `+hooks+` AND COALESCE(auth_header_value, '') <> ''
 		UNION ALL SELECT 'left', 'own domains on carried sites', count(*) FROM sites WHERE id IN {copied} AND COALESCE(custom_domain, '') <> ''`))
 	if err != nil {

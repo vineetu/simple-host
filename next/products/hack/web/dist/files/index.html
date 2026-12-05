@@ -4,16 +4,18 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f4efdf">
+    <meta name="sh-google" content="{{if .GoogleClientID}}1{{end}}">
+    <meta name="sh-company" content="{{if .CompanyClientID}}{{.CompanyLabel}}{{end}}">
     <meta name="robots" content="noindex">
     <link rel="icon" href="/favicon.svg?v=c" type="image/svg+xml">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=c">
     <link rel="icon" href="/favicon.ico?v=c" sizes="any">
-    <title>Simple Hack</title>
+    <title>{{.Brand.Name}}</title>
     <script src="/arrival.js"></script>
-    <script type="module" crossorigin src="/hack/app/index-DnNSY2LR.js"></script>
-    <link rel="stylesheet" crossorigin href="/hack/app/index-BRItPqpd.css">
+    <script type="module" crossorigin src="/hack/app/index-DDR-jiSw.js"></script>
+    <link rel="stylesheet" crossorigin href="/hack/app/index-BkFnjKj6.css">
   </head>
-  <body data-support-contact="hello@simple-hack.app">
+  <body data-support-contact="{{.SupportContact}}">
     <div id="root"></div>
   </body>
 </html>

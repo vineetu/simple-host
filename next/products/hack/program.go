@@ -42,6 +42,8 @@ import (
 // Brand is Simple Hack on its domain.
 func Brand(domain string) app.Brand {
 	return app.Brand{Name: "Simple Hack", Support: "https://" + domain + "/get-started",
+		InstallPath: "/get-started", IconPath: "/favicon.svg", TouchIconPath: "/apple-touch-icon.png",
+		Mark:    `<span class="sh-mark" style="color:#a33f31"><span style="color:#216c6a">simple</span>·hack</span>`,
 		Account: "Account page", AccountPath: "/account", Home: "/events"}
 }
 
@@ -135,7 +137,7 @@ func Compose(a *app.App) {
 	holds.Mount(a)
 	admin.Mount(a)
 	Mount(a)
-	mcp.Mount(a, tools.Table(a))
+	mcp.Mount(a, tools.Table())
 }
 
 // Jobs starts the platform's workers Simple Hack uses, then its own.

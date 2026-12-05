@@ -95,6 +95,29 @@ func (h *handler) previewApply(w http.ResponseWriter, r *http.Request) error {
 	return h.preview(w, r, ev, byApply)
 }
 
+// organiserNames reads only the public display names, in membership order.
+func (h *handler) organiserNames(ctx context.Context, eventID string) (string, error) {
+	ids, err := core.Organisers(ctx, h.a.DB, eventID)
+	if err != nil {
+		return "", err
+	}
+	var names []string
+	for _, id := range ids {
+		person, err := h.a.People.Get(ctx, id)
+		if err != nil {
+			return "", err
+		}
+		if name := strings.TrimSpace(person.DisplayName); name != "" {
+			names = append(names, name)
+		}
+	}
+	if len(names) < 2 {
+		return strings.Join(names, ""), nil
+	}
+	last := len(names) - 1
+	return strings.Join(names[:last], ", ") + " and " + names[last], nil
+}
+
 // preview is what a sign-up link opens: the event, the questions, the code
 // of conduct, whether signing up works now (and why not), whether it waits
 // for an organiser, and where the signed-in caller stands. The Join, Judge
@@ -129,6 +152,15 @@ func (h *handler) preview(w http.ResponseWriter, r *http.Request, ev core.Event,
 		"slug": ev.Slug, "title": ev.Name, "tagline": tagline, "stage": ev.Stage, "time_zone": ev.TimeZone,
 		"starts_at": stamp(ev.StartsAt), "ends_at": stamp(ev.EndsAt), "joinable": true, "applications_open": true,
 		"approval_required": waits, "signup_questions": questions, "coc_default": hackevents.DefaultCoC, "coc_text": coc}
+	if by == byJoin || by == byJudge {
+		name, err := h.organiserNames(ctx, ev.ID)
+		if err != nil {
+			return err
+		}
+		if name != "" {
+			out["organiser_name"] = name
+		}
+	}
 	var ref *web.Refusal
 	if err := open(ev, s, by); errors.As(err, &ref) {
 		out["open"], out["joinable"], out["applications_open"], out["closed_reason"], out["closed_text"] = false, false, false, ref.Code, ref.Fix

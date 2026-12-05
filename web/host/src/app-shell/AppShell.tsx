@@ -1,3 +1,4 @@
+import { brandName, brandSlug, supportURL } from "@kit/lib/brand";
 // The signed-in frame of every owner-app screen: a side rail on a wide
 // screen, a top bar and a bottom bar on a phone. It knows who is signed in
 // (GET /v1/me) to show Admin only to the operator, and signs out.
@@ -37,10 +38,10 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[224px_minmax(0,1fr)]">
-      <title>{title + " · Simple Host"}</title>
+      <title>{title + ` · ${brandName}`}</title>
       {/* Wide: the side rail. */}
       <aside className="sticky top-0 hidden h-dvh flex-col border-r-[1.5px] border-dashed border-ink-soft px-3 py-4 md:flex">
-        <a href="/" className="mb-6 inline-flex min-h-11 items-center px-3 no-underline" aria-label="simple-host home">
+        <a href="/" className="mb-6 inline-flex min-h-11 items-center px-3 no-underline" aria-label={brandSlug + " home"}>
           <Wordmark />
         </a>
         <nav aria-label="Main" className="flex flex-col gap-1">
@@ -75,7 +76,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
 
       {/* Phone: a top bar with the wordmark. */}
       <header className="flex items-center justify-between border-b-[1.5px] border-dashed border-ink-soft px-4 py-1.5 md:hidden">
-        <a href="/" className="inline-flex min-h-11 items-center no-underline" aria-label="simple-host home">
+        <a href="/" className="inline-flex min-h-11 items-center no-underline" aria-label={brandSlug + " home"}>
           <Wordmark className="text-2xl" />
         </a>
         {me && (
@@ -93,7 +94,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
             {[
               ["/privacy", "Privacy"],
               ["/terms", "Terms"],
-              ["/support", "Support"],
+              [supportURL, "Support"],
             ].map(([href, label]) => (
               <a key={href} href={href} className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-ink-soft no-underline hover:text-ink">
                 {label}

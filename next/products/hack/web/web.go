@@ -14,13 +14,10 @@ import (
 	"embed"
 	"encoding/base64"
 	"encoding/hex"
-	"html"
 	"html/template"
 	"io"
 	"io/fs"
 	"net/http"
-	"net/mail"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -41,9 +38,6 @@ var Schema = "-- products/hack/web owns no table.\n"
 var Screens = []string{"/signin", "/account", "/events", "/events/new", "/e/{slug}/manage", "/e/{slug}/team", "/e/{slug}/judge",
 	"/e/{slug}/vote", "/e/{slug}/apply", "/join/{code}", "/judge/{code}", "/team/{code}"}
 
-// supportContact is the support address the built shell names.
-var supportContact = regexp.MustCompile(`data-support-contact="[^"]*"`)
-
 // started is the Last-Modified of the files: the program's start.
 var started = time.Now().UTC().Truncate(time.Second)
 
@@ -58,23 +52,16 @@ func Mount(a *app.App, r *core.Router) {
 // mountApp serves the app shell and its files: every screen's address
 // answers the built index.html, which routes on location.pathname.
 func mountApp(a *app.App, r *core.Router) {
-	// The built shell names a support address; it is Simple Hack's sender.
-	// Its sign-in screen offers Google and the company sign-in when they are
-	// configured (the meta tags it reads).
-	shell := supportContact.ReplaceAll(read(dist.Files, "files/index.html"), []byte(`data-support-contact="`+contact(a)+`"`))
-	google, company := "", ""
-	if a.Config.GoogleClientID != "" {
-		google = "1"
+	tpl := template.Must(template.ParseFS(dist.Files, "files/index.html"))
+	var shell bytes.Buffer
+	if err := tpl.Execute(&shell, a.Config); err != nil {
+		panic(err)
 	}
-	if a.Config.CompanyClientID != "" {
-		company = html.EscapeString(a.Config.CompanyLabel)
-	}
-	shell = bytes.Replace(shell, []byte("</head>"), []byte(`<meta name="sh-google" content="`+google+`"><meta name="sh-company" content="`+company+`"></head>`), 1)
 	page := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Robots-Tag", "noindex")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(shell)
+		w.Write(shell.Bytes())
 	})
 	for _, p := range Screens {
 		r.Extra("web", "GET "+p, page)
@@ -92,14 +79,6 @@ func mountApp(a *app.App, r *core.Router) {
 		}
 		web.ServeAsset(w, req, name, "public, max-age=31536000, immutable", started, body)
 	}))
-}
-
-// contact is Simple Hack's own address, the one its mail is sent from.
-func contact(a *app.App) string {
-	if addr, err := mail.ParseAddress(a.Config.MailFrom); err == nil {
-		return addr.Address
-	}
-	return "hello@" + a.Config.AppDomain
 }
 
 // Pages are the server-written pages by address (SPEC b1 web).
@@ -157,7 +136,7 @@ func mountPages(a *app.App, r *core.Router) {
 // address.
 func render(a *app.App, file, path string) []byte {
 	b := read(static, "static/pages/"+file)
-	b = bytes.ReplaceAll(b, []byte("{contact}"), []byte(contact(a)))
+	b = bytes.ReplaceAll(b, []byte("{contact}"), []byte(a.Config.SupportContact()))
 	if !bytes.Contains(b, []byte("<!--sh:head-->")) {
 		return b
 	}

@@ -159,6 +159,6 @@ func (r *runner) tables() []sharedcopy.Table {
 			SELECT md5('hook:' || site_id || ':' || ns)::uuid, site_id, 'hook', ns, '', min(created_at) FROM (
 				SELECT site_id, COALESCE(created_at, {never}) AS created_at,
 					CASE WHEN bool_or(COALESCE(storage, '') = '') OVER (PARTITION BY site_id) THEN '' ELSE storage END AS ns
-				FROM `+hooks+` AND state = 'active') x GROUP BY site_id, ns`),
+				FROM `+hooks+`) x GROUP BY site_id, ns`),
 	}, r.hackTables()...)
 }

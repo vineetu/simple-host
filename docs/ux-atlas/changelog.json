@@ -1,5 +1,9 @@
 [
   {
+    "date": "2026-12-04",
+    "what": "Team and event websites can list, add and remove signed webhooks. Join and judge invitations show organisers’ account display names."
+  },
+  {
     "date": "2026-11-28",
     "what": "The public Features page maps the hackathon from opening sign-up to publishing results. Each topic opens in place."
   },

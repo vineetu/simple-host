@@ -100,7 +100,7 @@ func tell(ctx context.Context, a *app.App, site, owner string) (sent bool) {
 	}
 	to.Close()
 	for _, e := range emails {
-		if err := a.Mail.Send(ctx, e, "Your site "+site+" will be removed in 30 days",
+		if err := a.Mail.Send(ctx, e, "Your "+a.Config.Brand.Name+" site "+site+" will be removed in 30 days",
 			"Your site "+site+" has had no visits and no changes for 3 months.\n\n"+
 				"To keep it, visit it or publish a change in the next 30 days. Otherwise it moves to the bin, where it stays 7 days before it is gone for good.\n\n"+
 				"This is the abandoned-site rule on our privacy page."); err != nil {

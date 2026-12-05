@@ -1,3 +1,4 @@
+import { brandName } from "@kit/lib/brand";
 // Profile: the name sites live under (asked first: every address moves),
 // the display name, what the public page shows, one domain for all sites,
 // and what the account may hold.
@@ -69,7 +70,7 @@ export function Profile({ me }: { me: Me }) {
         void save();
       }}
     >
-      <Part title="Your name on Simple Host" className="mt-2">
+      <Part title={`Your name on ${brandName}`} className="mt-2">
         <Field id="handle" label="Name" error={errors.handle} hint="Every site's address has it in. Changing it moves every site at once, and old links stop working.">
           <Input id="handle" value={handle} onChange={(e) => setHandle(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={40} aria-invalid={!!errors.handle} aria-describedby="handle-msg" />
         </Field>
@@ -89,7 +90,7 @@ export function Profile({ me }: { me: Me }) {
           </NativeSelect>
         </Field>
       </Part>
-      <Part title="One domain for all your sites" note="Point *.yourdomain at Simple Host once, and every site answers at site.yourdomain.">
+      <Part title="One domain for all your sites" note={`Point *.yourdomain at ${brandName} once, and every site answers at site.yourdomain.`}>
         <Field id="all-domain" label="Domain" error={errors.domain}>
           <Input id="all-domain" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="example.com" autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={!!errors.domain} aria-describedby="all-domain-msg" />
         </Field>

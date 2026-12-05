@@ -8,9 +8,9 @@ Who sees what:
 
 ## Setup (publish the page first, then run these as the owner)
 
-set_data_rules {"site": "{site}", "namespace": "menu", "rules": {"_values": {"version": 1, "policies": [{"name": "read", "command": "read", "using": "true"}]}}}
+set_data_rules {"site": "{{.Site}}", "namespace": "menu", "rules": {"_values": {"version": 1, "policies": [{"name": "read", "command": "read", "using": "true"}]}}}
 
-run_sql {"site": "{site}", "namespace": "menu", "sql": "INSERT INTO _values (key, value) VALUES ('today', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP", "params": ["{\"hours\": \"8:00 to 15:00\", \"dishes\": [{\"name\": \"Idli\", \"price_cents\": 450}, {\"name\": \"Masala dosa\", \"price_cents\": 750}]}"]}
+run_sql {"site": "{{.Site}}", "namespace": "menu", "sql": "INSERT INTO _values (key, value) VALUES ('today', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP", "params": ["{\"hours\": \"8:00 to 15:00\", \"dishes\": [{\"name\": \"Idli\", \"price_cents\": 450}, {\"name\": \"Masala dosa\", \"price_cents\": 750}]}"]}
 
 Named values live in the namespace's _values table, each value as JSON text. To change the menu, run the same statement with the new value; the page shows it on the next load. For many rows (a catalogue), make a table instead and give it the same read rule; the page reads it with SH.storage.sqlite("menu").table("products").list(). For the owner's own photos, use create_upload_link; never build an upload form for the owner.
 
@@ -27,8 +27,8 @@ Named values live in the namespace's _values table, each value as JSON text. To 
   body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 560px; padding: 16px; }
   li { display: flex; justify-content: space-between; border-bottom: 1px dotted #ccc; padding: 4px 0; }
 </style>
-<script>window.SH_CONFIG = { site: "{site}" };</script>
-<script src="https://simple-host.app/auth.js"></script>
+<script>window.SH_CONFIG = { site: "{{.Site}}" };</script>
+<script src="https://{{.Domain}}/auth.js"></script>
 </head>
 <body>
 <h1>Today's menu</h1>

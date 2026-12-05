@@ -19,7 +19,6 @@ const joinInfo = {
   slug: "kopi-fest",
   title: "Kopi Fest Hack",
   organiser_name: "Dewi Lestari",
-  organisation: "Kopi Labs",
   joinable: true,
   stage: "open",
   signup_questions: [
@@ -58,7 +57,6 @@ const judgeInfo = {
   slug: "kopi-fest",
   title: "Kopi Fest Hack",
   organiser_name: "Dewi Lestari",
-  organisation: "Kopi Labs",
   tagline: "Two days of building for coffee farmers.",
   starts_at: "2026-12-05T09:00:00+07:00",
   ends_at: "2026-12-06T17:00:00+07:00",

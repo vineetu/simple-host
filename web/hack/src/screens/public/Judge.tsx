@@ -13,14 +13,14 @@ import type { ApiError } from "@kit/api/call";
 import { useHack } from "@/lib/client";
 import { roleLabel } from "@/lib/labels";
 import type { ScreenProps } from "@/routes/registry";
-import { OFFLINE_LOAD, accountName, checkJoin, closedLine, errText, isGone, isOffline, joinBody, judgeDates, type JudgeInfo } from "./data";
+import { OFFLINE_LOAD, accountName, checkJoin, closedLine, errText, isGone, isOffline, joinBody, judgeDates, organiserLine, type JudgeInfo } from "./data";
 import { Actions, Coc, LinkButton, LinkLoading, NameLine, Page, Problem, SignInStep, eventPage, useAccount, useLink } from "./parts";
 
 const judgeArea = (slug: string) => eventPage(slug) + "/judge";
 
 function Already({ info, role }: { info: JudgeInfo; role?: string }) {
   return (
-    <Page title={"You’re already in " + (info.title || "this event")} lines={["Role: " + (roleLabel(role) || "Judge")]}>
+    <Page title={"You’re already in " + (info.title || "this event")} lines={[organiserLine(info), "Role: " + (roleLabel(role) || "Judge")]}>
       <Actions>
         <LinkButton primary href={judgeArea(info.slug)}>
           Open it
@@ -110,16 +110,15 @@ export default function Judge({ match }: ScreenProps) {
   const info = q.data;
   if (info.joinable === false)
     return (
-      <Page title={closedLine(info.stage, "judge").replace(/\.$/, "")} lines={[info.title]}>
+      <Page title={closedLine(info.stage, "judge").replace(/\.$/, "")} lines={[info.title, organiserLine(info)]}>
         <Actions>
           <LinkButton href={eventPage(info.slug)}>See the event page</LinkButton>
         </Actions>
       </Page>
     );
   if (member && mine.data) return <Already info={info} role={mine.data.role} />;
-  const meta = [info.organiser_name ? info.organiser_name + (info.organisation ? " · " + info.organisation : "") : "", judgeDates(info)].filter(Boolean).join(" · ");
   return (
-    <Page title="You’re invited to judge" lines={[info.title, meta, info.tagline, <a key="p" href={eventPage(info.slug)}>See the event page</a>]}>
+    <Page title="You’re invited to judge" lines={[info.title, organiserLine(info), judgeDates(info), info.tagline, <a key="p" href={eventPage(info.slug)}>See the event page</a>]}>
       <Coc text={info.coc_default} extra={info.coc_text} />
       {acct.signedIn ? <Accept code={code} info={info} name={accountName(info.account_name, acct.me)} /> : <SignInStep><p>Read the invitation, then sign in to accept.</p></SignInStep>}
     </Page>

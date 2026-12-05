@@ -66,7 +66,7 @@ mcp.Mount(a, mcp.Table{Rows: rows, Screens: screens, Instructions: text}) // Sim
 
 | Seam | Where |
 |---|---|
-| `app.Brand{Name, Support, Mark, Rebuilt}`, `Brand.Slug()`, `a.Branded(text)` | `app`: every user-facing platform string takes the brand; Simple Host's files are rebranded for another one |
+| `app.Brand{Name, Support, Mark, Rebuilt}`, `Brand.Slug()`, `Config.SupportContact()` | `app`: shared shells, recipes and the page helper render named brand inputs; the owner app reads the shell and loads identical compiled assets under either mount |
 | `app.New(ctx, cfg, product...)` | `product[0]` its tables, later entries its changes, each applied once (`db.ApplyProduct`) |
 | `Sites.Places`, `Sites.Resolve` (with `Site.Managed`, and a not-made site with no ID), `Sites.Address` | `sites/core`; unset, the platform's own shapes. Resolve decides every platform `{site}` route, the create path included, so a product refuses any site it does not own |
 | `a.Sites.ClosePublishing(ctx, q, site, at)`, `sites.PublishOpen` | publishing closes (Commit, rollback); data saves go on |

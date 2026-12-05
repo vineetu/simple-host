@@ -75,7 +75,7 @@
     start: async () => {
       hostContext({});
       const result = await request('ui/initialize', {
-        protocolVersion: '2026-01-26', appInfo: { name: '__BRAND__', version: '1.0.0' },
+        protocolVersion: '2026-01-26', appInfo: { name: document.querySelector('.appbar strong').textContent, version: '1.0.0' },
         appCapabilities: { availableDisplayModes: ['inline', 'fullscreen'] }
       });
       window.SHApp.hostCapabilities = result.hostCapabilities || {};

@@ -22,21 +22,8 @@ export default defineConfig(({ mode }) => {
         injectRegister: false, // main.tsx registers it, so no inline script is needed
         registerType: "autoUpdate",
         filename: "sw.js",
-        manifest: {
-          name: "Simple Host",
-          short_name: "Simple Host",
-          description: "Your websites on Simple Host.",
-          start_url: "/dashboard",
-          scope: "/",
-          display: "standalone",
-          background_color: "#f6f4e9",
-          theme_color: "#f6f4e9",
-          icons: [
-            { src: "/app/icon-192.png", sizes: "192x192", type: "image/png" },
-            { src: "/app/icon-512.png", sizes: "512x512", type: "image/png" },
-            { src: "/app/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-          ],
-        },
+        includeAssets: ["manifest.webmanifest", "app/icon-*.png"],
+        manifest: false, // the Host shell links its public manifest
         workbox: {
           // The app shell is cached for offline only: signing in, the dashboard and the admin page
           // always load from the service, and open from the cached shell when it cannot be reached
@@ -66,6 +53,14 @@ export default defineConfig(({ mode }) => {
   }
   return {
     root: here,
+    // The picker mounts the same files below a prefix. Its shell supplies
+    // the base URL. The inline public-page stylesheet also runs on sites.
+    base: catalogue ? "/" : "./",
+    experimental: {
+      renderBuiltUrl(filename, { hostId }) {
+        if (hostId === "pages.css") return "/" + filename;
+      },
+    },
     plugins,
     resolve: { alias: { "@kit": at("../kit"), "@": at("./src") } },
     build: catalogue

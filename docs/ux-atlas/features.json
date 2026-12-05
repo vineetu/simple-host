@@ -189,8 +189,8 @@
     "what": "Subscribes to receive signed messages when visitors save data or upload files through the event's own custom website.",
     "stages": "any",
     "today_location": "Proposed SIM-388/SIM-393: organiser-settings",
-    "api": "GET/POST/PATCH/DELETE /v1/hack/events/{slug}/website/notifications",
-    "mcp": null,
+    "api": "GET/POST /v1/sites/{site}/notifications?event={slug}, DELETE by id",
+    "mcp": "hack_get_webhooks, hack_add_webhook, hack_remove_webhook",
     "frequency": "rare",
     "risk": "reversible",
     "feature": "hosted-events-simple-hack-app"
@@ -1449,8 +1449,8 @@
     "what": "Subscribes to receive signed messages when visitors save data or upload files on the team's own site.",
     "stages": "any",
     "today_location": "Team site card > notifications",
-    "api": "GET/POST/PATCH/DELETE site notification routes",
-    "mcp": "list_notifications, remove_notification (partial: create, pause/resume, test, rotate-secret and deliveries stay website-only)",
+    "api": "GET/POST /v1/sites/{site}/notifications?event={slug}, DELETE by id",
+    "mcp": "hack_get_webhooks, hack_add_webhook, hack_remove_webhook",
     "frequency": "rare",
     "risk": "reversible",
     "feature": "hack-agents"

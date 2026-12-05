@@ -4,16 +4,13 @@ import (
 	"os"
 	"regexp"
 	"testing"
-
-	"simplehost/app"
 )
 
 // TestSkillTools: every tool the three skills name is in the table, and no
 // retired name or mention of the other product is left in them.
 func TestSkillTools(t *testing.T) {
-	a := &app.App{Config: app.Config{Brand: app.Brand{Name: "Simple Hack"}, AppDomain: "simple-hack.app"}}
 	known := map[string]bool{"find_tools": true, "run_tool": true}
-	for _, r := range Table(a).Rows {
+	for _, r := range Table().Rows {
 		known[r.Name] = true
 	}
 	retired := regexp.MustCompile(`hack_(submit|unsubmit|get_checklist|get_my_|join_event|apply_to_event|select_team)\w*|(?i)simple host|simple-host`)

@@ -98,32 +98,11 @@ export type Hook = {
   url?: string;
   events?: string[];
   storage?: string;
-  state?: string;
-  last_attempt_at?: string | null;
-  last_result?: string;
 };
 export type HookList = { notifications?: Hook[]; limits?: { enabled?: boolean; can_manage?: boolean; can_create?: boolean } };
-export type Delivery = { name: string; created_at: string; state: string; result?: string; last_http?: number; attempts?: number };
 
 export const NOTIFY_EVENTS = ["record.added", "record.changed", "file.uploaded"];
-export const EVENT_LABEL: Record<string, string> = { "record.added": "new entries", "record.changed": "changed or removed entries", "file.uploaded": "uploaded files", "notification.test": "test notification" };
-export const STATE_LABEL: Record<string, string> = { active: "Active", paused: "Paused", suspended: "Suspended after failures", pending: "Waiting for check", expired: "Expired" };
-export const DELIVERY_LABEL: Record<string, string> = { pending: "Waiting for delivery", delivered: "Delivered", failed: "Failed", skipped: "Skipped" };
-export const RESULT_LABEL: Record<string, string> = {
-  secret_unreadable: "Stored secret cannot be read with this server's key; rotate it or add the notification again.",
-  ok: "Delivered",
-  connection_refused: "Connection refused",
-  timeout: "Receiver took too long",
-  tls_error: "Secure connection failed",
-  http_4xx: "Receiver rejected the message",
-  http_5xx: "Receiver had a server error",
-  redirect: "Receiver redirected the request",
-  refused_address: "Receiver address is not allowed",
-  dns_error: "Receiver address could not be found",
-  challenge_failed: "Receiver check failed",
-  site_unavailable: "Site unavailable",
-};
-
+export const EVENT_LABEL: Record<string, string> = { "record.added": "new entries", "record.changed": "changed or removed entries", "file.uploaded": "uploaded files" };
 export function receiver(n: Hook): string {
   if (n.source === "mcp") return n.app_name || "Connected app";
   if (n.label) return n.label;
@@ -135,18 +114,7 @@ export function receiver(n: Hook): string {
 }
 
 export function hookLine(n: Hook): string {
-  const sub = (n.events || []).map((e) => EVENT_LABEL[e] || e).join(", ") + " · " + (n.storage || "all saved data") + " · " + (STATE_LABEL[n.state || ""] || n.state || "");
-  const last = n.last_attempt_at ? (RESULT_LABEL[n.last_result || ""] || "No result yet") + " · " + dateTime(n.last_attempt_at) : "No deliveries yet";
-  return sub + " · " + last;
-}
-
-export function deliveryLine(v: Delivery): string {
-  const state = (DELIVERY_LABEL[v.state] || v.state) + (v.result ? " · " + (RESULT_LABEL[v.result] || v.result) : "") + (v.last_http ? " (HTTP " + v.last_http + ")" : "");
-  return dateTime(v.created_at) + " · " + state + " · " + (v.attempts || 0) + " attempt" + (v.attempts === 1 ? "" : "s");
-}
-
-export function testLine(r: { delivered?: boolean; result?: string; status?: number }): string {
-  return (r.delivered ? "Test delivered" : (RESULT_LABEL[r.result || ""] || "No result yet").replace(/\.$/, "")) + (r.status ? " (HTTP " + r.status + ")" : "") + ".";
+  return (n.events || []).map((e) => EVENT_LABEL[e] || e).join(", ") + " · " + (n.storage || "all saved data");
 }
 
 // The connect steps (hack-connect-steps.json, shared with /get-started).

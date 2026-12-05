@@ -4,7 +4,6 @@
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AskDialog, Dialog, DialogActions } from "@kit/components/ui/dialog";
-import { Badge } from "@kit/components/ui/badge";
 import { Button } from "@kit/components/ui/button";
 import { Check } from "@kit/components/ui/choice";
 import { CopyButton } from "@kit/components/ui/copy";
@@ -14,19 +13,17 @@ import { Notice } from "@kit/components/ui/notice";
 import { useToast } from "@kit/components/ui/toast";
 import { useHack } from "@/lib/client";
 import { siteHooks } from "@/lib/client/webhooks";
-import { dateTime } from "@/lib/time";
 import { href } from "@/routes/resolve";
 import { AppLink } from "@/app/nav";
 import { Failed } from "@/app/states";
 import type { TabProps } from "./Settings";
 import { errorText, Panel } from "./common";
-import { eventName, NOTIFY_DELIVERY_STATES, NOTIFY_EVENTS, NOTIFY_RESULTS, NOTIFY_STATES, receiverName, testLine, type Hook } from "./settings";
+import { eventName, NOTIFY_EVENTS, receiverName, type Hook } from "./settings";
 import { locks, TabLoading } from "./settings-ui";
 import { LockNote } from "@/shared/locks";
 
-type List = { notifications?: Hook[]; limits?: { can_create?: boolean; can_manage?: boolean; history_days?: number } };
-type Delivery = { id?: string; name: string; state?: string; result?: string; last_http?: number; created_at?: string };
-type Secret = { secret: string; previous_valid_until?: string | null; forId: string };
+type List = { notifications?: Hook[]; limits?: { can_create?: boolean; can_manage?: boolean } };
+type Secret = { secret: string; forId: string };
 
 const codes = {
   invalid_events: "Choose at least one notification event.",
@@ -35,31 +32,6 @@ const codes = {
   notifications_not_enabled: "Notifications are unavailable on this server.",
   invalid_url: "Enter a full link starting with https://",
 };
-
-function Deliveries({ slug, id, days, ev }: { slug: string; id: string; days: number; ev: TabProps["d"]["event"] }) {
-  const api = useHack();
-  const q = useQuery({ queryKey: ["hook-deliveries", slug, id], queryFn: async () => ((await api.webhooks.deliveries(siteHooks(slug, slug), id)) as { deliveries?: Delivery[] }).deliveries || [] });
-  if (q.isPending) return <p className="mt-2 text-sm text-ink-soft" role="status">Loading deliveries…</p>;
-  if (q.isError) return <FieldMessage tone="bad">{errorText(q.error)}</FieldMessage>;
-  if (!q.data.length) return <p className="mt-2 text-sm text-ink-soft">No deliveries in the last {days} days.</p>;
-  return (
-    <ul className="m-0 mt-2 list-none rounded-field border border-rule px-3 py-1" aria-label="Deliveries">
-      {q.data.map((x, i) => (
-        <li key={x.id || i} className="flex flex-wrap items-baseline gap-x-3 border-b border-rule py-2 last:border-b-0">
-          <span className="min-w-0 flex-1">
-            <span className="block text-ink">{eventName(x.name)}</span>
-            <span className="block text-sm text-ink-soft">
-              {NOTIFY_DELIVERY_STATES[x.state || ""] || x.state}
-              {x.result ? " · " + (NOTIFY_RESULTS[x.result] || x.result) : ""}
-              {x.last_http ? ` (HTTP ${x.last_http})` : ""}
-            </span>
-          </span>
-          <span className="text-sm text-ink-soft">{dateTime(x.created_at, ev)}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function AddHook({ open, onOpenChange, slug, onAdded }: { open: boolean; onOpenChange: (o: boolean) => void; slug: string; onAdded: (s: Secret | null) => void }) {
   const api = useHack();
@@ -141,9 +113,7 @@ export function NotificationsTab({ d }: TabProps) {
   const q = useQuery({ queryKey: ["event-hooks", slug], queryFn: () => api.webhooks.list(siteHooks(slug, slug)) as Promise<List>, enabled: custom });
   const [adding, setAdding] = useState(false);
   const [secret, setSecret] = useState<Secret | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
-  const [ask, setAsk] = useState<{ kind: "rotate" | "remove"; id: string } | null>(null);
-  const [rowMsg, setRowMsg] = useState<{ id: string; text: string; bad: boolean } | null>(null);
+  const [ask, setAsk] = useState<string | null>(null);
   const reload = () => qc.invalidateQueries({ queryKey: ["event-hooks", slug] });
   const help = (
     <p className="text-sm text-ink-soft">
@@ -164,36 +134,13 @@ export function NotificationsTab({ d }: TabProps) {
   const list = q.data.notifications || [];
   const lim = q.data.limits || {};
   const canManage = lim.can_manage !== false && !lock;
-  const pause = async (n: Hook, paused: boolean, undo = true) => {
-    try {
-      await api.webhooks.update(siteHooks(slug, slug), n.id, { paused });
-      await reload();
-      if (undo) toast(paused ? "Paused" : "Resumed", { undo: { label: "Undo", run: () => void pause(n, !paused, false) } });
-    } catch (e) {
-      setRowMsg({ id: n.id, text: errorText(e, codes), bad: true });
-    }
-  };
-  const test = async (n: Hook) => {
-    try {
-      const r = (await api.webhooks.test(siteHooks(slug, slug), n.id)) as { delivered?: boolean; result?: string; status?: number };
-      setRowMsg({ id: n.id, text: testLine(r), bad: !r.delivered });
-    } catch (e) {
-      setRowMsg({ id: n.id, text: errorText(e, codes), bad: true });
-    }
-  };
   const confirm = async () => {
     if (!ask) return;
     try {
-      if (ask.kind === "rotate") {
-        const r = (await api.webhooks.rotateSecret(siteHooks(slug, slug), ask.id)) as { secret: string; previous_valid_until?: string };
-        setSecret({ secret: r.secret, previous_valid_until: r.previous_valid_until, forId: ask.id });
-      } else {
-        await api.webhooks.remove(siteHooks(slug, slug), ask.id);
-        if (open === ask.id) setOpen(null);
-        if (secret?.forId === ask.id) setSecret(null);
-        await reload();
-        toast("Notification removed.");
-      }
+      await api.webhooks.remove(siteHooks(slug, slug), ask);
+      if (secret?.forId === ask) setSecret(null);
+      await reload();
+      toast("Notification removed.");
     } catch (e) {
       toast(errorText(e, codes), { bad: true });
     }
@@ -205,45 +152,30 @@ export function NotificationsTab({ d }: TabProps) {
         <>
           {!list.length && (lim.can_create ? <EmptyState title="No notifications set up">Add one to hear when visitors save something or upload a file.</EmptyState> : help)}
           <ul className="m-0 list-none p-0" aria-label="Notifications">
-            {list.map((n) => {
-              const paused = n.state === "paused" || n.state === "suspended";
-              const owner = n.source !== "mcp";
-              return (
-                <li key={n.id} className="border-b border-rule py-3 last:border-b-0">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <span className="text-ink">{receiverName(n)}</span>
-                    <Badge tone={n.state === "active" ? "ok" : n.state === "suspended" || n.state === "expired" ? "down" : "neutral"}>{NOTIFY_STATES[n.state || ""] || n.state}</Badge>
-                  </div>
-                  <p className="text-sm text-ink-soft">
-                    {(n.events || []).map(eventName).join(", ")} · {n.storage || "all saved data"}
-                  </p>
-                  <p className="text-sm text-ink-soft">{n.last_attempt_at ? (NOTIFY_RESULTS[n.last_result || ""] || "No result yet") + " · " + dateTime(n.last_attempt_at, d.event) : "No deliveries yet"}</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Button onClick={() => setOpen(open === n.id ? null : n.id)} aria-expanded={open === n.id}>
-                      {open === n.id ? "Hide deliveries" : "Deliveries"}
-                    </Button>
-                    {canManage && owner && n.state !== "expired" && <Button onClick={() => void test(n)}>Send test</Button>}
-                    {canManage && <Button onClick={() => void pause(n, !paused)}>{paused ? "Resume" : "Pause"}</Button>}
-                    {canManage && owner && <Button onClick={() => setAsk({ kind: "rotate", id: n.id })}>Rotate secret</Button>}
-                    <Button variant="danger" disabled={!!lock} onClick={() => setAsk({ kind: "remove", id: n.id })}>
-                      Remove
-                    </Button>
-                  </div>
-                  {rowMsg?.id === n.id && <FieldMessage tone={rowMsg.bad ? "bad" : "good"}>{rowMsg.text}</FieldMessage>}
-                  {open === n.id && <Deliveries slug={slug} id={n.id} days={lim.history_days || 7} ev={d.event} />}
-                  {secret?.forId === n.id && (
-                    <Notice title="Signing secret. Copy it now. It will not be shown again.">
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <Input readOnly aria-label="Signing secret" value={secret.secret} className="min-w-0 flex-[1_1_14rem] font-mono" />
-                        <CopyButton text={secret.secret} />
-                        <Button onClick={() => setSecret(null)}>Dismiss</Button>
-                      </div>
-                      {secret.previous_valid_until && <p className="mt-1.5">The previous secret keeps working until {dateTime(secret.previous_valid_until, d.event)}.</p>}
-                    </Notice>
-                  )}
-                </li>
-              );
-            })}
+            {list.map((n) => (
+              <li key={n.id} className="border-b border-rule py-3 last:border-b-0">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <span className="text-ink">{receiverName(n)}</span>
+                </div>
+                <p className="text-sm text-ink-soft">
+                  {(n.events || []).map(eventName).join(", ")} · {n.storage || "all saved data"}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button variant="danger" disabled={!canManage} onClick={() => setAsk(n.id)}>
+                    Remove
+                  </Button>
+                </div>
+                {secret?.forId === n.id && (
+                  <Notice title="Signing secret. Copy it now. It will not be shown again.">
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Input readOnly aria-label="Signing secret" value={secret.secret} className="min-w-0 flex-[1_1_14rem] font-mono" />
+                      <CopyButton text={secret.secret} />
+                      <Button onClick={() => setSecret(null)}>Dismiss</Button>
+                    </div>
+                  </Notice>
+                )}
+              </li>
+            ))}
           </ul>
           {list.length > 0 && !lim.can_create && !lock && <div className="mt-2">{help}</div>}
         </>,
@@ -259,15 +191,7 @@ export function NotificationsTab({ d }: TabProps) {
           toast(s ? "Notification added. Copy the signing secret below before it disappears." : "Notification added.");
         }}
       />
-      <AskDialog
-        open={ask?.kind === "rotate"}
-        onOpenChange={(o) => !o && setAsk(null)}
-        title="Rotate the signing secret?"
-        body="The previous secret keeps working for a short overlap window, then stops. Update your receiver with the new one once you have copied it."
-        confirmLabel="Rotate"
-        onConfirm={confirm}
-      />
-      <AskDialog open={ask?.kind === "remove"} onOpenChange={(o) => !o && setAsk(null)} title="Remove this notification?" body="It stops firing right away." confirmLabel="Remove" danger onConfirm={confirm} />
+      <AskDialog open={!!ask} onOpenChange={(o) => !o && setAsk(null)} title="Remove this notification?" body="It stops firing right away." confirmLabel="Remove" danger onConfirm={confirm} />
     </>
   );
 }

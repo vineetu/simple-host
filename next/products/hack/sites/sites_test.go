@@ -77,17 +77,10 @@ func TestVisitorSavesAfterTheFreezeAndTheWebhookFires(t *testing.T) {
 	default:
 		t.Fatal("the webhook did not fire on the visitor's save")
 	}
-	want(t, "its delivery", k.Call(t, ann, "GET", site+"/notifications/"+hookID(t, k, ann, hooks)+"/deliveries?event=night", nil), 200, `"state":"delivered"`)
-}
-
-func hookID(t *testing.T, k *hacktest.Kit, p hacktest.Person, hooks string) string {
-	r := k.Call(t, p, "GET", hooks, nil)
-	_, rest, ok := strings.Cut(r.Body, `"id":"`)
-	id, _, _ := strings.Cut(rest, `"`)
-	if !ok || id == "" {
-		t.Fatalf("no hook in %s", r.Body)
+	sites.Deliver(ctx, k.App)
+	if len(got) != 0 {
+		t.Fatal("the same save was sent twice")
 	}
-	return id
 }
 
 // Card 6 and 22: an organiser takes a team site down and its address says

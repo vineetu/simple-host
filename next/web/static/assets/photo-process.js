@@ -1,6 +1,7 @@
 /* Shared by /photos and the MCP photo picker. No network or account access. */
 (function (root) {
   'use strict';
+  const scriptURL = typeof document !== "undefined" && document.currentScript && document.currentScript.src;
   const slug = name => name.toLowerCase().replace(/\.[^.]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'photo';
   const dataURL = blob => new Promise((resolve, reject) => {
     const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob);
@@ -141,7 +142,7 @@
     } catch (_) { img.src = ''; throw unreadable(); }
   }
   async function workerDecode(buffer, kind, options, end) {
-    const worker = options.workerFactory ? options.workerFactory() : new Worker('/assets/photo-codecs/v3/decoder.js');
+    const worker = options.workerFactory ? options.workerFactory() : new Worker(new URL('photo-codecs/v3/decoder.js', scriptURL));
     try {
       return await deadline(new Promise((resolve, reject) => {
         worker.onmessage = event => event.data.error ? reject(unreadable()) : resolve(event.data);

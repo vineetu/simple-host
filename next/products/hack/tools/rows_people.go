@@ -13,7 +13,7 @@ func init() {
 	link := in("kind!", enum("What the link is.", "join", "judge", "team", "event", "organiser"),
 		"code!", str("The link's code, the event's slug (event) or the invitation's id (organiser)."))
 	handle("hack_preview_link", Read, "Preview a link", "What a join, judge or team link (or a listed event's sign-up) is: the event, its questions and code of conduct.",
-		link, out("kind", str("What the link is."), "event", object("The event."), "questions", list("Its questions.", object("A question: id, prompt, required.")),
+		link, out("kind", str("What the link is."), "event", object("The event."), "organiser_name", str("Organisers’ account display names, when set on a join or judge link."), "questions", list("Its questions.", object("A question: id, prompt, required.")),
 			"code_of_conduct", str("Its code of conduct."), "open", boolean("Signing up works now."), "closed_reason", str("Why not, when it does not."),
 			"waits", boolean("A sign-up waits for an organiser's decision."), "me", object("Where you stand in the event, when you are in it.")),
 		linkRoute("GET"))

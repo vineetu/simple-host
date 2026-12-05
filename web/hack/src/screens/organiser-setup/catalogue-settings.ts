@@ -32,10 +32,10 @@ const rules = {
 };
 const hooks = {
   notifications: [
-    { id: "h1", url: "https://hooks.slack.com/services/T00/B00/XYZ", label: "Organisers’ Slack", events: ["record.added", "file.uploaded"], storage: "", state: "active", last_attempt_at: "2026-11-20T08:12:00Z", last_result: "ok" },
-    { id: "h2", url: "https://example.org/hook", events: ["record.changed"], storage: "signups", state: "suspended", last_attempt_at: "2026-11-19T22:00:00Z", last_result: "timeout" },
+    { id: "h1", url: "https://hooks.slack.com/services/T00/B00/XYZ", label: "Organisers’ Slack", events: ["record.added", "file.uploaded"], storage: "" },
+    { id: "h2", url: "https://example.org/hook", events: ["record.changed"], storage: "signups" },
   ],
-  limits: { can_create: true, can_manage: true, history_days: 7 },
+  limits: { can_create: true, can_manage: true },
 };
 const voting = { enabled: true, status: "upcoming" };
 
@@ -62,12 +62,6 @@ const base: Record<string, Answer> = {
   ["GET " + E + "/people"]: people,
   ["GET " + E + "/results"]: { results: null, full_ranking: false },
   ["GET /v1/sites/" + SLUG + "/notifications?event=" + SLUG]: hooks,
-  ["GET /v1/sites/" + SLUG + "/notifications/h1/deliveries?event=" + SLUG]: {
-    deliveries: [
-      { id: "d1", name: "record.added", state: "delivered", result: "ok", last_http: 200, created_at: "2026-11-20T08:12:00Z" },
-      { id: "d2", name: "file.uploaded", state: "failed", result: "http_5xx", last_http: 502, created_at: "2026-11-20T07:40:00Z" },
-    ],
-  },
   ["GET " + E + "/leave"]: { case: "co_organiser", slug: "green-campus" },
 };
 
@@ -161,7 +155,6 @@ export const entries: Entry[] = [
     api: svc({ ["GET /v1/sites/" + SLUG + "/notifications?event=" + SLUG]: { notifications: [], limits: { can_create: true, can_manage: true } } }, custom),
   },
   { id: "organiser-settings.notifications-add", title: "Settings → Notifications: adding one", url: url("notifications"), api: svc({}, custom), steps: [{ click: "text=Add notification" }] },
-  { id: "organiser-settings.notifications-deliveries", title: "Settings → Notifications: a webhook’s deliveries", url: url("notifications"), api: svc({}, custom), steps: [{ click: "text=Deliveries" }] },
   { id: "organiser-settings.danger", title: "Settings → Leave or delete", url: url("danger"), api: svc() },
   { id: "organiser-settings.danger-delete", title: "Settings → Leave or delete: delete asks for the name typed", url: url("danger"), api: svc(), steps: [{ click: "text=Delete event" }] },
   { id: "organiser-settings.ended", title: "Settings: an ended event, settings read only", url: url("judging"), api: svc({}, { stage: "archived", judging_ends_at: "2026-11-30T10:00:00Z" }) },

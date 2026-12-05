@@ -40,6 +40,9 @@ func TestAbandonedSites(t *testing.T) {
 	sweep(0)
 	k.App.Mail.URL = mail
 	sweep(1) // one email, for the quiet site only
+	if got := k.Mail.To(nina.Email)[0].Subject; got != "Your Simple Host site old will be removed in 30 days" {
+		t.Fatal(got)
+	}
 	sweep(1) // and only one
 	// A visit keeps it: the clock starts again.
 	visit("old")

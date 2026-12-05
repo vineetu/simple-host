@@ -19,12 +19,12 @@ import (
 	"simplehost/products/hack/core"
 )
 
-// Schema is the package's tables (hack_site_hooks, hack_hook_deliveries).
+// Schema is the package's webhook table.
 //
 //go:embed schema.sql
 var Schema string
 
-// Mount mounts the package's routes (SPEC b1 sites: 10).
+// Mount mounts the package's routes.
 func Mount(a *app.App, r *core.Router) {
 	h := &handler{a}
 	r.Handle("sites", "GET /v1/hack/events/{slug}/site", h.site)
@@ -33,11 +33,7 @@ func Mount(a *app.App, r *core.Router) {
 	const base = "/v1/sites/{site}/notifications"
 	r.Handle("sites", "GET "+base, h.hooks(h.listHooks))
 	r.Handle("sites", "POST "+base, h.hooks(h.createHook))
-	r.Handle("sites", "PATCH "+base+"/{id}", h.hooks(h.pauseHook))
 	r.Handle("sites", "DELETE "+base+"/{id}", h.hooks(h.deleteHook))
-	r.Handle("sites", "GET "+base+"/{id}/deliveries", h.hooks(h.hookDeliveries))
-	r.Handle("sites", "POST "+base+"/{id}/test", h.hooks(h.testHook))
-	r.Handle("sites", "POST "+base+"/{id}/rotate-secret", h.hooks(h.rotateHook))
 }
 
 // Work delivers webhooks every half minute until ctx ends.

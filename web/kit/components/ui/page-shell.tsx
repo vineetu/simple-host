@@ -1,12 +1,13 @@
+import { brandName, brandSlug, docsPath, installPath, supportURL } from "@kit/lib/brand";
 import type { ReactNode } from "react";
 import { cn } from "@kit/lib/utils";
 
 /** Wordmark is "simple-host": coral simple, teal host, in the hand font. */
 export function Wordmark({ className }: { className?: string }) {
+  const mark = document.querySelector<HTMLTemplateElement>("#brand-mark")?.innerHTML;
   return (
     <span className={cn("font-wordmark text-[29px] leading-tight font-[700] text-wordmark", className)}>
-      <span className="text-coral">simple</span>
-      <span className="px-[.03em] text-ink-faint">-</span>host
+      {mark ? <span dangerouslySetInnerHTML={{ __html: mark }} /> : brandName}
     </span>
   );
 }
@@ -33,22 +34,22 @@ export function PageShell({
 }) {
   return (
     <>
-      <title>{title + " · Simple Host"}</title>
+      <title>{title + ` · ${brandName}`}</title>
       <header className="border-b-[1.5px] border-dashed border-ink-soft">
         <div className="mx-auto flex max-w-page items-center gap-2 px-4 py-2.5 md:gap-4 md:px-6">
-          <a href="/" className="mr-auto inline-flex min-h-11 items-center no-underline" aria-label="simple-host home">
+          <a href="/" className="mr-auto inline-flex min-h-11 items-center no-underline" aria-label={brandSlug + " home"}>
             <Wordmark className="text-2xl md:text-[29px]" />
           </a>
           <nav aria-label="Main" className="flex items-center gap-x-2 md:gap-x-4">
             <a className={cn(navLink, "hidden md:inline-flex")} href="/">
               Home
             </a>
-            <a className={navLink} href="/install">
+            {installPath && <a className={navLink} href={installPath}>
               Get started
-            </a>
-            <a className={navLink} href="/docs">
+            </a>}
+            {docsPath && <a className={navLink} href={docsPath}>
               Docs
-            </a>
+            </a>}
           </nav>
           {right && (
             <a
@@ -73,11 +74,11 @@ export function PageShell({
       <footer className="mt-12 border-t-[1.5px] border-dashed border-ink-soft">
         <nav aria-label="More" className="mx-auto flex max-w-page flex-wrap gap-x-5 px-4 pt-4 pb-8 md:px-6">
           {[
-            ["/docs", "Docs"],
+            [docsPath, "Docs"],
             ["/privacy", "Privacy"],
             ["/terms", "Terms"],
-            ["/support", "Support"],
-          ].map(([href, label]) => (
+            [supportURL, "Support"],
+          ].filter(([href]) => href).map(([href, label]) => (
             <a key={href} href={href} className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-ink-soft no-underline hover:text-ink">
               {label}
             </a>

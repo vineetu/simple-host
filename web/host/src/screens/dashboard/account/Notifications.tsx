@@ -1,3 +1,4 @@
+import { brandName } from "@kit/lib/brand";
 // Notifications: browser push on the devices the owner switches on. The
 // site-wide service worker (/sw.js, which loads /push-sw.js) shows them, so
 // nothing else is registered here. What each site tells is in its Alerts tab.
@@ -31,7 +32,7 @@ export function Notifications({ me }: { me: Me }) {
     setBusy(true);
     setError("");
     try {
-      if ((await Notification.requestPermission()) !== "granted") throw new Error("This browser is set to block notifications from Simple Host. Allow them in its site settings, then try again.");
+      if ((await Notification.requestPermission()) !== "granted") throw new Error(`This browser is set to block notifications from ${brandName}. Allow them in its site settings, then try again.`);
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKey(me.push_key) });
       const j = sub.toJSON();
@@ -89,8 +90,8 @@ export function Notifications({ me }: { me: Me }) {
         ) : (
           <p className="text-sm text-ink-soft">
             {me.push_key
-              ? "This browser cannot show notifications. On an iPhone, add Simple Host to the Home Screen first, then open it from there."
-              : "This install of Simple Host does not send notifications."}
+              ? `This browser cannot show notifications. On an iPhone, add ${brandName} to the Home Screen first, then open it from there.`
+              : `This install of ${brandName} does not send notifications.`}
           </p>
         )}
         {error && <FieldMessage tone="bad">{error}</FieldMessage>}

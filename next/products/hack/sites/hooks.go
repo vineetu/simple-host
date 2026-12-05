@@ -36,10 +36,7 @@ import (
 	sitescore "simplehost/sites/core"
 )
 
-const (
-	hooksPerSite = 10
-	historyDays  = 7
-)
+const hooksPerSite = 10
 
 // eventNames are the events a hook may ask for.
 var eventNames = []string{"record.added", "record.changed", "file.uploaded"}
@@ -103,30 +100,23 @@ func (h *handler) ready() bool {
 // nil is a site not made yet.
 func (h *handler) limits(site *sitescore.Site) map[string]any {
 	can := site != nil && site.Managed && (site.PublishClosed.IsZero() || core.Now().Before(site.PublishClosed))
-	return map[string]any{"enabled": h.ready(), "per_site": hooksPerSite, "history_days": historyDays, "can_manage": can, "can_create": can}
+	return map[string]any{"enabled": h.ready(), "per_site": hooksPerSite, "can_manage": can, "can_create": can}
 }
 
 // hook is one hack_site_hooks row.
 type hook struct {
 	ID, SiteID, URL, Storage, Label string
 	Events                          []string
-	Secret, PrevSecret              []byte
-	PrevSecretUntil                 sql.NullTime
-	Paused                          bool
+	Secret                          []byte
 	Cursor                          int64
-	Failures                        int
 	CreatedAt                       time.Time
-	LastAttemptAt, LastSuccessAt    sql.NullTime
-	LastResult                      string
 }
 
-const hookColumns = `id, site_id, url, storage, label, events, secret, prev_secret, prev_secret_until, paused, cursor, failures,
-	created_at, last_attempt_at, last_success_at, last_result FROM hack_site_hooks`
+const hookColumns = `id, site_id, url, storage, label, events, secret, cursor, created_at FROM hack_site_hooks`
 
 func scanHook(row interface{ Scan(...any) error }) (hook, error) {
 	var x hook
-	err := row.Scan(&x.ID, &x.SiteID, &x.URL, &x.Storage, &x.Label, pq.Array(&x.Events), &x.Secret, &x.PrevSecret, &x.PrevSecretUntil,
-		&x.Paused, &x.Cursor, &x.Failures, &x.CreatedAt, &x.LastAttemptAt, &x.LastSuccessAt, &x.LastResult)
+	err := row.Scan(&x.ID, &x.SiteID, &x.URL, &x.Storage, &x.Label, pq.Array(&x.Events), &x.Secret, &x.Cursor, &x.CreatedAt)
 	return x, err
 }
 
@@ -134,8 +124,8 @@ func hookOf(ctx context.Context, q db.Q, id string) (hook, error) {
 	return scanHook(q.QueryRowContext(ctx, `SELECT `+hookColumns+` WHERE id = $1`, id))
 }
 
-func hooksWhere(ctx context.Context, q db.Q, where string, args ...any) ([]hook, error) {
-	rows, err := q.QueryContext(ctx, `SELECT `+hookColumns+` WHERE `+where, args...)
+func hooksWhere(ctx context.Context, q db.Q, clause string, args ...any) ([]hook, error) {
+	rows, err := q.QueryContext(ctx, `SELECT `+hookColumns+` `+clause, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -153,23 +143,12 @@ func hooksWhere(ctx context.Context, q db.Q, where string, args ...any) ([]hook,
 
 // view is a hook as the screen shows it. The secret is never shown again.
 func view(x hook, siteName string) map[string]any {
-	at := func(t sql.NullTime) any {
-		if !t.Valid {
-			return nil
-		}
-		return t.Time.UTC()
-	}
-	state := "active"
-	if x.Paused {
-		state = "paused"
-	}
 	return map[string]any{"id": x.ID, "site": siteName, "url": x.URL, "events": x.Events, "storage": x.Storage, "label": x.Label,
-		"source": "owner", "state": state, "created_at": x.CreatedAt.UTC(), "last_attempt_at": at(x.LastAttemptAt),
-		"last_success_at": at(x.LastSuccessAt), "last_result": x.LastResult}
+		"source": "owner", "created_at": x.CreatedAt.UTC()}
 }
 
 func (h *handler) listHooks(w http.ResponseWriter, r *http.Request, s subject) error {
-	xs, err := hooksWhere(r.Context(), h.a.DB, `site_id = $1 ORDER BY created_at DESC, id`, s.site.ID)
+	xs, err := hooksWhere(r.Context(), h.a.DB, `WHERE site_id = $1 ORDER BY created_at DESC, id`, s.site.ID)
 	if err != nil {
 		return err
 	}
@@ -249,7 +228,7 @@ func (h *handler) createHook(w http.ResponseWriter, r *http.Request, s subject) 
 // watch asks the platform to record the site's data changes its active
 // hooks listen to (kind "hook"): every namespace when one hook names none.
 func watch(ctx context.Context, q db.Q, siteID string) error {
-	xs, err := hooksWhere(ctx, q, `site_id = $1 AND NOT paused`, siteID)
+	xs, err := hooksWhere(ctx, q, `WHERE site_id = $1`, siteID)
 	if err != nil {
 		return err
 	}
@@ -266,31 +245,6 @@ func watch(ctx context.Context, q db.Q, siteID string) error {
 	return notify.Watch(ctx, q, siteID, rules)
 }
 
-// pauseHook is PATCH {paused}: stop sending, or start again.
-func (h *handler) pauseHook(w http.ResponseWriter, r *http.Request, s subject) error {
-	var in struct {
-		Paused *bool `json:"paused"`
-	}
-	if err := web.Read(r, &in); err != nil || in.Paused == nil {
-		return web.Refuse(http.StatusBadRequest, "bad_change", `Send {"paused": true} or {"paused": false}.`)
-	}
-	ctx := r.Context()
-	err := core.InTx(ctx, h.a, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `UPDATE hack_site_hooks SET paused = $2, failures = 0 WHERE id = $1`, s.hook.ID, *in.Paused); err != nil {
-			return err
-		}
-		return watch(ctx, tx, s.site.ID)
-	})
-	if err != nil {
-		return err
-	}
-	x, err := hookOf(ctx, h.a.DB, s.hook.ID)
-	if err == nil {
-		web.JSON(w, http.StatusOK, map[string]any{"notification": view(x, s.site.Name)})
-	}
-	return err
-}
-
 func (h *handler) deleteHook(w http.ResponseWriter, r *http.Request, s subject) error {
 	ctx := r.Context()
 	err := core.InTx(ctx, h.a, func(tx *sql.Tx) error {
@@ -303,72 +257,6 @@ func (h *handler) deleteHook(w http.ResponseWriter, r *http.Request, s subject) 
 		web.JSON(w, http.StatusOK, map[string]bool{"deleted": true})
 	}
 	return err
-}
-
-// rotateHook gives the hook a new signing secret; the old one keeps
-// signing beside it for a day, so the receiver can switch.
-func (h *handler) rotateHook(w http.ResponseWriter, r *http.Request, s subject) error {
-	secret := newSecret()
-	sealed, err := h.a.Sites.Seal("hook:"+s.hook.ID, secret)
-	if err != nil {
-		return errNoKey
-	}
-	old, err := h.a.Sites.Open("hook:"+s.hook.ID, s.hook.Secret)
-	if err != nil {
-		return err
-	}
-	prev, err := h.a.Sites.Seal("hook:"+s.hook.ID+":prev", old)
-	if err != nil {
-		return err
-	}
-	until := core.Now().Add(24 * time.Hour).UTC()
-	if _, err := h.a.DB.ExecContext(r.Context(), `UPDATE hack_site_hooks SET secret = $2, prev_secret = $3, prev_secret_until = $4 WHERE id = $1`,
-		s.hook.ID, sealed, prev, until); err != nil {
-		return err
-	}
-	web.JSON(w, http.StatusOK, map[string]any{"secret": secret, "previous_valid_until": until})
-	return nil
-}
-
-func (h *handler) hookDeliveries(w http.ResponseWriter, r *http.Request, s subject) error {
-	rows, err := h.a.DB.QueryContext(r.Context(), `SELECT event_id, name, created_at, state, attempts, status, result, duration_ms
-		FROM hack_hook_deliveries WHERE hook_id = $1 ORDER BY id DESC LIMIT 200`, s.hook.ID)
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-	out := []map[string]any{}
-	for rows.Next() {
-		var id, name, state, result string
-		var at time.Time
-		var attempts, status, ms int
-		if err := rows.Scan(&id, &name, &at, &state, &attempts, &status, &result, &ms); err != nil {
-			return err
-		}
-		d := map[string]any{"event_id": id, "name": name, "created_at": at.UTC(), "state": state, "attempts": attempts,
-			"last_http": nil, "result": result, "duration_ms": ms}
-		if status > 0 {
-			d["last_http"] = status
-		}
-		out = append(out, d)
-	}
-	if err := rows.Err(); err != nil {
-		return err
-	}
-	web.JSON(w, http.StatusOK, map[string]any{"deliveries": out})
-	return nil
-}
-
-// testHook sends one notification.test event through the real delivery
-// path; a refused receiver, or a site not live, is the answer's result.
-func (h *handler) testHook(w http.ResponseWriter, r *http.Request, s subject) error {
-	res := result{Result: "site_unavailable"}
-	if s.site.LiveVersion > 0 && !s.site.Offline && !s.site.TakenDown {
-		data := map[string]any{"v": 1, "site": s.site.Name, "site_url": h.a.Sites.URL(s.site), "test": true}
-		res = h.send(r.Context(), s.hook, "evt_test_"+randomHex(16), "notification.test", core.Now(), s.hook.Cursor, data)
-	}
-	web.JSON(w, http.StatusOK, res)
-	return nil
 }
 
 // validEvents: one or more known events, none twice.
