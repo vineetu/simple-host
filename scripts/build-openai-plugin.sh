@@ -27,7 +27,7 @@
 #
 # The skills come from the one source the server also serves
 # (host/webassets/simple-host-website/skills for host,
-# products/hack/webassets/hack-toolkit/skills for hack, or $SKILLS); the kit
+# next/products/hack/web/static/skills for hack, or $SKILLS); the kit
 # holds only the manifest, MCP entry, icons and the submission kit.
 #
 # Every check the portal documents for the package is run here first, so a
@@ -38,7 +38,7 @@ cd "$(dirname "$0")/.."
 PRODUCT=${1:-host}
 case "$PRODUCT" in
   host) KIT=plugins/openai DEFAULT_SKILLS=host/webassets/simple-host-website/skills ;;
-  hack) KIT=plugins/openai-hack DEFAULT_SKILLS=products/hack/webassets/hack-toolkit/skills ;;
+  hack) KIT=plugins/openai-hack DEFAULT_SKILLS=next/products/hack/web/static/skills ;;
   *) echo "usage: $0 [host|hack]" >&2; exit 1 ;;
 esac
 NAME=simple-$PRODUCT
@@ -136,7 +136,9 @@ if review is not None:
     if len(pos) != 5 or len(neg) != 3: fail("review.test_cases must have exactly 5 positive and 3 negative cases")
     for case in pos + neg:
         if not case.get("description") or not case.get("prompt") or not case.get("expected_behavior"): fail("review test case missing description/prompt/expected_behavior")
-    if not review.get("demo_recording_url", "").startswith("https://"): fail("review.demo_recording_url must be https")
+    # The draft Hack listing leaves the reviewer recording to the portal.
+    if name != "simple-hack" or "demo_recording_url" in review:
+        if not review.get("demo_recording_url", "").startswith("https://"): fail("review.demo_recording_url must be https")
 servers = mcp.get("mcpServers", {}) if mcp is not None else {"-": {"type": "streamable-http", "url": "https://-"}}
 if not servers or any(s.get("type") != "streamable-http" or not s.get("url", "").startswith("https://") for s in servers.values()): fail("mcp.json: one streamable-http https server")
 
@@ -238,3 +240,7 @@ print(f"{sys.argv[1]}: {len(names)} files, {sum(i.compress_size for i in z.infol
 PY
 done
 ls -l "$OUT/$NAME"-openai-*.zip ${TOOLKIT_VERSION:+"$OUT/website-deploy-toolkit-$TOOLKIT_VERSION.zip"}
+
+if [ "$PRODUCT" = hack ]; then
+  python3 products/hack/webassets/hack-toolkit/build.py --claude-out "$OUT" --claude-skills "$SKILLS"
+fi

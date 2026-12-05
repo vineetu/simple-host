@@ -15,7 +15,7 @@ import (
 // screen opens instead of a call, or the tool made its own calls).
 //
 // The hints follow ONE rule, OpenAI's and MCP's definitions, checked by
-// TestToolHintsFollowTheRule (tools_test.go) against the routes each tool
+// TestEveryToolsOutputAndHints (tools_test.go) against the routes each tool
 // really replays:
 //   - readOnly: it only reads (every route it calls is a GET, or a POST that
 //     only reads: an SQL query, the table list).

@@ -13,7 +13,7 @@ For Simple Host (the rewritten service, `next/cmd/simple-host-next`) it then run
 `scripts/mcpjam/host_checks.py` against `/mcp` (51 tools, each with annotations and an outputSchema;
 a read, a publish, and an old tool name through `next/compat`), next/mcp's tool tests
 (`TestEveryToolsOutputAndHints`, `TestSubmissionToolsMatchListing`) and the kit package
-(`build-openai-plugin.sh`). For Simple Hack it runs MCPJam protocol, OAuth, host-compatibility and
+(`build-openai-plugin.sh`). For Simple Hack (next/cmd/simple-hack) it runs MCPJam protocol, OAuth, host-compatibility and
 Apps conformance; the tool annotation tests; the kit's tool list
 (`TestHackSubmissionToolsMatchChatGPTListing`) and package; then the eval scenarios
 (`scripts/mcpeval/run.py`), with the change against `scripts/mcpeval/baseline-hack.json` (pass
@@ -40,6 +40,7 @@ test cases. Change a case that names a tool or behaviour that is gone. Keep the 
 
 ## 3. Fill in the portal
 
+Hack also builds the versioned Claude ZIP in `dist/` from the same three served skills.
 Outputs: `dist/simple-host-openai-{plugin,skills}.zip`, `dist/simple-hack-openai-{plugin,skills}.zip`.
 The portal fields are in each `SUBMISSION.md` (Listing fields, MCP tab, Reviewer sign-in, cases).
 Do every TODO-OWNER line first. The owner submits in the portal.

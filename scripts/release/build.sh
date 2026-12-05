@@ -263,7 +263,7 @@ for need in ['.claude-plugin/plugin.json', '.mcp.json'] + [f'skills/{s}/SKILL.md
         raise SystemExit(f'{sys.argv[1]}: missing {need}')
 PY
 
-    python3 "$stage/hack-toolkit/build.py"
+    python3 "$stage/hack-toolkit/build.py" --claude-skills next/products/hack/web/static/skills
     for bundle in openai claude skills-only skills; do
       mv "$stage/hack-toolkit/site/downloads/simple-hack-$bundle-$version.zip" "$out/"
     done

@@ -1,11 +1,9 @@
 # Simple Hack for Claude
 
-[Open ChatGPT Plugins](https://chatgpt.com/plugins). Click **Add**, then choose **Add custom MCP server**. Name it **Simple Hack**, paste `https://simple-hack.app/mcp`, and save. In the sign-in window, sign in with Google or an email code, then choose **Allow**. In a chat, pick Simple Hack from the **+** menu, or just ask.
+Connect Simple Hack at https://simple-hack.app/mcp and approve access in the sign-in window. Keep passwords, codes, keys and passcodes in the service’s own sign-in and account screens.
 
-Open Claude, then **Settings**, then **Connectors**, then **Browse connectors**. Search for **Simple Hack**, choose **Connect**, sign in, then choose **Allow**. It works on web, desktop, and phone.
+- **Run Hackathon** guides organisers from draft through registration, judging and published results.
+- **Join Hackathon** helps participants form teams, publish at their assigned site address and complete the entry card before the deadline.
+- **Judge Hackathon** opens the queue, checks the rubric and records confirmed scores or conflicts.
 
-This local 0.2.13 package contains five hosted Simple Hack skills: `run-hackathon`, `join-hackathon`, `judge-hackathon`, `website-deploy-builder`, and `website-deploy`. Its `.mcp.json` points to `https://simple-hack.app/mcp`. Sign in through the app's trusted connection flow; the same connection covers a person's event roles. A participant selects their current team before publishing its website.
-
-The skills do not ask for sign-in codes, API keys, passwords or passcodes in chat. They cover the hosted organiser, participant, judge, team website and custom event website workflows, including scoped KV, SQLite and raw-file resources. The package contains no credentials.
-
-This ZIP is a local download; no Claude marketplace update or directory approval is claimed. Older marketplace copies are outside this reviewed package. Support: support@simple-host.app.
+Setup and support are available at https://simple-hack.app/get-started and https://simple-hack.app/support.

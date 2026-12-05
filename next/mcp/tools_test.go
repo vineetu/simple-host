@@ -47,56 +47,6 @@ import (
 // uuid is an internal id (people, teams, invitations).
 var uuid = regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
 
-// seen is one route a tool call replayed.
-type seen struct {
-	method, pattern string
-	body            string
-}
-
-// The hint rule (tools.go), as the routes show it.
-func reads(s seen) bool {
-	return s.method == "GET" || s.method == "POST" && (strings.HasSuffix(s.pattern, "/query") || strings.HasSuffix(s.pattern, "/schema"))
-}
-func destroys(s seen) bool {
-	return s.method == "PUT" || archiveLink(s) || s.method == "PATCH" && !bringsBack(s) || s.method == "DELETE" || s.method == "POST" && strings.HasSuffix(s.pattern, "/execute")
-}
-
-// bringsBack: a PATCH that only brings a site back, out of the bin or online.
-func bringsBack(s seen) bool {
-	return s.pattern == "PATCH /v1/sites/{site}" && (s.body == `{"restore":true}` || s.body == `{"offline":false}`)
-}
-
-// archiveLink: a link whose upload publishes a whole site, replacing the live files.
-func archiveLink(s seen) bool {
-	return s.pattern == "POST /v1/sites/{site}/upload-links" && strings.Contains(s.body, `"kind":"archive"`)
-}
-func adds(s seen) bool      { return s.method == "POST" && !reads(s) && !destroys(s) } // a POST that makes something new
-func publishes(s seen) bool { return s.method == "PUT" && s.pattern == "PUT /v1/sites/{site}" }
-func reachesOut(s seen) bool {
-	var body map[string]any
-	json.Unmarshal([]byte(s.body), &body)
-	_, domain := body["domain"]
-	_, short := body["short_name"]
-	_, listed := body["listed"]
-	switch {
-	case s.pattern == "POST /v1/teams/{team}/invites": // an email to any address
-		return true
-	case publishes(s), strings.HasSuffix(s.pattern, "/rules"): // public pages, public data
-		return true
-	case s.pattern == "POST /v1/sites/{site}/upload-links":
-		return body["public"] == true || archiveLink(s)
-	case s.pattern == "PATCH /v1/owners/{owner}":
-		return domain
-	case s.pattern == "PATCH /v1/sites/{site}":
-		_, version := body["live_version"] // an older version's pages become the public ones
-		_, hold := body["taken_down"]      // the operator, on someone else's site
-		return domain || short || listed || version || hold || body["access"] == "open" || bringsBack(s)
-	case s.pattern == "PATCH /v1/admin/people/{id}": // the operator, on someone else's account
-		return true
-	}
-	return false
-}
-
 // Every tool, called on the test service: its structuredContent matches its
 // outputSchema, and its hints follow the rule in tools.go for the routes it
 // really replays (each case runs twice: a write that sends something
@@ -218,14 +168,17 @@ func TestEveryToolsOutputAndHints(t *testing.T) {
 		{zed.Key, "delete_account", nil},
 	}
 
-	type facts struct{ called, readOnly, destructive, openWorld, idempotent bool }
+	type facts struct {
+		called bool
+		testkit.ToolHints
+	}
 	got := map[string]*facts{}
 	for _, tc := range cases {
-		var runs [2][]seen
+		var runs [2][]testkit.ToolRoute
 		for run := range 2 {
 			mcp.Observe(func(method, pattern string, body any) {
 				b, _ := json.Marshal(body)
-				runs[run] = append(runs[run], seen{method, pattern, string(b)})
+				runs[run] = append(runs[run], testkit.ToolRoute{Method: method, Pattern: pattern, Body: string(b)})
 			})
 			res, ok := call(tc.key, "tools/call", map[string]any{"name": tc.name, "arguments": tc.args})
 			mcp.Observe(nil)
@@ -257,25 +210,20 @@ func TestEveryToolsOutputAndHints(t *testing.T) {
 		}
 		f := got[tc.name]
 		if f == nil {
-			f = &facts{readOnly: true, idempotent: true}
+			f = &facts{ToolHints: testkit.ToolHints{ReadOnly: true, Idempotent: true}}
 			got[tc.name] = f
 		}
 		writes := map[string]string{}
 		for _, s := range runs[0] {
 			f.called = true
-			f.readOnly = f.readOnly && reads(s)
-			f.destructive = f.destructive || destroys(s)
-			f.openWorld = f.openWorld || reachesOut(s)
-			if adds(s) || publishes(s) || destroys(s) && s.method == "POST" {
-				f.idempotent = false
-			}
-			if s.method == "PUT" || s.method == "PATCH" || s.method == "DELETE" {
-				writes[s.pattern] = s.body
+			f.Include(testkit.PlatformRouteHints(s))
+			if s.Method == "PUT" || s.Method == "PATCH" || s.Method == "DELETE" {
+				writes[s.Pattern] = s.Body
 			}
 		}
 		for _, s := range runs[1] { // the same write again, with something new in it
-			if w, ok := writes[s.pattern]; ok && w != s.body {
-				f.idempotent = false
+			if w, ok := writes[s.Pattern]; ok && w != s.Body {
+				f.Idempotent = false
 			}
 		}
 	}
@@ -291,12 +239,7 @@ func TestEveryToolsOutputAndHints(t *testing.T) {
 			continue
 		}
 		hints := listed[name]["annotations"].(map[string]any)
-		want := map[string]bool{"readOnlyHint": f.readOnly, "destructiveHint": f.destructive, "openWorldHint": f.openWorld, "idempotentHint": f.idempotent}
-		for hint, w := range want {
-			if g, ok := hints[hint].(bool); !ok || g != w {
-				t.Errorf("%s %s is %v; the rule in tools.go says %v for the routes it calls", name, hint, hints[hint], w)
-			}
-		}
+		f.Check(t, name, hints)
 		if fmt.Sprint(listed[name]["title"]) == "" {
 			t.Errorf("%s has no title", name)
 		}

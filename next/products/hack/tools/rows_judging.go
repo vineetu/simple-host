@@ -12,11 +12,11 @@ func init() {
 
 	handle("hack_get_rubric", Read, "Read the rubric", "The rubric: each criterion with its weight and top points.",
 		in("slug!", slug), out("criteria", list("The criteria, in order.", criterion)), at("GET", E+"/rubric"))
-	handle("hack_set_rubric", Change, "Set the rubric", "Set the rubric. A criterion sent with its id keeps its scores; if the change would delete scores it is refused with how many, so ask, then send confirm.",
+	handle("hack_set_rubric", Destructive, "Set the rubric", "Set the rubric. A criterion sent with its id keeps its scores; if the change would delete scores it is refused with how many, so ask, then send confirm.",
 		in("slug!", slug, "criteria!", list("The criteria, in order (1 to 10).", object("A criterion: id (to keep one), name, description, weight, max_points.")),
 			"confirm", boolean("Delete the scores the change removes.")),
 		out("criteria", list("The criteria after.", criterion)), setRubric)
-	handle("hack_set_judging_settings", Change, "Set judging", "Set any of the mode, judges per team, even out, tie criterion, organisers who judge, when judging closes, and track panels.",
+	handle("hack_set_judging_settings", Destructive|Repeatable, "Set judging", "Set any of the mode, judges per team, even out, tie criterion, organisers who judge, when judging closes, and track panels.",
 		in("slug!", slug,
 			"assignment_mode", enum("every: every judge sees every team; assigned: Assign plans who judges which team.", "every", "assigned"),
 			"judges_per_team", integer("Judges per team for Assign, 1 to 20."),
@@ -29,7 +29,7 @@ func init() {
 			"tie_criterion_id", str("The tie criterion."), "organiser_judges", list("Organisers who judge.", str("An id.")),
 			"judging_ends_at", str("When judging closes."), "panels", list("The panels.", object("judge_id, judge_name, track_id."))),
 		at("PATCH", E+"/judging/settings", "assignment_mode", "judges_per_team", "score_mode", "tie_criterion_id", "organiser_judges", "judging_ends_at", "panels"))
-	handle("hack_assign_judges", Change, "Assign judges", "Plan who judges which team (Assigned mode); previews unless apply is true, or saves hand edits as grid. If scores would stop counting it is refused with how many, so ask, then send confirm.",
+	handle("hack_assign_judges", Destructive|Repeatable, "Assign judges", "Plan who judges which team (Assigned mode); previews unless apply is true, or saves hand edits as grid. If scores would stop counting it is refused with how many, so ask, then send confirm.",
 		in("slug!", slug, "apply", boolean("Apply the plan (default: preview)."), "confirm", boolean("Go ahead though scores stop counting."),
 			"grid", list("Hand edits: the whole grid.", object("judge_id, team_id."))),
 		out("assignments", gridOut, "short", list("Teams with fewer judges than asked.", str("A team id.")),
@@ -40,10 +40,10 @@ func init() {
 			"judges", list("Each judge.", object("judge_id, judge_name, done_count, assigned_count.")),
 			"former_judges", list("People who judge no more; their scores still count.", object("user_id, display_name, counted_teams, assigned_count.")),
 			"conflicts", conflictOut, "progress", object("done and expected scores.")), at("GET", E+"/judging/dashboard"))
-	handle("hack_set_conflict", Change, "Set a conflict", "Declare or remove a conflict with a team: a judge for themselves, an organiser for any judge.",
+	handle("hack_set_conflict", Destructive|Repeatable, "Set a conflict", "Declare or remove a conflict with a team: a judge for themselves, an organiser for any judge.",
 		in("slug!", slug, "team!", team, "on!", boolean("Conflict (true) or none (false)."), "judge", str("Organisers: the judge's id.")),
 		out("conflicts", conflictOut), conflict)
-	handle("hack_delete_former_judge_scores", Destructive, "Delete a former judge's scores", "Delete the scores of someone who judges the event no more. Ask first.",
+	handle("hack_delete_former_judge_scores", Destructive|Repeatable, "Delete a former judge's scores", "Delete the scores of someone who judges the event no more. Ask first.",
 		in("slug!", slug, "user!", str("The former judge's id, from the dashboard.")), out("deleted", integer("Scores deleted.")),
 		at("DELETE", E+"/judging/former-judges/{user}"))
 	handle("hack_get_judge_queue", Read, "My judging", "The teams you score now with their cards and sites, the teams on your list, your scores and your conflicts.",
@@ -52,7 +52,7 @@ func init() {
 			"scores", list("Your scores.", object("team_id, scores, comment, complete.")), "conflicts", conflictOut,
 			"assignment_mode", str("every or assigned."), "scoring_open", boolean("Scoring is open (Judging)."),
 			"scored", integer("Teams scored in full."), "left", integer("Teams left.")), at("GET", E+"/judge/queue"))
-	handle("hack_score_team", Change, "Score a team", "Save your whole points per criterion and a comment for one team, during Judging.",
+	handle("hack_score_team", Destructive, "Score a team", "Save your whole points per criterion and a comment for one team, during Judging.",
 		in("slug!", slug, "team!", team, "points", object("Criterion id to whole points (0 to its top)."), "comment", str("A comment for the team, shown without your name.")),
 		out("team_id", str("The team."), "scores", list("Your points.", object("criterion_id, points.")), "comment", str("Your comment."),
 			"complete", boolean("Every criterion is scored.")), score)

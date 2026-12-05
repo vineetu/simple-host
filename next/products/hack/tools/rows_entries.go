@@ -22,19 +22,19 @@ func init() {
 		"site", object("The team site: exists, live_version."), "refusal", str("Why it cannot change, when it cannot."))
 	handle("hack_get_entry", Read, "Read my team's entry", "Your team's summary card, the entry rules, what is missing, and its status.",
 		in("slug!", slug), entry, at("GET", E+"/entry"))
-	handle("hack_update_entry", Change, "Change my team's entry", "Fill or change your team's card and screenshot, until the deadline. There is no submit: the entry is what is there at the deadline.",
+	handle("hack_update_entry", Destructive|External, "Change my team's entry", "Fill or change your team's card and screenshot, until the deadline. There is no submit: the entry is what is there at the deadline.",
 		in("slug!", slug, "card", cardIn, "screenshot_base64", str("A PNG, JPEG or WebP screenshot of at most 2 MB, as base64.")), entry, updateEntry)
 	handle("hack_get_entries", Read, "List entries", "Organisers: every entry with its status (ready, missing, incomplete, excluded), the counts and the entry rules.",
 		in("slug!", slug), out("entries", list("Entries.", object("An entry: team, the card, status, missing, excluded, deadline.")),
 			"counts", object("How many entries have each status."), "rules", rules), at("GET", E+"/entries"))
-	handle("hack_set_entry_rules", Change, "Set entry rules", "Organisers: set items as required, optional, off or one_of. Run with dry_run first to see which teams a tighter rule affects.",
+	handle("hack_set_entry_rules", Destructive|Repeatable, "Set entry rules", "Organisers: set items as required, optional, off or one_of. Run with dry_run first to see which teams a tighter rule affects.",
 		in("slug!", slug, "fields!", object("Item name to required, optional, off or one_of (one_of: video_url, site, code_url, screenshot)."),
 			"dry_run", boolean("Only show which teams it affects; save nothing.")),
 		out("rules", rules, "affected", list("Teams the change leaves short of an item.", str("A team.")), "saved", boolean("Saved.")), setRules)
-	handle("hack_set_entry_excluded", Change, "Exclude an entry", "Organisers: take a team's entry out of judging, or put it back.",
+	handle("hack_set_entry_excluded", Destructive|External|Repeatable, "Exclude an entry", "Organisers: take a team's entry out of judging, or put it back.",
 		in("slug!", slug, "team!", team, "excluded!", boolean("Out (true) or back in (false).")),
 		out("team", str("The team."), "excluded", boolean("After.")), exclude)
-	handle("hack_set_team_deadline", Change, "Give a team more time", "Organisers: set one team's own deadline; empty gives it the event's again. Extra time ends when Judging starts.",
+	handle("hack_set_team_deadline", Destructive|Repeatable, "Give a team more time", "Organisers: set one team's own deadline; empty gives it the event's again. Extra time ends when Judging starts.",
 		in("slug!", slug, "team!", team, "deadline", str("The new time, RFC 3339; empty for the event's.")),
 		out("team", str("The team."), "deadline", str("The team's deadline after."), "extended", boolean("It has its own deadline.")),
 		at("PUT", E+"/teams/{team}/deadline", "deadline"))

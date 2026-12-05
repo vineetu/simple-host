@@ -1,8 +1,8 @@
 {
   "name": "simple-hack",
   "displayName": "Simple Hack",
-  "version": "0.2.13",
-  "description": "Hackathons, now for everyone. Organise events and judging on simple-hack.app; participants describe their idea and AI builds their team site. No coding needed.",
+  "version": "0.3.0",
+  "description": "Run hackathons on Simple Hack. Organise events, build a team website and entry before the deadline, or judge projects against the rubric.",
   "author": {
     "name": "Vineet Sriram",
     "url": "https://simple-hack.app/"
@@ -18,7 +18,7 @@
     "mcp"
   ],
   "icon": "./.claude-plugin/icon.png",
-  "privacyPolicyUrl": "https://simple-hack.app/privacy.html",
-  "termsOfServiceUrl": "https://simple-hack.app/terms.html",
-  "supportUrl": "https://simple-hack.app/support.html"
+  "privacyPolicyUrl": "https://simple-hack.app/privacy",
+  "termsOfServiceUrl": "https://simple-hack.app/terms",
+  "supportUrl": "https://simple-hack.app/support"
 }

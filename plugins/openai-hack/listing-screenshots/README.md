@@ -1,6 +1,4 @@
-Listing images for the website and the demo recording, not for the plugin package: the
-portal accepts screenshots only when the MCP server returns UI (`screenshots_not_allowed`),
-and Simple Hack returns none to ChatGPT. Each is 1280 by 800, light theme.
+Historical website screenshots from the previous program. The current connector has separate organiser and judge screens in chat. These images are excluded from the plugin ZIP.
 
 - event-page.png: the public page of Harbour Build Day (`/e/harbour-build-day`), signed out.
 - organiser-overview.png: the organiser's Home for that event (`/e/harbour-build-day/manage?s=overview`).

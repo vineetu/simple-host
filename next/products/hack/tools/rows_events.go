@@ -25,15 +25,15 @@ func init() {
 			"checklist", object("The checklist: items with their state, and next."), "organiser", object("Organisers: join and judge links, counts."),
 			"progress", object("Participants: the entry's steps.")),
 		at("GET", E), eventLinkFields...)
-	handle("hack_update_event", Change, "Change an event", "Change the event's title, dates, time zone, entry deadline (\"now\" closes entries now) or settings.",
+	handle("hack_update_event", Destructive|External, "Change an event", "Change the event's title, dates, time zone, entry deadline (\"now\" closes entries now) or settings.",
 		in("slug!", slug, "changes!", object("The fields to change, by the names hack_get_event shows (title, starts_at, submission_deadline, about, applications_open ...).")),
 		out("event", object("The event after.")), patchEvent, eventLinkFields...)
-	handle("hack_set_event_stage", Change, "Move the event's stage", "Move the event one stage forward, or back one stage until it has ended. Starting judging freezes every team.",
+	handle("hack_set_event_stage", Destructive|External|Repeatable, "Move the event's stage", "Move the event one stage forward, or back one stage until it has ended. Starting judging freezes every team.",
 		in("slug!", slug, "stage!", enum("The stage to move to.", "draft", "open", "building", "judging", "results", "archived")),
 		out("stage", str("The new stage."), "next_step", object("The next step after.")), at("POST", E+"/stage", "stage"), eventLinkFields...)
-	handle("hack_delete_event", Destructive, "Delete an event", "Delete the event, its teams, entries and sites, for good. Ask first.",
+	handle("hack_delete_event", Destructive|Repeatable, "Delete an event", "Delete the event, its teams, entries and sites, for good. Ask first.",
 		in("slug!", slug), out("deleted", boolean("Done."), "slug", str("The event.")), at("DELETE", E))
-	handle("hack_take_down_event", Destructive, "Take an event down", "Operator only: take the whole event down (page, links, team sites) with a reason, or restore it.",
+	handle("hack_take_down_event", Destructive|External, "Take an event down", "Operator only: take the whole event down (page, links, team sites) with a reason, or restore it.",
 		in("slug!", slug, "on!", boolean("Take down (true) or restore (false)."), "reason", str("Why.")),
 		out("slug", str("The event."), "taken_down", boolean("Its state after."), "reason", str("The reason given.")),
 		at("PUT", E+"/takedown", "on", "reason"))

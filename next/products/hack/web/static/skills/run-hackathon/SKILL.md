@@ -1,12 +1,13 @@
 ---
 name: run-hackathon
 description: "Organise a hackathon on simple-hack.app, from the draft event and its rubric through teams, judging and published results."
+metadata:
+  version: "0.28.0"
 ---
 
 # Run a hackathon on Simple Hack
 
-Needs the Simple Hack connector, `https://simple-hack.app/mcp`. In ChatGPT, open Plugins and choose **Add custom MCP server**, then paste that address. In Claude, open **Settings** and **Connectors**, find **Simple Hack** in **Browse connectors** and choose **Connect**. The person signs in in that window and chooses **Allow**. Never ask for or handle a sign-in code, key, password or passcode in chat. Your role is checked on every call. Use the slugs, ids and addresses the tools return. Never guess them.
-If your app does not list a tool, `find_tools` takes the job and `run_tool` runs what it finds.
+Connect Simple Hack at `https://simple-hack.app/mcp`. The person signs in and approves access in the connection window. Keep keys, sign-in codes, passwords and passcodes out of chat. For setup, use https://simple-hack.app/get-started. Use the event, team and criterion identifiers returned by the connector.
 
 People who are not programmers take part. Each team describes an idea and its AI builds the team's website. Judges score it against your rubric.
 
@@ -14,12 +15,12 @@ Start with `hack_list_events`, then `hack_get_event`. It returns the stage, what
 
 ## Set up
 
-1. Ask for the event name, dates and time zone. Create a draft with `hack_create_event`. A taken name is refused with a free one to offer.
-2. Set the words and the deadline with `hack_update_event` (title, dates, `about`, `rules`, `prizes`, the entry deadline. `"now"` closes entries now). Add sponsors, FAQ and schedule with `hack_set_content`, tracks with `hack_set_tracks`, an icon with `hack_set_event_icon`. Read before you replace a list.
-3. Sign-up: `hack_set_registration` sets your own questions, approval, and whether new people are accepted. There are no built-in city, age or gender fields. One link is for everyone: `hack_regenerate_code` makes a new join or judge link and the old one stops. `hack_set_directory_listing` shows the event in Find a hackathon and opens public sign-up. `hack_get_directory` shows what is listed.
+1. Agree on a title and address name (slug). Call `hack_create_event` with `title` and `slug`. Include dates and time zone if supplied. The result gives the draft address and stage. Read `hack_get_event` for its organiser links. A taken name is refused with a free one to offer.
+2. Pass fields in the `changes` object of `hack_update_event`. Setting `submission_deadline` to `"now"` closes entries immediately. Add sponsors, FAQ and schedule with `hack_set_content`, tracks with `hack_set_tracks`, an icon with `hack_set_event_icon`. Read before you replace a list.
+3. Sign-up: `hack_set_registration` sets up to eight questions, approval, and whether new people are accepted. There are no built-in city, age or gender fields. One link is for everyone: `hack_regenerate_code` makes a new join or judge link and the old one stops. `hack_set_directory_listing` shows the event in Find a hackathon and opens public sign-up. `hack_get_directory` shows what is listed.
 4. Entry rules: `hack_set_entry_rules` sets each item (video, site, code, screenshot) as required, optional, off or one_of. Run with `dry_run` first and say which teams a tighter rule affects. Rules lock at the deadline.
 5. Write the rubric with `hack_get_rubric` and `hack_set_rubric`. Set the judging mode and the tie criterion with `hack_set_judging_settings`.
-6. Invite co-organisers by email with `hack_invite_organiser`. They accept in Your events. All organisers are equal. `hack_remove_organiser` removes one. The last stays.
+6. Invite co-organisers by email with `hack_invite_organiser`. They accept in Your events or with `hack_accept_link` using kind `organiser` and their invitation id. All organisers are equal. `hack_remove_organiser` removes one. The last stays.
 
 Events move through Draft, Sign-up open, Building, Judging, Results and Ended. `hack_set_event_stage` moves one step either way until the event has ended, and Ended is final. Starting Judging freezes every team. There is no Submit button and no "Entries closed" stage, so an entry is whatever is there at the team's deadline.
 
@@ -29,15 +30,15 @@ Events move through Draft, Sign-up open, Building, Judging, Results and Ended. `
 
 **Teams.** `hack_get_teams` lists every team. People join a team by its link or by a request the team accepts. There are no team admins and no emailed invitations. You can `hack_update_team` (name, note, track, lock), `hack_move_member`, `hack_remove_from_team`, `hack_new_team_link` and `hack_delete_team`. `hack_fill_teams` places people who are looking for a team: preview first, confirm, then `apply`.
 
-**Entries and time.** `hack_get_entries` shows each entry as ready, missing, incomplete or excluded. An incomplete entry is still judged. `hack_set_entry_excluded` takes it out after you confirm. `hack_set_team_deadline` gives one team extra time, and an empty value gives back the event's. Extra time ends once Judging has begun. A team's website stops taking changes at its deadline. `hack_take_down_team_site` takes a site down for bad content, with a reason. Ask first.
+**Entries and time.** `hack_get_entries` shows each entry as ready, missing, incomplete or excluded. An incomplete entry is still judged. `hack_set_entry_excluded` takes it out after you confirm. `hack_set_team_deadline` gives one team extra time, and an empty value gives back the event's. Extra time ends once Judging has begun. Teams publish during Building until their deadline. Team sites are frozen during sign-up and once Judging starts. `hack_take_down_team_site` takes a site down for bad content, with a reason. Ask first.
 
 **Talking.** `hack_post_announcement` posts to everyone. `email_participants` also emails people with email updates on. Ask before emailing. `hack_edit_announcement` does not email again. `hack_delete_announcement` removes one. Each team has one thread with the organisers: `hack_get_team_messages` reads it and `hack_message_team` writes to one or more teams. Reminders are fixed: teams 24 hours and 1 hour before their deadline if something required is missing, and judges 24 hours before judging ends. Choose no times. `hack_set_reminders` turns them off or on for the event.
 
-**The event website.** The built-in page needs nothing. For your own page, use `hack_get_event` for the site name and publish with `publish_site`, giving that site and the event as owner. Switch with `hack_set_event_website_mode`. The built-in page keeps your files. Use the address `publish_site` returns, and never write one yourself.
+**The event website.** The built-in page needs nothing. For your own page, use the `organiser.website_site` from `hack_get_event` for the site name and publish with `publish_site`, giving that site and the event as owner. Switch with `hack_set_event_website_mode`. The built-in page keeps your files. Use the address `publish_site` returns, and never write one yourself.
 
 ## Judging and results
 
-`hack_assign_judges` plans who judges which team: preview, confirm, then `apply`, or send hand edits as `grid`. It refuses if scores would stop counting and says how many. Set track panels in `hack_set_judging_settings`. `hack_set_conflict` declares a conflict for any judge. `hack_get_judging_dashboard` shows progress with no totals. Moving to Judging notifies every judge. Set `judging_ends_at` so they get a reminder. To judge yourself, tick `organiser_judges` and use `judge-hackathon`.
+`hack_assign_judges` plans who judges which team: preview, confirm, then `apply`, or send hand edits as `grid`. It refuses if scores would stop counting and says how many. Set track panels in `hack_set_judging_settings`. `hack_set_conflict` declares a conflict for any judge. `hack_get_judging_dashboard` shows progress with no totals. Moving to Judging notifies every judge. Set `judging_ends_at` so they get a reminder. To judge yourself, include your organiser id in `organiser_judges` and use `judge-hackathon`.
 
 From Judging on, `hack_list_submissions` shows every team's card and site, with no scores. People's choice is open to anyone signed in during Judging: `hack_set_peoples_choice` turns it on or off, and `hack_get_voting` shows the ballot. The count is hidden until you publish.
 

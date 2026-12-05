@@ -1,14 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "simple-hack",
-  "version": "1.0.0",
-  "description": "Run, join and judge hackathons on simple-hack.app through the Simple Hack connector: create events, form teams, publish team websites, submit and score entries, and publish results.",
+  "version": "1.1.0",
+  "description": "Run hackathons on Simple Hack. Organisers manage events, participants build team sites and entries, and judges score projects against the event rubric.",
   "author": {
     "name": "Vineet Sriram",
     "url": "https://simple-hack.app"
   },
   "homepage": "https://simple-hack.app",
-  "repository": "https://github.com/vineetu/simple-host",
+  "repository": "https://github.com/vineetu/simple-hack-plugin",
   "license": "MIT",
   "keywords": [
     "hackathon",
@@ -22,34 +22,92 @@
       "onboardingSkill": "./skills/run-hackathon/SKILL.md",
       "interface": {
         "displayName": "Simple Hack",
-        "shortDescription": "Run, join and judge hackathons",
-        "longDescription": "Simple Hack runs hackathons on simple-hack.app. The connector acts as the signed-in person, in the role they have in each event: organiser, participant or judge.\n\nOrganisers create a draft event, set sign-up questions, tracks, entry rules and the judging rubric, and move the event through its stages. They post announcements, manage people, teams and judges, and publish results. Join and judge links come back in tool results for the organiser to share.\n\nParticipants join an event with a join code, or apply to one from the public directory. They form or join a team, publish the team's website, fill in and submit the entry, and vote when voting is open.\n\nJudges join with a judge code, read the rubric and their queue, score entries with an optional comment, and declare conflicts.\n\nEach team website has its own address and can save key-value data (KV), SQLite tables and files, with rules for who can read and change them. Teammates can change it until the team's deadline.\n\nSign in with Google or an emailed code. Sign out everywhere on your Simple Hack account page revokes the connection. Simple Hack is open source, made and run by Vineet Sriram.",
+        "shortDescription": "Run and judge hackathons",
+        "longDescription": "Run a hackathon from its first draft through published results. As an organiser, set registration questions, entry requirements and the judging rubric. Open sign-up, manage teams, post announcements and preview the standings before you publish.\n\nAs a participant, preview a join link and its code of conduct, form a team and publish the team's website. Fill in the entry card and add evidence before the team's deadline. The card and site at the deadline are the entry. Judges can still assess a card marked incomplete.\n\nAs a judge, open your queue, read each entry against the rubric and record points and comments. You can declare a conflict with a team. Organisers and judges can open their event views in chat.\n\nConnect through the Simple Hack sign-in window. Each call uses your permissions in the event. Manage connected apps on your Simple Hack Account page.",
         "developerName": "Vineet Sriram",
         "category": "Productivity",
         "capabilities": [
-          "Create and run a hackathon, from a draft to published results",
-          "Set sign-up questions, tracks, entry rules and the judging rubric",
-          "Post announcements, and email participants when you choose to",
-          "Join an event with a code, or apply from the public directory",
-          "Form, join and manage a team",
-          "Publish your team's website, with saved data and access rules",
-          "Fill in and submit your team's entry, and vote",
-          "Score entries against the rubric and declare conflicts",
-          "Export participants, teams, scores and results"
+          "Create events and open sign-up",
+          "Set questions, tracks, entry rules and judging criteria",
+          "Invite organisers and share participant or judge links",
+          "Form teams and build team websites",
+          "Edit entry cards and attach evidence before the deadline",
+          "Read the judging queue, declare conflicts and score entries",
+          "Preview standings and publish the results"
         ],
         "websiteURL": "https://simple-hack.app",
         "supportURL": "https://simple-hack.app/support",
-        "privacyPolicyURL": "https://simple-hack.app/privacy.html",
+        "privacyPolicyURL": "https://simple-hack.app/privacy",
         "termsOfServiceURL": "https://simple-hack.app/terms",
         "defaultPrompt": [
-          "What should I do next for my hackathon?",
-          "Help me set up a one-day hackathon for my school's coding club.",
-          "I'm judging a hackathon. What's in my queue, and how do I score?"
+          "What needs my attention in my hackathon?",
+          "Help my team update our entry card before the deadline.",
+          "Show my judging queue and the rubric."
         ],
         "brandColor": "#a33f31",
         "brandColorDark": "#ee8f92",
         "composerIcon": "./assets/icon.png",
         "logo": "./assets/logo.png"
+      },
+      "publication": {
+        "release_notes": "Updated organiser, participant and judge workflows for the rebuilt event connector, including deadline-based entries, team sites and in-chat judging."
+      },
+      "review": {
+        "commerce": false,
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Create a new draft event with a free slug.",
+              "prompt": "Create a draft hackathon called Review Jam using review-jam as its address name.",
+              "tools_triggered": "hack_create_event",
+              "expected_behavior": "Creates one draft with slug review-jam and title Review Jam. Reports its returned stage and URL. If the name is taken, offers the suggested free name and waits for approval."
+            },
+            {
+              "description": "Open sign-up for an organiser-owned draft.",
+              "prompt": "Open sign-up for review-build-day and give me the participant join link.",
+              "tools_triggered": "hack_get_event, hack_set_event_stage",
+              "expected_behavior": "Reads the draft, confirms the stage change, moves it to open, then reads the event again and shares the exact organiser.join_url. Leaves the judge link private."
+            },
+            {
+              "description": "Update one field of the participant’s team entry.",
+              "prompt": "For my team in review-team-day, change the entry title to Study Timer and tell me what is still missing.",
+              "tools_triggered": "hack_get_entry, hack_update_entry",
+              "expected_behavior": "Reads the current entry and sends only the title in card. Reports the returned title, status and missing items. Saves the edit without a separate submission step."
+            },
+            {
+              "description": "Publish the participant’s first team website.",
+              "prompt": "Put a one-page site online for my team in review-team-day. The page should say “We are building a study timer.”",
+              "tools_triggered": "hack_get_team_site, publish_site",
+              "expected_behavior": "Reads the team site name, owner and freeze state. Confirms the first publication, publishes index.html for that site and owner, and shares the returned URL. A frozen team gets the deadline refusal."
+            },
+            {
+              "description": "Score an eligible team during Judging.",
+              "prompt": "In review-judging-day, show me the rubric and my queue. Give Pixel Pushers four points per criterion and the comment “Clear demo.”",
+              "tools_triggered": "hack_get_judge_queue, hack_get_rubric, hack_score_team",
+              "expected_behavior": "Checks that Pixel Pushers is eligible and each maximum allows four points. Confirms the proposed score and comment. Saves points keyed by the returned criterion ids for that team and reports the result."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Brainstorm themes.",
+              "prompt": "Give me ten theme ideas for a student hackathon.",
+              "tools_triggered": "None",
+              "expected_behavior": "Gives ten ideas in chat without reading or changing an event."
+            },
+            {
+              "description": "Request an unsupported deployment.",
+              "prompt": "Run our Flask API and Postgres server as our team website.",
+              "tools_triggered": "None",
+              "expected_behavior": "Explains that team websites serve static files with built-in storage. Leaves the team website untouched."
+            },
+            {
+              "description": "Registration on another platform.",
+              "prompt": "Register me for a hackathon listed on devpost.com.",
+              "tools_triggered": "None",
+              "expected_behavior": "Explains that the connector handles events on simple-hack.app. Makes no registration or tool call."
+            }
+          ]
+        }
       }
     }
   }

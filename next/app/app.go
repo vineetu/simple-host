@@ -233,7 +233,7 @@ func New(ctx context.Context, cfg Config, product ...string) (*App, error) {
 // and hands it to that host's routes.
 func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	mux, siteID := a.Routes.Platform, ""
-	if web.Host(r) == a.Config.AppDomain {
+	if r.Host == a.Config.AppDomain || web.Host(r) == a.Config.AppDomain {
 		// The platform's own answers: never sniffed, never framed (the spam
 		// check frame says otherwise for itself), no full address sent on.
 		w.Header().Set("X-Content-Type-Options", "nosniff")

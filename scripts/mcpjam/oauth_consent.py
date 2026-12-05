@@ -2,12 +2,12 @@
 """Run an interactive `mcpjam oauth ...` command and approve its consent page
 as the fixture's test account, the way the page's own script does.
 
-Usage: BASE=https://localhost:18443 SH_TEST_KEY=... oauth_consent.py <mcpjam command with --print-url>
+Usage: BASE=https://localhost:18443 FIX=/path/to/fixture oauth_consent.py <mcpjam command with --print-url>
 """
-import json, os, re, ssl, subprocess, sys, threading, urllib.parse, urllib.request
+import os, re, ssl, subprocess, sys, threading, urllib.parse, urllib.request
 
 BASE = os.environ["BASE"]
-KEY = os.environ["SH_TEST_KEY"]
+SESSION = open(os.path.join(os.environ["FIX"], "session")).read().strip()
 ctx = ssl.create_default_context(cafile=os.environ.get("NODE_EXTRA_CA_CERTS"))
 
 
@@ -32,12 +32,21 @@ for line in proc.stderr:
 if not url:
     proc.wait(timeout=300)
     sys.exit("oauth_consent: the command printed no consent URL")
-page = opener.open(url, timeout=30).read().decode()
-csrf = json.loads(re.search(r'id="connect-data">(.*?)</script>', page, re.S).group(1))["csrf"]
-body = json.dumps({"query": urllib.parse.urlparse(url).query, "csrf": csrf, "decision": "allow"}).encode()
-decision = urllib.request.Request(BASE + "/oauth/authorize/decision", data=body, method="POST", headers={
-    "Content-Type": "application/json", "X-API-Key": KEY, "Origin": BASE, "Sec-Fetch-Site": "same-origin"})
-redirect_to = json.loads(opener.open(decision, timeout=30).read())["redirect_to"]
+headers = {"Cookie": "__Host-sh_session=" + SESSION}
+page = opener.open(urllib.request.Request(url, headers=headers), timeout=30).read().decode()
+if 'name="decision"' not in page:
+    sys.exit("oauth_consent: expected the signed-in approval form")
+query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+query["decision"] = ["approve"]
+decision = urllib.request.Request(url.split("?")[0], data=urllib.parse.urlencode(query, doseq=True).encode(),
+                                  headers={**headers, "Origin": BASE})
+try:
+    opener.open(decision, timeout=30)
+    sys.exit("oauth_consent: expected a redirect")
+except urllib.error.HTTPError as err:
+    if err.code != 302:
+        raise
+    redirect_to = err.headers["Location"]
 # The callback is the CLI's own loopback listener.
 try:
     urllib.request.urlopen(redirect_to, timeout=30).read()

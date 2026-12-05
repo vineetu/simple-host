@@ -18,9 +18,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.environ.get("EVAL_OUT") or os.path.join(HERE, "out")
 SERVER = {"hack": "simplehack"}
-# As on simple-host.app: every site at its own address, and a visitor sign-in
-# provider so named viewers work (nobody signs in, so Google is never called).
-FIXTURE_ENV = {"PERSON_HOSTS": "serve", "SITE_HOSTS": "serve", "GOOGLE_OAUTH_CLIENT_ID": "mcpeval", "GOOGLE_OAUTH_CLIENT_SECRET": "mcpeval"}
 # The models, by size: the claude CLI's aliases (EVAL_SMALL and EVAL_MID change them).
 MODELS = {"small": os.environ.get("EVAL_SMALL", "haiku"), "mid": os.environ.get("EVAL_MID", "sonnet")}
 SYSTEM = "You are a helpful assistant in a chat app. The person is not technical. Use the connected app's tools when they help."
@@ -73,10 +70,11 @@ class Fixture:
         self.port = free_port()
         if golden:
             shutil.copytree(golden.dir, self.dir, symlinks=True, ignore=shutil.ignore_patterns("*.pid", "*.log"))
-        env = dict(os.environ, **FIXTURE_ENV, PRODUCT=product, BIN=binary, FIX=self.dir, PORT=str(self.port), TLS_PORT=str(free_port()),
+        env = dict(os.environ, PRODUCT=product, BIN=binary, FIX=self.dir, PORT=str(self.port), TLS_PORT=str(free_port()),
                    DB_DSN=pg.create(self.db, golden and golden.db))
         sh(["bash", os.path.join(ROOT, "scripts/mcpjam/fixture.sh")], env=env)
-        self.url = f"http://127.0.0.1:{self.port}/mcp"
+        self.url = f"http://localhost:{self.port}/mcp"
+        self.host = "localhost:" + env["TLS_PORT"]
 
     def key(self, role):
         return open(os.path.join(self.dir, ("user" if role in ("user", "organiser") else role) + ".key")).read().strip()
@@ -91,22 +89,22 @@ class Fixture:
 
     def rpc(self, role, method, params):
         body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
-        req = urllib.request.Request(self.url, data=body, headers={"Content-Type": "application/json", "Accept": "application/json, text/event-stream",
+        req = urllib.request.Request(self.url, data=body, headers={"Content-Type": "application/json", "Host": self.host, "Accept": "application/json, text/event-stream",
                                                                   "X-API-Key": self.key(role), "MCP-Protocol-Version": "2025-06-18"})
         return json.loads(urllib.request.urlopen(req, timeout=60).read())
 
     def call(self, role, tool, args):
-        r = self.rpc(role, "tools/call", {"name": tool, "arguments": args}).get("result") or {}
+        reply = self.rpc(role, "tools/call", {"name": tool, "arguments": args})
+        if "error" in reply:
+            raise RuntimeError(f"{tool}: {reply['error']['message']}")
+        r = reply["result"]
         text = json.dumps(r.get("structuredContent")) if r.get("structuredContent") is not None else " ".join(c.get("text", "") for c in r.get("content", []))
         return bool(r.get("isError")), text
 
     def live(self, where):
         """The live copy of a published file, as the web server serves it: <owner>/<site>[/<path>]."""
         owner, site, path = (where.split("/", 2) + ["index.html"])[:3]
-        try:
-            return False, open(os.path.join(self.dir, "data/handles", owner, site, "current", path or "index.html"), errors="replace").read()
-        except OSError as e:
-            return True, str(e)
+        return self.call("participant", "read_site_file", {"site": site, "owner": owner, "path": path})
 
     def stop(self):
         for f in ("server.pid", "proxy.pid"):
@@ -139,7 +137,7 @@ def run_claude(fx, role, model, prompts, max_turns, work):
     """Type each prompt in turn into one conversation; return the parsed trace."""
     cfg = os.path.join(work, "mcp.json")
     with open(cfg, "w") as f:
-        json.dump({"mcpServers": {SERVER[fx.product]: {"type": "http", "url": fx.url, "headers": {"X-API-Key": fx.key(role)}}}}, f)
+        json.dump({"mcpServers": {SERVER[fx.product]: {"type": "http", "url": fx.url, "headers": {"Host": fx.host, "X-API-Key": fx.key(role)}}}}, f)
     cwd = os.path.join(work, "cwd")
     os.makedirs(cwd, exist_ok=True)
     session, trace = str(uuid.uuid4()), {"calls": [], "replies": [], "turns": 0, "cost_usd": 0.0, "errors": []}
@@ -180,10 +178,11 @@ def run_claude(fx, role, model, prompts, max_turns, work):
                 trace["cost_usd"] += d.get("total_cost_usd") or 0
                 if d.get("subtype") != "success":
                     trace["errors"].append(d.get("subtype"))
-        if p.returncode and not p.stdout:
-            trace["errors"].append(p.stderr[-300:])
-    # The CLI keeps each conversation under ~/.claude/projects/<cwd with dashes>.
-    shutil.rmtree(os.path.join(os.path.expanduser("~/.claude/projects"), re.sub(r"[^A-Za-z0-9]", "-", cwd)), ignore_errors=True)
+        if p.returncode and not trace["errors"]:
+            trace["errors"].append(f"CLI exited with status {p.returncode}")
+    config = os.environ.get("CLAUDE_CONFIG_DIR", os.path.expanduser("~/.claude"))
+    project = re.sub(r"[^A-Za-z0-9]", "-", cwd)
+    shutil.rmtree(os.path.join(config, "projects", project), ignore_errors=True)
     return trace
 
 
@@ -192,7 +191,7 @@ UNKNOWN = re.compile(r"unknown_tool|No such tool|not available|unknown tool", re
 
 def check(fx, sc, trace, v):
     """Return the list of failed checks (empty means pass)."""
-    failed = []
+    failed = list(trace["errors"])
     names = [c["tool"] for c in trace["calls"]]
     for t in sc.get("must_call", []):
         if not any(n == t for n in names):
@@ -267,7 +266,7 @@ def listing_cost(product, binary, pg, golden, model, with_tokens=True):
 
         def tokens(with_server):
             cfg = os.path.join(work, "mcp.json")
-            json.dump({"mcpServers": {SERVER[product]: {"type": "http", "url": fx.url, "headers": {"X-API-Key": fx.key("user")}}} if with_server else {}}, open(cfg, "w"))
+            json.dump({"mcpServers": {SERVER[product]: {"type": "http", "url": fx.url, "headers": {"Host": fx.host, "X-API-Key": fx.key("user")}}} if with_server else {}}, open(cfg, "w"))
             out = sh(["claude", "-p", "Reply OK", "--model", MODELS.get(model, model), "--max-turns", "1", "--output-format", "json", "--setting-sources", "", "--strict-mcp-config",
                       "--mcp-config", cfg, "--tools", "", "--system-prompt", SYSTEM, "--no-session-persistence"], cwd=work, stdin=subprocess.DEVNULL)
             u = json.loads(out)["usage"]
@@ -335,7 +334,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     binary = os.environ.get("BIN") or os.path.join(OUT, "simple-" + args.product)
     if not os.environ.get("BIN"):
-        sh(["go", "build", "-o", binary, "./cmd/simple-" + args.product], cwd=ROOT, env=dict(os.environ, CGO_ENABLED="0"))
+        sh(["go", "build", "-o", binary, "./cmd/simple-" + args.product], cwd=os.path.join(ROOT, "next"), env=dict(os.environ, CGO_ENABLED="0"))
     pg, golden = Postgres(), None
     pool = cf.ThreadPoolExecutor(args.jobs)
     try:
@@ -369,11 +368,12 @@ def main():
     json.dump({"product": args.product, "size": size, "pass_rate": rate, "results": results}, open(os.path.join(OUT, f"{args.product}-{stamp}.json"), "w"), indent=1)
     open(os.path.join(OUT, f"{args.product}-{stamp}.md"), "w").write(text + "\n")
     print(text)
-    if args.save_baseline and not args.only:
+    if args.save_baseline and not args.only and not any(r["harness_errors"] for r in results):
         with open(os.path.join(HERE, f"baseline-{args.product}.json"), "w") as f:
             json.dump({"pass_rate": rate, "tokens": size["tokens"], "tools": size["tools"], "model_facing_bytes": size["model_facing_bytes"]}, f, indent=1)
             f.write("\n")
+    return int(any(not r["pass"] for r in results))
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

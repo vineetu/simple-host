@@ -1,20 +1,20 @@
 #!/bin/bash
 # Publish the Simple Hack Claude plugin to the standalone repo github.com/vineetu/simple-hack-plugin,
 # which is what the Claude plugin directory lists. Run after a hack-toolkit release
-# (after python3 products/hack/webassets/hack-toolkit/build.py). Keeps that repo's README.md, LICENSE and
+# (after bash scripts/build-openai-plugin.sh hack). Keeps that repo's README.md, LICENSE and
 # .claude-plugin/marketplace.json; replaces the skills, .mcp.json, plugin.json and icon from
-# products/hack/webassets/hack-toolkit/; bumps the marketplace version. DRY_RUN=1 shows the change;
+# the rebuilt service and hack-toolkit metadata. Bumps the marketplace version. DRY_RUN=1 shows the change;
 # REPO=<path or URL> clones another target.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 KIT="$ROOT/products/hack/webassets/hack-toolkit"
-SKILLS="run-hackathon join-hackathon judge-hackathon website-deploy website-deploy-builder"
+SKILLS="$ROOT/next/products/hack/web/static/skills"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 git clone -q "${REPO:-https://github.com/vineetu/simple-hack-plugin.git}" "$TMP/repo"
 cd "$TMP/repo"
 rm -rf skills .mcp.json .claude-plugin/plugin.json .claude-plugin/icon.png
 mkdir -p skills
-for s in $SKILLS; do cp -R "$KIT/skills/$s" skills/; done
+cp -R "$SKILLS/." skills/
 cp "$KIT/metadata/claude-mcp.json" .mcp.json
 cp "$KIT/metadata/claude-plugin.json" .claude-plugin/plugin.json
 cp "$KIT/metadata/claude-icon.png" .claude-plugin/icon.png

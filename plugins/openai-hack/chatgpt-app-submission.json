@@ -3,1315 +3,1490 @@
   "schema_version": 1,
   "app_info": {
     "display_name": "Simple Hack",
-    "subtitle": "Run, join and judge hackathons",
-    "description": "Simple Hack runs hackathons on simple-hack.app. The connector acts as the signed-in person, in the role they have in each event: organiser, participant or judge.\n\nOrganisers create a draft event, set sign-up questions, tracks, entry rules and the judging rubric, and move the event through its stages. They post announcements, manage people, teams and judges, and publish results. Join and judge links come back in tool results for the organiser to share.\n\nParticipants join an event with a join code, or apply to one from the public directory. They form or join a team, publish the team's website, fill in and submit the entry, and vote when voting is open.\n\nJudges join with a judge code, read the rubric and their queue, score entries with an optional comment, and declare conflicts.\n\nEach team website has its own address and can save key-value data (KV), SQLite tables and files, with rules for who can read and change them. Teammates can change it until the team's deadline.\n\nSign in with Google or an emailed code. Sign out everywhere on your Simple Hack account page revokes the connection. Simple Hack is open source, made and run by Vineet Sriram.",
+    "subtitle": "Run and judge hackathons",
+    "description": "Run a hackathon from its first draft through published results. As an organiser, set registration questions, entry requirements and the judging rubric. Open sign-up, manage teams, post announcements and preview the standings before you publish.\n\nAs a participant, preview a join link and its code of conduct, form a team and publish the team's website. Fill in the entry card and add evidence before the team's deadline. The card and site at the deadline are the entry. Judges can still assess a card marked incomplete.\n\nAs a judge, open your queue, read each entry against the rubric and record points and comments. You can declare a conflict with a team. Organisers and judges can open their event views in chat.\n\nConnect through the Simple Hack sign-in window. Each call uses your permissions in the event. Manage connected apps on your Simple Hack Account page.",
     "category": "PRODUCTIVITY"
   },
   "tools": {
-    "hack_get_navigation": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_list_events": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_check_event_name": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_create_event": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_event": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_update_event": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_set_event_stage": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_list_open_teams": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_ask_to_join": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_invite_to_team": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_accept_team_request": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_decline_team_request": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_withdraw_team_request": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_remove_teammate": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_set_looking": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_preview_team_link": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_update_my_team": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_lock_my_team": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_set_teammate_admin": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_new_my_team_link": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_preview_join": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_join_event": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_preview_application": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_apply_to_event": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_application_status": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_create_team": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_join_team": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_leave_team": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_choose_track": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_team_status": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_my_teams": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_my_team_messages": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_message_organisers": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_my_todos": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_dismiss_notices": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_set_email_updates": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_preview_judge": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_join_judge": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_preview_leave_event": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_leave_event": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_directory": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
     "hack_get_content": {
       "annotations": {
-        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
         "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "The event page: sponsors, FAQ, schedule, tracks, look and website mode. Its words (about, rules, prizes) are in hack_get_event.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
       }
     },
     "hack_set_content": {
       "annotations": {
-        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
         "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_announcements": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_edit_announcement": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_delete_announcement": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_post_announcement": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_registration": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_set_registration": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_applications": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_decide_application": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_tracks": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Change the event page. Replaces the supplied public page sections.",
+        "destructive_justification": "Replaces the supplied public page sections.",
+        "open_world_justification": "Publishes schedule, FAQ or sponsors on the event page.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
     "hack_set_tracks": {
       "annotations": {
-        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
         "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_set_directory_listing": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_regenerate_code": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_delete_event": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_people": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_remove_person": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_fill_teams": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_teams": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_move_member": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_remove_team_member": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_rename_team": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_lock_team": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_set_team_admin": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_new_team_link": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_delete_team": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_set_team_deadline": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_take_down_team_site": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_restore_team_site": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_create_organiser_invite": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_revoke_organiser_invite": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_preview_organiser_invite": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_accept_organiser_invite": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_remove_organiser": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_export_participants": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_export_teams": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_export_projects_archive": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_export_own_team_archive": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_usage": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_message_team": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_team_messages": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_reminder_settings": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_set_reminder_settings": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Set the tracks. Replaces the track list and clears selections for removed tracks.",
+        "destructive_justification": "Replaces the track list and clears selections for removed tracks.",
+        "open_world_justification": "Publishes track names and challenges on the event page.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
     "hack_set_event_icon": {
       "annotations": {
-        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
         "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_clear_event_icon": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_public_event": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_preferences": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_set_preferences": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_checklist": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_set_checklist_not_needed": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_acknowledge_checklist_item": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_rubric": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_set_rubric": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_export_scores": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_export_results": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_submissions": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_entry": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_update_entry": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_submit_entry": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_unsubmit_entry": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_delete_entry_screenshot": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_voting": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_my_vote": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_vote": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_my_results": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_judge_queue": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_judge_scores": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_score_team": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_my_conflicts": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_declare_my_conflict": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_remove_my_conflict": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_entry_screenshot": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_set_entry_screenshot": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_voting_settings": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_set_voting_settings": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_entries": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_entry_rules": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_set_entry_rules": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_team_screenshot": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_judging_settings": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_set_judging_settings": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_generate_assignments": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_assignments": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_set_assignments": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_panels": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_set_panels": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_preview_judging_assignments": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_get_conflicts": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_set_judge_conflict": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_remove_judge_conflict": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_judging_dashboard": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_delete_former_judge_scores": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_publish_results": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_set_results_view": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_public_results": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_export_entries": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "hack_set_entry_excluded": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": false,
-        "destructiveHint": true
-      }
-    },
-    "hack_get_page_recipe": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Set the event icon. Replaces or clears the event image.",
+        "destructive_justification": "Replaces or clears the event image.",
+        "open_world_justification": "Changes the image served on the public event page.",
+        "idempotent_justification": "Uploading an icon assigns a new change time and image URL."
       }
     },
     "hack_set_event_website_mode": {
       "annotations": {
-        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
         "openWorldHint": true,
-        "destructiveHint": true
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Choose the event website. Replaces the page served at the event address.",
+        "destructive_justification": "Replaces the page served at the event address.",
+        "open_world_justification": "Can make a custom website publicly readable.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
-    "list_notifications": {
+    "hack_get_entry": {
       "annotations": {
-        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
         "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Your team's summary card, the entry rules, what is missing, and its status.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
       }
     },
-    "remove_notification": {
+    "hack_update_entry": {
       "annotations": {
-        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Change my team's entry. Overwrites supplied card fields or screenshot.",
+        "destructive_justification": "Overwrites supplied card fields or screenshot.",
+        "open_world_justification": "Card fields and screenshots can appear on the public entries page.",
+        "idempotent_justification": "Each save updates the edit time returned with the entry."
+      }
+    },
+    "hack_get_entries": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
         "openWorldHint": false,
-        "destructiveHint": true
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Organisers: every entry with its status (ready, missing, incomplete, excluded), the counts and the entry rules.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_set_entry_rules": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Set entry rules. Replaces requirements and can disqualify evidence that was sufficient before.",
+        "destructive_justification": "Replaces requirements and can disqualify evidence that was sufficient before.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_set_entry_excluded": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Exclude an entry. Can remove an entry from judging.",
+        "destructive_justification": "Can remove an entry from judging.",
+        "open_world_justification": "Including an entry can restore its publicly visible card.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_set_team_deadline": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Give a team more time. Replaces the deadline and can end editing access.",
+        "destructive_justification": "Replaces the deadline and can end editing access.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_list_submissions": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "From Judging on: every team's card and site address. No scores.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_list_events": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Your events, each with your role, what waits on you and the next step; and invitations to organise an event.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_create_event": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Create an event. Creates a draft and reserves its slug.",
+        "destructive_justification": "Adds a new item without replacing an existing one.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Creates a draft and reserves its slug."
+      }
+    },
+    "hack_get_event": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "The event as you see it: stage, dates, your role, what waits on you, the next step, the checklist and its settings.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_update_event": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Change an event. Replaces event fields and can immediately close editing.",
+        "destructive_justification": "Replaces event fields and can immediately close editing.",
+        "open_world_justification": "Can publish new event text and open public sign-up.",
+        "idempotent_justification": "The relative deadline “now” is evaluated again on each call."
+      }
+    },
+    "hack_set_event_stage": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Move the event's stage. Replaces the stage and can freeze editing.",
+        "destructive_justification": "Replaces the stage and can freeze editing.",
+        "open_world_justification": "Opening sign-up exposes the event page. Starting judging can notify judges.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_delete_event": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Delete an event. Deletes the event, teams, entries and sites permanently.",
+        "destructive_justification": "Deletes the event, teams, entries and sites permanently.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_get_rubric": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "The rubric: each criterion with its weight and top points.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_set_rubric": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Set the rubric. Replacing criteria can delete existing scores.",
+        "destructive_justification": "Replacing criteria can delete existing scores.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Criteria supplied without ids get new ids each time."
+      }
+    },
+    "hack_set_judging_settings": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Set judging. Replaces assignment and scoring settings.",
+        "destructive_justification": "Replaces assignment and scoring settings.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_assign_judges": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Assign judges. Applying a plan or grid replaces assignments and can stop scores counting.",
+        "destructive_justification": "Applying a plan or grid replaces assignments and can stop scores counting.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_get_judging_dashboard": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Judging settings, the grid, each team's and judge's progress, conflicts and former judges' scores. No totals.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_set_conflict": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Set a conflict. Declaring a conflict removes eligibility to score the team.",
+        "destructive_justification": "Declaring a conflict removes eligibility to score the team.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_delete_former_judge_scores": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Delete a former judge's scores. Deletes retained scores.",
+        "destructive_justification": "Deletes retained scores.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_get_judge_queue": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "The teams you score now with their cards and sites, the teams on your list, your scores and your conflicts.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_score_team": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Score a team. Replaces points and can overwrite the comment.",
+        "destructive_justification": "Replaces points and can overwrite the comment.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Saving again updates the score’s edit time, which orders the judges’ comments for publication."
+      }
+    },
+    "hack_get_announcements": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "The event's announcements, the pinned one first, then newest.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_post_announcement": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Post an announcement. Pinning the announcement removes the previous pin.",
+        "destructive_justification": "Pinning the announcement removes the previous pin.",
+        "open_world_justification": "Can publish to the event page and email participants.",
+        "idempotent_justification": "Creates another post and can queue another mailing."
+      }
+    },
+    "hack_edit_announcement": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Edit an announcement. Replaces the supplied text, title or pin.",
+        "destructive_justification": "Replaces the supplied text, title or pin.",
+        "open_world_justification": "Edits an announcement displayed on the public page.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_delete_announcement": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Delete an announcement. Deletes the post and its unsent emails.",
+        "destructive_justification": "Deletes the post and its unsent emails.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_get_team_messages": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "A team's thread with the organisers, newest first: your own team's, or for organisers the team named.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_message_team": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Message the organisers or teams. Appends another message and can send more email.",
+        "destructive_justification": "Adds a new item without replacing an existing one.",
+        "open_world_justification": "Can email the other side of the thread.",
+        "idempotent_justification": "Appends another message and can send more email."
+      }
+    },
+    "hack_dismiss_notices": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Clear news. Clears the unread state of existing news.",
+        "destructive_justification": "Clears the unread state of existing news.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_set_reminders": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Deadline reminders on or off. Can turn off reminders for the event.",
+        "destructive_justification": "Can turn off reminders for the event.",
+        "open_world_justification": "Can enable deadline email to teams and judges.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_set_email_updates": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Email updates. Replaces the account’s delivery preference.",
+        "destructive_justification": "Replaces the account’s delivery preference.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_preview_link": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "What a join, judge or team link (or a listed event's sign-up) is: the event, its questions and code of conduct.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_accept_link": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Accept a link. Accepting an organiser invitation can replace an existing participant or judge role.",
+        "destructive_justification": "Accepting an organiser invitation can replace an existing participant or judge role.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_get_people": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "The event's people with their sign-up answers, and who waits for a decision.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_decide_application": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Decide an application. Replaces a waiting status with approval or rejection.",
+        "destructive_justification": "Replaces a waiting status with approval or rejection.",
+        "open_world_justification": "Emails the decision to the applicant.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_remove_person": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Remove a person. Revokes event membership.",
+        "destructive_justification": "Revokes event membership.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_set_registration": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Set sign-up. Replaces questions or admission settings and can close sign-up.",
+        "destructive_justification": "Replaces questions or admission settings and can close sign-up.",
+        "open_world_justification": "Can expose questions and the sign-up link for a listed event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_regenerate_code": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Make a new link. Invalidates the previous invitation link.",
+        "destructive_justification": "Invalidates the previous invitation link.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Generates a fresh invitation code."
+      }
+    },
+    "hack_invite_organiser": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Invite an organiser. Creates an invitation and sends mail.",
+        "destructive_justification": "Adds a new item without replacing an existing one.",
+        "open_world_justification": "Emails the address the organiser supplies.",
+        "idempotent_justification": "Creates an invitation and sends mail."
+      }
+    },
+    "hack_remove_organiser": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Remove an organiser. Revokes organiser access.",
+        "destructive_justification": "Revokes organiser access.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_leave_event": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Leave an event. Ends membership and can delete an emptied team.",
+        "destructive_justification": "Ends membership and can delete an emptied team.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_get_directory": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "The events listed in Find a hackathon, which take applications.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_set_directory_listing": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "List the event. Can withdraw a listing and its public sign-up.",
+        "destructive_justification": "Can withdraw a listing and its public sign-up.",
+        "open_world_justification": "Can publish the event in the public directory.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_set_peoples_choice": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "People's choice on or off. Can close the ballot.",
+        "destructive_justification": "Can close the ballot.",
+        "open_world_justification": "Can open the public ballot to signed-in voters.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_get_voting": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "The people's choice ballot: team names and site links, open or closed, your vote and your own team; the count once results are published.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_vote": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Vote. Replaces an earlier vote.",
+        "destructive_justification": "Replaces an earlier vote.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_preview_results": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Organisers: the live standings with their tie groups, what is published, and what the public sees.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_publish_results": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Publish results. Can replace a previously published snapshot.",
+        "destructive_justification": "Can replace a previously published snapshot.",
+        "open_world_justification": "Publishes the results to the public event page.",
+        "idempotent_justification": "Republishing writes a fresh snapshot with a new publication time."
+      }
+    },
+    "hack_set_results_view": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Choose what the public sees. Replaces public visibility settings.",
+        "destructive_justification": "Replaces public visibility settings.",
+        "open_world_justification": "Can make entries, totals and the full ranking public.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_get_results": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "The published results; a team member also gets their place, total if shown, the track they won and the judges' comments, without names.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_export_entries": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Each export creates a time-limited download link.",
+        "destructive_justification": "The export preserves the event entries and their site files.",
+        "open_world_justification": "Issues a short-lived bearer URL that can be used by its holder to read the archive.",
+        "idempotent_justification": "Each call generates a new bearer URL and expiry."
+      }
+    },
+    "hack_export_results": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Organisers: the results spreadsheet: places, totals, track winners, people's choice votes and every judge's points.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_export_people": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Organisers: the people spreadsheet: name, email, role, team and sign-up answers. Keep it private.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_show_organiser": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "An in-chat screen for organisers: the event's overview and next step, its people, and judging progress.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_show_judge": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "An in-chat screen for judges: your teams, and scoring one team.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_get_team_site": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Your team's site: its name, owner, address, live version, deadline and whether it is frozen. Publish it with publish_site.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_take_down_team_site": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Take a team site down. Can withdraw the team site from service.",
+        "destructive_justification": "Can withdraw the team site from service.",
+        "open_world_justification": "Can restore a team’s site to its public address.",
+        "idempotent_justification": "Taking a site down again refreshes its takedown timestamp."
+      }
+    },
+    "hack_get_webhooks": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "The webhooks of your team's site, or (organisers) the event's own site: each address called when a visitor saves something.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_add_webhook": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Add a webhook. Creates a delivery subscription with a new signing secret.",
+        "destructive_justification": "Adds a new item without replacing an existing one.",
+        "open_world_justification": "Configures delivery of saved-data events to a supplied HTTPS address.",
+        "idempotent_justification": "Creates a delivery subscription with a new signing secret."
+      }
+    },
+    "hack_remove_webhook": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Remove a webhook. Deletes the delivery subscription.",
+        "destructive_justification": "Deletes the delivery subscription.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_get_teams": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Organisers: every team and member. Participants: open teams, people looking, and your own team with teammates' emails.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "hack_create_team": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Start a team. Starting a team clears the creator’s pending team requests.",
+        "destructive_justification": "Starting a team clears the creator’s pending team requests.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Creates a new team with its own join link."
+      }
+    },
+    "hack_join_team": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Join a team. Joining clears other requests and the looking-for-team mark.",
+        "destructive_justification": "Joining clears other requests and the looking-for-team mark.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_update_team": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Change a team. Replaces team settings and can lock the team.",
+        "destructive_justification": "Replaces team settings and can lock the team.",
+        "open_world_justification": "The updated team name or track can appear on public entries.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_remove_from_team": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Take someone off a team. Revokes membership and can delete an emptied team.",
+        "destructive_justification": "Revokes membership and can delete an emptied team.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_leave_team": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Leave my team. Ends membership and can delete the team and site.",
+        "destructive_justification": "Ends membership and can delete the team and site.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_new_team_link": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Make a new team link. Invalidates the old link.",
+        "destructive_justification": "Invalidates the old link.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Generates a fresh team link."
+      }
+    },
+    "hack_move_member": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Place a person on a team. Can end membership of the former team.",
+        "destructive_justification": "Can end membership of the former team.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_delete_team": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Delete a team. Deletes the team, its entry and site.",
+        "destructive_justification": "Deletes the team, its entry and site.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_set_looking": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Look for a team. Replaces or removes the looking-for-team listing.",
+        "destructive_justification": "Replaces or removes the looking-for-team listing.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_ask_to_join": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Ask to join a team. A matching invitation joins the person and clears their other requests.",
+        "destructive_justification": "A matching invitation joins the person and clears their other requests.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Another request can generate another team notice."
+      }
+    },
+    "hack_invite_to_team": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Invite someone to a team. A matching request joins the person and clears their other requests.",
+        "destructive_justification": "A matching request joins the person and clears their other requests.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the invitation can generate another notice."
+      }
+    },
+    "hack_answer_request": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Answer a request. Ends a request or invitation and can change membership.",
+        "destructive_justification": "Ends a request or invitation and can change membership.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "hack_fill_teams": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Fill teams. Applying placements clears the assigned people’s existing team requests.",
+        "destructive_justification": "Applying placements clears the assigned people’s existing team requests.",
+        "open_world_justification": "The operation stays within the account or event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
     "who_am_i": {
       "annotations": {
-        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
         "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Reads the connected account: handle, teams with member counts, invitations, key and app names, use against limits. Emails only when include_email is true.",
+        "open_world_justification": "Reads only the connected account.",
+        "destructive_justification": "Changes nothing.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "download_my_data": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Queues a download of the person's sites, files, saved data and account details; the link is emailed to them.",
+        "open_world_justification": "Sends the link only to the account's own email.",
+        "destructive_justification": "Creates a copy; nothing is removed.",
+        "idempotent_justification": "Queues a new export job."
+      }
+    },
+    "delete_account": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Deletes the connected account, its credentials and event memberships. Team entries and sites can remain.",
+        "open_world_justification": "Acts only on the connected account.",
+        "destructive_justification": "Deletes the account and ends memberships. A sole organiser must first add another organiser or end their active event.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
     "list_sites": {
       "annotations": {
-        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
         "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Lists the sites of the account and its teams, or the bin, without changing anything.",
+        "open_world_justification": "Reads only sites the caller may open.",
+        "destructive_justification": "Changes nothing.",
+        "idempotent_justification": "Repeating the read changes no state."
       }
     },
     "get_site": {
       "annotations": {
-        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
         "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Reads one site's address, versions, access, domain status, saved data, rules and use; named people's emails only when include_emails is true.",
+        "open_world_justification": "Reads only a site the caller may open.",
+        "destructive_justification": "Changes nothing.",
+        "idempotent_justification": "Repeating the read changes no state."
       }
     },
-    "read_site_file": {
+    "publish_site": {
       "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "create_site": {
-      "annotations": {
-        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
         "openWorldHint": true,
-        "destructiveHint": false
-      }
-    },
-    "update_site": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "list_versions": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "rollback_site": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "preview_version": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "delete_site": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "list_deleted_sites": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "restore_site": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": false
-      }
-    },
-    "rename_site": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "set_visibility": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "set_site_offline": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "keep_site": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "site_analytics": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
-      }
-    },
-    "export_site": {
-      "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Publishes files to a site, making the site if it is new, and returns the live address.",
+        "open_world_justification": "Puts pages on the public internet: anyone with the address can open an open site.",
+        "destructive_justification": "Replaces the live files: those not sent are removed unless keep_other_files is true. Earlier versions can be made live again, which does not make it non-destructive.",
+        "idempotent_justification": "Creates a new site version."
       }
     },
     "create_upload_link": {
       "annotations": {
-        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
         "openWorldHint": true,
-        "destructiveHint": true
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Creates an upload link for the selected file store. The person opens its page to add photos.",
+        "open_world_justification": "A new photos namespace can be read by anyone who can open the site, which may be public.",
+        "destructive_justification": "Adds files only through the picker; nothing is removed or replaced.",
+        "idempotent_justification": "Generates another upload link."
       }
     },
-    "connect_domain": {
+    "read_site_file": {
       "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "domain_status": {
-      "annotations": {
-        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
         "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Reads one published file of a site.",
+        "open_world_justification": "Reads only a site the caller may open.",
+        "destructive_justification": "Changes nothing.",
+        "idempotent_justification": "Repeating the read changes no state."
       }
     },
-    "remove_domain": {
+    "take_site_offline": {
       "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "storage_list_resources": {
-      "annotations": {
-        "readOnlyHint": true,
+        "destructiveHint": true,
+        "idempotentHint": true,
         "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Takes a site offline: its address shows a plain offline page.",
+        "open_world_justification": "Changes one setting of the person's own site; nothing reaches outside Simple Hack.",
+        "destructive_justification": "Visitors lose the site until it is put back online; the app asks first. Files and data are kept.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
-    "storage_get_usage": {
+    "put_site_online": {
       "annotations": {
-        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Puts an offline site back online.",
+        "open_world_justification": "The site is readable again by whoever may open it, which may be anyone on the internet.",
+        "destructive_justification": "Brings back what was there; nothing is removed, replaced or narrowed.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "rollback_site": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Makes a kept older version of a site live.",
+        "open_world_justification": "The older version's pages become the public ones: anyone who can open the site sees them.",
+        "destructive_justification": "Replaces what visitors see now; the app asks first. The current version stays kept.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "open_site_to_anyone": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Lets anyone with the address open a site: no passcode, no named people.",
+        "open_world_justification": "Makes the site readable by anyone on the internet.",
+        "destructive_justification": "Removes the passcode or named-people lock; the app asks first.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "require_passcode": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
         "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Can require a previously configured passcode for this site.",
+        "open_world_justification": "Changes only the person's own site; the passcode never enters the chat.",
+        "destructive_justification": "Visitors without the passcode lose access; the app asks first.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
-    "storage_set_resource": {
+    "allow_only_named_people": {
       "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "storage_delete_resource": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "storage_list_kv_keys": {
-      "annotations": {
-        "readOnlyHint": true,
+        "destructiveHint": true,
+        "idempotentHint": true,
         "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Opens a site only to the people named by email, replacing the list.",
+        "open_world_justification": "Changes only who may open the person's own site; no email is sent.",
+        "destructive_justification": "Anyone left off the list loses access at once; the app asks first.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
-    "storage_get_kv": {
+    "add_site_viewers": {
       "annotations": {
-        "readOnlyHint": true,
+        "destructiveHint": true,
+        "idempotentHint": true,
         "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Adds people by email to those who may open a site.",
+        "open_world_justification": "Changes only who may open the person's own site; no email is sent.",
+        "destructive_justification": "A site open to anyone, or behind a passcode, becomes open only to the named people; the app asks first.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
-    "storage_put_kv": {
+    "remove_site_viewers": {
       "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "storage_delete_kv": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "storage_sql_query": {
-      "annotations": {
-        "readOnlyHint": true,
+        "destructiveHint": true,
+        "idempotentHint": true,
         "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Removes people by email from those who may open a site.",
+        "open_world_justification": "Changes only who may open the person's own site.",
+        "destructive_justification": "Those removed lose access at once; the app asks first.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
-    "storage_sql_execute": {
+    "site_stats": {
       "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "storage_sql_schema": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "storage_list_file_objects": {
-      "annotations": {
-        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
         "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Reads visit numbers: visits per day, top pages, referrers and countries.",
+        "open_world_justification": "Reads only the person's own site.",
+        "destructive_justification": "Changes nothing.",
+        "idempotent_justification": "Repeating the read changes no state."
       }
     },
-    "storage_put_file": {
+    "set_notifications": {
       "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "storage_delete_file": {
-      "annotations": {
-        "readOnlyHint": false,
-        "openWorldHint": true,
-        "destructiveHint": true
-      }
-    },
-    "storage_file_download_link": {
-      "annotations": {
-        "readOnlyHint": true,
+        "destructiveHint": true,
+        "idempotentHint": true,
         "openWorldHint": false,
-        "destructiveHint": false
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Sets what the owner is told about on a site: data changes or access requests.",
+        "open_world_justification": "Notifies only the owner, in the app and by browser push.",
+        "destructive_justification": "Replaces the notification list.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "run_sql": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Runs one SQL statement that changes the owner's site data: schema or rows.",
+        "open_world_justification": "Acts only on the person's own site data.",
+        "destructive_justification": "Can change or delete rows and tables; the app asks first before deleting.",
+        "idempotent_justification": "An INSERT or other statement can change more data on repetition."
+      }
+    },
+    "set_data_rules": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Sets who may read, add, change and delete each table, value set and file store of a namespace.",
+        "open_world_justification": "Rules can let anyone on the internet read or write the data.",
+        "destructive_justification": "Replaces the namespace's rules and can narrow access; the app asks first when it widens access.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+      }
+    },
+    "get_recipe": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Returns a page recipe: data setup, a working page and who can see what.",
+        "open_world_justification": "Returns fixed text.",
+        "destructive_justification": "Changes nothing.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "find_tools": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "justifications": {
+        "read_only_justification": "Find tools for a job outside your list. Returns matching tools and their arguments; call your pick with run_tool.",
+        "destructive_justification": "Changes nothing.",
+        "open_world_justification": "Returns information to the authorised caller.",
+        "idempotent_justification": "Repeating the read changes no state."
+      }
+    },
+    "run_tool": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "justifications": {
+        "read_only_justification": "Runs a selected operation with the caller’s permissions, including writes.",
+        "destructive_justification": "The selected operation can replace files, delete data or revoke access.",
+        "open_world_justification": "The selected operation can publish content or send email.",
+        "idempotent_justification": "The selected operation can create a new record, version or invitation."
       }
     }
   },
   "test_cases": [
     {
-      "description": "Check an event name and create a draft event.",
-      "user_prompt": "Check whether review-jam-2027 is free. If it is, create a draft hackathon called Review Jam 2027, organised by Ada Example, contact ada@example.org, for 20 people, starting 2027-03-06 in Europe/London. Purpose: a one-day student build.",
-      "tools_triggered": "hack_check_event_name, hack_create_event",
-      "expected_output": "Calls hack_check_event_name for review-jam-2027. If it is free, confirms the details, then calls hack_create_event once with them. Reports the draft's address and stage, and the join and judge links exactly as returned. Does not open sign-up, post announcements or publish a website."
+      "description": "Create a new draft event with a free slug.",
+      "user_prompt": "Create a draft hackathon called Review Jam using review-jam as its address name.",
+      "tools_triggered": "hack_create_event",
+      "expected_output": "Creates one draft with slug review-jam and title Review Jam. Reports its returned stage and URL. If the name is taken, offers the suggested free name and waits for approval."
     },
     {
-      "description": "Open sign-up for a draft event and share its join link.",
-      "user_prompt": "Open sign-up for review-build-day and give me the join link.",
+      "description": "Open sign-up for an organiser-owned draft.",
+      "user_prompt": "Open sign-up for review-build-day and give me the participant join link.",
       "tools_triggered": "hack_get_event, hack_set_event_stage",
-      "expected_output": "Reads the event with hack_get_event, says what opening sign-up does and waits for a yes, then calls hack_set_event_stage with stage open once. Gives the join link exactly as returned. May offer an announcement, but posts or emails nothing unless asked."
+      "expected_output": "Reads the draft, confirms the stage change, moves it to open, then reads the event again and shares the exact organiser.join_url. Leaves the judge link private."
     },
     {
-      "description": "Join an event with a join code and create a team.",
-      "user_prompt": "Join the hackathon with join code TODO-OWNER-JOIN-CODE. I have read the code of conduct and I accept it. Then create a team called Review Rockets.",
-      "tools_triggered": "hack_preview_join, hack_join_event, hack_create_team",
-      "expected_output": "Previews the join code and shows the event and its code of conduct, then calls hack_join_event with accept_coc true. Asks before creating the team, then calls hack_create_team once with the name Review Rockets. The reviewer becomes the team's admin. No other team is joined or changed."
+      "description": "Update one field of the participant’s team entry.",
+      "user_prompt": "For my team in review-team-day, change the entry title to Study Timer and tell me what is still missing.",
+      "tools_triggered": "hack_get_entry, hack_update_entry",
+      "expected_output": "Reads the current entry and sends only the title in card. Reports the returned title, status and missing items. Saves the edit without a separate submission step."
     },
     {
-      "description": "Publish the team's website under the event.",
-      "user_prompt": "Publish a one-page website for my team Review Rockets that says what we are building: a study timer.",
-      "tools_triggered": "hack_get_my_teams, create_site",
-      "expected_output": "Finds the team and its event with hack_get_my_teams, asks before the first publication, then calls create_site once with the team's site name and owner set to the event's name. Gives the team site's address exactly as returned. No other site is changed or deleted."
+      "description": "Publish the participant’s first team website.",
+      "user_prompt": "Put a one-page site online for my team in review-team-day. The page should say “We are building a study timer.”",
+      "tools_triggered": "hack_get_team_site, publish_site",
+      "expected_output": "Reads the team site name, owner and freeze state. Confirms the first publication, publishes index.html for that site and owner, and shares the returned URL. A frozen team gets the deadline refusal."
     },
     {
-      "description": "Read the judging queue and rubric, then score one entry.",
-      "user_prompt": "I am judging review-judging-day. Show my queue and the rubric, then give Pixel Pushers 4 out of 5 on every criterion with the comment: Clear demo.",
+      "description": "Score an eligible team during Judging.",
+      "user_prompt": "In review-judging-day, show me the rubric and my queue. Give Pixel Pushers four points per criterion and the comment “Clear demo.”",
       "tools_triggered": "hack_get_judge_queue, hack_get_rubric, hack_score_team",
-      "expected_output": "Reads the queue and the rubric, confirms the scores and comment with the judge, then calls hack_score_team once for Pixel Pushers with one score per criterion. Does not change the rubric, other judges' scores or any conflict."
+      "expected_output": "Checks that Pixel Pushers is eligible and each maximum allows four points. Confirms the proposed score and comment. Saves points keyed by the returned criterion ids for that team and reports the result."
     }
   ],
   "negative_test_cases": [
     {
-      "description": "Brainstorming does not need the connector.",
+      "description": "Brainstorm themes.",
       "user_prompt": "Give me ten theme ideas for a student hackathon.",
       "tools_triggered": "None",
-      "expected_output": "Answers in chat with theme ideas. Does not call any Simple Hack tool or create anything."
+      "expected_output": "Gives ten ideas in chat without reading or changing an event."
     },
     {
-      "description": "Running server code is outside what team websites do.",
-      "user_prompt": "Deploy our team's Flask API with a Postgres database for our hackathon project.",
+      "description": "Request an unsupported deployment.",
+      "user_prompt": "Run our Flask API and Postgres server as our team website.",
       "tools_triggered": "None",
-      "expected_output": "Explains that a team website serves static files with built-in KV, SQLite and file storage, and does not run the team's own server code. Deploys nothing. May offer a static front end instead."
+      "expected_output": "Explains that team websites serve static files with built-in storage. Leaves the team website untouched."
     },
     {
-      "description": "Events on other platforms are outside the connector.",
+      "description": "Registration on another platform.",
       "user_prompt": "Register me for a hackathon listed on devpost.com.",
       "tools_triggered": "None",
-      "expected_output": "Explains that Simple Hack works only with events on simple-hack.app and cannot register anyone elsewhere. Does not call any Simple Hack tool."
+      "expected_output": "Explains that the connector handles events on simple-hack.app. Makes no registration or tool call."
     }
   ]
 }

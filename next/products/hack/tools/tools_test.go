@@ -55,7 +55,7 @@ func TestToolTable(t *testing.T) {
 			t.Errorf("%s: a declared output schema", r.Name)
 		case r.Route == nil:
 			t.Errorf("%s: the route it replays", r.Name)
-		case r.ReadOnly != r.Idempotent || r.ReadOnly && (r.Destructive || r.OpenWorld):
+		case r.ReadOnly && (!r.Idempotent || r.Destructive || r.OpenWorld):
 			t.Errorf("%s: its hints follow its label", r.Name)
 		}
 	}

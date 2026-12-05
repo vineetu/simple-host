@@ -27,7 +27,8 @@ var unlistedData = []string{"list_rows", "read_row", "add_row", "change_row", "d
 // Instructions is what an AI app reads first.
 const Instructions = "Simple Hack runs hackathons on simple-hack.app: organisers, participants and judges of an event. " +
 	"Start with hack_list_events. Read before you change, and relay refusals as they come. " +
-	"A team's project is a website at <team>--<event>.simple-hack.app: hack_get_team_site names it, then publish it with publish_site."
+	"A team's project is a website at <team>--<event>.simple-hack.app: hack_get_team_site names it, then publish it with publish_site. " +
+	"To edit individual pages, pass keep_other_files: true to publish_site so the team’s other files stay live."
 
 // Table is the AI connection's table.
 func Table() mcp.Table {

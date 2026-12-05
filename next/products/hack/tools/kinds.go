@@ -16,7 +16,8 @@ const (
 	Read        Kind = 1 << iota // reads only
 	Change                       // changes Simple Hack's data
 	Destructive                  // removes or takes something away
-	Email                        // also sends email (reaches outside)
+	External                     // publishes content, enables outside access or sends mail
+	Repeatable                   // repeating the write has no further effect
 )
 
 // Route is the route a tool replays as the caller: method, path, body. A
@@ -32,7 +33,7 @@ var rows []mcp.Tool
 // init of tools/rows_<package>.go.
 func handle(name string, k Kind, title, about string, input, output map[string]any, route Route, secretFields ...string) {
 	rows = append(rows, mcp.Tool{Name: name, Title: title, About: about, Input: input, Output: output, Route: route, SecretFields: secretFields,
-		ReadOnly: k&Read != 0, Idempotent: k&Read != 0, Destructive: k&Destructive != 0, OpenWorld: k&Email != 0})
+		ReadOnly: k&Read != 0, Idempotent: k&(Read|Repeatable) != 0, Destructive: k&Destructive != 0, OpenWorld: k&External != 0})
 }
 
 // operatorOnly marks the last row added as the operator's (listed and

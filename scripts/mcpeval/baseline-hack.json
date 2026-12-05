@@ -3,7 +3,7 @@
   "small": 100,
   "mid": 100
  },
- "tokens": 12453,
- "tools": 36,
- "model_facing_bytes": 34800
+ "tokens": 20126,
+ "tools": 102,
+ "model_facing_bytes": 53544
 }
