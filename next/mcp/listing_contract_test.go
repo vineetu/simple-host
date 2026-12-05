@@ -8,14 +8,14 @@ import (
 	"simplehost/core/testkit"
 )
 
-// These hashes are the unmodified HTTP response bodies from commit 3aacd1d5f.
-func TestHostListingAtSubmissionReview(t *testing.T) {
+// Pin the complete tools/list response for ordinary and operator accounts.
+func TestHostListing(t *testing.T) {
 	k := testkit.Start(t, hostMCP)
 	person := k.Person(t, "reviewer")
 	for _, tc := range []struct {
 		operator bool
 		digest   string
-	}{{false, "e9fbf1a69b5906b20264ce9f3b4f031b5a85eddba5d734bc18b50f0b7969d811"}, {true, "894777dc0034743c053ae5667ef6174f99ad0fddbed32d338200bb2f4b13216e"}} {
+	}{{false, "c5564a778c95cdabcf11a3fe7e095880fa76295283a4578e2387155021b65836"}, {true, "22bc85d4731deea57193f81b06dc309af2e454b44bdb47c3adb52461a8da226c"}} {
 		k.Exec(t, "UPDATE people SET operator=$1 WHERE id=$2", tc.operator, person.ID)
 		res := testkit.Call(t, k.Browser(), "POST", "https://simple-host.app/mcp", map[string]any{
 			"jsonrpc": "2.0", "id": 1, "method": "tools/list",

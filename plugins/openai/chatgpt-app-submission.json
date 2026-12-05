@@ -38,26 +38,28 @@
       "annotations": {
         "readOnlyHint": false,
         "openWorldHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false
       },
       "justifications": {
         "read_only_justification": "Queues a download of the person's sites, files, saved data and account details; the link is emailed to them.",
         "open_world_justification": "Sends the link only to the account's own email.",
-        "destructive_justification": "Creates a copy; nothing is removed."
+        "destructive_justification": "The seven-day account export link is sent by email and the message cannot be recalled. Confirm before sending it.",
+        "idempotent_justification": "Repeating the request after the export is ready queues another export and email."
       }
     },
     "delete_account": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": true,
         "idempotentHint": true
       },
       "justifications": {
-        "read_only_justification": "Deletes the account, every site, its data, keys and app connections.",
-        "open_world_justification": "Acts only on the connected account.",
-        "destructive_justification": "Permanent and cannot be undone; the app asks first."
+        "read_only_justification": "Deletes the account, its keys and app connections, its sites and their data, and any teams where the caller was the last member.",
+        "open_world_justification": "Deleting the account takes its public sites offline, including sites owned by teams where the caller was the last member.",
+        "destructive_justification": "Permanent and cannot be undone; the app asks first.",
+        "idempotent_justification": "After account deletion there is no account or membership for the request to remove again."
       }
     },
     "create_team": {
@@ -206,14 +208,15 @@
     "take_site_offline": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": true,
         "idempotentHint": true
       },
       "justifications": {
         "read_only_justification": "Takes a site offline: its address shows a plain offline page.",
-        "open_world_justification": "Changes one setting of the person's own site; nothing reaches outside Simple Host.",
-        "destructive_justification": "Visitors lose the site until it is put back online; the app asks first. Files and data are kept."
+        "open_world_justification": "Visitors to a public site lose access to its pages at every address.",
+        "destructive_justification": "Visitors lose the site until it is put back online; the app asks first. Files and data are kept.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
     "put_site_online": {
@@ -310,27 +313,29 @@
     "allow_only_named_people": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": true,
         "idempotentHint": true
       },
       "justifications": {
-        "read_only_justification": "Opens a site only to the people named by email, replacing the list.",
-        "open_world_justification": "Changes only who may open the person's own site; no email is sent.",
-        "destructive_justification": "Anyone left off the list loses access at once; the app asks first."
+        "read_only_justification": "Sets the site to named-viewer access. Supplying a list replaces the people named.",
+        "open_world_justification": "Restricting a public site to named viewers removes access for other visitors.",
+        "destructive_justification": "Other public visitors and people omitted from a replacement list lose viewer access immediately.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
     "add_site_viewers": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": true,
         "idempotentHint": true
       },
       "justifications": {
         "read_only_justification": "Adds people by email to those who may open a site.",
-        "open_world_justification": "Changes only who may open the person's own site; no email is sent.",
-        "destructive_justification": "A site open to anyone, or behind a passcode, becomes open only to the named people; the app asks first."
+        "open_world_justification": "Adding viewers can switch a public site to named-viewer access.",
+        "destructive_justification": "A site open to anyone, or behind a passcode, becomes open only to the named people; the app asks first.",
+        "idempotent_justification": "Repeating the same request leaves the requested state in place."
       }
     },
     "remove_site_viewers": {
@@ -479,40 +484,43 @@
     "add_row": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": false,
         "idempotentHint": false
       },
       "justifications": {
         "read_only_justification": "Adds one row with the caller's rights.",
-        "open_world_justification": "Acts only on sites the caller may open.",
-        "destructive_justification": "Adds a row; nothing is removed or replaced."
+        "open_world_justification": "Adds a row that site rules may make readable by anyone.",
+        "destructive_justification": "Adds a row; nothing is removed or replaced.",
+        "idempotent_justification": "Each call adds a new row."
       }
     },
     "change_row": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": true,
         "idempotentHint": true
       },
       "justifications": {
         "read_only_justification": "Changes columns of one row with the caller's rights.",
-        "open_world_justification": "Acts only on sites the caller may open.",
-        "destructive_justification": "Overwrites the row's old values."
+        "open_world_justification": "Changes values that public visitors can read when the table has a public read rule.",
+        "destructive_justification": "Overwrites the row's old values.",
+        "idempotent_justification": "Applying the same fields again leaves the row in the same state."
       }
     },
     "delete_row": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": true,
         "idempotentHint": true
       },
       "justifications": {
         "read_only_justification": "Deletes one row with the caller's rights.",
-        "open_world_justification": "Acts only on sites the caller may open.",
-        "destructive_justification": "Permanent; the app asks first."
+        "open_world_justification": "Removes a row that a public read rule may have exposed to visitors.",
+        "destructive_justification": "Permanent; the app asks first.",
+        "idempotent_justification": "The row stays deleted."
       }
     },
     "list_values": {
@@ -544,27 +552,29 @@
     "set_value": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": true,
         "idempotentHint": true
       },
       "justifications": {
         "read_only_justification": "Sets one named value with the caller's rights.",
-        "open_world_justification": "Acts only on sites the caller may open.",
-        "destructive_justification": "Replaces the value the key had."
+        "open_world_justification": "Creates or replaces a value that a public read rule on _values may expose.",
+        "destructive_justification": "Replaces the value the key had.",
+        "idempotent_justification": "Repeating the write leaves the same value at the key."
       }
     },
     "delete_value": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": true,
         "idempotentHint": true
       },
       "justifications": {
         "read_only_justification": "Deletes one named value with the caller's rights.",
-        "open_world_justification": "Acts only on sites the caller may open.",
-        "destructive_justification": "Permanent; the app asks first."
+        "open_world_justification": "Removes a value that a public read rule on _values may expose.",
+        "destructive_justification": "Permanent; the app asks first.",
+        "idempotent_justification": "The key stays deleted."
       }
     },
     "list_files": {
@@ -583,27 +593,29 @@
     "save_file": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": true,
         "idempotentHint": true
       },
       "justifications": {
         "read_only_justification": "Stores one file in a namespace's file store with the caller's rights.",
-        "open_world_justification": "Acts only on sites the caller may open.",
-        "destructive_justification": "Replaces a file already at that path."
+        "open_world_justification": "Creates or replaces a file that visitors can read under public file rules.",
+        "destructive_justification": "Replaces a file already at that path.",
+        "idempotent_justification": "Saving the same contents again leaves the same file at that path."
       }
     },
     "delete_file": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": true,
         "idempotentHint": true
       },
       "justifications": {
         "read_only_justification": "Deletes one stored file with the caller's rights.",
-        "open_world_justification": "Acts only on sites the caller may open.",
-        "destructive_justification": "Permanent; the app asks first."
+        "open_world_justification": "Removes a file that visitors may have been able to read under public file rules.",
+        "destructive_justification": "Permanent; the app asks first.",
+        "idempotent_justification": "The file stays deleted."
       }
     },
     "list_tables": {
@@ -635,14 +647,15 @@
     "run_sql": {
       "annotations": {
         "readOnlyHint": false,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "destructiveHint": true,
         "idempotentHint": false
       },
       "justifications": {
         "read_only_justification": "Runs one SQL statement that changes the owner's site data: schema or rows.",
-        "open_world_justification": "Acts only on the person's own site data.",
-        "destructive_justification": "Can change or delete rows and tables; the app asks first before deleting."
+        "open_world_justification": "Changing or dropping tables or rows can alter data available under public read rules.",
+        "destructive_justification": "Can change or delete rows and tables; the app asks first before deleting.",
+        "idempotent_justification": "An INSERT or other statement can change more data on repetition."
       }
     },
     "set_data_rules": {

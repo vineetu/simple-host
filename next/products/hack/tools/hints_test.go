@@ -89,15 +89,7 @@ func TestHackToolAnnotationsFollowTheRule(t *testing.T) {
 	}
 	inherited := map[string]testkit.ToolHints{}
 	for _, r := range platformmcp.HostTools {
-		want := hints(r)
-		switch r.Name {
-		case "download_my_data":
-			want.Destructive = true // irreversible email
-		case "delete_account", "take_site_offline", "allow_only_named_people", "add_site_viewers",
-			"run_sql", "add_row", "change_row", "delete_row", "set_value", "delete_value", "save_file", "delete_file":
-			want.OpenWorld = true // public site availability or publicly readable data can change
-		}
-		inherited[r.Name] = want
+		inherited[r.Name] = hints(r)
 	}
 	for _, r := range hacktools.Table(k.App.Config.SupportContact()).MountedRows() {
 		if !strings.HasPrefix(r.Name, "hack_") {

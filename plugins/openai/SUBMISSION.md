@@ -34,14 +34,14 @@ match in all three.
 7. Fill in the review information (cases, demo video), submit for review, and on approval choose
    when to publish.
 
-TODO-OWNER: confirm the version. `plugin.json` says 1.1.0 (the rewritten connector). If 1.1.0
+TODO-OWNER: confirm the version. `plugin.json` says 1.1.1. If 1.1.1
 is already uploaded under `simple-host`, raise it before uploading.
 TODO-OWNER: approve the final listing copy below before submitting.
 
 ## Listing fields
 
 - **Package name:** simple-host
-- **Version:** 1.1.0
+- **Version:** 1.1.1
 - **Display name:** Simple Host
 - **Developer:** Vineet Sriram
 - **Category:** Productivity
@@ -115,13 +115,18 @@ they are in that folder; there is no separate OpenAI copy.
   only), `run_sql` (changes). Also `set_data_rules`, `get_recipe`. Every tool declares an
   `outputSchema` its answers match (`TestEveryToolsOutputAndHints`). Site
   tools take an optional `owner` to act on a team's sites. Notifications are in the same server.
-- Annotations: every tool sets readOnlyHint, destructiveHint, openWorldHint and idempotentHint
-  and a title, by one rule written in `next/mcp/tools.go`: readOnly when it only reads;
-  destructive when it can delete, overwrite or replace, or end or narrow access (undo does not
-  count); openWorld when it emails an address the person names, connects an outside domain, or
-  can make content readable by anyone on the internet; idempotent when a repeat changes nothing
-  more. `TestEveryToolsOutputAndHints` derives each hint from the routes the tool really calls,
-  and `TestSubmissionToolsMatchListing` checks `chatgpt-app-submission.json` against the server.
+- Every tool declares four hints and a title. Read-only tools only read. Destructive tools
+  can delete or overwrite data, revoke access, or send an export link by email that cannot
+  be recalled. Confirm before requesting that email.
+- A tool is open-world if it can affect a public resource, contact an outside destination,
+  or act on another account. All eight saved-data writes can change what visitors read under
+  public rules. Taking a site offline, switching it to named viewers or deleting the owner’s
+  account can withdraw a public site. The export link goes to the account’s own address.
+- Idempotency describes what a repeat does to the resource. Adding a row can add another
+  row, and SQL can apply a change twice. Setting the same row fields, value or file contents
+  leaves the same data in place. A deleted item stays deleted.
+  `TestEveryToolsOutputAndHints` checks the route effects against the platform rule in
+  `next/mcp/tools.go`. `TestSubmissionToolsMatchListing` checks this kit against the listing.
 - Permissions: the consent screen covers publishing and managing sites, reading site files and
   saved data including private entries, downloading copies, reading visit numbers, changing
   access and addresses, and managing notifications.

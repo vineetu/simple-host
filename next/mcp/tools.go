@@ -21,15 +21,15 @@ import (
 //     only reads: an SQL query, the table list).
 //   - destructive: it can delete, overwrite or replace what exists, or end or
 //     narrow someone's access (any PUT, PATCH or DELETE, or an SQL statement).
-//     A link whose use does that counts too (the whole-site upload link).
+//     A link whose use does that counts too (the whole-site upload link),
+//     as does sending an export link by email, which cannot be recalled.
 //     Being undoable (the bin, older versions) does not make it false. The
 //     one exception is a PATCH that only brings a site back (out of the bin,
 //     or online again): nothing is replaced and nobody loses access.
 //   - openWorld: it reaches past the person's own account: it emails an
-//     address they name, connects an outside domain, or can make content
-//     readable by anyone on the internet (publishing, listing, opening a
-//     site, bringing one back online or out of the bin, making an older
-//     version live, rules, a public file store), or it acts on someone
+//     address they name, connects an outside domain, changes what the public
+//     can read (site contents, availability, access or saved data exposed
+//     by rules), can trigger a configured webhook, or acts on someone
 //     else's site or account (the operator's holds).
 //   - idempotent: calling it again with the same arguments changes nothing
 //     more (reads, and PUT/PATCH/DELETE that set a given state; never a POST
@@ -146,12 +146,12 @@ var HostTools = []Tool{
 			return "PATCH", "/v1/owners/" + url.PathEscape(c.or("owner", "me")), c.pick("handle", "display_name", "home_site", "domain"), nil
 		}},
 	{Name: "download_my_data", Title: "Download my data",
-		About: "Queue a download of everything: every site, its files and saved data, and account details. A link to it is emailed to the account's own address.",
-		Input: in(), Output: out("status!", oStr, "says!", oStr),
+		About: "Confirm before emailing a seven-day download link to your account address. The ZIP contains account details and your personal and team sites, files and saved data.",
+		Input: in(), Output: out("status!", oStr, "says!", oStr), Destructive: true,
 		Route: fixed("POST", "/v1/me/export")},
 	{Name: "delete_account", Title: "Delete my account",
-		About: "Delete my account: every site, its data, keys and app connections, at once. Cannot be undone. Ask first.", Input: in(),
-		Output: out("deleted!", oBool, "sites!", oInt), Destructive: true, Idempotent: true,
+		About: "Permanently delete your account, its keys, connections, sites and saved data. Each team where you are the last member is also deleted with its sites. Public sites removed this way go offline. Ask first.", Input: in(),
+		Output: out("deleted!", oBool, "sites!", oInt), Destructive: true, OpenWorld: true, Idempotent: true,
 		Route: fixed("DELETE", "/v1/me")},
 	// Teams
 	{Name: "create_team", Title: "Create a team",
@@ -250,7 +250,7 @@ var HostTools = []Tool{
 		}},
 	{Name: "take_site_offline", Title: "Take a site offline",
 		About: "Take a site offline: every address shows a plain offline page until it is put back online. Files and saved data are kept. Ask first.",
-		Input: siteIn(), Output: outSite, View: siteView, Destructive: true, Idempotent: true, Route: patchSite(map[string]any{"offline": true})},
+		Input: siteIn(), Output: outSite, View: siteView, Destructive: true, OpenWorld: true, Idempotent: true, Route: patchSite(map[string]any{"offline": true})},
 	{Name: "put_site_online", Title: "Put a site back online",
 		About: "Put an offline site back online, so its address shows the site again to whoever may open it.",
 		Input: siteIn(), Output: outSite, View: siteView, OpenWorld: true, Idempotent: true, Route: patchSite(map[string]any{"offline": false})},
@@ -285,9 +285,9 @@ var HostTools = []Tool{
 		Input: siteIn(), Output: out("site!", oStr, "owner", oStr, "says!", oStr), Destructive: true, Idempotent: true, Screen: "passcode",
 		Route: requirePasscode},
 	{Name: "allow_only_named_people", Title: "Allow only named people",
-		About:  "Only the people named by email (and the owner and their team) may open the site; they sign in on it with their email. Replaces the list: anyone left off loses access at once. Ask first.",
-		Input:  siteIn("emails", list("The people who may open it. Left out: the people already named.", str("An email address."))),
-		Output: outSite, View: siteView, Destructive: true, Idempotent: true,
+		About:  "Limit visitors to the people named by email. They sign in on the site. Site managers retain access. Supplying a list replaces the existing list immediately. Ask first.",
+		Input:  siteIn("emails", list("The replacement named viewer list. Omit to keep the people already named.", str("An email address."))),
+		Output: outSite, View: siteView, Destructive: true, OpenWorld: true, Idempotent: true,
 		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("", nil)
 			body := map[string]any{"access": "viewers"}
@@ -298,13 +298,13 @@ var HostTools = []Tool{
 		}},
 	{Name: "add_site_viewers", Title: "Add people who may open a site",
 		About: "Add people by email to those who may open the site. A site open to anyone, or behind a passcode, becomes open only to the named people. Ask first.",
-		Input: siteIn("emails!", emails), Output: outSite, View: siteView, Destructive: true, Idempotent: true,
+		Input: siteIn("emails!", emails), Output: outSite, View: siteView, Destructive: true, OpenWorld: true, Idempotent: true,
 		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("", nil)
 			return "PATCH", p, map[string]any{"viewers_add": c.args["emails"]}, err
 		}},
 	{Name: "remove_site_viewers", Title: "Remove people who may open a site",
-		About: "Remove people by email from those who may open the site. They lose access at once. Ask first.",
+		About: "Remove emails from the named viewer list. Those people lose access granted by that list. Ask first.",
 		Input: siteIn("emails!", emails), Output: outSite, View: siteView, Destructive: true, Idempotent: true,
 		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.site("", nil)
@@ -392,7 +392,7 @@ var HostTools = []Tool{
 	{Name: "add_row", Title: "Add a row",
 		About:  "Add one row to a table, with your rights (as a visitor's form does). Answers with its id.",
 		Input:  tableIn("row!", object(`Column -> value, like {"name": "Ana", "guests": 2}.`)),
-		Output: outSQL,
+		Output: outSQL, OpenWorld: true,
 		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.rows("", nil)
 			return "POST", p, c.obj("row"), err
@@ -400,7 +400,7 @@ var HostTools = []Tool{
 	{Name: "change_row", Title: "Change a row",
 		About:  "Change columns of one row by its id, with your rights. The values given replace the old ones.",
 		Input:  tableIn("id!", integer("The row's id."), "row!", object("Column -> new value.")),
-		Output: out("changes!", oInt), Destructive: true, Idempotent: true,
+		Output: out("changes!", oInt), Destructive: true, OpenWorld: true, Idempotent: true,
 		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.rows("/"+url.PathEscape(c.str("id")), nil)
 			return "PATCH", p, c.obj("row"), err
@@ -408,7 +408,7 @@ var HostTools = []Tool{
 	{Name: "delete_row", Title: "Delete a row",
 		About:  "Delete one row by its id, with your rights. Cannot be undone. Ask first.",
 		Input:  tableIn("id!", integer("The row's id.")),
-		Output: outDone, Destructive: true, Idempotent: true,
+		Output: outDone, Destructive: true, OpenWorld: true, Idempotent: true,
 		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.rows("/"+url.PathEscape(c.str("id")), nil)
 			return "DELETE", p, nil, err
@@ -432,7 +432,7 @@ var HostTools = []Tool{
 	{Name: "set_value", Title: "Set a value",
 		About:  "Set one value by its key, with your rights: adds it, or replaces the value the key had.",
 		Input:  nsIn("key!", str("The key, like today."), "value!", map[string]any{"description": "Any JSON value."}),
-		Output: out("key!", oStr, "value!", oAny), Destructive: true, Idempotent: true,
+		Output: out("key!", oStr, "value!", oAny), Destructive: true, OpenWorld: true, Idempotent: true,
 		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.values("/"+url.PathEscape(c.str("key")), nil)
 			return "PUT", p, map[string]any{"value": c.args["value"]}, err
@@ -440,7 +440,7 @@ var HostTools = []Tool{
 	{Name: "delete_value", Title: "Delete a value",
 		About:  "Delete one value by its key, with your rights. Cannot be undone. Ask first.",
 		Input:  nsIn("key!", str("The key.")),
-		Output: outDone, Destructive: true, Idempotent: true,
+		Output: outDone, Destructive: true, OpenWorld: true, Idempotent: true,
 		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.values("/"+url.PathEscape(c.str("key")), nil)
 			return "DELETE", p, nil, err
@@ -454,9 +454,9 @@ var HostTools = []Tool{
 			return "GET", p, nil, err
 		}},
 	{Name: "save_file", Title: "Store a file",
-		About:  "Store one file in a namespace's file store, with your rights; a file already at that path is replaced. For the person's own photos, prefer create_upload_link.",
+		About:  "Save a file in a site namespace. Replaces the file at that path. Public file rules can make it visible to everyone. For the person's own photos, prefer create_upload_link.",
 		Input:  nsIn("path!", str("Where it goes, like menu/soup.jpg."), "content_base64!", str("The file's bytes, base64."), "content_type", str("Like image/jpeg.")),
-		Output: out("path!", oStr, "bytes!", oInt, "content_type!", oStr), Destructive: true, Idempotent: true,
+		Output: out("path!", oStr, "bytes!", oInt, "content_type!", oStr), Destructive: true, OpenWorld: true, Idempotent: true,
 		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.files("/"+escPath(c.str("path")), nil)
 			if err != nil {
@@ -471,7 +471,7 @@ var HostTools = []Tool{
 	{Name: "delete_file", Title: "Delete a stored file",
 		About:  "Delete one file from a namespace's file store, with your rights. Cannot be undone. Ask first.",
 		Input:  nsIn("path!", str("The file's path, as list_files gives it.")),
-		Output: outDone, Destructive: true, Idempotent: true,
+		Output: outDone, Destructive: true, OpenWorld: true, Idempotent: true,
 		Route: func(c *Call) (string, string, any, error) {
 			p, err := c.files("/"+escPath(c.str("path")), nil)
 			return "DELETE", p, nil, err
@@ -496,10 +496,10 @@ var HostTools = []Tool{
 			return "POST", p, c.pick("sql", "params"), err
 		}},
 	{Name: "run_sql", Title: "Run an SQL statement",
-		About: "The owner's SQL statement on a namespace of their site, made if new: CREATE, ALTER, INSERT, UPDATE, DELETE or DROP. It can change or delete saved data. Ask first before deleting or dropping. " +
+		About: "The owner's SQL statement on a namespace of their site, made if new: CREATE, ALTER, INSERT, UPDATE, DELETE or DROP. It can change or delete data that site rules let anyone read. Ask first before deleting or dropping. " +
 			"To read, use query_sql.",
 		Input:  nsIn("sql!", str("One statement."), "params", list("Values for ? in order.", map[string]any{})),
-		Output: outSQL, Destructive: true,
+		Output: outSQL, Destructive: true, OpenWorld: true,
 		Route: func(c *Call) (string, string, any, error) {
 			word, _, _ := strings.Cut(strings.Join(strings.Fields(strings.ToLower(c.str("sql"))), " "), " ") // any space, a newline too
 			if word == "select" || word == "values" || word == "explain" {
@@ -509,7 +509,7 @@ var HostTools = []Tool{
 			return "POST", p, c.pick("sql", "params"), err
 		}},
 	{Name: "set_data_rules", Title: "Set data rules",
-		About:  "Who may read, add, change and delete each table, _values and _files of a namespace; replaces its rules. No rules: only the owner. Rules can let anyone on the internet read or write. Ask first when it widens who can read or write.",
+		About:  "Replace a site namespace's rules for tables, _values and _files. By default only the site's managers have access. Rules can let anyone on the internet read or write. Ask first before widening access.",
 		Input:  nsIn("rules!", object("Table -> rule set, as in the recipes."), "spam_check", boolean("Anonymous adds must pass the spam check (auth.checked).")),
 		Output: out("namespace!", oStr, "rules!", oObj, "spam_check!", oBool), Destructive: true, OpenWorld: true, Idempotent: true,
 		Route: func(c *Call) (string, string, any, error) {

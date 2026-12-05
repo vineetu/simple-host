@@ -55,7 +55,8 @@ the person's own domain.
 | Who may read, add, change, delete | `set_data_rules` |
 | Handle, display name, home site, one domain for all sites | `update_account` |
 | Teams | `create_team`, `invite_to_team`, `accept_invite`, `remove_from_team`, `delete_team` |
-| Download everything; delete the account | `download_my_data`, `delete_account` |
+| Email a seven-day export link to the account address (confirm before sending) | `download_my_data` |
+| Delete the account, its sites and any teams where the person is the last member | `delete_account` |
 
 Site tools take `site` (name or address) and, for a team's site, `owner` (the team handle).
 

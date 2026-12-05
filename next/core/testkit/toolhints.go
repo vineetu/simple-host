@@ -19,7 +19,7 @@ func reads(s ToolRoute) bool {
 	return s.Method == "GET" || s.Method == "POST" && (strings.HasSuffix(s.Pattern, "/query") || strings.HasSuffix(s.Pattern, "/schema"))
 }
 func destroys(s ToolRoute) bool {
-	return s.Method == "PUT" || archiveLink(s) || s.Method == "PATCH" && !bringsBack(s) || s.Method == "DELETE" || s.Method == "POST" && strings.HasSuffix(s.Pattern, "/execute")
+	return s.Pattern == "POST /v1/me/export" || s.Method == "PUT" || archiveLink(s) || s.Method == "PATCH" && !bringsBack(s) || s.Method == "DELETE" || s.Method == "POST" && strings.HasSuffix(s.Pattern, "/execute")
 }
 
 // bringsBack: a PATCH that only brings a site back, out of the bin or online.
@@ -42,7 +42,11 @@ func reachesOut(s ToolRoute) bool {
 	switch {
 	case s.Pattern == "POST /v1/teams/{team}/invites": // an email to any address
 		return true
-	case publishes(s), strings.HasSuffix(s.Pattern, "/rules"): // public pages, public data
+	case s.Pattern == "DELETE /v1/me": // removes public sites, including a sole member’s team sites
+		return true
+	case !reads(s) && strings.Contains(s.Pattern, " /v1/sites/{site}/storage/"): // public data, access rules or a configured webhook
+		return true
+	case publishes(s):
 		return true
 	case s.Pattern == "POST /v1/sites/{site}/upload-links":
 		return body["public"] == true || archiveLink(s)
@@ -51,7 +55,10 @@ func reachesOut(s ToolRoute) bool {
 	case s.Pattern == "PATCH /v1/sites/{site}":
 		_, version := body["live_version"] // an older version's pages become the public ones
 		_, hold := body["taken_down"]      // the operator, on someone else's site
-		return domain || short || listed || version || hold || body["access"] == "open" || bringsBack(s)
+		_, offline := body["offline"]
+		_, addViewers := body["viewers_add"]
+		return domain || short || listed || version || hold || offline || addViewers ||
+			body["access"] == "open" || body["access"] == "viewers" || bringsBack(s)
 	case s.Pattern == "PATCH /v1/admin/people/{id}": // the operator, on someone else's account
 		return true
 	}
