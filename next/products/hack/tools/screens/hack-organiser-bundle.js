@@ -2969,8 +2969,11 @@
   });
 
   // products/hack/mcp/apps/legacy/checklist.js
+  function optional(record, field) {
+    return record && field in record ? record[field] : undefined;
+  }
   function checklistActionLabel(item) {
-    const verb = { "j.rubric": "Read", "j.conflicts": "Check", "j.scores": "Score" }[item.id];
+    const verb = { "j.rubric": "Read", "j.conflicts": "Check", "j.scores": "Score" }[optional(item, "id") || item.item_id];
     if (verb) return verb;
     return navigation.targets.find((t) => t.id === item.target_id)?.action_label || "Open";
   }
@@ -3000,19 +3003,21 @@
         number++;
         const done = item.state === "done";
         const opted = item.state === "not_needed";
-        const cls = [done ? "done" : "", item.optional || item.settled ? "opt" : "", !done && checklist.next?.item_id === item.id ? "now" : ""].filter(Boolean).join(" ");
+        const isOptional = optional(item, "optional");
+        const canDismiss = !done && optional(item, "can_dismiss");
+        const cls = [done ? "done" : "", isOptional || optional(item, "settled") ? "opt" : "", !done && checklist.next?.item_id === item.id ? "now" : ""].filter(Boolean).join(" ");
         const li = ui.el("li", { class: cls, "data-checklist-id": item.id, ...item.id === "j.invite" ? { id: "invite" } : item.id === "j.coc" ? { id: "conduct" } : item.id === "j.closes" ? { id: "closes" } : {}, tabindex: "-1" });
         const tick = done ? '<span class="tick">\u2713</span>' : `<span class="tick"><span class="num">${number}</span></span>`;
-        const detail = [item.optional && !done && !opted && item.id !== "j.closes" ? "Optional" : "", opted ? "Not needed" : item.detail || !done && blockedText[item.blocked_reason] || ""].filter(Boolean).join(" \xB7 ");
+        const detail = [isOptional && !done && !opted && item.id !== "j.closes" ? "Optional" : "", opted ? "Not needed" : optional(item, "detail") || !done && blockedText[optional(item, "blocked_reason")] || ""].filter(Boolean).join(" \xB7 ");
         li.innerHTML = tick + `<span class="what"><b>${ui.esc(item.label)}</b><span class="sub">${ui.esc(detail)}</span></span>`;
-        const actions = item.can_dismiss && !done ? ui.el("span", { class: "step-actions act" }) : li;
-        if (!done && !opted && item.actionable) {
+        const actions = canDismiss ? ui.el("span", { class: "step-actions act" }) : li;
+        if (!done && !opted && optional(item, "actionable")) {
           const custom = renderAction?.(item);
           if (typeof custom === "string") li.insertAdjacentHTML("beforeend", custom);
           else if (custom) li.append(custom);
-          else if (!renderAction && item.actionable && item.link?.href) actions.append(ui.el("a", { class: `btn${checklist.next?.item_id === item.id ? " primary" : " quiet"} sm${item.can_dismiss ? "" : " act"}`, href: item.link.href, text: checklistActionLabel(item) }));
+          else if (!renderAction && item.link?.href) actions.append(ui.el("a", { class: `btn${checklist.next?.item_id === item.id ? " primary" : " quiet"} sm${canDismiss ? "" : " act"}`, href: item.link.href, text: checklistActionLabel(item) }));
         }
-        if (item.can_dismiss && !done) {
+        if (canDismiss) {
           actions.append(ui.el("button", { class: "btn quiet sm", type: "button", "data-checklist-mark": item.id, "data-restore": String(opted), "data-dismiss": "", text: opted ? "Use this item" : "Not needed" }));
           li.append(actions);
         }
@@ -3022,7 +3027,7 @@
     }
     const items = checklist.items || [];
     for (const [group, label] of [["earlier_required", "Earlier required"], ["current", ""], ["earlier_optional", "Earlier items"], ["history", "History"]]) {
-      const rows = items.filter((i) => (i.group || "current") === group);
+      const rows = items.filter((i) => (optional(i, "group") || "current") === group);
       if (!rows.length) continue;
       if (!label) card.append(list(rows));
       else {
@@ -3115,7 +3120,7 @@
       ["Mode: " + ({ open: "Open", automatic: "Automatic", manual: "Manual", panel: "Panel" }[data.assignment_mode] || data.assignment_mode), setup + "mode"],
       [perTeam, restricted ? grid : setup + (automatic ? "jg-per" : "organiser-judges")],
       ["Who judges: " + (data.judges.map((j) => j.name + (j.organiser ? " (organiser)" : "")).join(", ") || "No judges"), selection],
-      [coverage.short.length ? "Short: " + coverage.short.map((t) => t.name + " (" + t.have + " of " + coverage.target + ")").join(", ") : "Every team has at least " + coverage.min + (coverage.min === 1 ? " judge" : " judges"), coverage.fix_href]
+      [coverage.short.length ? "Short: " + coverage.short.map((t) => t.name + " (" + t.have + " of " + coverage.target + ")").join(", ") : "Every team has at least " + coverage.min + (coverage.min === 1 ? " judge" : " judges"), root + "judging"]
     ];
     const node = document.createElement("div");
     node.addEventListener("click", (e) => {
@@ -3237,9 +3242,9 @@
     return ui.dateOnly(a, ev) === ui.dateOnly(b, ev);
   }
   function cueHeading(ui, ev, step, now = Date.now()) {
-    const c = step && step.cue;
+    const c = optional(step, "cue");
     if (!c) return "";
-    const label = MOVES[step.kind === "publish_results" ? "publish_results" : step.stage] || step.label;
+    const label = MOVES[step.kind === "publish_results" ? "publish_results" : optional(step, "stage")] || step.label;
     const nowIso = new Date(now).toISOString();
     const at = sameDay(ui, c.start_at, nowIso, ev) ? timeOnly(ui, c.start_at, ev) : ui.dateTime(c.start_at, ev);
     let phrase;
@@ -3435,7 +3440,7 @@
       if (ev.stage !== "archived") await offerStageAnnouncement(ctx, {
         move: "publish_results",
         back: false,
-        emailableCount: ctx.event.organiser?.counts?.emailable_participants || 0,
+        emailableCount: optional(ctx.event.organiser?.counts, "emailable_participants") || 0,
         setLive
       });
       await ctx.refresh();
@@ -4244,7 +4249,7 @@
         button: step.label
       };
     }
-    switch (step.stage) {
+    switch (optional(step, "stage")) {
       case "open":
         return { h2: "Open sign-up when your page is ready", sentence: "People can join with your link, and judges can use their invite link.", button: step.label };
       case "building":
@@ -4255,7 +4260,7 @@
       case "results":
         return { h2: "Finish judging when every judge is done", sentence: "Scoring stops and judging locks. Next you publish results.", button: step.label };
       case "archived":
-        if (step.blocked === "archive_needs_participants") {
+        if (optional(step, "blocked") === "archive_needs_participants") {
           return { h2: "End the event when you're done", sentenceHTML: `Nobody is in this event, so it can't be ended. Delete it in <a href="${settingsHref}">Settings</a> instead.`, confirmBody: "", button: step.label, blocked: true };
         }
         return { h2: "End the event when you're done", sentence: "Scoring and sign-up lock for good. Team sites stay online. After three idle months, teams receive a warning and have 30 days to use the site before it enters the bin for seven days.", button: step.label, isEnd: true };
@@ -4293,7 +4298,7 @@
     const entriesHandInHref = resolve2("o.entry-rules", ev.slug).href;
     const guidance = data.checklist?.next;
     let step = data.checklist ? guidance || { kind: "none" } : data.next_step || { kind: "none" };
-    if (step.blocked_reason) step.blocked = step.blocked_reason;
+    if (optional(step, "blocked_reason")) step.blocked = step.blocked_reason;
     if (!admin && !ev.taken_down && ["results", "archived"].includes(ev.stage) && ev.results_published) {
       try {
         const state = await loadStandings(ctx);
@@ -4337,7 +4342,7 @@
         const settingsRes = results[1];
         const teamsRes = results[2];
         const dashRes = results[3];
-        if (dashRes && dashRes.ok && dashRes.data && dashRes.data.entries) judgingEntries = dashRes.data.entries;
+        if (dashRes && dashRes.ok && dashRes.data && "entries" in dashRes.data) judgingEntries = dashRes.data.entries;
         if (settingsRes && settingsRes.ok && settingsRes.data && settingsRes.data.assignment_mode === "panel" && teamsRes && teamsRes.ok && teamsRes.data && Array.isArray(teamsRes.data.teams)) {
           noTrackTeams = teamsRes.data.teams.filter((t) => !t.track);
         }
@@ -4388,7 +4393,7 @@ ${archived || content.isEnd ? "" : `<section class="danger-zone" id="ov-end-targ
     async function callStage(target) {
       return api("POST", "/v1/hack/events/" + encodeURIComponent(ev.slug) + "/stage", { stage: target });
     }
-    const emailableCount = counts.emailable_participants ?? 0;
+    const emailableCount = optional(counts, "emailable_participants") ?? 0;
     async function offerAnnouncement(move, back) {
       await offerStageAnnouncement(ctx, {
         move,

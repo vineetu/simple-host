@@ -433,7 +433,8 @@
     state.event = data.event ? eventOf(data) : null;
     state.history = [];
     var params = {};
-    if (data.team) {
+    var team = data.view === 'score' ? data.team : '';
+    if (team) {
       var selected = ((data.queue && data.queue.queue) || []).find(function (row) {
         return row.team_id === data.team || (row.team && row.team.slug === data.team);
       });
@@ -442,7 +443,7 @@
     }
     // replace: true -- this is a fresh open (the model called
     // hack_show_judge again), not an in-frame navigation.
-    app.displayCard(root, (state.event && state.event.title) || state.slug, data.team ? 'Requested team: ' + data.team : ((data.queue && data.queue.left) || 0) + ' teams left to score.', function (workspace) { main = workspace; renderView(data.view || 'queue', params, { replace: true, skipRefresh: true }); });
+    app.displayCard(root, (state.event && state.event.title) || state.slug, team ? 'Requested team: ' + team : ((data.queue && data.queue.left) || 0) + ' teams left to score.', function (workspace) { main = workspace; renderView(data.view || 'queue', params, { replace: true, skipRefresh: true }); });
   });
   app.start().catch(function () { showError('Could not connect. Use the chat to try again.'); });
 })();

@@ -9,7 +9,7 @@ func init() {
 	team := str("The team's name in its address.")
 	handle("hack_get_teams", Read, "List teams", "Organisers: every team and member. Participants: open teams, people looking, and your own team with teammates' emails.",
 		in("slug!", slug), out("teams", list("Teams: every team for organisers, open teams for participants.", object("A team.")),
-			"looking", list("People looking for a team, with their intro.", object("A person.")), "my_team", nullable(object("Your team with your teammates' emails, or null.")),
+			"me_looking", boolean("You are listed as looking for a team."), "looking", list("People looking for a team, with their intro.", object("A person.")), "my_team", nullable(object("Your team with your teammates' emails, or null.")),
 			"requests", list("Requests and invites to or from you or your team.", object("A request.")), "on_no_team", list("Organisers: participants on no team.", object("A person.")),
 			"team_size_max", integer("The largest a team may be."), "team_finding", boolean("Team finding is on.")), at("GET", E+"/teams"), teamLinkFields...)
 	handle("hack_create_team", Destructive, "Start a team", "Participants start a team as its first member, clearing their other offers and looking-for-team status. Organisers create an empty team to populate.",
@@ -18,7 +18,7 @@ func init() {
 	handle("hack_join_team", Destructive|Repeatable, "Join a team", "Join a team by its link's code. Preview it first with hack_preview_link. Joining clears your other requests, invitations and looking status. Join during Open or Building, before the team deadline. The team must be unlocked with room.",
 		in("slug!", slug, "code!", str("The team link's code.")), out("team", object("The team you joined.")), at("POST", E+"/teams/join", "code"), teamLinkFields...)
 	handle("hack_update_team", Destructive|External|Repeatable, "Change a team", "Change a team's name, note, track or lock. Any teammate, or an organiser.",
-		in("slug!", slug, "team!", team, "name", str("New name."), "note", str("What it is looking for."), "track", str("The track's id."), "locked", boolean("Locked: nobody joins.")),
+		in("slug!", slug, "team!", team, "name", str("New name."), "note", str("What it is looking for."), "track", str("The track's slug from event.tracks or hack_get_content; send an empty string to clear it."), "locked", boolean("Locked: nobody joins.")),
 		out("team", object("The team after.")), at("PATCH", E+"/teams/{team}", "name", "note", "track", "locked"), teamLinkFields...)
 	handle("hack_remove_from_team", Destructive|External|Repeatable, "Take someone off a team", "A teammate can remove a member before the team deadline. An organiser can remove one at any time. Removing the last member before the deadline deletes the team, its entry and its site. Ask first.",
 		in("slug!", slug, "team!", team, "user!", str("The member's id.")), out("removed", boolean("Done."), "team_deleted", boolean("The team was emptied and deleted.")), at("DELETE", E+"/teams/{team}/members/{user}"))
@@ -34,9 +34,9 @@ func init() {
 		in("slug!", slug, "looking!", boolean("Looking or not."), "intro", str("One line about you.")), out("looking", boolean("After."), "intro", str("Your intro.")),
 		at("PUT", E+"/me/looking", "looking", "intro"))
 	handle("hack_ask_to_join", Destructive, "Ask to join a team", "Ask an open team to let you in. A matching invitation joins you immediately and clears your other offers and looking status. Otherwise the team sees a waiting request.",
-		in("slug!", slug, "team!", team), out("joined", boolean("The team had invited you, so you joined at once."), "request", object("The request.")), at("POST", E+"/teams/{team}/requests"))
+		in("slug!", slug, "team!", team), out("joined", boolean("The team had invited you, so you joined at once."), "team", str("The team slug when you joined immediately."), "request", object("The request.")), at("POST", E+"/teams/{team}/requests"))
 	handle("hack_invite_to_team", Destructive, "Invite someone to a team", "Invite a person looking for a team. A matching request joins them immediately and clears their other offers and looking status.",
-		in("slug!", slug, "team!", team, "user_id!", str("The person's id.")), out("joined", boolean("They had asked, so they joined at once."), "request", object("The invite.")),
+		in("slug!", slug, "team!", team, "user_id!", str("The person's id.")), out("joined", boolean("They had asked, so they joined at once."), "team", str("The team slug when they joined immediately."), "request", object("The invite.")),
 		at("POST", E+"/teams/{team}/invites", "user_id"))
 	handle("hack_answer_request", Destructive|Repeatable, "Answer a request", "Accept or decline a request or invite, or withdraw your own.",
 		in("slug!", slug, "id!", str("The request's id."), "answer!", enum("What to do.", "accept", "decline", "withdraw")),

@@ -28,7 +28,7 @@ Events move through Draft, Sign-up open, Building, Judging, Results and Ended. `
 
 **People.** `hack_get_people` lists people, their answers and who waits. `hack_decide_application` lets someone in or turns them down, and tells them by email, so say so first. `hack_remove_person` removes someone.
 
-**Teams.** `hack_get_teams` lists every team. People join a team by its link or by a request the team accepts. There are no team admins and no emailed invitations. You can `hack_update_team` (name, note, track, lock), `hack_move_member`, `hack_remove_from_team`, `hack_new_team_link` and `hack_delete_team`. `hack_fill_teams` places people who are looking for a team: preview first, confirm, then `apply`.
+**Teams.** `hack_get_teams` lists every team. People join a team by its link or by a request the team accepts. There are no team admins and no emailed invitations. For a team’s track, pass the slug from `event.tracks` or `hack_get_content`; an empty string clears it. You can `hack_update_team` (name, note, track, lock), `hack_move_member`, `hack_remove_from_team`, `hack_new_team_link` and `hack_delete_team`. `hack_fill_teams` places people who are looking for a team: preview first, confirm, then `apply`.
 
 **Entries and time.** `hack_get_entries` shows each entry as ready, missing, incomplete or excluded. An incomplete entry is still judged. `hack_set_entry_excluded` takes it out after you confirm. `hack_set_team_deadline` gives one team extra time, and an empty value gives back the event's. Extra time ends once Judging has begun. Teams publish during Building until their deadline. Team sites are frozen during sign-up and once Judging starts. `hack_take_down_team_site` takes a site down for bad content, with a reason. Ask first.
 
@@ -38,7 +38,7 @@ Events move through Draft, Sign-up open, Building, Judging, Results and Ended. `
 
 ## Judging and results
 
-`hack_assign_judges` plans who judges which team: preview, confirm, then `apply`, or send hand edits as `grid`. It refuses if scores would stop counting and says how many. Set track panels in `hack_set_judging_settings`. `hack_set_conflict` declares a conflict for any judge. `hack_get_judging_dashboard` shows progress with no totals. Moving to Judging notifies every judge. Set `judging_ends_at` so they get a reminder. To judge yourself, include your organiser id in `organiser_judges` and use `judge-hackathon`.
+`hack_assign_judges` plans who judges which team: preview, confirm, then `apply`, or send hand edits as `grid`. It refuses if scores would stop counting and says how many. Set track panels in `hack_set_judging_settings`. `hack_set_conflict` declares a conflict for any judge. `hack_get_judging_dashboard` shows scoring progress and judge coverage. Check its `coverage.short` for teams below target before starting Judging. Moving to Judging notifies every judge. Set `judging_ends_at` so they get a reminder. To judge yourself, include your organiser id in `organiser_judges` and use `judge-hackathon`.
 
 From Judging on, `hack_list_submissions` shows every team's card and site, with no scores. People's choice is open to anyone signed in during Judging: `hack_set_peoples_choice` turns it on or off, and `hack_get_voting` shows the ballot. The count is hidden until you publish.
 

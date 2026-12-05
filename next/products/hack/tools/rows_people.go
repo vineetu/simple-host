@@ -18,6 +18,7 @@ func init() {
 	handle("hack_preview_link", Read, "Preview a link", "Join, judge and event sign-up previews include applicable questions and conduct. Team links show the team and your role. Organiser preview lists your events and pending invitations and ignores the code. "+signupPolicy,
 		link, linkPreview(),
 		linkRoute("GET"), "code")
+	rows[len(rows)-1].View = eventListView
 	handle("hack_accept_link", Destructive|External|Repeatable, "Accept a link", "Join with a link: answers and the code of conduct in, your status out. Ask the person to accept the code of conduct first. Use hack_join_team for team links. Accepting an organiser invitation replaces your participant or judge role and removes any team membership. If you are the last member before the team deadline, the team, its entry and its public site are deleted. Explain this and confirm before converting. "+signupPolicy,
 		obj([]any{"kind!", enum("Use hack_join_team for team links.", "join", "judge", "event", "organiser"), "code!", code,
 			"answers", map[string]any{"type": "object", "description": signupPolicy, "additionalProperties": chars("Answer.", 0, 500)}, "accept_coc", boolean("The person accepts the code of conduct.")}),

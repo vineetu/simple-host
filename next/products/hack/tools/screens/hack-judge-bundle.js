@@ -1726,7 +1726,7 @@
     const prizes = paragraphs(ev.prizes).map((p) => `<p>${ui.esc(p)}</p>`).join("");
     const aboutCard = about || rules || prizes ? `<section class="card">${about ? `<h3>About this event</h3>${about}` : ""}${rules ? `<hr class="rule"><h3>Rules</h3>${rules}` : ""}${prizes ? `<hr class="rule"><h3>Prizes</h3>${prizes}` : ""}</section>` : "";
     main.innerHTML = `<div class="ph"><div class="t"><h1>Rubric &amp; brief</h1><p>What each score means.</p></div></div>${rubricCard}${aboutCard}`;
-    await bindAcknowledgement(ctx, { node: main.querySelector(".card"), id: "j.rubric", label: "I've read it", role: "judge", version: r.data.version });
+    await bindAcknowledgement(ctx, { node: main.querySelector(".card"), id: "j.rubric", label: "I've read it", role: "judge", version: "version" in r.data ? r.data.version : undefined });
   }
 
   // products/hack/mcp/apps/entry/judge.js

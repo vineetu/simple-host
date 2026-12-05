@@ -30,7 +30,8 @@ func init() {
 		out("icon_url", str("The icon's address, or empty when cleared.")), icon)
 	handle("hack_set_event_website_mode", Destructive|External|Repeatable, "Choose the event website", "Use the built-in event page, or the organisers' own site at the same address.",
 		in("slug!", slug, "mode!", enum("Which page the address shows.", "builtin", "custom")),
-		out("mode", str("The mode after."), "url", str("The event's address."), "has_custom_page", boolean("The organisers' own site is published.")),
+		out("mode", str("The mode after."), "url", str("The event's address."), "builtin_url", str("The built-in event page."),
+			"site", str("The event site name."), "owner", str("The event site owner for site tools."), "active_version", integer("The live version of the custom site, when one exists."), "has_custom_page", boolean("The organisers' own site is published.")),
 		at("PATCH", E+"/website", "mode"))
 }
 

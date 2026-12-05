@@ -338,7 +338,7 @@
         "readOnlyHint": true
       },
       "justifications": {
-        "read_only_justification": "Judging settings, the grid, each team's and judge's progress, conflicts and former judges' scores. No totals.",
+        "read_only_justification": "Judging settings, each team’s eligible judges against its target, assignments, scoring progress, conflicts and former judges’ scores. No totals.",
         "destructive_justification": "Changes nothing.",
         "open_world_justification": "Returns information to the authorised caller.",
         "idempotent_justification": "Repeating the read changes no state."
@@ -982,7 +982,7 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Change a team. Replaces team settings and can lock the team.",
+        "read_only_justification": "Change a team. Replaces team settings and can lock the team. The track's slug from event.tracks or hack_get_content; send an empty string to clear it.",
         "destructive_justification": "Replaces team settings and can lock the team.",
         "open_world_justification": "The updated team name or track can appear on public entries.",
         "idempotent_justification": "Repeating the same request leaves the requested state in place."

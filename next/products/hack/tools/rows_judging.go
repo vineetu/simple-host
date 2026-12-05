@@ -8,6 +8,10 @@ func init() {
 	criterion := object("A criterion: id, name, description, weight (the weights add up to 100), max_points (1 to 10), position.")
 	conflictOut := list("Conflicts.", object("A conflict: judge_id, judge_name, team_id, team_slug, team_name, declared_by (judge or organiser), had_score."))
 	gridOut := list("Who judges which team.", object("A pair: judge_id, judge_name, team_id, team_name."))
+	coverage := fields("target!", integer("Desired judges per team."), "min!", integer("Fewest eligible judges on a team."),
+		"max!", integer("Most eligible judges on a team."), "short!", list("Teams below target.",
+			fields("name!", str("Team name."), "have!", integer("Judges available for this team."))))
+	coverage["description"] = "Eligible judge coverage before starting judging."
 	settingsOut := object("assignment_mode, judges_per_team, score_mode, tie_criterion_id, organiser_judges, judging_ends_at, panels.")
 
 	handle("hack_get_rubric", Read, "Read the rubric", "The rubric: each criterion with its weight and top points.",
@@ -27,6 +31,7 @@ func init() {
 			"panels", list("Every track's panel: the judges Assign uses for its teams.", fields("judge_id!", str("Judge ID."), "track_id!", str("Track slug.")))),
 		out("assignment_mode", str("The mode."), "judges_per_team", integer("Judges per team."), "score_mode", str("raw or normalised."),
 			"tie_criterion_id", str("The tie criterion."), "organiser_judges", list("Organisers who judge.", str("An id.")),
+			"judges", list("People who can judge under these settings.", fields("user_id!", str("Judge ID for a panel or conflict."), "name!", str("Judge name."), "organiser!", boolean("An organiser who also judges."))),
 			"judging_ends_at", nullable(str("When judging closes.")), "panels", list("The panels.", object("judge_id, judge_name, track_id."))),
 		at("PATCH", E+"/judging/settings", "assignment_mode", "judges_per_team", "score_mode", "tie_criterion_id", "organiser_judges", "judging_ends_at", "panels"))
 	handle("hack_assign_judges", Destructive|Repeatable, "Assign judges", "Plan who judges which team (Assigned mode); previews unless apply is true, or saves hand edits as grid. If scores would stop counting it is refused with how many, so ask, then send confirm.",
@@ -34,8 +39,8 @@ func init() {
 			"grid", list("Hand edits: the whole grid.", fields("judge_id!", str("Judge ID."), "team_id!", str("Team ID.")))),
 		out("assignments", gridOut, "short", list("Teams with fewer judges than asked.", str("A team id.")),
 			"would_stop_counting", integer("Scores that stop counting."), "applied", boolean("Saved.")), assign)
-	handle("hack_get_judging_dashboard", Read, "Judging progress", "Judging settings, the grid, each team's and judge's progress, conflicts and former judges' scores. No totals.",
-		in("slug!", slug), out("settings", settingsOut, "assignments", gridOut,
+	handle("hack_get_judging_dashboard", Read, "Judging progress", "Judging settings, each team’s eligible judges against its target, assignments, scoring progress, conflicts and former judges’ scores. No totals.",
+		in("slug!", slug), out("coverage!", coverage, "settings", settingsOut, "assignments", gridOut,
 			"teams", list("Each team.", object("team_id, team_name, judgeable, judges_scored, judges_eligible.")),
 			"judges", list("Each judge.", object("judge_id, judge_name, done_count, assigned_count.")),
 			"former_judges", list("People who judge no more; their scores still count.", object("user_id, display_name, counted_teams, assigned_count.")),

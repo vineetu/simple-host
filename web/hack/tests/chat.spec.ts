@@ -1,45 +1,9 @@
 // Exercise the embedded pages over their normal host message transport.
-import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+import { openCard, screenshot as png } from "./chat-host";
 
 test.use({ actionTimeout: 10_000 });
-type Payload = Record<string, unknown>;
-const fixture = new URL("../../../next/products/hack/tools/screens/", import.meta.url);
-const source = (file: string) => readFileSync(new URL(file, fixture), "utf8");
-
-async function openCard(page: Page, name: string, initial: Payload, tools: Record<string, Payload>, theme: string) {
-  const prefix = "hack-" + name;
-  const html = source(prefix + ".html").replaceAll("__NONCE__", "test-nonce")
-    .replace("__ORIGIN__", "https://hack.test")
-    .replace("__STYLE__", () => source(prefix + "-kit.css") + source("host.css"))
-    .replace("__BRIDGE__", () => source("bridge.js"))
-    .replace("__BUNDLE__", () => source(prefix + "-bundle.js"))
-    .replace("__VIEW__", () => source(prefix + "-view.js"));
-  await page.route("https://frame.test/**", (r) => r.fulfill({ contentType: "text/html", body: html }));
-  await page.goto("about:blank");
-  await page.evaluate(({ initial, tools, theme }) => {
-    const frame = document.createElement("iframe");
-    frame.style.cssText = "border:0;width:100%;height:95vh";
-    window.addEventListener("message", ({ data, source }) => {
-      if (source !== frame.contentWindow) return;
-      const send = (msg: Record<string, unknown>) => frame.contentWindow!.postMessage({ jsonrpc: "2.0", ...msg }, "*");
-      switch (data.method) {
-        case "ui/initialize":
-          send({ id: data.id, result: { hostContext: { theme, displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"],
-            styles: { variables: { "--color-background-primary": theme === "dark" ? "#171717" : "#ffffff", "--color-text-secondary": theme === "dark" ? "#dddddd" : "#333333" } } } } }); break;
-        case "ui/notifications/initialized":
-          send({ method: "ui/notifications/tool-result", params: { structuredContent: initial } }); break;
-        case "ui/request-display-mode":
-          send({ id: data.id, result: { mode: data.params.mode } }); break;
-        case "tools/call":
-          send({ id: data.id, result: { structuredContent: tools[data.params.name] || {} } }); break;
-      }
-    });
-    document.body.append(frame);
-    frame.src = "https://frame.test/screen";
-  }, { initial, tools, theme });
-  return page.frameLocator("iframe");
-}
 
 const event = { slug: "fair", title: "Science fair", url: "https://fair.hack.test", stage: "judging", tracks: [{ slug: "city", name: "City life" }] };
 const second = { team_id: "id-b", team: { slug: "second", name: "Second team" }, title: "Project Two",
@@ -53,7 +17,7 @@ for (const [width, theme] of [[390, "dark"], [1280, "light"]] as const) {
     await page.setViewportSize({ width, height: 850 });
     const view = { slug: event.slug, team: "second", view: "score", event: { event }, queue };
     const tools = { hack_get_judge_queue: queue, hack_get_rubric: { criteria: [{ id: "c", name: "Originality", weight: 100, max_points: 5 }] },
-      hack_get_entry_screenshot: { content_type: "image/png", content_base64: "iVBORw0KGgoAAAANSUhEUgAAAHgAAABACAIAAABeLyRFAAAAnUlEQVR42u3csQ2AIBRAQTFOxih0TkTnKKzBCAxB4w4mENR7PQWXHwINoba+aXw7AtCgBRo0aIEGLdCrdvx58ymXx2uvM5poRwdogQYt0KBBCzRovfwJPvNlbKIdHQINWqBBg9bge/Qnr7cmGrRAgxZo0KAFGrRAgwYt0KBBIwANWqBBgxZo0AINGrRmFHzHZqJBCzRo0AINWqBX7QYGtw73Txnt2gAAAABJRU5ErkJggg==" } };
+      hack_get_entry_screenshot: { content_type: "image/png", content_base64: png } };
     const frame = await openCard(page, "judge", view, tools, theme);
     await expect(frame.getByText("Requested team: second")).toBeVisible();
     await expect(frame.getByRole("radio")).toHaveCount(0);

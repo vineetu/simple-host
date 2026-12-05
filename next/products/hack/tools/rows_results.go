@@ -32,6 +32,9 @@ func init() {
 	handle("hack_get_results", Read, "Read the results", "The published results; a team member also gets their place, total if shown, the track they won and the judges' comments, without names.",
 		in("slug!", slug), out("published", boolean("Results are published."), "results", public, "rank", nullable(integer("Your team's place.")), "tied", boolean("Shared."),
 			"ranked_teams", integer("How many teams have a place."), "total", nullable(map[string]any{"type": "number", "description": "Your total, when shown."}), "track", nullable(object("Your track.")),
+			"track_rank", nullable(integer("Your team's place within its track.")), "deciding_mode", enum("The scoring mode used to rank your team.", "raw", "normalised"),
+			"raw_total", nullable(map[string]any{"type": "number", "description": "Your team's unadjusted total, when totals are shown."}),
+			"normalised_total", nullable(map[string]any{"type": "number", "description": "Your team's total adjusted for judge scoring differences, when available and totals are shown."}),
 			"track_winner", boolean("Your team won its track."), "comments", list("The judges' comments.", str("A comment.")),
 			"shown_publicly", boolean("Your entry shows on the event page."), "entry", object("Your entry's card.")),
 		at("GET", E+"/my-results"))

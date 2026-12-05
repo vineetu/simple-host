@@ -10,6 +10,26 @@ func eventView(_ *mcp.Call, v map[string]any) map[string]any {
 	if me, ok := v["me"].(map[string]any); ok {
 		delete(me, "user_id")
 	}
+	omitNoticeIDs(v)
+	return v
+}
+
+func omitNoticeIDs(event map[string]any) {
+	notices, _ := event["needs_you"].([]any)
+	for _, item := range notices {
+		notice, _ := item.(map[string]any)
+		if notice["kind"] == "news" {
+			delete(notice, "id")
+		}
+	}
+}
+
+func eventListView(_ *mcp.Call, v map[string]any) map[string]any {
+	events, _ := v["events"].([]any)
+	for _, item := range events {
+		event, _ := item.(map[string]any)
+		omitNoticeIDs(event)
+	}
 	return v
 }
 

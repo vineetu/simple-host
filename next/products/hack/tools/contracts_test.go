@@ -64,6 +64,10 @@ func TestEventToolContracts(t *testing.T) {
 	check(f.Participant, "hack_update_entry", map[string]any{"card": map[string]any{"title": "A project"}})
 	check(f.Organiser, "hack_set_team_deadline", map[string]any{"team": f.Team.Slug, "deadline": ""})
 	check(f.Organiser, "hack_get_teams", nil)
+	dashboard := check(f.Organiser, "hack_get_judging_dashboard", nil)
+	if coverage, ok := dashboard["coverage"].(arguments); !ok || coverage["min"] == nil || coverage["max"] == nil || coverage["target"] == nil || coverage["short"] == nil {
+		t.Error("Start judging needs the dashboard's team coverage")
+	}
 	check(f.Organiser, "hack_preview_results", nil)
 	check(f.Organiser, "hack_preview_link", map[string]any{"kind": "team", "code": f.Team.LinkCode})
 	check(f.Organiser, "hack_preview_link", map[string]any{"kind": "organiser"})
@@ -77,6 +81,8 @@ func TestEventToolContracts(t *testing.T) {
 	if _, found := message["id"]; found || message["text"] != "Is the hall open?" {
 		t.Error("unexpected message projection")
 	}
+	t.Run("team track uses returned slug", func(t *testing.T) { checkTeamTrackUsesReturnedSlug(t, k, f) })
+	t.Run("event news in tool replies", func(t *testing.T) { checkEventNewsInToolReplies(t, k, f) })
 	check(f.Organiser, "hack_set_judging_settings", map[string]any{"judging_ends_at": nil})
 	for _, name := range []string{"hack_get_event", "who_am_i"} {
 		v := check(f.Participant, name, nil)
@@ -204,5 +210,89 @@ func TestPublishedToolEffects(t *testing.T) {
 				t.Errorf("%s omits %q", name, effect)
 			}
 		}
+	}
+}
+
+func checkTeamTrackUsesReturnedSlug(t *testing.T, k *hacktest.Kit, f hacktest.Fixture) {
+	var description any
+	for _, item := range mcp(t, k, f.Participant, "tools/list", nil)["tools"].([]any) {
+		row := item.(arguments)
+		if row["name"] == "hack_update_team" {
+			props := row["inputSchema"].(arguments)["properties"].(arguments)
+			description = props["track"].(arguments)["description"]
+		}
+	}
+	if description != "The track's slug from event.tracks or hack_get_content; send an empty string to clear it." {
+		t.Errorf("track input: %v", description)
+	}
+	teamTool(t, k, f.Organiser, "hack_set_tracks", arguments{"slug": f.Event.Slug, "tracks": []arguments{{"slug": "learning", "name": "Learning"}}})
+	content := teamTool(t, k, f.Participant, "hack_get_content", arguments{"slug": f.Event.Slug})["structuredContent"].(arguments)
+	track := content["tracks"].([]any)[0].(arguments)
+	for _, slug := range []string{track["slug"].(string), ""} {
+		result := teamTool(t, k, f.Participant, "hack_update_team", arguments{"slug": f.Event.Slug, "team": f.Team.Slug, "track": slug})
+		got := result["structuredContent"].(arguments)["team"].(arguments)["track"]
+		if slug != "" && got != slug || slug == "" && got != nil && got != "" {
+			t.Errorf("set track to %q: got %v", slug, got)
+		}
+	}
+}
+
+func checkEventNewsInToolReplies(t *testing.T, k *hacktest.Kit, f hacktest.Fixture) {
+	teamTool(t, k, f.Participant, "hack_message_team", arguments{"slug": f.Event.Slug, "text": "Where do we meet?"})
+	teamTool(t, k, f.Organiser, "hack_post_announcement", arguments{"slug": f.Event.Slug, "title": "Welcome", "body": "The doors are open."})
+	for _, tc := range []struct {
+		name   string
+		person hacktest.Person
+		args   arguments
+	}{
+		{"hack_get_event", f.Organiser, arguments{"slug": f.Event.Slug}},
+		{"hack_list_events", f.Organiser, arguments{}},
+		{"hack_show_organiser", f.Organiser, arguments{"slug": f.Event.Slug}},
+		{"hack_show_judge", f.Judge, arguments{"slug": f.Event.Slug}},
+		{"hack_preview_link", f.Judge, arguments{"kind": "organiser"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := teamTool(t, k, tc.person, tc.name, tc.args)
+			raw := k.Call(t, tc.person, "GET", "/v1/hack/events/"+f.Event.Slug, nil)
+			var route struct {
+				Needs []arguments `json:"needs_you"`
+			}
+			if err := json.Unmarshal([]byte(raw.Body), &route); err != nil {
+				t.Fatal(err)
+			}
+			news := 0
+			for _, n := range route.Needs {
+				if n["kind"] == "news" {
+					if n["id"] == nil || n["text"] == "" || n["dismissable"] != true {
+						t.Fatal("invalid news fixture")
+					}
+					delete(n, "id")
+					news++
+				}
+			}
+			if news == 0 {
+				t.Fatal("route has no news")
+			}
+			want, err := json.Marshal(route.Needs)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var copy arguments
+			if err := json.Unmarshal([]byte(r["content"].([]any)[0].(arguments)["text"].(string)), &copy); err != nil {
+				t.Fatal(err)
+			}
+			for label, ev := range map[string]arguments{"text": copy, "structured": r["structuredContent"].(arguments)} {
+				switch tc.name {
+				case "hack_list_events", "hack_preview_link":
+					ev = ev["events"].([]any)[0].(arguments)
+				case "hack_show_organiser", "hack_show_judge":
+					ev = ev["event"].(arguments)
+				}
+				got, err := json.Marshal(ev["needs_you"])
+				if err != nil || string(got) != string(want) {
+					t.Errorf("%s needs_you must preserve the route's notices with only news IDs removed", label)
+				}
+			}
+		})
 	}
 }

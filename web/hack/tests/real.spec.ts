@@ -25,6 +25,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect as baseExpect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { axe, layout } from "../../kit/tests/checks";
+import { chatJourney } from "./chat-journey";
+import type { Payload } from "./chat-host";
 
 test.describe.configure({ mode: "serial", timeout: 600_000 });
 test.use({ actionTimeout: 20_000, navigationTimeout: 30_000 });
@@ -528,6 +530,42 @@ for (const width of [390, 1280]) {
     for (const p of [orga, ayu, budi, cici, jo, vera]) {
       expect(p.errors, p.name).toEqual([]);
       await p.ctx.close();
+    }
+  });
+}
+
+for (const width of [390, 1280]) {
+  test(`in-chat actions across the event stages at ${width}`, async ({ browser }) => {
+    const contexts: BrowserContext[] = [];
+    const account = async (name: string) => {
+      const p = await person(browser, name, width);
+      contexts.push(p.ctx);
+      await p.page.goto(APP + "/signin");
+      await api(p, "POST", "/v1/auth/code", { email: p.email });
+      const code = /\b(\d{6})\b/.exec(mails.filter(m => m.to === p.email).at(-1)!.text)![1];
+      expect((await api(p, "POST", "/v1/auth/verify", { email: p.email, code })).status).toBe(200);
+      const { body: { key } } = await api<{ key: string }>(p, "POST", "/v1/keys", { name: "In-chat test" });
+      const headers = { host: HOST, "x-forwarded-proto": "https", "x-api-key": key };
+      const call = async (name: string, args: Payload) => {
+        const r = await p.ctx.request.post(`http://127.0.0.1:${PORT}/mcp`, {
+          headers,
+          data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
+        });
+        const { result } = await r.json();
+        expect(result, name).toBeDefined();
+        return result;
+      };
+      const read = async (path: string) => {
+        const r = await p.ctx.request.get(`http://127.0.0.1:${PORT}${path}`, { headers });
+        expect(r.status(), path).toBe(200);
+        return r.json();
+      };
+      return { page: p.page, call, read };
+    };
+    try {
+      await chatJourney(account, width);
+    } finally {
+      await Promise.all(contexts.map(context => context.close()));
     }
   });
 }

@@ -307,7 +307,7 @@
     var ev = Object.assign({ slug: data.slug }, view.event || {});
     if (ev.title === undefined) ev.title = ev.name;
     if (ev.submission_deadline === undefined) ev.submission_deadline = ev.deadline;
-    return { event: ev, role: 'organiser', can: view.can || {}, organiser: Object.assign({}, view.organiser), admin_view: false, me: view.me || {},
+    return { event: ev, role: 'organiser', can: view.can || {}, organiser: Object.assign({}, view.organiser), admin_view: false, me: "me" in view ? view.me : {},
       checklist: view.checklist, next_step: view.next_step };
   }
   // Re-reads the event through hack_show_organiser itself, the same

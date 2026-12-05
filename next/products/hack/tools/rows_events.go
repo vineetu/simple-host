@@ -11,6 +11,7 @@ func init() {
 		out("events", list("Your events, newest first.", object("An event: slug, title, stage, role, url, needs_you, next_step.")),
 			"invitations", list("Invitations to organise an event, waiting for your answer.", object("An invitation: id, sent_at, event (its address name) and title."))),
 		listEvents)
+	rows[len(rows)-1].View = eventListView
 	handle("hack_create_event", Change, "Create an event", "Create a draft event. A taken name is refused with a free one to use.",
 		in("slug!", str("The name in its address: lower-case letters, digits and single hyphens."), "title!", str("The event's name."),
 			"time_zone", str("Such as Europe/London."), "starts_at", str("When it starts, in its time zone (2026-11-20T09:00)."),
@@ -20,7 +21,7 @@ func init() {
 	handle("hack_get_event", Read, "Read an event", "The event as you see it: stage, dates, your role, what waits on you, the next step, the checklist and its settings.",
 		in("slug!", slug),
 		out("event", object("The event: slug, title, stage, dates, submission_deadline, url and every setting."), "role", str("Your role."),
-			"can", object("What you may do."), "me", object("Your sign-up and team."), "needs_you", list("What waits on you.", object("One thing.")),
+			"admin_view", boolean("Operator viewing an event they do not organise."), "can", object("What you may do."), "me", object("Your sign-up and team."), "needs_you", list("What waits on you.", object("One thing.")),
 			"next_step", nullable(object("The one next step: label, what its button does (does), and the stage it moves to.")),
 			"checklist", object("The checklist: items with their state, and next."), "organiser", object("Organisers: join and judge links, counts."),
 			"progress", object("Participants: the entry's steps.")),
@@ -34,10 +35,10 @@ func init() {
 			"overall_prizes", items("Overall prizes.", 0, 3, chars("Prize.", 0, 200)), "coc_text", chars("Code of conduct.", 0, 10000),
 			"approval_required", boolean("Require approval."), "applications_open", boolean("Accept new people."), "listed", boolean("List publicly."),
 			"team_size_max", whole("Team size.", 1, 100), "team_finding", boolean("Enable team finding."), "submissions_public", boolean("Show entries publicly."))),
-		out("event", object("The event after.")), patchEvent, eventLinkFields...)
+		out("event", object("The event after."), "next_step", nullable(object("The next step after changing the settings.")), "checklist", object("Setup items and their completion state after the change.")), patchEvent, eventLinkFields...)
 	handle("hack_set_event_stage", Destructive|External|Repeatable, "Move the event's stage", "Move the event one stage forward, or back one stage until it has ended. Starting judging freezes entries and emails judges. Ending is final.",
 		in("slug!", slug, "stage!", enum("The stage to move to.", "draft", "open", "building", "judging", "results", "archived")),
-		out("stage", str("The new stage."), "next_step", nullable(object("The next step after."))), at("POST", E+"/stage", "stage"), eventLinkFields...)
+		out("stage", str("The new stage."), "next_step", nullable(object("The next step after.")), "checklist", object("The items for the new stage and their completion state.")), at("POST", E+"/stage", "stage"), eventLinkFields...)
 	handle("hack_delete_event", Destructive|External|Repeatable, "Delete an event", "Delete the event, its teams, entries and sites, for good. Ask first.",
 		in("slug!", slug), out("deleted", boolean("Done."), "slug", str("The event.")), at("DELETE", E))
 	handle("hack_take_down_event", Destructive|External, "Take an event down", "Operator only: take the whole event down (page, links, team sites) with a reason, or restore it.",
