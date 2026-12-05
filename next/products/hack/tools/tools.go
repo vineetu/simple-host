@@ -28,7 +28,7 @@ const Instructions = "Simple Hack runs hackathons on simple-hack.app: organisers
 
 // Table declares the AI connection. MountedRows is the offered inventory.
 func Table(supportContact string) mcp.Table {
-	t := mcp.Table{Instructions: Instructions, Screens: Screens, MetricsOnly: true}
+	t := mcp.Table{Instructions: Instructions, Screens: Screens}
 	t.Rows = append(t.Rows, rows...)
 	for _, picked := range mcp.Pick(mcp.HostTools, Platform...) {
 		t.Rows = append(t.Rows, platformTool(picked, supportContact))

@@ -65,7 +65,9 @@ Before each review run, run `hack-review-fixtures reset` with the Simple Hack se
 
 The tool prepares review-build-day as the reviewer’s organiser-owned draft. In review-team-day, the reviewer and one sample teammate belong to Study Buddies, with a partially filled entry, an unpublished site and 30 days to build. In review-judging-day, the reviewer can score Pixel Pushers against three five-point criteria.
 
-Event roles determine which data a tool returns. Organisers can see sign-up answers and emails, teammates can see each other’s emails, and judges can see their assigned work. If connector monitoring is enabled, AgentCat receives service metrics (tool name, outcome, timing and client name).
+Event roles determine which data a tool returns. Organisers can see sign-up answers and emails, teammates can see each other’s emails, and judges can see their assigned work.
+
+For each AI app tool call, we send AgentCat, our monitoring service, the tool name, what the app sent, what came back, the account identifier, the app’s name, the time and how long the call took so we can find what fails and why. We never send passcodes or secrets, and you can email hello@simple-hack.app to ask us to delete the records AgentCat keeps under its retention policy.
 
 **Owner before submission.** Confirm publisher identity, country availability and the commerce field. Verify reviewer sign-in and fixtures, run all eight conversations in ChatGPT, record the connection and a role-specific workflow, and supply a reviewer-accessible demo URL. Verify the domain, scan the live tools and complete portal attestations. The cases below are expected behaviour.
 

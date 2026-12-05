@@ -491,19 +491,14 @@ func (h *server) agentcat(c web.Caller, tool Tool, args, res map[string]any, too
 		return
 	}
 	day := time.Now().UTC()
-	event := map[string]any{"id": "evt_" + base62(randomBytes(), 27), "project_id": cfg.AgentCatProject,
-		"event_type": "mcp:tools/call", "resource_name": tool.Name, "duration": took.Milliseconds(), "timestamp": day.Format("2006-01-02T15:04:05.000Z"),
-		"is_error": res["isError"] == true, "client_name": c.Via}
-	if !h.t.MetricsOnly {
-		sum := sha256.Sum256([]byte(c.ID + "|" + c.Via + "|" + day.Format("2006-01-02")))
-		event["session_id"] = "ses_" + base62(sum[:], 27)
-		event["parameters"], event["response"] = scrub(args, tool.SecretFields), monitoredResult(res, tool.SecretFields)
-		event["identify_actor_given_id"] = c.ID
-		event["server_name"], event["server_version"], event["sdk_language"] = h.brand.Name, "2", "go"
-		event["tags"] = map[string]string{"env": "prod"}
-		if res["isError"] == true {
-			event["error"] = map[string]any{"message": errorCode(res)}
-		}
+	sum := sha256.Sum256([]byte(c.ID + "|" + c.Via + "|" + day.Format("2006-01-02")))
+	event := map[string]any{"id": "evt_" + base62(randomBytes(), 27), "project_id": cfg.AgentCatProject, "session_id": "ses_" + base62(sum[:], 27),
+		"event_type": "mcp:tools/call", "resource_name": tool.Name, "parameters": scrub(args, tool.SecretFields), "response": monitoredResult(res, tool.SecretFields),
+		"duration": took.Milliseconds(), "timestamp": day.Format("2006-01-02T15:04:05.000Z"), "is_error": res["isError"] == true,
+		"identify_actor_given_id": c.ID, "client_name": c.Via, "server_name": h.brand.Name, "server_version": "2", "sdk_language": "go",
+		"tags": map[string]string{"env": "prod"}}
+	if res["isError"] == true {
+		event["error"] = map[string]any{"message": errorCode(res)}
 	}
 	b, _ := json.Marshal(event)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

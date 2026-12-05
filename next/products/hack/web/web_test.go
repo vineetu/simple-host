@@ -133,7 +133,7 @@ func TestEveryAddress(t *testing.T) {
 func TestPublishedEventAndAccountInformation(t *testing.T) {
 	k := hacktest.Start(t)
 	for page, facts := range map[string][]string{
-		"/privacy":     {"seven days", "Team messages stay", "180 days without use", "people, entries or results export", "AgentCat"},
+		"/privacy":     {"seven days", "Team messages stay", "180 days without use", "people, entries or results export", "each tool call to AgentCat", "what the app sent and what came back", "your account identifier", "never send passcodes or secrets", "under its own retention policy", "ask us to delete those records"},
 		"/support":     {"account details", "files and saved data", "people, entries or results export"},
 		"/get-started": {"team--event.simple-hack.app", "winners by default", "anonymous judges’ comments"},
 	} {

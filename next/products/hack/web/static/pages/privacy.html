@@ -56,9 +56,12 @@
     <p>If you connect ChatGPT, Claude or another AI app, you sign in and approve the connection. The app can use Simple Hack tools with your permissions. For example, a judge can read assigned entries and save scores. An organiser can manage people and publish results.</p>
     <p>We receive the arguments the app sends to a tool. The app receives its result, which can include names, sign-up answers, messages or files. Its own privacy policy applies to what it receives. You can disconnect it in <a href="/account">Account</a>.</p>
 
+    <p>When you use Simple Hack through an AI app, we send each tool call to AgentCat, a monitoring service. This helps us find what fails and why. We send the tool name, what the app sent and what came back. We include your account identifier, the app’s name, the time of the call and how long it took. We never send passcodes or secrets.</p>
+
     <h2 id="providers">Who else handles data</h2>
     <p>Our hosting provider stores service data. Our email provider receives the address and contents of each email it delivers. If you choose Google or company sign-in, that provider handles the sign-in. When a site uses the spam check, Cloudflare checks the visitor’s response.</p>
-    <p>If an organiser uses Ask, the configured AI provider receives the messages sent from that conversation, the current screen and event details such as dates and settings. We keep question counts and usage costs. When connector monitoring is enabled, AgentCat receives the tool name, success or failure, timing and client name so we can measure service reliability.</p>
+    <p>If an organiser uses Ask, the configured AI provider receives the messages sent from that conversation, the current screen and event details such as dates and settings. We keep question counts and usage costs.</p>
+    <p>AgentCat keeps tool call records under its own retention policy. To ask us to delete those records, email <a href="mailto:{contact}">{contact}</a>.</p>
     <p>A team or organiser can set up a webhook. It sends selected changes in the site’s saved data to the address they choose.</p>
 
     <h2 id="retention">How long we keep it</h2>
@@ -67,7 +70,7 @@
 
     <p>Account details and active connections stay until you remove them or delete the account. Sign-in codes expire after 15 minutes, account sessions after 180 days without use, and visitor sessions after 30 days. Daily visitor totals belong to the site and are removed with it.</p>
     <p>Sign-up answers and conduct acceptance are removed with the event membership. Account deletion also removes the person’s event email preference and votes. Team messages stay with the team after the sender leaves. Judging scores and comments can continue to count after a judge leaves. Organisers can delete former judges’ scores. Published results and anonymous comments stay until replaced by a new publication or the event is deleted. Deleting the event removes its event records.</p>
-    <p>Organiser Ask usage counts and costs are kept by day for budgeting, including after the account is removed. The service has no automatic expiry for those records. Account download links expire after seven days. Disconnecting an app revokes its access. Copies it already received are subject to that app’s retention policy. Disconnecting does not erase earlier service metrics. Our deployment settings specify about 30 days for operational logs. Contact us about retention or removal of event records, service metrics, backup copies or information held by an email, hosting or AI provider.</p>
+    <p>Organiser Ask usage counts and costs are kept by day for budgeting, including after the account is removed. The service has no automatic expiry for those records. Account download links expire after seven days. Disconnecting an app revokes its access. Copies it already received are subject to that app’s retention policy. Disconnecting does not erase earlier tool call records. Our deployment settings specify about 30 days for operational logs. Contact us about retention or removal of event records, tool call records, backup copies or information held by an email, hosting or AI provider.</p>
 
     <h2 id="protection">How we protect it</h2>
     <p>Sign-in uses a session cookie that page scripts cannot read. We store hashes of API keys and connection tokens. Event roles limit access to people, entries and judging. A team site has its own browser address.</p>
