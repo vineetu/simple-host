@@ -85,7 +85,7 @@
     <ul>
       <li><strong>Every page is public unless you put a passcode on the whole site or open it only to people you name.</strong> Anyone with the link can see it. A site open only to named people asks each visitor to sign in with an email you named, and Simple Hack can still read the site. A passcode keeps out people who don’t have it, such as search engines, link previews and anyone who finds or is forwarded the link without it. Anyone you give it to can open the site and pass it on. It is not a login, it doesn’t tell you who visited, and it doesn’t make saved data private per person. Pages people already opened may stay in their browser, and Simple Hack can still read the site.</li>
       <li><strong>New storage resources are private by default.</strong> Access rules determine who can read, add, edit, and delete KV, SQLite and file data. Public data can be read by visitors who can open the site.</li>
-      <li><strong>Private data has defined access rules.</strong> Owner tools can read visitor rows in owner-readable resources, including records and personal data; each visitor reads only their own rows. The Simple Hack operator may access stored data for moderation, security, support, or legal requirements.</li>
+      <li><strong>Saved data follows the rules set for it.</strong> Each collection of saved data has rules that say who can read, add, change and delete. A new collection is private: only the site's team (or the event's organisers) can use it. The team can read what visitors saved there. Visitors read only what the rules let them read; they see only their own entries when the rules say so. The Simple Hack operator may access stored data for moderation, security, support, or legal requirements.</li>
     </ul>
     <p>Do not put passwords, secrets or sensitive personal information in a page or in public data.</p>
 
@@ -163,7 +163,7 @@
       <li>Tell visitors what you collect, why, who can see it, and how to ask you to delete it. If what they submit will be public, say so plainly.</li>
       <li>Collect only what you need. Do not collect the sensitive data listed above.</li>
       <li>Handle visitors' requests to see or delete their data. You can edit or delete their rows yourself.</li>
-      <li>What a signed-in visitor saves carries the email they signed in with. You see that email. Use it only for the reason you collected it.</li>
+      <li>What a signed-in visitor saves is linked to that visitor. You see a label for the visitor on each entry, not their email. You see an email only if your page asks for one and the visitor gives it. Use it only for the reason you collected it.</li>
       <li><strong>Children.</strong> Do not make a site aimed at children under 13 (or the higher age where you are) that collects personal information from them. If you learn your site has a child's details, delete them.</li>
       <li><strong>Things people keep to themselves.</strong> Collect a person's religion, sexual orientation, ethnicity, immigration status, precise location or biometrics only if you truly need them, the law allows it, and you say so where you ask.</li>
     </ul>
@@ -177,7 +177,7 @@
       <li>as a relay for messages, files or links between people or programs;</li>
       <li>to keep anything the sensitive-data rules forbid.</li>
     </ul>
-    <p>Public data can be read by anyone, and on the shared host written by anyone. Do not keep anything there that would matter if a stranger changed it.</p>
+    <p>Data is readable and writable only as its rules allow. Data you make readable by anyone can be read by anyone on the internet. Letting anyone read does not let anyone write: adding, changing and deleting each have their own rule. Do not open writing to everyone for anything that would matter if a stranger changed it.</p>
 
     <h2 id="selling">Selling things from a site</h2>
     <p>You can take orders on a site. Payment happens with a payment provider, such as Stripe, PayPal or a payment link, never by typing card or bank details into a page hosted here. You are the seller. You are responsible for describing the goods honestly, delivering them, refunds, taxes, and the consumer laws where your buyers are. We are not part of the sale.</p>
@@ -263,7 +263,7 @@
 
     <h2 id="ending">Ending things</h2>
     <ul>
-      <li>You can delete any of your sites at any time. Deleting moves the site to Recently deleted, restorable for 7 days; after that every version and its saved data are removed.</li>
+      <li>Whether you can delete a site depends on your role, the event's stage and the team's deadline. A team's site is frozen at its deadline, or when Judging starts: after that, ask the organiser or write to us to have it removed. A site you are allowed to delete moves to Recently deleted, restorable for 7 days; after that every version and its saved data are removed.</li>
       <li>To close your account, choose <strong>Delete account</strong> in <strong>Account</strong>. If you are the only organiser of a running event, add another organiser or end the event first. Your account is removed. Event records and team projects can remain. Choose <strong>Download my data</strong> first to keep a copy.</li>
       <li>We may suspend or close your account at any time, including if you break these terms or we stop the service.</li>
       <li>If we stop the service entirely, we will try to give notice so you can save your content.</li>
