@@ -4,7 +4,7 @@
 
 | Portal field | Value |
 | --- | --- |
-| Package / version | simple-hack / 1.1.2 |
+| Package / version | simple-hack / 1.1.3 |
 | Display name | Simple Hack |
 | Developer | Vineet Sriram |
 | Category | Productivity |
@@ -52,6 +52,10 @@ Limits: it works only with events on simple-hack.app. Team websites are static f
 Upload `dist/simple-hack-openai-plugin.zip` and inspect the imported Metadata & Skills. Connect under MCPs with the ordinary reviewer account. Enter server name **simple-hack**, URL **https://simple-hack.app/mcp**, transport **Streamable HTTP**, authentication **OAuth**, dynamic client registration, authorization code with PKCE (S256). Use discovery. The approval button reads **Connect**.
 
 **Scan Tools** on an ordinary account should return **111 tools**, all model-visible. Two open in-chat screens (organiser and judge). Each of the 14 saved-data operations has its own schema and annotations. Three additional tools require an operator, for 114 tools in total. Compare the scan with the four annotations and their justifications from `chatgpt-app-submission.json`, keyed by scanned name.
+
+For the owner’s Tool notes, `hack_get_directory` includes listed active events with admission closed. Check each event’s `open` flag. Listing an event with `hack_set_directory_listing` enables public applications only in Open or Building with `applications_open` enabled. The stage and admission switch are independent of the listing.
+
+`hack_accept_link` is destructive and open-world. Accepting an organiser invitation replaces the recipient’s participant or judge role and removes any team membership. Removing the last member before the team deadline deletes the team, its entry and its public site. Explain this and get confirmation before accepting the invitation.
 
 The separate skills archive is `dist/simple-hack-openai-skills.zip`. Three skills ship from the same source as the service’s /skills.zip. Run Hackathon guides organisers, Join Hackathon covers team entry and publishing, and Judge Hackathon covers scoring and conflicts.
 

@@ -544,14 +544,14 @@
       "annotations": {
         "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": false,
+        "openWorldHint": true,
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Join with a link: answers and the code of conduct in, your status out. Ask the person to accept the code of conduct first. Use hack_join_team for team links. Use only necessary event logistics. Never request or submit credentials, card details, health information, government IDs, precise location or other sensitive personal data. If a question asks for these, stop and ask the organiser to change it.",
-        "destructive_justification": "Accepting an organiser invitation can replace an existing participant or judge role.",
-        "open_world_justification": "The operation stays within the account or event.",
-        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+        "read_only_justification": "Records a sign-up or accepts an organiser invitation and updates the recipient’s event role.",
+        "destructive_justification": "Organiser acceptance replaces the participant or judge role and removes any team membership. Before its deadline, a team losing its last member is deleted with its entry and site. Explain this and confirm before conversion.",
+        "open_world_justification": "If promotion empties the participant’s team before its deadline, its published project URL stops serving the site.",
+        "idempotent_justification": "A repeated sign-up keeps the same membership. An accepted organiser invitation is consumed and cannot convert the person again."
       }
     },
     "hack_get_people": {
@@ -674,10 +674,10 @@
         "readOnlyHint": true
       },
       "justifications": {
-        "read_only_justification": "The events listed in Find a hackathon, which take applications.",
-        "destructive_justification": "Changes nothing.",
-        "open_world_justification": "Returns information to the authorised caller.",
-        "idempotent_justification": "Repeating the read changes no state."
+        "read_only_justification": "Find listed active events, including those with sign-up closed. Check each event’s open flag before offering public sign-up.",
+        "destructive_justification": "Reads listing details and each event’s current admission flag.",
+        "open_world_justification": "Reads the directory without publishing an event or contacting anyone.",
+        "idempotent_justification": "Reading the directory again leaves event and admission settings unchanged."
       }
     },
     "hack_set_directory_listing": {
@@ -688,10 +688,10 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "List the event. Can withdraw a listing and its public sign-up.",
-        "destructive_justification": "Can withdraw a listing and its public sign-up.",
-        "open_world_justification": "Can publish the event in the public directory.",
-        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+        "read_only_justification": "List or hide the event in Find a hackathon. Listing enables public applications only while sign-up is open. The stage and applications_open switch are set separately.",
+        "destructive_justification": "Hiding the event withdraws its directory listing and public application route.",
+        "open_world_justification": "Changes visibility in the public directory. A listed event can take public applications in Open or Building when applications_open is enabled.",
+        "idempotent_justification": "Setting the same listed value again preserves visibility, stage and admission settings."
       }
     },
     "hack_set_peoples_choice": {
@@ -1010,10 +1010,10 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Leave my team. Ends membership and can delete the team and site.",
-        "destructive_justification": "Ends membership and can delete the team and site.",
-        "open_world_justification": "Membership cleanup can remove an emptied team and its public site.",
-        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+        "read_only_justification": "Leave your team. If you are the last member before its deadline, this deletes the team, its entry and site. Confirm first.",
+        "destructive_justification": "Ends team membership. Losing its last member before its deadline deletes the team, entry and site.",
+        "open_world_justification": "The former team’s public site is withdrawn if the last member leaves before the deadline.",
+        "idempotent_justification": "Once the member leaves, repeating the request removes no further membership."
       }
     },
     "hack_new_team_link": {
@@ -1038,10 +1038,10 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Moves a participant to the selected team.",
-        "destructive_justification": "Before the former team’s deadline, moving its last member deletes that team, its entry and its site.",
-        "open_world_justification": "Moving the last member before the former team’s deadline can remove its public site.",
-        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+        "read_only_justification": "Organisers: put a participant on a team, or move them from theirs. Before the former team’s deadline, moving its last member deletes that team, its entry and its site. Confirm before moving the member.",
+        "destructive_justification": "Moving the last member before the former team’s deadline deletes that team, its entry and site.",
+        "open_world_justification": "Moving the last member before the former team’s deadline withdraws its public site.",
+        "idempotent_justification": "Repeating placement on the same team leaves its membership unchanged."
       }
     },
     "hack_delete_team": {
@@ -1164,10 +1164,10 @@
         "readOnlyHint": false
       },
       "justifications": {
-        "read_only_justification": "Deletes the connected account, its credentials and event memberships. Team entries and sites can remain.",
-        "open_world_justification": "Membership cleanup can remove an emptied team and its public site.",
-        "destructive_justification": "Deletes the account and ends memberships. A sole organiser must first add another organiser or end their active event.",
-        "idempotent_justification": "Repeating the same request leaves the requested state in place."
+        "read_only_justification": "Permanently delete your sign-in, keys, connections and memberships. Hand over or end any active event you organise alone first. If you are the last member of a team before its deadline, deleting your account deletes that team, its entry and site. Event records, scores and surviving teams’ entries and sites can remain. Confirm before deleting.",
+        "open_world_justification": "When the deleted account was a team’s last member before its deadline, that team’s public site disappears.",
+        "destructive_justification": "Deletes the account and its memberships. Removing the last member before a team’s deadline deletes that team and its entry.",
+        "idempotent_justification": "After account deletion there is no account or membership for the request to remove again."
       }
     },
     "get_site": {

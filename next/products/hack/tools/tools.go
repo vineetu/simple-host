@@ -48,7 +48,7 @@ func platformTool(row mcp.Tool, supportContact string) mcp.Tool {
 		row.OpenWorld = true // can withdraw a publicly accessible site
 	case "delete_account":
 		row.OpenWorld = true // leaving can delete the last member's team site
-		row.About = "Permanently delete your sign-in, keys, connections and memberships. Hand over or end any active event you organise alone first. Empty teams can lose their sites. Event records, scores and surviving teams’ entries and sites can remain. Confirm before deleting."
+		row.About = "Permanently delete your sign-in, keys, connections and memberships. Hand over or end any active event you organise alone first. If you are the last member of a team before its deadline, deleting your account deletes that team, its entry and site. Event records, scores and surviving teams’ entries and sites can remain. Confirm before deleting."
 	case "download_my_data":
 		row.Destructive = true // an emailed link cannot be recalled
 		row.About = "Confirm before emailing a seven-day download link to your account address. The ZIP contains account details and your teams’ sites, files and saved data. For event records, ask the organiser for exports or email " + supportContact + "."

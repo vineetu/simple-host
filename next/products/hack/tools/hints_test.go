@@ -54,7 +54,8 @@ func routeHints(route testkit.ToolRoute) testkit.ToolHints {
 		"/announcements", "/announcements/{id}", "/teams/{team}", "/takedown", "/teams/{team}/restore":
 		// These changes can put text, images, entries or a site on a public page.
 		h.OpenWorld = true
-	case "/leave", "/teams/leave", "/teams/{team}/members", "/teams/{team}/members/{user}", "/people/{user}":
+	case "/leave", "/teams/leave", "/teams/{team}/members", "/teams/{team}/members/{user}", "/people/{user}", "/v1/hack/invites/{id}/accept":
+		// Organiser acceptance also removes an existing participant membership.
 		h.OpenWorld = true // last member cleanup may remove a public site
 	case "/teams/{team}/deadline":
 		h.OpenWorld = true // setting or clearing the override can schedule team reminders

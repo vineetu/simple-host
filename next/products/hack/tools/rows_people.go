@@ -18,7 +18,7 @@ func init() {
 	handle("hack_preview_link", Read, "Preview a link", "Join, judge and event sign-up previews include applicable questions and conduct. Team links show the team and your role. Organiser preview lists your events and pending invitations and ignores the code. "+signupPolicy,
 		link, linkPreview(),
 		linkRoute("GET"), "code")
-	handle("hack_accept_link", Destructive|Repeatable, "Accept a link", "Join with a link: answers and the code of conduct in, your status out. Ask the person to accept the code of conduct first. Use hack_join_team for team links. "+signupPolicy,
+	handle("hack_accept_link", Destructive|External|Repeatable, "Accept a link", "Join with a link: answers and the code of conduct in, your status out. Ask the person to accept the code of conduct first. Use hack_join_team for team links. Accepting an organiser invitation replaces your participant or judge role and removes any team membership. If you are the last member before the team deadline, the team, its entry and its public site are deleted. Explain this and confirm before converting. "+signupPolicy,
 		obj([]any{"kind!", enum("Use hack_join_team for team links.", "join", "judge", "event", "organiser"), "code!", code,
 			"answers", map[string]any{"type": "object", "description": signupPolicy, "additionalProperties": chars("Answer.", 0, 500)}, "accept_coc", boolean("The person accepts the code of conduct.")}),
 		out("event", object("The event."), "role", str("participant, judge or organiser."), "status", str("in, or waiting for an organiser.")), linkRoute("POST"), "code")
@@ -43,9 +43,9 @@ func init() {
 		in("slug!", slug, "user!", str("The organiser's id.")), out("removed", boolean("Done.")), at("DELETE", E+"/organisers/{user}"))
 	handle("hack_leave_event", Destructive|External|Repeatable, "Leave an event", "Leave the event. An emptied team before its deadline loses its entry and site. Former judge scores stay. The last organiser cannot leave. Confirm first.",
 		in("slug!", slug), out("left", str("How you left: participant, judge or co_organiser."), "team_deleted", boolean("Your team went with you.")), at("POST", E+"/leave"))
-	handle("hack_get_directory", Read, "Find a hackathon", "The events listed in Find a hackathon, which take applications.",
+	handle("hack_get_directory", Read, "Find a hackathon", "Find listed active events, including those with sign-up closed. Check each event’s open flag before offering public sign-up.",
 		in(), out("events", list("Listed events.", object("slug, name, stage, dates, url, and open: it takes sign-ups now."))), at("GET", "/v1/hack/directory"))
-	handle("hack_set_directory_listing", Destructive|External|Repeatable, "List the event", "Show the event in Find a hackathon, which also opens public sign-up, or hide it.",
+	handle("hack_set_directory_listing", Destructive|External|Repeatable, "List the event", "List or hide the event in Find a hackathon. Listing enables public applications only while sign-up is open. The stage and applications_open switch are set separately.",
 		in("slug!", slug, "listed!", boolean("Listed or not.")), out("listed", boolean("Listed after.")), at("PATCH", E+"/directory", "listed"))
 }
 

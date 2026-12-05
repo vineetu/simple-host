@@ -43,16 +43,35 @@ func Line(s, field string, min, max int) (string, *ValidationError) {
 
 // Match direct requests for restricted information, including short form labels.
 // An event can still ask which workshop or project track someone wants.
-const questionStart = `(?i)(?:^(?:your\s+)?|\b(?:enter|paste|share|provide|send|type|list|what(?: is|'s| are)|do you have)\s+(?:(?:your|the|a|an|any)\s+)?)`
-const credential = `password|passcode|(?:otp|mfa|2fa)(?: code)?|(?:one[ -]time|authentication|verification|sign[ -]?in|(?:two|multi)[ -]factor(?: authentication)?)[ -](?:code|password)|(?:api|private|secret|signing|access)[ -]?key|(?:api|access|auth|bearer|refresh|session|login)[ -]?(?:token|secret|credentials?)|login details`
-const personalData = `(?:credit |debit )?card number|government[ -](?:issued[ -])?(?:id|identifier)(?: number)?|social security number|ssn|passport number|driver(?:'s|s)?[ -]licen[cs]e(?: number)?|driving[ -]licen[cs]e(?: number)?|national (?:id|identity|insurance)(?: number)?|tax (?:id|identification)(?: number)?|bank account(?: number)?|aadhaar(?: number)?`
+const questionStart = `(?i)(?:\b(?:enter|paste|share|provide|send|type|list|what(?: is|'s| are)|do you have)\s+(?:(?:your|the|a|an|any)\s+)?|^(?:your\s+)?)`
+const qualifiers = `((?:[\pL\pN_'’-]+[\s-]+){0,4})`
+const questionEnd = `(?:[?.:! ]*$|\s+(?:here|below|to (?:register|join))\b)`
+
+// The noun families also cover conventional compounds such as API-key and apitoken.
+const credential = `(?:(?:api|access|auth|bearer|refresh|session|login)[ -]?)?(?:tokens?|secrets?|credentials?)|` +
+	`passwords?|passphrases?|passcodes?|pins?(?:[ -](?:number|code))?|login details|personal identification number`
+const authCode = `(?:otp|mfa|2fa)(?:[ -]codes?)?|(?:one[ -]time|verification|auth(?:entication)?|recovery|backup|security|login|sign[ -]?in|(?:two|multi)[ -]factor(?: authentication)?)[ -](?:codes?|passwords?)`
+const keyOrPhrase = `(?:api|private|secret|signing|access|ssh|licen[cs]e)[ -]?keys?|(?:seed|recovery)[ -]phrases?`
+const payment = `card[ -](?:numbers?|expir(?:y|ation)(?: date| month| year)?|cvv2?|cvc2?|security code)|cvv2?(?:/cvc2?)?|cvc2?|bank account(?: number)?|routing numbers?|iban(?: number)?`
+const governmentID = `(?:government[ -](?:issued[ -])?|voter[ -])(?:id|identifier)(?: number)?|` +
+	`social security number|ssn(?: number)?|passport(?: number)?|(?:driver(?:['’]s|s)?|driving)[ -]licen[cs]e(?: number)?|` +
+	`national (?:id|identifier|identity(?: card)?|insurance)(?: number)?|` +
+	`(?:tax(?:payer)?|employer) (?:id|identification|identifier)(?: number)?|tax (?:file|reference) number|(?:tin|itin|ein|aadhaar)(?: number)?|pan (?:card|number)`
 const medicalData = `(?:medical|health) (?:diagnos[ie]s|conditions?|history|information|records?|details|status)|diagnos[ie]s|medications?|blood (?:type|group)`
 
-var restrictedQuestion = regexp.MustCompile(questionStart + `(?:[\w-]+\s+)?(?:` + credential + `|` + personalData + `|` + medicalData + `)(?:[?.:! ]*$|\s+(?:here|below|to (?:register|join))\b)`)
+var restrictedQuestion = regexp.MustCompile(questionStart + qualifiers + `(?:` + credential + `|` + authCode + `|` + keyOrPhrase + `|` + payment + `|` + governmentID + `|` + medicalData + `)` + questionEnd)
+
+// A workshop, track or talk can have a restricted noun as its subject.
+const sessionNoun = `(?:workshops?|tracks?|talks?|sessions?|topics?)\b`
+
+var topicQualifiers = regexp.MustCompile(`(?i)^(?:which|choose|select)\s+(?:[\w-]+\s+){0,2}` + sessionNoun +
+	`|\b` + sessionNoun + `\s+(?:(?:is|are)\s+)?(?:about|on|cover(?:s|ing)?|discuss(?:es|ing)?|focus(?:es)? on)\b`)
 
 func questionPolicy(prompt string) *ValidationError {
-	if restrictedQuestion.MatchString(prompt) {
-		return &ValidationError{"restricted_question", "Ask the organiser to replace the question with one about event logistics."}
+	for _, match := range restrictedQuestion.FindAllStringSubmatch(prompt, -1) {
+		if !topicQualifiers.MatchString(match[1]) {
+			return &ValidationError{"restricted_question", "Ask the organiser to replace the question with one about event logistics."}
+		}
 	}
 	return nil
 }

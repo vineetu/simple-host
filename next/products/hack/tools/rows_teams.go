@@ -22,11 +22,11 @@ func init() {
 		out("team", object("The team after.")), at("PATCH", E+"/teams/{team}", "name", "note", "track", "locked"), teamLinkFields...)
 	handle("hack_remove_from_team", Destructive|External|Repeatable, "Take someone off a team", "A teammate can remove a member before the team deadline. An organiser can remove one at any time. Removing the last member before the deadline deletes the team, its entry and its site. Ask first.",
 		in("slug!", slug, "team!", team, "user!", str("The member's id.")), out("removed", boolean("Done."), "team_deleted", boolean("The team was emptied and deleted.")), at("DELETE", E+"/teams/{team}/members/{user}"))
-	handle("hack_leave_team", Destructive|External|Repeatable, "Leave my team", "Leave your team. A team emptied before its deadline is deleted with its site. Ask first.",
+	handle("hack_leave_team", Destructive|External|Repeatable, "Leave my team", "Leave your team. If you are the last member before its deadline, this deletes the team, its entry and site. Confirm first.",
 		in("slug!", slug), out("left", boolean("Done."), "team_deleted", boolean("The team was deleted.")), at("POST", E+"/teams/leave"))
 	handle("hack_new_team_link", Destructive, "Make a new team link", "Make a new link for a team; the old one stops working.",
 		in("slug!", slug, "team!", team), out("code", str("Its code."), "url", str("The new link.")), at("POST", E+"/teams/{team}/link"), "code", "url")
-	handle("hack_move_member", Destructive|External|Repeatable, "Place a person on a team", "Organisers: put a participant on a team, or move them from theirs. Before the former team’s deadline, moving its last member deletes that team, its entry and its site.",
+	handle("hack_move_member", Destructive|External|Repeatable, "Place a person on a team", "Organisers: put a participant on a team, or move them from theirs. Before the former team’s deadline, moving its last member deletes that team, its entry and its site. Confirm before moving the member.",
 		in("slug!", slug, "team!", team, "user_id!", str("The person's id.")), out("team", object("The team after.")), at("POST", E+"/teams/{team}/members", "user_id"), teamLinkFields...)
 	handle("hack_delete_team", Destructive|External|Repeatable, "Delete a team", "Organisers: delete a team with its entry and site. Ask first.",
 		in("slug!", slug, "team!", team), out("deleted", boolean("Done.")), at("DELETE", E+"/teams/{team}"))

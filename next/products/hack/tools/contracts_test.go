@@ -178,16 +178,25 @@ func TestPublishedToolEffects(t *testing.T) {
 	descriptions := make(map[string]string)
 	for _, value := range rows {
 		row := value.(map[string]any)
+		if row["name"] == "hack_add_webhook" {
+			props := row["inputSchema"].(arguments)["properties"].(arguments)
+			if got := props["storage"].(arguments)["description"]; got != "Only this saved-data namespace, using its name; leave out for all namespaces." {
+				t.Errorf("webhook storage filter: %v", got)
+			}
+		}
 		descriptions[row["name"].(string)] = strings.ToLower(row["description"].(string))
 	}
 	for name, effects := range map[string][]string{
-		"hack_create_team": {"participant", "first member", "offers", "looking", "organiser", "empty team"}, "hack_join_team": {"requests", "deadline", "room"},
-		"hack_move_member": {"last member", "entry", "site", "deadline"}, "hack_remove_from_team": {"last member", "entry", "site", "deadline"},
+		"hack_leave_team":            {"last member", "entry and site", "deadline", "confirm"},
+		"hack_get_directory":         {"listed active events", "open", "closed"},
+		"hack_set_directory_listing": {"stage", "applications_open", "public", "open"},
+		"hack_create_team":           {"participant", "first member", "offers", "looking", "organiser", "empty team"}, "hack_join_team": {"requests", "deadline", "room"},
+		"hack_move_member": {"last member", "entry", "site", "deadline", "confirm"}, "hack_remove_from_team": {"last member", "entry", "site", "deadline"},
 		"hack_ask_to_join": {"matching invitation", "immediately"}, "hack_invite_to_team": {"matching request", "immediately"},
 		"hack_leave_event": {"entry and site", "judge scores", "last organiser"}, "hack_remove_person": {"entry and site", "judge scores"},
 		"hack_set_event_stage": {"emails judges", "ending is final"}, "hack_invite_organiser": {"email"},
-		"hack_preview_link": {"team links", "pending invitations"}, "hack_accept_link": {"hack_join_team"},
-		"hack_set_email_updates": {"optional event", "sign-in"}, "delete_account": {"organise alone", "sites can remain"},
+		"hack_preview_link": {"team links", "pending invitations"}, "hack_accept_link": {"hack_join_team", "participant or judge", "team membership", "last member", "deadline", "entry", "site", "confirm"},
+		"hack_set_email_updates": {"optional event", "sign-in"}, "delete_account": {"organise alone", "sites can remain", "last member", "deadline", "entry and site"},
 		"download_my_data": {"email", "event records", "saved data"}, "hack_add_webhook": {"confirm", "destination", "website"},
 	} {
 		for _, effect := range effects {

@@ -26,7 +26,7 @@ func init() {
 		in("slug!", slug, "site", site), out("notifications", list("The webhooks.", hook), "limits", object("enabled, per_site, can_manage, can_create.")), hooks(""))
 	handle("hack_add_webhook", Destructive|External, "Add a webhook", "Have a site call your own server's address (https) when a visitor adds or changes a record or uploads a file. Confirm this ongoing delivery to the destination first. Manage the signing secret on the website under Notifications.",
 		in("slug!", slug, "site", site, "url!", str("The https address to call."), "events!", list("What calls it.", enum("An event.", "record.added", "record.changed", "file.uploaded")),
-			"storage", str("Only this saved-data collection (all when left out)."), "label", str("A name for it.")),
+			"storage", str("Only this saved-data namespace, using its name; leave out for all namespaces."), "label", str("A name for it.")),
 		out("notification", hook), hooks("POST", "url", "events", "storage", "label"))
 	rows[len(rows)-1].View = func(_ *mcp.Call, v map[string]any) map[string]any {
 		return map[string]any{"notification": v["notification"]}
