@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"golang.org/x/crypto/acme"
@@ -198,5 +199,25 @@ func write(dir, name string, b []byte) error {
 	if err := os.WriteFile(tmp, b, 0o640); err != nil {
 		return err
 	}
+	// The web server reads these files through the group of the certificates
+	// folder, which every folder inside must pass on to new files (setgid). A
+	// file that came out under another group would take the domain off the
+	// air the moment it replaced the old one, so it is not put in place.
+	if want, got := group(filepath.Dir(dir)), group(tmp); want != got {
+		os.Remove(tmp)
+		return fmt.Errorf("the folder %s does not pass its group on to new files (chmod g+s it): %s was not replaced", dir, name)
+	}
 	return os.Rename(tmp, filepath.Join(dir, name))
+}
+
+// group is the id of the group a file or folder belongs to (-1: unknown).
+func group(path string) int {
+	info, err := os.Stat(path)
+	if err != nil {
+		return -1
+	}
+	if st, ok := info.Sys().(*syscall.Stat_t); ok {
+		return int(st.Gid)
+	}
+	return -1
 }
