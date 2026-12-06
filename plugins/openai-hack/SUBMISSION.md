@@ -4,7 +4,7 @@
 
 | Portal field | Value |
 | --- | --- |
-| Package / version | simple-hack / 1.1.6 |
+| Package / version | simple-hack / 1.1.7 |
 | Display name | Simple Hack |
 | Developer | Vineet Sriram |
 | Category | Productivity |

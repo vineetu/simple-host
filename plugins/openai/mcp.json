@@ -10,7 +10,10 @@
             "type": "oauth",
             "client": {
               "mode": "dcr"
-            }
+            },
+            "authorizationUrl": "https://simple-host.app/oauth/authorize",
+            "tokenUrl": "https://simple-host.app/oauth/token",
+            "registrationUrl": "https://simple-host.app/oauth/register"
           }
         }
       }

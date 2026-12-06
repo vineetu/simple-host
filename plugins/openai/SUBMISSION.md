@@ -34,14 +34,14 @@ match in all three.
 7. Fill in the review information (cases, demo video), submit for review, and on approval choose
    when to publish.
 
-TODO-OWNER: confirm the version. `plugin.json` says 1.1.2. If 1.1.2
+TODO-OWNER: confirm the version. `plugin.json` says 1.1.3. If 1.1.3
 is already uploaded under `simple-host`, raise it before uploading.
 TODO-OWNER: approve the final listing copy below before submitting.
 
 ## Listing fields
 
 - **Package name:** simple-host
-- **Version:** 1.1.2
+- **Version:** 1.1.3
 - **Display name:** Simple Host
 - **Developer:** Vineet Sriram
 - **Category:** Productivity

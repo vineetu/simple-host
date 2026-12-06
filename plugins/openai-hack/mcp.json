@@ -10,7 +10,10 @@
             "type": "oauth",
             "client": {
               "mode": "dcr"
-            }
+            },
+            "authorizationUrl": "https://simple-hack.app/oauth/authorize",
+            "tokenUrl": "https://simple-hack.app/oauth/token",
+            "registrationUrl": "https://simple-hack.app/oauth/register"
           }
         }
       }
