@@ -53,6 +53,26 @@ func (m Mail) Deliver(ctx context.Context, msg Message) error {
 	return m.send(ctx, msg)
 }
 
+// reserved says an address is under a name set aside for examples and tests
+// (example.com, example.net, example.org, and anything ending .test, .example
+// or .localhost): nobody can receive mail there, and the mail service refuses
+// such addresses (status 422).
+func reserved(to string) bool {
+	to = strings.ToLower(strings.TrimSpace(to))
+	host := to[strings.LastIndex(to, "@")+1:]
+	for _, name := range []string{"example.com", "example.net", "example.org"} {
+		if host == name || strings.HasSuffix(host, "."+name) {
+			return true
+		}
+	}
+	for _, end := range []string{".test", ".example", ".localhost"} {
+		if strings.HasSuffix(host, end) {
+			return true
+		}
+	}
+	return false
+}
+
 func (m Mail) send(ctx context.Context, msg Message) error {
 	if m.Key == "" || m.URL == "" {
 		log.Printf("mail_send outcome=failed reason=not_configured")
@@ -94,6 +114,13 @@ func (m Mail) send(ctx context.Context, msg Message) error {
 	json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&answer)
 	io.Copy(io.Discard, io.LimitReader(res.Body, 64<<10))
 	if res.StatusCode >= 300 {
+		if res.StatusCode == http.StatusUnprocessableEntity && reserved(msg.To) {
+			// Nothing can be delivered to an example or test address, and the
+			// mail service says so. What asked for the mail (an invitation, a
+			// notice) goes ahead as if it had been sent.
+			log.Printf("mail_send outcome=skipped reason=reserved_address")
+			return nil
+		}
 		log.Printf("mail_send outcome=failed reason=status_%d", res.StatusCode)
 		return fmt.Errorf("resend returned status %d", res.StatusCode)
 	}
