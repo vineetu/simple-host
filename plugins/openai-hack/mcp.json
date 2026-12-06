@@ -3,7 +3,17 @@
   "mcpServers": {
     "simple-hack": {
       "type": "streamable-http",
-      "url": "https://simple-hack.app/mcp"
+      "url": "https://simple-hack.app/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
     }
   }
 }
