@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>simple-host | Describe a website. It goes online.</title>
-<meta name="description" content="A 25-second film: add Simple Host to the AI you already use, ask for a site, and share the link. Free.">
+<title>Simple Host | Describe a website. It goes online.</title>
+<meta name="description" content="Build a website in the AI app you already use. Publish it free with Simple Host, give it an address and share the link.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Simple Host">
 <meta property="og:url" content="https://simple-host.app/">
-<meta property="og:title" content="Describe a website. It goes online.">
-<meta property="og:description" content="A 25-second film: add Simple Host to the AI you already use, ask for a site, and share the link. Free.">
+<meta property="og:title" content="Simple Host | Describe a website. It goes online.">
+<meta property="og:description" content="Build a website in the AI app you already use. Publish it free with Simple Host, give it an address and share the link.">
 <meta property="og:image" content="https://simple-host.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://simple-host.app/">
@@ -20,7 +20,7 @@
     {
       "@type": "SoftwareApplication",
       "name": "Simple Host",
-      "description": "A 25-second film: add Simple Host to the AI you already use, ask for a site, and share the link. Free.",
+      "description": "Build a website in the AI app you already use. Publish it free with Simple Host, give it an address and share the link.",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Web",
       "offers": {
@@ -48,7 +48,7 @@
 </script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/landing/site.css?v=20261127">
-<link rel="stylesheet" href="/assets/landing/host-ink.css?v=20261127">
+<link rel="stylesheet" href="/assets/landing/host-ink.css?v=20261207">
 <style>
 /* The landing: a click-to-play film, then the home actions. Colours and
    type come from host-ink.css; the film keeps its own paper look. The play
@@ -93,6 +93,7 @@
 .hero p{color:var(--line-soft)}
 .hero a:not(.btn){color:var(--accent-2);text-underline-offset:4px}
 .more{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:center;margin:0 0 12px}
+.audience-links a{display:inline-flex;align-items:center;min-height:44px}
 .small{font-size:15px;line-height:1.5}
 /* Narrow screens play the phone cut, laid out at 390 px and rendered at 2x. */
 @media (max-width:699px){
@@ -150,6 +151,7 @@ var FILM = { file: 'host-film', v: '20261010b', seconds: 25 };
  <h1>Describe a website. It goes online.</h1>
  <p class="lede">Ask the AI you already use. Free.</p>
  <div class="cta"><a class="btn ink" href="/install">Get started</a><a class="btn" href="/signin" data-when="signed-out">Sign in</a><a class="btn" href="/dashboard" data-when="signed-in">Your sites</a><a class="btn" href="/docs">How it works</a><a class="btn" href="/features">Features</a></div>
+ <p class="more audience-links"><a href="/for-business">For your business</a><a href="/for-agencies">For freelancers and agencies</a></p>
  <p class="small">Under the hood: SQLite tables, named values and files.<br>You choose who reads and writes. 100 MB of saved data per site, included.</p>
  <p class="more small"><a href="/install#self-host" data-hosted>Self-host on one small server</a><a href="/terms">Terms</a></p>
 </section>
@@ -157,6 +159,8 @@ var FILM = { file: 'host-film', v: '20261010b', seconds: 25 };
 <footer class="sh-footer">
   <div class="sh-foot">
     <nav class="sh-foot-links" aria-label="More">
+      <a href="/for-business">For your business</a>
+      <a href="/for-agencies">For freelancers and agencies</a>
       <a href="/features">Features</a>
       <a href="/docs">Docs</a>
       <a href="/privacy">Privacy</a>

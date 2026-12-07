@@ -243,3 +243,8 @@ html.sh-host :is(.range-opt,[data-os],.chip):is([aria-pressed="true"],[aria-sele
 html:not([data-account="in"]) [data-when="signed-in"], html:not([data-account="out"]) [data-when="signed-out"] { display: none !important; }
 /* Signed in on a phone: Your sites, Account and Sign out take the room of the public links. */
 @media(max-width:699px){html.sh-host[data-account="in"] .sh-header .sh-nav[aria-label="Main"]{display:none}html.sh-host[data-account="in"] .sh-header .sh-nav{gap:14px;margin-left:6px}}
+
+.sh-footer .sh-foot-links a { display:inline-flex; align-items:center; min-width:44px; min-height:44px; }
+@media(max-width:699px) {
+  html.sh-host body *, html.sh-host body { font-weight:400 !important; }
+}

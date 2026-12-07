@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Free website for your business, with a WhatsApp button | Simple Host</title>
+  <meta name="description" content="Make a free site for your business with ChatGPT or Claude. Share your prices and hours, and let customers message you on WhatsApp.">
+  <link rel="canonical" href="https://simple-host.app/for-business">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Free website for your business, with a WhatsApp button | Simple Host">
+  <meta property="og:description" content="Make a free site for your business with ChatGPT or Claude. Share your prices and hours, and let customers message you on WhatsApp.">
+  <meta property="og:url" content="https://simple-host.app/for-business">
+  <meta property="og:image" content="https://simple-host.app/og.png">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/pages.css?v=20261207">
+</head>
+<body>
+<header class="sh-header">
+  <div class="sh-bar">
+    <a class="sh-logo" href="/"><span class="sh-logo-a">simple</span><b>-</b><span class="sh-logo-b">host</span></a>
+    <nav class="sh-nav" aria-label="Main">
+      <a class="sh-nav-home" href="/">Home</a>
+      <a href="/install">Get started</a>
+      <a href="/docs">Docs</a>
+    </nav>
+    <a class="sh-signin" href="/signin" data-when="signed-out">Sign in</a>
+    <a class="sh-signin" href="/dashboard" data-when="signed-in">Your sites</a>
+    <nav class="sh-nav" aria-label="Your account" data-when="signed-in"><a href="/dashboard/account">Account</a><a href="/" data-sign-out>Sign out</a></nav>
+  </div>
+</header>
+<main class="container wide landing">
+  <div class="landing-head">
+    <section>
+      <h1>A free website for your business. Ready in minutes.</h1>
+      <p class="intro">Tell ChatGPT or Claude about your shop, salon, clinic or cafe. It builds the site and puts it online at your own address. Customers tap one button to message you on WhatsApp.</p>
+      <a class="btn-primary" href="/install">Get started free</a>
+    </section>
+    <section class="landing-aside">
+      <h2>How to get online</h2>
+      <ol>
+        <li><a href="/install">Connect Simple Host</a> to the AI app you already use.</li>
+        <li>Describe your business. Give it your hours, prices and contact number.</li>
+        <li>Share your new website address with your customers.</li>
+      </ol>
+    </section>
+  </div>
+
+  <div class="landing-columns">
+    <section>
+      <h2>What you get</h2>
+      <ul>
+        <li>Your own website address. Pick an available short name like name.simple-host.app or connect a domain you own.</li>
+        <li>A WhatsApp button and a call button so customers can reach you.</li>
+        <li>Photos, opening hours and a link to your location on a map.</li>
+        <li>A menu or price list you can change by asking your AI app.</li>
+        <li>A contact or booking form that saves entries for you. Turn on alerts to hear when one arrives.</li>
+      </ul>
+      <p>The site works on phones and hosting is free.</p>
+      <h2>What it is not</h2>
+      <p>Simple Host has no online payments or shopping cart with checkout. Customers order or book through WhatsApp or your form.</p>
+    </section>
+    <section>
+      <h2>Try a prompt</h2>
+      <p>Copy one into your AI app and change the details to fit your business.</p>
+      <div class="prompt-example">
+        <h3>Salon</h3>
+        <p id="salon">Make a website for my salon in Kochi. Haircuts are ₹450 and a blow-dry is ₹600. Add a WhatsApp booking button for [my number].</p>
+        <button type="button" data-copy-target="salon" aria-label="Copy salon prompt">Copy</button>
+      </div>
+      <div class="prompt-example">
+        <h3>Clinic</h3>
+        <p id="clinic">Build a page for my clinic. Show our hours, Monday to Saturday, 9 am to 5 pm. Add an appointment request form for a name, contact number and preferred time.</p>
+        <button type="button" data-copy-target="clinic" aria-label="Copy clinic prompt">Copy</button>
+      </div>
+      <div class="prompt-example">
+        <h3>Cafe</h3>
+        <p id="cafe">Make a site for my cafe. Put filter coffee at ₹80 and a masala toastie at ₹150 on the menu. Link to our Instagram at [profile link].</p>
+        <button type="button" data-copy-target="cafe" aria-label="Copy cafe prompt">Copy</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="landing-faq">
+    <h2>Common questions</h2>
+    <details><summary>Is it really free?</summary><p>Yes. Simple Host hosts your website for free.</p></details>
+    <details><summary>Do I need to know coding?</summary><p>No. Describe the site you want in your connected AI app. It writes the page and publishes it for you.</p></details>
+    <details><summary>Can I use my own domain?</summary><p>Yes. Ask your app to connect a domain you own. It gives you the records to add at your domain provider.</p></details>
+    <details><summary>Can I change it later?</summary><p>Yes. Ask your app to update a price, add a photo or change your tutoring hours. The update goes live at the same address.</p></details>
+    <details><summary>Which AI apps work?</summary><p>You can use ChatGPT, Claude and other apps that accept a custom MCP connector, including Grok.</p></details>
+  </section>
+  <a class="btn-primary" href="/install">Get started free</a>
+</main>
+<footer class="sh-footer">
+  <div class="sh-foot">
+    <nav class="sh-foot-links" aria-label="More">
+      <a href="/for-business">For your business</a>
+      <a href="/for-agencies">For freelancers and agencies</a>
+      <a href="/features">Features</a>
+      <a href="/docs">Docs</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/support">Support</a>
+    </nav>
+    <p class="sh-credit" data-hosted>Simple Host is made and run by Vineet Sriram.</p>
+    <p class="sh-credit">With thanks to Jacob Cole and Tejas D Channappa.</p>
+  </div>
+</footer>
+<script>
+// What only simple-host.app can say is marked data-hosted and removed elsewhere.
+(function () {
+  if (location.hostname !== 'simple-host.app') document.querySelectorAll('[data-hosted]').forEach(function (el) { el.remove(); });
+})();
+</script>
+<script src="/assets/copy.js?v=20261207" defer></script>
+<script src="/header.js?v=20261127" defer></script>
+</body>
+</html>

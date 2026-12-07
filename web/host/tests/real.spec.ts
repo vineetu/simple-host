@@ -304,7 +304,7 @@ for (const width of [390, 1280]) {
     };
 
     // Signed out: every public page offers Sign in, and nothing of an account.
-    for (const path of ["/", "/docs", "/install", "/support", "/features", "/terms", "/privacy"]) {
+    for (const path of ["/", "/docs", "/install", "/support", "/features", "/for-business", "/for-agencies", "/terms", "/privacy"]) {
       await page.goto(APP + path);
       await signedOut();
     }
@@ -315,7 +315,7 @@ for (const width of [390, 1280]) {
     await signIn();
 
     // Signed in: the same pages show Your sites, Account and Sign out.
-    for (const path of ["/docs", "/install", "/support", "/features", "/terms", "/privacy", "/"]) {
+    for (const path of ["/docs", "/install", "/support", "/features", "/for-business", "/for-agencies", "/terms", "/privacy", "/"]) {
       await page.goto(APP + path);
       await signedIn();
     }
@@ -378,6 +378,8 @@ for (const width of [390, 1280]) {
       ["/support", "Support"],
       ["/docs", "API reference"],
       ["/features", "How Simple Host fits together"],
+      ["/for-business", "A free website for your business. Ready in minutes."],
+      ["/for-agencies", "Make a client's website in one chat."],
     ]) {
       await page.goto(APP + path);
       await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();

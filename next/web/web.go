@@ -105,7 +105,7 @@ func (h *handler) uploadPage() {
 
 // pages are the static pages under /{page}; appPages are the owner app's.
 var pages = map[string]bool{"home": true, "install": true, "docs": true, "terms": true, "privacy": true,
-	"support": true, "features": true}
+	"support": true, "features": true, "for-business": true, "for-agencies": true}
 var appPages = map[string]bool{"signin": true, "admin": true, "dashboard": true}
 
 // page answers /{page}: a page's .html file, or a file at the root
@@ -120,7 +120,7 @@ func (h *handler) page(w http.ResponseWriter, r *http.Request) error {
 	case "robots.txt", "sitemap.xml":
 		return h.seo(w, name)
 	}
-	if name == "llms.txt" || name == "push-sw.js" || name == "header.js" {
+	if name == "llms.txt" || name == "push-sw.js" || name == "header.js" || name == "og.png" {
 		return serve(w, r, name, "public, max-age=300")
 	}
 	if appPages[name] {
@@ -144,7 +144,7 @@ func (h *handler) seo(w http.ResponseWriter, name string) error {
 	}
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">` + "\n")
-	for _, p := range []string{"/", "/install", "/docs", "/features", "/terms", "/privacy", "/support"} {
+	for _, p := range []string{"/", "/install", "/docs", "/features", "/terms", "/privacy", "/support", "/for-business", "/for-agencies"} {
 		b.WriteString("  <url><loc>" + base + p + "</loc></url>\n")
 	}
 	b.WriteString("</urlset>\n")

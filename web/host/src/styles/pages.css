@@ -158,6 +158,26 @@
   .container .status.bad { color: var(--color-bad); }
   .container .status:empty { min-height: 0; margin: 0; }
 
+  /* The two audience pages share a reading column and a short guide beside it. */
+  .landing .landing-head { display: grid; align-items: center; gap: 28px; }
+  .landing .landing-aside { padding: 24px; background: var(--color-accent-soft); border-radius: var(--radius-field); }
+  .landing-aside h2 { margin-top: 0; padding-top: 0; border: 0; }
+  .landing-aside :last-child { margin-bottom: 0; }
+  .landing-aside a { display: inline-flex; align-items: center; min-height: 44px; }
+  .landing .btn-primary { text-decoration: none; }
+  .landing .btn-primary:hover { color: var(--color-on-accent); }
+  .prompt-example { margin-bottom: 12px; padding: 16px 20px; border: 1px solid var(--color-rule); border-radius: var(--radius-field); background: var(--color-card); }
+  .prompt-example h3 { margin: 0 0 4px; }
+  .prompt-example p { margin-bottom: 4px; }
+  .prompt-example button { min-height: 44px; min-width: 44px; padding: 0 6px; border: 0; background: transparent; color: var(--color-accent); font: inherit; text-decoration: underline; cursor: pointer; }
+  .landing-faq { margin-bottom: 24px; }
+  .landing-faq details { border-bottom: 1px solid var(--color-rule); }
+  .landing-faq summary { padding: 12px 0; min-height: 44px; color: var(--color-accent); cursor: pointer; }
+  @media (min-width: 700px) {
+    .landing .landing-head { grid-template-columns: 3fr 2fr; gap: 48px; }
+    .landing-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+  }
+
   /* The feature tree. Each line connects to a heading or a disclosure in the
      document, so an open branch grows along with its contents. */
   .feature-map .page-head { text-align: center; }
@@ -197,7 +217,7 @@
   .map-branch details { border-bottom: 1px solid var(--color-rule); }
   .map-branch details p, .map-branch details a { font-size: var(--text-sm); margin: 4px 0 8px; }
   @media (max-width: 699px) {
-    body:has(.feature-map) .sh-logo { font-weight: 400; }
+    .sh-header .sh-logo, .sh-header .sh-logo b { font-weight: 400; }
     .feature-map .page-head { text-align: left; }
     .feature-map .intro { margin-inline: 0; }
     .map-root { margin: 24px 0 16px; }

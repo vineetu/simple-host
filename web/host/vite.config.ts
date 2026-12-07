@@ -101,9 +101,10 @@ function serverPages(): PluginOption {
       const out = at(".catalogue/catalogue-pages");
       const statics = at("../../next/web/static");
       mkdirSync(out, { recursive: true });
-      for (const p of ["privacy", "terms", "support", "docs", "features"]) cpSync(`${statics}/${p}.html`, `${out}/${p}.html`);
+      for (const p of ["privacy", "terms", "support", "docs", "features", "for-business", "for-agencies"]) cpSync(`${statics}/${p}.html`, `${out}/${p}.html`);
       cpSync(`${statics}/header.js`, at(".catalogue/header.js")); // the text pages' account corner
       mkdirSync(at(".catalogue/assets"), { recursive: true });
+      cpSync(`${statics}/assets/copy.js`, at(".catalogue/assets/copy.js"));
       cpSync(`${statics}/assets/favicon.svg`, at(".catalogue/assets/favicon.svg"));
       cpSync(at("public/app/icon-192.png"), at(".catalogue/favicon.ico")); // what a browser asks a gate page's host for
       if (existsSync(at(".catalogue-pages"))) cpSync(at(".catalogue-pages"), out, { recursive: true });
