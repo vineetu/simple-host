@@ -134,6 +134,10 @@
       .copyrow code { font-size: 12.5px; }
       .copy-btn { min-width: 64px; padding: 6px 12px; }
     }
+    .apps > details { scroll-margin-top: 5rem; }
+    #claude *, #claude .steps li::before { font-family: var(--font); font-weight: 400; }
+    #claude h3 { margin: 22px 0 8px; }
+    #claude .prompt + .hint { margin-left: 0; }
       #self-host pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
   </style>
 </head>
@@ -229,6 +233,12 @@
                 <li>Choose <b>Connect</b>, sign in, then choose <b>Allow</b>.</li>
               </ol>
               <p class="hint">Works on web, desktop, and phone. Claude's connector directory has the hosted service, not this server, so add this one by its address.</p></div>
+              <h3>Then paste this in Claude</h3>
+              <div class="prompt">
+                <p id="claude-salon-prompt">Make a site for Ravi's salon with hours, prices and a WhatsApp enquiry button. Give me a passcode preview.</p>
+                <button class="copy-btn" type="button" data-copy-target="claude-salon-prompt">Copy</button>
+              </div>
+              <p class="hint">Claude gives you the site address and opens a screen where you set the passcode to share with your client.</p>
             </div>
           </details>
 
@@ -550,7 +560,7 @@ docker compose pull &amp;&amp; docker compose up -d</pre>
         if(row.open)document.querySelectorAll('details[name="'+row.getAttribute('name')+'"]').forEach(function(other){if(other!==row)other.open=false;});
       });
     });
-    function openLinkedAI(){var id=location.hash.slice(1);var row=document.getElementById(id);if(row&&row.matches('.apps > details')){document.querySelectorAll('.apps > details').forEach(function(other){other.open=other===row;});row.scrollIntoView({block:'nearest'});}}
+    function openLinkedAI(){var id=location.hash.slice(1);var row=document.getElementById(id);if(row&&row.matches('.apps > details')){document.querySelectorAll('.apps > details').forEach(function(other){other.open=other===row;});row.scrollIntoView({block:'start'});}}
     window.addEventListener('hashchange',openLinkedAI);openLinkedAI();
 
     // The MCP address, and any command built from it, are filled from this

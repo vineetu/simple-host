@@ -3,16 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Make client websites in minutes | Simple Host for freelancers and agencies</title>
-  <meta name="description" content="Build and share client websites from one AI chat. Send a private preview, connect a client domain and manage your sites together for free.">
+  <title>Client sites from Claude, with a passcode preview · Simple Host</title>
+  <meta name="description" content="Describe a client's site in Claude and send a private preview link with a passcode. Free hosting, many sites in one account, the client's own domain.">
   <link rel="canonical" href="https://simple-host.app/for-agencies">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Make client websites in minutes | Simple Host for freelancers and agencies">
-  <meta property="og:description" content="Build and share client websites from one AI chat. Send a private preview, connect a client domain and manage your sites together for free.">
+  <meta property="og:title" content="Client sites from Claude, with a passcode preview · Simple Host">
+  <meta property="og:description" content="Describe a client's site in Claude and send a private preview link with a passcode. Free hosting, many sites in one account, the client's own domain.">
   <meta property="og:url" content="https://simple-host.app/for-agencies">
   <meta property="og:image" content="https://simple-host.app/og.png">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/pages.css?v=20261207-2">
+  <style>
+    :root { --w-medium: 400; --w-strong: 400; --font-wordmark: var(--font-sans); }
+    .sh-logo, .sh-logo b { font-weight: 400; }
+    .sh-bar a { white-space: nowrap; }
+    @media (max-width: 699px) {
+      .sh-bar { gap: 8px; }
+      .sh-bar .sh-logo { font-size: clamp(18px, 5vw, 24px); }
+    }
+    main.container { padding-top: 0; }
+    .landing-head {
+      grid-template-columns: 1fr; align-content: center; justify-items: start;
+      min-height: min(740px, calc(100svh - 60px)); gap: 24px; padding-block: 32px 64px;
+    }
+    .landing-intro h1 { max-width: 34ch; font-size: clamp(1.75rem, 3.8vw, 3rem); text-wrap: balance; }
+    .landing-head .landing-aside { width: min(100%, 30rem); }
+    .landing-head .landing-aside h2 { margin-bottom: 0; }
+    .landing-aside button { min-height: 44px; padding-inline: 12px; font: inherit; cursor: pointer; }
+    .agency-start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+    .agency-start p { margin: 0; }
+  </style>
 </head>
 <body>
 <header class="sh-header">
@@ -20,7 +40,7 @@
     <a class="sh-logo" href="/"><span class="sh-logo-a">simple</span><b>-</b><span class="sh-logo-b">host</span></a>
     <nav class="sh-nav" aria-label="Main">
       <a class="sh-nav-home" href="/">Home</a>
-      <a href="/signin?next=/install">Get started</a>
+      <a href="/signin?next=/install%23claude">Get started</a>
       <a href="/docs">Docs</a>
     </nav>
     <a class="sh-signin" href="/signin" data-when="signed-out">Sign in</a>
@@ -31,31 +51,24 @@
 <main class="container wide landing">
   <div class="landing-head">
     <div class="landing-intro">
-      <h1>Make a client's website in one chat.</h1>
-      <p class="intro">Describe your client's business to your AI app. Get a live preview address you can send on WhatsApp the same day. When your client is ready, connect their own domain.</p>
+      <h1>Build client sites in Claude. Send a preview your client opens with a passcode.</h1>
+      <p class="intro">You need Claude on a computer. Simple Host hosting is free.</p>
     </div>
-    <figure class="site-preview clinic-preview">
-      <div class="preview-phone">
-        <div class="preview-address">city-clinic.yourname.simple-host.app</div>
-        <div class="preview-client">Preview for the client</div>
-        <div class="preview-name">City Clinic</div>
-        <div>Clinic hours</div>
-        <dl class="preview-list">
-          <dt>Mon to Fri</dt><dd>9 am to 6 pm</dd>
-          <dt>Saturday</dt><dd>9 am to 1 pm</dd>
-        </dl>
-        <div class="preview-field">Your name</div>
-        <div class="preview-action">Book an appointment</div>
-      </div>
-      <figcaption>Send this address to your client on WhatsApp.</figcaption>
-    </figure>
-    <a class="btn-primary" href="/signin?next=/install">Get started free</a>
     <section class="landing-aside">
-      <h2>Share a private preview</h2>
-      <p>Set a passcode before you send the link. Or choose who can open the site by adding their email addresses. Each invited viewer signs in to see the preview.</p>
+      <h2>See what your client gets</h2>
+      <a href="https://ravis-salon-demo.vineetu.simple-host.app/" target="_blank" rel="noopener">Open Ravi's salon preview</a>
+      <p id="demo-passcode" hidden>Passcode: <code id="demo-code"></code> <button type="button" data-copy-target="demo-code">Copy</button></p>
     </section>
+    <div class="agency-start">
+      <a class="btn-primary" href="/signin?next=/install%23claude">Get started free</a>
+      <p>Sign in, connect Claude once, publish a client preview.</p>
+    </div>
   </div>
 
+  <section class="landing-aside">
+    <h2>Share a private preview</h2>
+    <p>Set a passcode before you send the link. Or choose who can open the site by adding their email addresses. Each invited viewer signs in to see the preview.</p>
+  </section>
   <div class="landing-columns">
     <section>
       <h2>Manage your client sites</h2>
@@ -94,11 +107,17 @@
   </div>
 </footer>
 <script>
+const DEMO_CODE = '';
+if (DEMO_CODE) {
+  document.getElementById('demo-code').textContent = DEMO_CODE;
+  document.getElementById('demo-passcode').hidden = false;
+}
 // What only simple-host.app can say is marked data-hosted and removed elsewhere.
 (function () {
   if (location.hostname !== 'simple-host.app') document.querySelectorAll('[data-hosted]').forEach(function (el) { el.remove(); });
 })();
 </script>
+<script src="/assets/copy.js?v=20261207" defer></script>
 <script src="/header.js?v=20261127" defer></script>
 </body>
 </html>

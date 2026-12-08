@@ -429,7 +429,7 @@ for (const width of [390, 1280]) {
       ["/docs", "API reference"],
       ["/features", "How Simple Host fits together"],
       ["/for-business", "A free website for your business. Ready in minutes."],
-      ["/for-agencies", "Make a client's website in one chat."],
+      ["/for-agencies", "Build client sites in Claude. Send a preview your client opens with a passcode."],
       ["/for-sellers", "A landing page for your ads. Live in minutes."],
     ]) {
       await page.goto(APP + path);
