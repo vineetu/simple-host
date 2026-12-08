@@ -8,18 +8,19 @@ import (
 	"simplehost/core/testkit"
 )
 
-// Pin the complete tools/list response for ordinary and operator accounts.
+// Pin ChatGPT's complete tools/list response for ordinary and operator accounts.
 func TestHostListing(t *testing.T) {
 	k := testkit.Start(t, hostMCP)
 	person := k.Person(t, "reviewer")
+	bearer := appBearer(t, k, person.ID, chatGPTCallback)
 	for _, tc := range []struct {
 		operator bool
 		digest   string
-	}{{false, "f3db8d792dc621338a0717e82c1b81c9e68e7cb59cf84bacf8f230ea5c998a45"}, {true, "dc8ee8083f99199d0e15f021d1b89ffc030017759793bc36199557be69a739ab"}} {
+	}{{false, "c5564a778c95cdabcf11a3fe7e095880fa76295283a4578e2387155021b65836"}, {true, "22bc85d4731deea57193f81b06dc309af2e454b44bdb47c3adb52461a8da226c"}} {
 		k.Exec(t, "UPDATE people SET operator=$1 WHERE id=$2", tc.operator, person.ID)
 		res := testkit.Call(t, k.Browser(), "POST", "https://simple-host.app/mcp", map[string]any{
 			"jsonrpc": "2.0", "id": 1, "method": "tools/list",
-		}, "X-API-Key", person.Key)
+		}, "Authorization", bearer)
 		if res.Status != 200 {
 			t.Fatalf("tools/list returned %d", res.Status)
 		}

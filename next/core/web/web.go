@@ -100,11 +100,12 @@ func Read(r *http.Request, v any) error {
 // nobody. Via says how: "key", "app", "session" (the dashboard) or "site" (a
 // visitor's sign-in on one site, then SiteID names that site).
 type Caller struct {
-	ID       string
-	Email    string
-	Operator bool
-	Via      string
-	SiteID   string
+	ID                string
+	Email             string
+	Operator          bool
+	Via               string
+	SiteID            string
+	OAuthRedirectURIs []string // registered callbacks of the bearer token's client
 }
 
 // Visitor is a person signed in on one site only.

@@ -109,7 +109,7 @@ func photoPicker(a args, run func(string, map[string]any) (map[string]any, bool)
 	}
 	link["photos_url"] = link["url"] // the old answer's name for it
 	content, _ := res["content"].([]any)
-	res["content"] = append(content, text("Use the photo picker if it appears in chat, or open the returned url in a browser. "+
+	res["content"] = append(content, text("The photo picker is in the chat; url is the same picker as a page. "+
 		"Photos now go to this site's photos namespace, not images/. When they say done, list them with list_files (namespace photos), "+
 		"and show one on a page with <img src=\"/v1/sites/"+url.PathEscape(a.s("site"))+"/storage/files/photos/objects/<path>\">. "+
 		"Anyone who can open the site sees them, as with images/; only the owner adds them."))

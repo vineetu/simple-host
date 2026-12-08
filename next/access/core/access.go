@@ -17,6 +17,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/lib/pq"
+
 	"simplehost/core/db"
 	"simplehost/core/web"
 )
@@ -94,6 +96,7 @@ const (
 func (p *People) Caller(r *http.Request, siteID string) (web.Caller, error) {
 	ctx := r.Context()
 	var id, via string
+	var redirects []string
 	var err error
 	if key := strings.TrimSpace(r.Header.Get("X-API-Key")); key != "" { // an API key
 		via = "key"
@@ -103,7 +106,9 @@ func (p *People) Caller(r *http.Request, siteID string) (web.Caller, error) {
 		}
 	} else if tok, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
 		via = "app"
-		err = p.DB.QueryRowContext(ctx, `SELECT person_id FROM oauth_tokens WHERE hash = $1 AND kind = 'access' AND expires_at > now()`, Hash(strings.TrimSpace(tok))).Scan(&id)
+		err = p.DB.QueryRowContext(ctx, `SELECT t.person_id, c.redirect_uris FROM oauth_tokens t
+			JOIN oauth_grants g ON g.id = t.grant_id JOIN oauth_clients c ON c.id = g.client_id
+			WHERE t.hash = $1 AND t.kind = 'access' AND t.expires_at > now()`, Hash(strings.TrimSpace(tok))).Scan(&id, pq.Array(&redirects))
 		if err == sql.ErrNoRows {
 			return web.Caller{}, p.badCredential()
 		}
@@ -132,7 +137,7 @@ func (p *People) Caller(r *http.Request, siteID string) (web.Caller, error) {
 	if who.Suspended {
 		return web.Caller{}, errSuspended
 	}
-	c := web.Caller{ID: who.ID, Email: who.Email, Operator: who.Operator, Via: via}
+	c := web.Caller{ID: who.ID, Email: who.Email, Operator: who.Operator, Via: via, OAuthRedirectURIs: redirects}
 	if via == "site" {
 		c.SiteID = siteID
 	}

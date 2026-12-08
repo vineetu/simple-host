@@ -165,9 +165,10 @@ func (h *server) answer(r *http.Request, req rpc) (any, *rpcError) {
 		}
 		return nil, &rpcError{-32602, "No tool named " + p.Name + ". Start a new chat, or refresh the " + h.brand.Name + " connection, to get the current tools."}
 	case "resources/list":
+		chatGPT := isChatGPT(web.CallerOf(r))
 		list := []map[string]any{}
 		for _, s := range h.t.Screens {
-			list = append(list, map[string]any{"uri": ui + s.Name, "name": s.Title, "mimeType": screenType, "_meta": h.screenMeta(s)})
+			list = append(list, map[string]any{"uri": ui + s.Name, "name": s.Title, "mimeType": screenType, "_meta": h.screenMeta(s, chatGPT)})
 		}
 		return map[string]any{"resources": list}, nil
 	case "resources/templates/list": // part of the resources capability; the screens have fixed addresses
@@ -181,7 +182,7 @@ func (h *server) answer(r *http.Request, req rpc) (any, *rpcError) {
 			return nil, &rpcError{-32602, "No screen at " + p.URI + "."}
 		}
 		s := h.t.Screens[i]
-		return map[string]any{"contents": []any{map[string]any{"uri": p.URI, "mimeType": screenType, "text": s.Page(h.a), "_meta": h.screenMeta(s)}}}, nil
+		return map[string]any{"contents": []any{map[string]any{"uri": p.URI, "mimeType": screenType, "text": s.Page(h.a), "_meta": h.screenMeta(s, isChatGPT(web.CallerOf(r)))}}}, nil
 	}
 	return nil, &rpcError{-32601, h.brand.Name + " does not answer " + req.Method + "."}
 }
@@ -227,9 +228,22 @@ func hostScreen(name, page, script string) func(a *app.App) string {
 	}
 }
 
-// Let MCP Apps hosts choose the sandbox origin. ChatGPT takes the app's
-// website origin from openai/widgetDomain.
-func (h *server) screenMeta(s Screen) map[string]any {
+// A grant identifies ChatGPT when its client sends OAuth codes exclusively to
+// ChatGPT callbacks. A registration shared with another host is ambiguous.
+func isChatGPT(c web.Caller) bool {
+	for _, redirect := range c.OAuthRedirectURIs {
+		if redirect == "https://platform.openai.com/apps-manage/oauth" {
+			continue // plugin review
+		}
+		u, err := url.Parse(redirect)
+		if err != nil || u.Scheme != "https" || !strings.EqualFold(u.Host, "chatgpt.com") {
+			return false
+		}
+	}
+	return len(c.OAuthRedirectURIs) > 0
+}
+
+func (h *server) screenMeta(s Screen, chatGPT bool) map[string]any {
 	resources := []string{}
 	if s.Assets {
 		resources = append(resources, "https://"+h.a.Config.AppDomain)
@@ -237,6 +251,9 @@ func (h *server) screenMeta(s Screen) map[string]any {
 	origin := "https://" + h.a.Config.AppDomain
 	ui := map[string]any{"prefersBorder": true,
 		"csp": map[string]any{"connectDomains": []string{}, "resourceDomains": resources, "frameDomains": []string{}, "baseUriDomains": []string{}}}
+	if chatGPT {
+		ui["domain"] = origin
+	}
 	if s.Clipboard {
 		ui["permissions"] = map[string]any{"clipboardWrite": map[string]any{}}
 	}

@@ -188,7 +188,7 @@ var HostTools = []Tool{
 		}},
 	// Sites
 	{Name: "list_sites", Title: "List my sites",
-		About:    "My sites and my teams' sites, most recently changed first, with their addresses.",
+		About:    "My sites and my teams' sites, most recently changed first, with their addresses. Shown in the chat.",
 		Input:    in("q", str("Text to search site names for."), "bin", boolean("List the bin (deleted in the last 7 days) instead.")),
 		Output:   out("sites!", oList(out("name!", oStr, "owner!", oStr, "url!", oStr))),
 		ReadOnly: true, Idempotent: true, Screen: "my-sites",
@@ -216,8 +216,8 @@ var HostTools = []Tool{
 			return "PUT", p, c.pick("files", "files_base64"), err
 		}},
 	{Name: "create_upload_link", Title: "Add photos",
-		About: "Create a photo picker link where the person adds photos (shrunk on their device) to a namespace's file store: photos unless namespace says otherwise. " +
-			"A new photos namespace can be read by anyone who can open the site, and written only by the owner. The person can use the picker in chat if it appears, or open the returned url in a browser.",
+		About: "The photo picker, shown in the chat, where the person adds photos (shrunk on their device) straight to a namespace's file store: photos unless namespace says otherwise. " +
+			"A new photos namespace can be read by anyone who can open the site, and written only by the owner. The answer's url is the same picker as a page, for apps without screens.",
 		SecretFields: []string{"url", "put"},
 		Input:        siteIn("namespace", str("Where photos and files go; photos when left out.")),
 		Output:       out("url!", oStr, "namespace!", oStr, "expires_at!", oStr), OpenWorld: true, Screen: "photo-picker",
@@ -280,8 +280,8 @@ var HostTools = []Tool{
 		About: "Let anyone with the address open the site: no passcode and no named people. Ask first.",
 		Input: siteIn(), Output: outSite, View: siteView, Destructive: true, OpenWorld: true, Idempotent: true, Route: patchSite(map[string]any{"access": "open"})},
 	{Name: "require_passcode", Title: "Require a passcode",
-		About: "If the site has a saved passcode, require it again. Otherwise the site has no passcode protection until the person sets one. " +
-			"Use the passcode screen if available or the dashboard address in the result. Keep the passcode out of chat. Ask first.",
+		About: "Visitors need a passcode to open the site. Opens the passcode screen in the chat, where the person sets or sees the passcode, so it never enters the chat. " +
+			"A site that had a passcode asks for it again at once. Ask first.",
 		Input: siteIn(), Output: out("site!", oStr, "owner", oStr, "says!", oStr), Destructive: true, Idempotent: true, Screen: "passcode",
 		Route: requirePasscode},
 	{Name: "allow_only_named_people", Title: "Allow only named people",
@@ -345,7 +345,7 @@ var HostTools = []Tool{
 			return "PATCH", p, c.pick("domain", "short_name"), err
 		}},
 	{Name: "site_stats", Title: "Site visitor numbers",
-		About:  "Visitor numbers of a site: visits per day, top pages, referrers and countries.",
+		About:  "Visitor numbers of a site: visits per day, top pages, referrers and countries. Shown in the chat.",
 		Input:  siteIn("days", integer("Days back, 1 to 365 (30).")),
 		Output: out("days!", oList(oObj), "views!", oInt, "people!", oInt, "bots!", oInt), ReadOnly: true, Idempotent: true, Screen: "dashboard",
 		Route: func(c *Call) (string, string, any, error) {

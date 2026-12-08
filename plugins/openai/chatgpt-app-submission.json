@@ -174,7 +174,7 @@
         "idempotentHint": false
       },
       "justifications": {
-        "read_only_justification": "Creates a photo picker link for a site's file store (namespace photos unless named). The person can use the link or the in-chat picker.",
+        "read_only_justification": "Shows the photo picker for a site's file store (namespace photos unless named); the person adds photos to it.",
         "open_world_justification": "A new photos namespace can be read by anyone who can open the site, which may be public.",
         "destructive_justification": "Adds files only through the picker; nothing is removed or replaced."
       }
@@ -305,7 +305,7 @@
         "idempotentHint": true
       },
       "justifications": {
-        "read_only_justification": "Reactivates a saved passcode. With no saved passcode, the person must set one in the screen or dashboard before visitors need it.",
+        "read_only_justification": "Makes visitors need a passcode, and opens the passcode screen where the person sets or sees it.",
         "open_world_justification": "Changes only the person's own site; the passcode never enters the chat.",
         "destructive_justification": "Visitors without the passcode lose access; the app asks first."
       }
