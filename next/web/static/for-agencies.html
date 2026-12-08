@@ -57,7 +57,7 @@
     <section class="landing-aside">
       <h2>See what your client gets</h2>
       <a href="https://ravis-salon-demo.vineetu.simple-host.app/" target="_blank" rel="noopener">Open Ravi's salon preview</a>
-      <p id="demo-passcode" hidden>Passcode: <code id="demo-code"></code> <button type="button" data-copy-target="demo-code">Copy</button></p>
+      <p id="demo-passcode">Passcode: <code id="demo-code">ravi-demo</code> <button type="button" data-copy-target="demo-code">Copy</button></p>
     </section>
     <div class="agency-start">
       <a class="btn-primary" href="/signin?next=/install%23claude">Get started free</a>
@@ -107,11 +107,6 @@
   </div>
 </footer>
 <script>
-const DEMO_CODE = '';
-if (DEMO_CODE) {
-  document.getElementById('demo-code').textContent = DEMO_CODE;
-  document.getElementById('demo-passcode').hidden = false;
-}
 // What only simple-host.app can say is marked data-hosted and removed elsewhere.
 (function () {
   if (location.hostname !== 'simple-host.app') document.querySelectorAll('[data-hosted]').forEach(function (el) { el.remove(); });
