@@ -13,6 +13,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -230,15 +231,57 @@ func (p *People) ByEmail(ctx context.Context, email string) (Person, error) {
 	return scanPerson(p.DB.QueryRowContext(ctx, `SELECT `+personColumns+` WHERE p.email = $1`, strings.ToLower(strings.TrimSpace(email))))
 }
 
+// SignupOrigin records the two optional labels from the visit that created a person.
+type SignupOrigin struct {
+	Source, Campaign string
+}
+
+var signupLabel = regexp.MustCompile(`^[A-Za-z0-9._-]{1,40}$`)
+
+func NewSignupOrigin(source, campaign string) SignupOrigin {
+	clean := func(value string) string {
+		if !signupLabel.MatchString(value) {
+			return ""
+		}
+		return strings.ToLower(value)
+	}
+	return SignupOrigin{clean(source), clean(campaign)}
+}
+
+// SignupOrigins reads attribution for the operator's people list only.
+func (p *People) SignupOrigins(ctx context.Context) (map[string]SignupOrigin, error) {
+	rows, err := p.DB.QueryContext(ctx, `SELECT id, COALESCE(source, ''), COALESCE(campaign, '') FROM people WHERE source IS NOT NULL OR campaign IS NOT NULL`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	origins := make(map[string]SignupOrigin)
+	for rows.Next() {
+		var id string
+		var origin SignupOrigin
+		if err := rows.Scan(&id, &origin.Source, &origin.Campaign); err != nil {
+			return nil, err
+		}
+		origins[id] = origin
+	}
+	return origins, rows.Err()
+}
+
 // Ensure returns the person with this email, making them if new. The email
 // is the person: one row per email.
 func (p *People) Ensure(ctx context.Context, email string) (Person, error) {
+	return p.EnsureFrom(ctx, email, SignupOrigin{})
+}
+
+// EnsureFrom uses the visit's attribution only when inserting a new account.
+func (p *People) EnsureFrom(ctx context.Context, email string, origin SignupOrigin) (Person, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if !strings.Contains(email, "@") {
 		return Person{}, web.Refuse(http.StatusBadRequest, "bad_email", "Give a full email address, like name@example.com.")
 	}
 	var id string
-	err := p.DB.QueryRowContext(ctx, `INSERT INTO people (email) VALUES ($1) ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email RETURNING id`, email).Scan(&id)
+	err := p.DB.QueryRowContext(ctx, `INSERT INTO people (email, source, campaign) VALUES ($1, NULLIF($2, ''), NULLIF($3, ''))
+		ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email RETURNING id`, email, origin.Source, origin.Campaign).Scan(&id)
 	if err != nil {
 		return Person{}, err
 	}

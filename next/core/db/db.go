@@ -22,7 +22,7 @@ var Schema string
 
 // Version is the schema version the embedded files describe. A database
 // at an older version gets the changes in upgrades, in order.
-const Version = 4
+const Version = 5
 
 // upgrades[v] takes a database from version v to v+1. Each one can be run again on a
 // database that already has its changes: going back to an older program means
@@ -39,6 +39,7 @@ DELETE FROM events e WHERE kind = 'hook' AND NOT EXISTS (
 ALTER TABLE events DROP CONSTRAINT IF EXISTS events_site_id_hook_namespace_fkey;
 ALTER TABLE events ADD CONSTRAINT events_site_id_hook_namespace_fkey FOREIGN KEY (site_id, hook_namespace) REFERENCES namespaces(site_id, name) ON DELETE CASCADE;
 CREATE INDEX IF NOT EXISTS events_hook_at ON events (at) WHERE kind = 'hook';`,
+	4: `ALTER TABLE people ADD COLUMN IF NOT EXISTS source TEXT, ADD COLUMN IF NOT EXISTS campaign TEXT;`,
 }
 
 // Q is a *sql.DB or a *sql.Tx.

@@ -8,6 +8,8 @@ export type Person = {
   email: string;
   handle: string;
   display_name: string | null;
+  source: string;
+  campaign: string;
   created_at: string;
   operator: boolean;
   suspended: boolean;

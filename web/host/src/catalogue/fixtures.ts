@@ -14,6 +14,8 @@ function person(id: number, handle: string, joined: number, o: Partial<RawPerson
     email: (handle || "someone" + id) + "@example.com",
     handle,
     display_name: null,
+    source: "",
+    campaign: "",
     created_at: daysAgo(joined, 3),
     operator: false,
     suspended: false,
@@ -55,7 +57,7 @@ function site(id: number, name: string, owner: string, o: Partial<Site> = {}): S
 
 const PEOPLE: RawPerson[] = [
   person(1, "ana", 1, { sites: 5, bytes: 2_400_000, views_30d: 2210, display_name: "Ana Lima" }),
-  person(2, "ben", 3, { sites: 1, bytes: 410_000, views_30d: 120 }),
+  person(2, "ben", 3, { source: "search", campaign: "winter", sites: 1, bytes: 410_000, views_30d: 120 }),
   person(3, "cy", 9, { sites: 0, last_seen: null }),
   person(4, "sam", 15, { sites: 1, bytes: 220_000, suspended: true, suspended_reason: "Phishing page pretending to be a bank" }),
   person(5, "dana-pottery-and-ceramics-studio", 40, { sites: 2, bytes: 9_800_000, views_30d: 5120 }),

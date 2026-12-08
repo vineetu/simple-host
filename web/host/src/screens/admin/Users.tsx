@@ -24,7 +24,16 @@ const columns: ColumnDef<Person>[] = [
     cell: ({ row }) => (row.original.handle ? <Breakable text={row.original.handle} /> : <span className="text-ink-soft">no handle</span>),
     meta: { phone: "title", wrap: true },
   },
-  { id: "email", header: "Email", accessorKey: "email", enableSorting: false, cell: ({ getValue }) => <Breakable text={getValue() as string} />, meta: { wrap: true } },
+  {
+    id: "email", header: "Email", accessorKey: "email", enableSorting: false, meta: { wrap: true },
+    cell: ({ row: { original: u } }) => (
+      <>
+        <Breakable text={u.email} />
+        {u.source && <div className="font-normal">Source: <Breakable text={u.source} /></div>}
+        {u.campaign && <div className="font-normal">Campaign: <Breakable text={u.campaign} /></div>}
+      </>
+    ),
+  },
   {
     id: "joined",
     header: "Joined",

@@ -64,6 +64,14 @@ func (h *handler) peopleList(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	origins, err := h.a.People.SignupOrigins(r.Context())
+	if err != nil {
+		return err
+	}
+	for _, person := range list {
+		origin := origins[person["id"].(string)]
+		person["source"], person["campaign"] = origin.Source, origin.Campaign
+	}
 	web.JSON(w, http.StatusOK, map[string]any{"people": list})
 	return nil
 }

@@ -31,6 +31,7 @@ let mail: http.Server;
 let dir: string;
 const codes: Record<string, string> = {};
 let anaCookie = "";
+let opsCookie = "";
 
 function psql(sql: string, db = "postgres") {
   return execFileSync("docker", ["exec", PG, "psql", "-U", "postgres", "-d", db, "-tAc", sql], { encoding: "utf8" });
@@ -157,7 +158,7 @@ test.beforeAll(async () => {
   if (server.exitCode !== null) throw new Error("the service stopped: " + readFileSync(join(dir, "server.log"), "utf8"));
   // People and sites: ops is the operator; ana has an open, a passcode, a
   // named-people, an offline and a taken-down site.
-  await signInByScript("ops@example.com", "ops");
+  opsCookie = await signInByScript("ops@example.com", "ops");
   psql(`UPDATE people SET operator = true WHERE email = 'ops@example.com'`, DB);
   const ana = (anaCookie = await signInByScript("ana@example.com", "ana"));
   for (const name of ["recipes", "bakery", "club", "zine", "gone"])
@@ -201,6 +202,38 @@ test("the installable app's files are served", async () => {
     expect(r.statusCode, path).toBe(200);
     expect(r.headers["content-type"], path).toContain(type);
   }
+});
+
+test("Get started keeps the ad through sign-in and takes a signed-in visitor to install", async ({ page, context }) => {
+  await route(context);
+  await page.goto(APP + "/for-business?utm_source=Search&utm_campaign=Winter");
+  const start = page.getByRole("link", { name: "Get started free", exact: true }).first();
+  await start.click();
+  await expect(page).toHaveURL((u) => u.pathname === "/signin" && u.searchParams.get("next") === "/install"
+    && u.searchParams.get("utm_source") === "Search" && u.searchParams.get("utm_campaign") === "Winter");
+
+  const google = new URL(await page.getByRole("link", { name: "Continue with Google" }).getAttribute("href") || "", APP);
+  expect(google.searchParams.get("utm_source")).toBe("Search");
+  expect(google.searchParams.get("utm_campaign")).toBe("Winter");
+  const email = "ad-visitor@example.com";
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByLabel("Code", { exact: true }).fill(await code(email));
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(APP + "/install");
+
+  await page.goto(APP + "/for-sellers");
+  await expect(start).toHaveAttribute("href", "/install");
+  await start.click();
+  await expect(page).toHaveURL(APP + "/install");
+
+  const [name, value] = opsCookie.split("=");
+  await context.addCookies([{ name, value, url: APP }]);
+  await page.goto(APP + "/admin#users");
+  await page.getByRole("searchbox").fill(email);
+  await expect(page.getByText("Source: search", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("Campaign: winter", { exact: true }).filter({ visible: true })).toBeVisible();
+  await page.waitForLoadState("networkidle");
 });
 
 for (const width of [390, 1280]) {

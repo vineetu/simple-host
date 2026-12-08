@@ -4,6 +4,8 @@
 CREATE TABLE people (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   email            TEXT UNIQUE,
+  source           TEXT,
+  campaign         TEXT,
   display_name     TEXT NOT NULL DEFAULT '',
   is_team          BOOLEAN NOT NULL DEFAULT false,
   operator         BOOLEAN NOT NULL DEFAULT false,

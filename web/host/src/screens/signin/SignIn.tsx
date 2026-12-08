@@ -26,6 +26,14 @@ export function SignIn() {
   const nextParam = q.get("next") || "/dashboard";
   const next = localPath(nextParam) ? nextParam : "/dashboard";
 
+  const arrival = new URLSearchParams();
+  for (const key of ["utm_source", "utm_campaign"]) {
+    const value = q.get(key);
+    if (value) arrival.set(key, value);
+  }
+  const google = new URLSearchParams(arrival);
+  google.set(hop ? "hop" : "next", hop || next);
+
   const [step, setStep] = useState<"email" | "code" | "ask">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -107,7 +115,7 @@ export function SignIn() {
       setSay({ text: "Checking…" });
       const body: Record<string, unknown> = { email: email.trim(), code: code.trim() };
       if (hop) body.hop = hop;
-      after(await call<Verified>("POST", "/v1/auth/verify", body));
+      after(await call<Verified>("POST", "/v1/auth/verify" + (arrival.size ? "?" + arrival : ""), body));
     } catch (err) {
       setSay({ text: (err as Error).message, bad: true });
     } finally {
@@ -204,7 +212,7 @@ export function SignIn() {
             {step === "email" && googleOn() && (
               <>
                 <Button asChild variant="google" size="lg">
-                  <a href={"/v1/auth/oauth/google?" + new URLSearchParams(hop ? { hop } : { next })}>
+                  <a href={"/v1/auth/oauth/google?" + google}>
                     <GoogleMark />
                     <span>Continue with Google</span>
                   </a>

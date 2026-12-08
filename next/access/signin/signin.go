@@ -136,7 +136,7 @@ func (h *handler) verify(w http.ResponseWriter, r *http.Request) error {
 		if subtle.ConstantTimeCompare([]byte(access.Hash(strings.TrimSpace(in.Code))), []byte(hash)) != 1 {
 			return errBadCode
 		}
-		if who, err = h.a.People.Ensure(ctx, email); err != nil {
+		if who, err = h.a.People.EnsureFrom(ctx, email, signupOrigin(r.URL.Query())); err != nil {
 			return err
 		}
 	} else {
@@ -214,6 +214,10 @@ func (h *handler) callback(name string) string {
 	return "https://" + h.a.Config.AppDomain + "/v1/auth/oauth/" + name + "/callback"
 }
 
+func signupOrigin(q url.Values) access.SignupOrigin {
+	return access.NewSignupOrigin(q.Get("utm_source"), q.Get("utm_campaign"))
+}
+
 // start is route 3: send the browser to the provider. A hop from a site,
 // and next (where to land after, a path here), ride along in the state cookie.
 func (h *handler) start(w http.ResponseWriter, r *http.Request) error {
@@ -224,6 +228,13 @@ func (h *handler) start(w http.ResponseWriter, r *http.Request) error {
 	}
 	state := access.NewSecret("")
 	keep := url.Values{"s": {state}, "h": {r.URL.Query().Get("hop")}}
+	// Carry attribution through the redirect in state. Only its digest goes
+	// in the existing sign-in cookie, binding the full state to this browser.
+	origin := signupOrigin(r.URL.Query())
+	if origin.Source != "" || origin.Campaign != "" {
+		state += "," + origin.Source + "," + origin.Campaign
+		keep.Set("s", access.Hash(state))
+	}
 	if next := r.URL.Query().Get("next"); web.LocalPath(next) {
 		keep.Set("n", next)
 	}
@@ -244,14 +255,21 @@ func (h *handler) finish(w http.ResponseWriter, r *http.Request) error {
 	kept, _ := url.ParseQuery(access.Cookie(r, "sh_signin"))
 	state, hop := kept.Get("s"), kept.Get("h")
 	access.SetCookie(w, r, "sh_signin", "", 0)
-	if state == "" || subtle.ConstantTimeCompare([]byte(state), []byte(r.URL.Query().Get("state"))) != 1 {
+	returned := r.URL.Query().Get("state")
+	var origin access.SignupOrigin
+	if _, labels, tagged := strings.Cut(returned, ","); tagged {
+		source, campaign, _ := strings.Cut(labels, ",")
+		origin = access.NewSignupOrigin(source, campaign)
+		returned = access.Hash(returned)
+	}
+	if state == "" || subtle.ConstantTimeCompare([]byte(state), []byte(returned)) != 1 {
 		return errState
 	}
 	email, err := h.email(r, p, name, r.URL.Query().Get("code"))
 	if err != nil {
 		return err
 	}
-	who, err := h.a.People.Ensure(r.Context(), email)
+	who, err := h.a.People.EnsureFrom(r.Context(), email, origin)
 	if err != nil {
 		return err
 	}

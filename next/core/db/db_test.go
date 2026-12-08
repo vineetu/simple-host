@@ -25,7 +25,8 @@ func TestUpgradeFromVersion1(t *testing.T) {
 	if err := db.Apply(ctx, conn, all...); err != nil {
 		t.Fatal(err)
 	}
-	for _, q := range []string{`ALTER TABLE events DROP COLUMN hook_namespace`, `DROP INDEX events_hook_at`,
+	for _, q := range []string{`ALTER TABLE people DROP COLUMN source, DROP COLUMN campaign`,
+		`ALTER TABLE events DROP COLUMN hook_namespace`, `DROP INDEX events_hook_at`,
 		`ALTER TABLE sites DROP COLUMN publish_closed_at`, `ALTER TABLE notify_rules DROP CONSTRAINT notify_rules_kind_check`,
 		`ALTER TABLE notify_rules ADD CONSTRAINT notify_rules_kind_check CHECK (kind IN ('data', 'access'))`, `DELETE FROM schema_version`,
 		`INSERT INTO schema_version (version) VALUES (1)`} {
@@ -64,7 +65,7 @@ func TestUpgradeQueuedHookEvents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	k.Exec(t, `ALTER TABLE events DROP COLUMN hook_namespace; DROP INDEX events_hook_at; DELETE FROM schema_version WHERE version = 4;
+	k.Exec(t, `ALTER TABLE events DROP COLUMN hook_namespace; DROP INDEX events_hook_at; DELETE FROM schema_version WHERE version > 3;
 		INSERT INTO schema_version (version) VALUES (3)`)
 	for _, name := range []string{"kept", "gone", "reused"} {
 		if err := a.Data.Create(ctx, site, name); err != nil {
