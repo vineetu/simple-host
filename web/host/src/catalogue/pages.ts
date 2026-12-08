@@ -21,6 +21,7 @@ export const pageEntries: PageEntry[] = [
   { id: "text-features", title: "Text page: features", page: "/catalogue-pages/features.html" },
   { id: "text-for-business", title: "For your business", page: "/catalogue-pages/for-business.html" },
   { id: "text-for-agencies", title: "For freelancers and agencies", page: "/catalogue-pages/for-agencies.html" },
+  { id: "text-client-site-with-claude", title: "Build a client website with Claude", page: "/catalogue-pages/client-site-with-claude.html" },
   { id: "text-for-sellers", title: "For sellers", page: "/catalogue-pages/for-sellers.html" },
   { id: "text-docs", title: "Text page: API docs", page: "/catalogue-pages/docs.html" },
 ];

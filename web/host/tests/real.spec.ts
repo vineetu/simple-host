@@ -354,7 +354,7 @@ for (const width of [390, 1280]) {
     };
 
     // Signed out: every public page offers Sign in, and nothing of an account.
-    for (const path of ["/", "/docs", "/install", "/support", "/features", "/for-business", "/for-agencies", "/for-sellers", "/terms", "/privacy"]) {
+    for (const path of ["/", "/docs", "/install", "/support", "/features", "/for-business", "/for-agencies", "/for-sellers", "/client-site-with-claude", "/terms", "/privacy"]) {
       await page.goto(APP + path);
       await signedOut();
     }
@@ -365,7 +365,7 @@ for (const width of [390, 1280]) {
     await signIn();
 
     // Signed in: the same pages show Your sites, Account and Sign out.
-    for (const path of ["/docs", "/install", "/support", "/features", "/for-business", "/for-agencies", "/for-sellers", "/terms", "/privacy", "/"]) {
+    for (const path of ["/docs", "/install", "/support", "/features", "/for-business", "/for-agencies", "/for-sellers", "/client-site-with-claude", "/terms", "/privacy", "/"]) {
       await page.goto(APP + path);
       await signedIn();
     }
@@ -430,6 +430,7 @@ for (const width of [390, 1280]) {
       ["/features", "How Simple Host fits together"],
       ["/for-business", "A free website for your business. Ready in minutes."],
       ["/for-agencies", "Build client sites in Claude. Send a preview your client opens with a passcode."],
+      ["/client-site-with-claude", "Build a client website with Claude"],
       ["/for-sellers", "A landing page for your ads. Live in minutes."],
     ]) {
       await page.goto(APP + path);

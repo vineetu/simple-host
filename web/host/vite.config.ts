@@ -101,7 +101,7 @@ function serverPages(): PluginOption {
       const out = at(".catalogue/catalogue-pages");
       const statics = at("../../next/web/static");
       mkdirSync(out, { recursive: true });
-      for (const p of ["privacy", "terms", "support", "docs", "features", "for-business", "for-agencies", "for-sellers"]) cpSync(`${statics}/${p}.html`, `${out}/${p}.html`);
+      for (const p of ["privacy", "terms", "support", "docs", "features", "for-business", "for-agencies", "for-sellers", "client-site-with-claude"]) cpSync(`${statics}/${p}.html`, `${out}/${p}.html`);
       cpSync(`${statics}/header.js`, at(".catalogue/header.js")); // the text pages' account corner
       mkdirSync(at(".catalogue/assets"), { recursive: true });
       cpSync(`${statics}/assets/copy.js`, at(".catalogue/assets/copy.js"));

@@ -24,7 +24,7 @@ func TestPublicPages(t *testing.T) {
 	}
 	description := regexp.MustCompile(`<meta name="description" content="([^"]+)">`)
 	seen := map[string]string{}
-	for _, path := range []string{"/", "/install", "/docs", "/features", "/support", "/terms", "/privacy", "/for-business", "/for-agencies", "/for-sellers"} {
+	for _, path := range []string{"/", "/install", "/docs", "/features", "/support", "/terms", "/privacy", "/for-business", "/for-agencies", "/for-sellers", "/client-site-with-claude"} {
 		url := base + path
 		if !strings.Contains(sitemap.Body, "<loc>"+url+"</loc>") {
 			t.Errorf("sitemap missing %s", url)

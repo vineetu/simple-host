@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Build a client website with Claude · Simple Host</title>
+  <meta name="description" content="Build a salon site with a copyable Claude prompt, share a passcode preview with your client, update the prices and connect their domain.">
+  <link rel="canonical" href="https://simple-host.app/client-site-with-claude">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Build a client website with Claude · Simple Host">
+  <meta property="og:description" content="Build a salon site with a copyable Claude prompt, share a passcode preview with your client, update the prices and connect their domain.">
+  <meta property="og:url" content="https://simple-host.app/client-site-with-claude">
+  <meta property="og:image" content="https://simple-host.app/og.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Build a client website with Claude",
+    "description": "Build a salon site with a copyable Claude prompt, share a passcode preview with your client, update the prices and connect their domain.",
+    "url": "https://simple-host.app/client-site-with-claude"
+  }
+  </script>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/pages.css?v=20261207-2">
+  <style>
+    :root { --w-medium: 400; --w-strong: 400; --font-wordmark: var(--font-sans); }
+    .sh-logo, .sh-logo b { font-weight: 400; }
+    .sh-bar a { white-space: nowrap; }
+    @media (max-width: 699px) {
+      .sh-bar { gap: 8px; }
+      .sh-bar .sh-logo { font-size: clamp(18px, 5vw, 24px); }
+    }
+  </style>
+</head>
+<body>
+<header class="sh-header">
+  <div class="sh-bar">
+    <a class="sh-logo" href="/"><span class="sh-logo-a">simple</span><b>-</b><span class="sh-logo-b">host</span></a>
+    <nav class="sh-nav" aria-label="Main">
+      <a class="sh-nav-home" href="/">Home</a>
+      <a href="/signin?next=/install%23claude">Get started</a>
+      <a href="/docs">Docs</a>
+    </nav>
+    <a class="sh-signin" href="/signin" data-when="signed-out">Sign in</a>
+    <a class="sh-signin" href="/dashboard" data-when="signed-in">Your sites</a>
+    <nav class="sh-nav" aria-label="Your account" data-when="signed-in"><a href="/dashboard/account">Account</a><a href="/" data-sign-out>Sign out</a></nav>
+  </div>
+</header>
+<main class="container landing">
+  <h1>Build a client website with Claude</h1>
+  <p class="intro">Describe your client’s business to Claude and you get a live website at its own address. You can send the link to your client, ask Claude to make changes and later connect the client’s own domain.</p>
+  <p>Open <a href="https://ravis-salon-demo.vineetu.simple-host.app/">Ravi’s salon preview</a> and enter the passcode <code>ravi-demo</code> to see what your client gets.</p>
+
+  <section>
+    <h2>What you need</h2>
+    <p>You need Claude on a computer and a<span data-hosted> free</span> Simple Host account. You add the connector on your computer.</p>
+  </section>
+
+  <section>
+    <h2>Build and share the site</h2>
+    <ol>
+      <li>
+        <h3>Connect Simple Host to Claude</h3>
+        <p><a href="/signin?next=/install%23claude">Sign in and follow the Claude setup steps</a>. You only need to connect once.</p>
+      </li>
+      <li>
+        <h3>Describe the site</h3>
+        <p>Paste this example into Claude. For your own client, use their name, hours, prices and WhatsApp number.</p>
+        <div class="prompt-example">
+          <p id="salon-prompt">Make a site for Ravi's salon in Indiranagar. Open Tuesday to Sunday, 10 am to 8 pm. Haircut 350 rupees, haircut and beard trim 500, kids' haircut 250. Add a WhatsApp enquiry button. Use these details as they are, publish it and give me the address.</p>
+          <button type="button" data-copy-target="salon-prompt">Copy</button>
+        </div>
+      </li>
+      <li>
+        <h3>Send the address to your client</h3>
+        <p>Open the address Claude gives you and check the hours, prices and enquiry button. If you want a private preview, set the passcode in step 5 before you send the link.</p>
+      </li>
+      <li>
+        <h3>Ask Claude to make changes</h3>
+        <p>Try “Change the haircut price to 400” or “Add a photo of the shop front”. Your client can use the same link to see the changes.</p>
+      </li>
+      <li>
+        <h3>Keep the preview private until your client approves</h3>
+        <p>Open the site in <a href="/dashboard">your sites</a>. Under “Who can open”, choose “People with the passcode”, enter a passcode and select “Save”. Give your client the passcode so they can open the link.</p>
+      </li>
+      <li>
+        <h3>Connect your client’s domain</h3>
+        <p>In the site’s Address tab, enter <a href="/docs#sites">your client’s domain</a> and add the two DNS records where the domain was bought.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Which client projects fit?</h2>
+    <p>You can build a brochure site, publish a menu or price list, or add an enquiry or booking request form. Ask Claude to show you the saved entries. You can keep many client sites in one account.</p>
+    <p>If your client needs online payments or checkout, client billing or a white-label control panel, Simple Host doesn’t provide those.</p>
+  </section>
+
+  <section class="landing-faq">
+    <h2>Questions</h2>
+    <details data-hosted>
+      <summary>Is hosting free?</summary>
+      <p>Yes. Simple Host is free. The service can change or stop, so keep your own copies. Read the <a href="/terms">terms</a>.</p>
+    </details>
+    <details>
+      <summary>Does my client need Claude?</summary>
+      <p>No. Your client opens the link in a browser and enters the passcode if you set one.</p>
+    </details>
+    <details>
+      <summary>Can I use ChatGPT?</summary>
+      <p>Yes. Follow the <a href="/install">setup steps for ChatGPT</a> to connect it to Simple Host.</p>
+    </details>
+    <details>
+      <summary>Can more than one person manage the sites?</summary>
+      <p>Yes. Make a team and invite a colleague by email. You can both manage the team’s sites.</p>
+    </details>
+  </section>
+  <a class="btn-primary" href="/signin?next=/install%23claude"><span>Get started<span data-hosted> free</span></span></a>
+</main>
+<footer class="sh-footer">
+  <div class="sh-foot">
+    <nav class="sh-foot-links" aria-label="More">
+      <a href="/for-business">For your business</a>
+      <a href="/for-agencies">For freelancers and agencies</a>
+      <a href="/client-site-with-claude">Build a client website with Claude</a>
+      <a href="/for-sellers">For sellers</a>
+      <a href="/features">Features</a>
+      <a href="/docs">Docs</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/support">Support</a>
+    </nav>
+    <p class="sh-credit" data-hosted>Simple Host is made and run by Vineet Sriram.</p>
+    <p class="sh-credit">With thanks to Jacob Cole and Tejas D Channappa.</p>
+  </div>
+</footer>
+<script>
+// What only simple-host.app can say is marked data-hosted and removed elsewhere.
+(function () {
+  if (location.hostname !== 'simple-host.app') document.querySelectorAll('[data-hosted]').forEach(function (el) { el.remove(); });
+})();
+</script>
+<script src="/assets/copy.js?v=20261207" defer></script>
+<script src="/header.js?v=20261127" defer></script>
+</body>
+</html>
