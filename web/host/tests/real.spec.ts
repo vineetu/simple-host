@@ -206,34 +206,51 @@ test("the installable app's files are served", async () => {
 
 test("Get started keeps the ad through sign-in and takes a signed-in visitor to install", async ({ page, context }) => {
   await route(context);
+  // Keep the landing page's account check pending while the browser opens the link.
+  await page.route("**/v1/me", () => {});
   await page.goto(APP + "/for-business?utm_source=Search&utm_campaign=Winter");
   const start = page.getByRole("link", { name: "Get started free", exact: true }).first();
-  await start.click();
-  await expect(page).toHaveURL((u) => u.pathname === "/signin" && u.searchParams.get("next") === "/install"
+  await expect(start).toHaveAttribute("href", "/signin?next=%2Finstall&utm_source=Search&utm_campaign=Winter");
+  const openStartTab = async () => {
+    await start.evaluate((link) => link.setAttribute("target", "_blank"));
+    const tab = page.waitForEvent("popup");
+    await start.click();
+    return tab;
+  };
+  const signup = await openStartTab();
+  await expect(signup).toHaveURL((u) => u.pathname === "/signin" && u.searchParams.get("next") === "/install"
     && u.searchParams.get("utm_source") === "Search" && u.searchParams.get("utm_campaign") === "Winter");
 
-  const google = new URL(await page.getByRole("link", { name: "Continue with Google" }).getAttribute("href") || "", APP);
+  const google = new URL(await signup.getByRole("link", { name: "Continue with Google" }).getAttribute("href") || "", APP);
   expect(google.searchParams.get("utm_source")).toBe("Search");
   expect(google.searchParams.get("utm_campaign")).toBe("Winter");
   const email = "ad-visitor@example.com";
-  await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await page.getByLabel("Code", { exact: true }).fill(await code(email));
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page).toHaveURL(APP + "/install");
+  await signup.getByLabel("Email", { exact: true }).fill(email);
+  await signup.getByRole("button", { name: "Continue", exact: true }).click();
+  await signup.getByLabel("Code", { exact: true }).fill(await code(email));
+  await signup.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(signup).toHaveURL(APP + "/install");
+
+  await signup.waitForLoadState("networkidle");
 
   await page.goto(APP + "/for-sellers");
-  await expect(start).toHaveAttribute("href", "/install");
-  await start.click();
-  await expect(page).toHaveURL(APP + "/install");
+  await expect(start).toHaveAttribute("href", "/signin?next=/install");
+  await context.route(APP + "/v1/me", async (request) => {
+    const signin = request.request().frame().page();
+    await expect(signin).toHaveURL(APP + "/signin?next=/install");
+    await expect(signin.locator("form")).toHaveCount(0);
+    await request.fallback();
+  }, { times: 1 });
+  const returning = await openStartTab();
+  await expect(returning).toHaveURL(APP + "/install");
 
   const [name, value] = opsCookie.split("=");
   await context.addCookies([{ name, value, url: APP }]);
-  await page.goto(APP + "/admin#users");
-  await page.getByRole("searchbox").fill(email);
-  await expect(page.getByText("Source: search", { exact: true }).filter({ visible: true })).toBeVisible();
-  await expect(page.getByText("Campaign: winter", { exact: true }).filter({ visible: true })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await signup.goto(APP + "/admin#users");
+  await signup.getByRole("searchbox").fill(email);
+  await expect(signup.getByText("Source: search", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(signup.getByText("Campaign: winter", { exact: true }).filter({ visible: true })).toBeVisible();
+  await signup.waitForLoadState("networkidle");
 });
 
 for (const width of [390, 1280]) {

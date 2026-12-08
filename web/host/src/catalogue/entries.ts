@@ -43,6 +43,7 @@ const signinApi =
   (o: { code?: Answer; verify?: Answer; hop?: Answer } = {}): Route =>
   (_m, path, body) => {
     const b = (body || {}) as Record<string, unknown>;
+    if (path === "/v1/me") return refuse(401, "sign_in", "Sign in first.");
     if (path === "/v1/auth/code") return o.code ?? { sent: true };
     if (path === "/v1/auth/verify") {
       if (b.hop && !b.code && !b.confirm) return o.hop ?? refuse(400, "no_code", "Send your email and the code we emailed you.");

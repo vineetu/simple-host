@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { ApiError, googleOn, reviewOn, useApi } from "@/lib/api";
+import { useMe } from "@/app-shell/AppShell";
 import { localPath } from "@kit/lib/format";
 import { Button } from "@kit/components/ui/button";
 import { Card, CardLead, CardTitle, Fine } from "@kit/components/ui/card";
@@ -25,6 +26,11 @@ export function SignIn() {
   const hop = q.get("hop") || "";
   const nextParam = q.get("next") || "/dashboard";
   const next = localPath(nextParam) ? nextParam : "/dashboard";
+
+  const account = useMe(!hop);
+  useEffect(() => {
+    if (!hop && account.isSuccess) window.location.replace(next);
+  }, [hop, account.isSuccess, next]);
 
   const arrival = new URLSearchParams();
   for (const key of ["utm_source", "utm_campaign"]) {
@@ -146,6 +152,8 @@ export function SignIn() {
       setBusy(false);
     }
   };
+
+  if (!hop && !account.isError) return null;
 
   const terms = (
     <>

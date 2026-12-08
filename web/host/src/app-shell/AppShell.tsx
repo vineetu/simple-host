@@ -13,9 +13,9 @@ import { AccountIcon, AdminIcon, DocsIcon, SignOutIcon, SitesIcon } from "./icon
 
 export type Me = { id: string; email: string; handle: string; operator: boolean };
 
-export function useMe() {
+export function useMe(enabled = true) {
   const call = useApi();
-  return useQuery({ queryKey: ["me"], queryFn: () => call<Me>("GET", "/v1/me"), retry: false, staleTime: 60_000 });
+  return useQuery({ queryKey: ["me"], queryFn: () => call<Me>("GET", "/v1/me"), enabled, retry: false, staleTime: 60_000 });
 }
 
 type Item = { href: string; label: string; icon: ReactNode; on: (path: string) => boolean };
