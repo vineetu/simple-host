@@ -238,6 +238,7 @@ test("Get started keeps the ad through sign-in and takes a signed-in visitor to 
   await context.route(APP + "/v1/me", async (request) => {
     const signin = request.request().frame().page();
     await expect(signin).toHaveURL(APP + "/signin?next=/install");
+    await expect(signin.getByRole("status").filter({ hasText: "Checking your account" })).toBeVisible();
     await expect(signin.locator("form")).toHaveCount(0);
     await request.fallback();
   }, { times: 1 });

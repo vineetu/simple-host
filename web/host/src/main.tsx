@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
 import "./styles/app.css";
 import { Providers } from "./App";
+import { PageLoading } from "./app-shell/PageLoading";
 
 // Each screen is its own file, fetched when it is opened: sign-in stays small.
 const SignIn = lazy(() => import("./screens/signin/SignIn").then((m) => ({ default: m.SignIn })));
@@ -20,14 +21,14 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Providers>
       <BrowserRouter>
-        <Suspense fallback={null}>
-        <Routes>
-          <Route path="/signin" element={<SignIn />} />
-          <Route path="/admin" element={<Admin />} />
-          <Route path="/dashboard/*" element={<Dashboard />} />
-          <Route path="/upload/:token" element={<Upload />} />
-          <Route path="*" element={<NotHere />} />
-        </Routes>
+        <Suspense fallback={<main className="mx-auto w-full max-w-page px-4"><PageLoading /></main>}>
+          <Routes>
+            <Route path="/signin" element={<SignIn />} />
+            <Route path="/admin" element={<Admin />} />
+            <Route path="/dashboard/*" element={<Dashboard />} />
+            <Route path="/upload/:token" element={<Upload />} />
+            <Route path="*" element={<NotHere />} />
+          </Routes>
         </Suspense>
       </BrowserRouter>
     </Providers>

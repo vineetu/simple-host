@@ -76,6 +76,7 @@ const toCode: Step[] = [{ fill: ["#email", "ana@example.com"] }, { click: "text=
 
 export const entries: Entry[] = [
   // ---- Sign-in
+  { id: "signin-loading", title: "Sign in: checking your account", url: "/signin", api: () => "pending" },
   { id: "signin-email", title: "Sign in: email step, with Google", url: "/signin", api: signinApi(), google: true },
   { id: "signin-email-nogoogle", title: "Sign in: email step, no Google on this install", url: "/signin", api: signinApi() },
   { id: "signin-hop", title: "Sign in: a visitor from a site", url: "/signin?hop=tok", api: signinApi(), google: true },

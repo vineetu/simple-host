@@ -11,7 +11,7 @@ import { ApiError } from "@/lib/api";
 import { AppShell } from "@/app-shell/AppShell";
 import { Button } from "@kit/components/ui/button";
 import { EmptyState } from "@kit/components/ui/empty-state";
-import { Skeleton } from "@kit/components/ui/skeleton";
+import { PageLoading } from "@/app-shell/PageLoading";
 import { useMe } from "./data";
 import { SitesHome } from "./SitesHome";
 
@@ -85,20 +85,5 @@ function Signed({ title, children }: { title: string; children: ReactNode }) {
         <Suspense fallback={<PageLoading />}>{children}</Suspense>
       )}
     </AppShell>
-  );
-}
-
-/** PageLoading holds the shape of a page title and a list while they load. */
-export function PageLoading({ label = "Loading" }: { label?: string }) {
-  return (
-    <div role="status" aria-label={label} className="mt-8">
-      <Skeleton className="h-8 w-48" />
-      <Skeleton className="mt-6 h-12" />
-      <div className="mt-6 grid gap-3">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-16" />
-        ))}
-      </div>
-    </div>
   );
 }

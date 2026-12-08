@@ -16,6 +16,7 @@ import { Button } from "@kit/components/ui/button";
 import { Card, CardLead, CardTitle, Fine } from "@kit/components/ui/card";
 import { FieldMessage, Input, Label } from "@kit/components/ui/input";
 import { PageShell } from "@kit/components/ui/page-shell";
+import { Skeleton } from "@kit/components/ui/skeleton";
 
 type Verified = { email?: string; next?: string; confirm?: string };
 type Say = { text: string; bad?: boolean };
@@ -153,7 +154,17 @@ export function SignIn() {
     }
   };
 
-  if (!hop && !account.isError) return null;
+  if (!hop && !account.isError) {
+    return (
+      <PageShell title="Sign in" center>
+        <Card className="max-w-card">
+          <CardTitle>Sign in</CardTitle>
+          <CardLead role="status">Checking your account…</CardLead>
+          <Skeleton className="h-11" />
+        </Card>
+      </PageShell>
+    );
+  }
 
   const terms = (
     <>
