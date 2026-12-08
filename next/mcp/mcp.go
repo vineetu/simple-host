@@ -227,16 +227,15 @@ func hostScreen(name, page, script string) func(a *app.App) string {
 	}
 }
 
-// screenMeta is what both chat apps read about a screen: its own origin
-// (ui.domain, required for a plugin with screens), its border, and that it
-// reaches nothing but the program's own scripts when it loads any.
+// Let MCP Apps hosts choose the sandbox origin. ChatGPT takes the app's
+// website origin from openai/widgetDomain.
 func (h *server) screenMeta(s Screen) map[string]any {
 	resources := []string{}
 	if s.Assets {
 		resources = append(resources, "https://"+h.a.Config.AppDomain)
 	}
 	origin := "https://" + h.a.Config.AppDomain
-	ui := map[string]any{"domain": origin, "prefersBorder": true,
+	ui := map[string]any{"prefersBorder": true,
 		"csp": map[string]any{"connectDomains": []string{}, "resourceDomains": resources, "frameDomains": []string{}, "baseUriDomains": []string{}}}
 	if s.Clipboard {
 		ui["permissions"] = map[string]any{"clipboardWrite": map[string]any{}}

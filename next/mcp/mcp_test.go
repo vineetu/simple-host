@@ -94,8 +94,9 @@ func TestPasscodeScreenKeepsTheCodeOutOfTheChat(t *testing.T) {
 		t.Fatalf("passcode screen: %v", screen)
 	}
 
-	// The AI asks for a passcode: the screen opens, nothing is locked yet.
-	if res := tool(call, "require_passcode", map[string]any{"site": "blog"}); res["isError"] == true || page() != 200 {
+	// A first request returns the browser settings for the resolved site, still public.
+	if res := tool(call, "require_passcode", map[string]any{"site": "https://blog--nina.simple-host.site/"}); res["isError"] == true ||
+		!strings.Contains(text(res["content"]), "https://simple-host.app/dashboard/sites/nina/blog#access") || page() != 200 {
 		t.Fatalf("asking for the screen: %v, page %d", res, page())
 	}
 	// The screen sets it, sealed: no result carries the code.

@@ -15,7 +15,7 @@ func TestHostListing(t *testing.T) {
 	for _, tc := range []struct {
 		operator bool
 		digest   string
-	}{{false, "c5564a778c95cdabcf11a3fe7e095880fa76295283a4578e2387155021b65836"}, {true, "22bc85d4731deea57193f81b06dc309af2e454b44bdb47c3adb52461a8da226c"}} {
+	}{{false, "f3db8d792dc621338a0717e82c1b81c9e68e7cb59cf84bacf8f230ea5c998a45"}, {true, "dc8ee8083f99199d0e15f021d1b89ffc030017759793bc36199557be69a739ab"}} {
 		k.Exec(t, "UPDATE people SET operator=$1 WHERE id=$2", tc.operator, person.ID)
 		res := testkit.Call(t, k.Browser(), "POST", "https://simple-host.app/mcp", map[string]any{
 			"jsonrpc": "2.0", "id": 1, "method": "tools/list",

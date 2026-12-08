@@ -105,8 +105,7 @@ they are in that folder; there is no separate OpenAI copy.
   `delete_team`. Sites: `list_sites`, `get_site`, `publish_site`, `create_upload_link` (the photo picker),
   `create_site_upload_link` (a whole site as one archive), `read_site_file`, `take_site_offline`, `put_site_online`, `set_site_listed`, `rollback_site`,
   `restore_site`, `delete_site`, `set_site_address`, `site_stats`, `set_notifications`. Who may
-  open a site: `open_site_to_anyone`, `require_passcode` (opens the passcode screen; the passcode
-  never enters the chat), `allow_only_named_people`, `add_site_viewers`, `remove_site_viewers`,
+  open a site: `open_site_to_anyone`, `require_passcode` (reactivates a saved passcode or directs the person to set one), `allow_only_named_people`, `add_site_viewers`, `remove_site_viewers`,
   `sign_out_site_visitors`. Passcode screen only (hidden from the model):
   `passcode_screen_open`, `passcode_screen_show`, `passcode_screen_set`,
   `passcode_screen_generate`. Saved data with the caller's rights: `list_rows`, `read_row`,
@@ -131,9 +130,9 @@ they are in that folder; there is no separate OpenAI copy.
   saved data including private entries, downloading copies, reading visit numbers, changing
   access and addresses, and managing notifications.
 - Apps UI: the server returns four in-chat screens (my sites, visit numbers, photo picker and
-  passcode) as MCP Apps and Apps SDK widgets, each with `ui.domain` (and `openai/widgetDomain`)
-  `https://simple-host.app` and a CSP that allows nothing but the photo picker's scripts from
-  that origin. Reviewers see them in ChatGPT. The passcode screen
+  passcode) as MCP Apps and Apps SDK widgets. Each declares the ChatGPT app origin
+  `https://simple-host.app` through `openai/widgetDomain`. Other hosts choose their sandbox
+  origin. Only the photo picker allows external scripts, from the app origin. Reviewers see them in ChatGPT. The passcode screen
   seals the passcode so it never enters the chat.
 
 ## Privacy and data handling

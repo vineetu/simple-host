@@ -21,7 +21,7 @@ Callers of Simple Host from before the rebuild keep working until the sunset dat
   `add_site_viewers`, `remove_site_viewers`, `sign_out_site_visitors`) and the site tools
   (`take_site_offline`, `put_site_online`, `set_site_listed`, `rollback_site`, `restore_site`).
   `rollback_site`, `restore_site` and `sign_out_site_visitors` are current names again, with the
-  old arguments. A passcode an old call sends is not used: `require_passcode` opens the screen.
+  old arguments. A passcode an old call sends is ignored. `require_passcode` reports the current protection and gives the dashboard settings address.
 - **The old skill** (`X-Skill-Version` on any request): `/v1/skills/...` serves the new skill.
 - **Old photo picker**: `create_upload_link {site}` (no namespace, kind or archive) gets the
   current picker (namespace `photos`) plus the old `photos_url` and a note on where photos land.
