@@ -49,6 +49,39 @@ func want(t *testing.T, what string, status int, body string, wantStatus int, ha
 	}
 }
 
+func TestFreshEventJudgingSettings(t *testing.T) {
+	k := hacktest.Start(t)
+	for _, mode := range []string{"every", "assigned"} {
+		for _, choice := range []string{"none", "organiser"} {
+			slug := mode + "-" + choice
+			t.Run(slug, func(t *testing.T) {
+				f := k.Event(t, slug, core.Draft)
+				path := "/v1/hack/events/" + slug + "/judging/settings"
+				judges := []string{}
+				perTeam := 2
+				if choice == "organiser" {
+					judges = append(judges, f.Organiser.ID)
+					perTeam = 3
+				}
+				r := k.Call(t, f.Organiser, "PATCH", path, map[string]any{
+					"assignment_mode": mode, "judges_per_team": perTeam, "organiser_judges": judges,
+				})
+				want(t, "save", r.Status, r.Body, 200, `"assignment_mode"`)
+				r = k.Call(t, f.Organiser, "GET", path, nil)
+				var saved struct {
+					Mode    string   `json:"assignment_mode"`
+					PerTeam int      `json:"judges_per_team"`
+					Judges  []string `json:"organiser_judges"`
+				}
+				if r.Status != 200 || json.Unmarshal([]byte(r.Body), &saved) != nil || saved.Mode != mode ||
+					saved.PerTeam != perTeam || saved.Judges == nil || !slices.Equal(saved.Judges, judges) {
+					t.Fatalf("reloaded settings: %d %s", r.Status, r.Body)
+				}
+			})
+		}
+	}
+}
+
 // event makes an event at Building with the fixture's team and the extra
 // empty teams named (track "ai" for names starting "AI"), and the extra
 // judges, then moves it to Judging.

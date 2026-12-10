@@ -310,6 +310,22 @@ for (const width of [390, 1280]) {
     expect(await orga.page.evaluate(() => Object.keys(localStorage).filter((k) => /key/i.test(k)))).toEqual([]);
     await check(orga.page, "organiser-home-draft", width);
 
+    await orga.page.goto(APP + `/e/${slug}/manage?s=settings&tab=judging`);
+    const assignment = orga.page.getByRole("region", { name: "How judges are assigned" });
+    await assignment.getByRole("radio", { name: /^Assigned/ }).click();
+    await assignment.getByLabel("Judges per team").fill("2");
+    // A failed save keeps the draft available for retry.
+    await orga.page.route(APP + E + "/judging/settings", (route) => route.fulfill({ status: 500, json: {} }), { times: 1 });
+    await assignment.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(assignment.getByText("Something went wrong. Try again.")).toBeVisible();
+    await expect(assignment.getByRole("radio", { name: /^Assigned/ })).toBeChecked();
+    await expect(assignment.getByLabel("Judges per team")).toHaveValue("2");
+    await assignment.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(assignment.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+    await orga.page.reload();
+    await expect(assignment.getByRole("radio", { name: /^Assigned/ })).toBeChecked();
+    await expect(assignment.getByLabel("Judges per team")).toHaveValue("2");
+
     // Sign-ups open; the join link goes to the participants.
     await moveStage(orga, slug, "open");
     const ev = (await api(orga, "GET", E)).body as { organiser: { join_url: string; judge_url: string } };
@@ -418,6 +434,7 @@ for (const width of [390, 1280]) {
     await jo.page.getByRole("button", { name: "Join as judge" }).click();
     await expect(jo.page).toHaveURL(new RegExp(`/e/${slug}/judge`));
     await skipTour(jo.page);
+    expect((await api(orga, "POST", E + "/assignments/generate", { apply: true })).status).toBe(200);
     const queue = (await api(jo, "GET", E + "/judge/queue")).body as { queue: { team_id: string; team: { name: string } }[] };
     expect(queue.queue.map((q) => q.team.name).sort()).toEqual(["Kopi", "Lumbung"]);
     for (const q of queue.queue) {
