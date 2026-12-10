@@ -57,7 +57,7 @@ export function Basics({ slug, ev, admin, ended, website }: TabProps) {
     return (
       <>
         {head}
-        <CustomSiteNote website={website.data} readOnly />
+        <CustomSiteNote stage={ev.stage} website={website.data} readOnly />
         <ReadOnlyList
           rows={[
             ["Title", ev.title],
@@ -97,7 +97,7 @@ export function Basics({ slug, ev, admin, ended, website }: TabProps) {
   return (
     <>
       {head}
-      <CustomSiteNote website={website.data} readOnly={false} />
+      <CustomSiteNote stage={ev.stage} website={website.data} readOnly={false} />
       {ended && <EndedEditable />}
       <form className={card} aria-label="Basics" onSubmit={save} noValidate>
         <Field id="f-title" label="Title" error={titleErr}>
@@ -151,7 +151,7 @@ export function About({ slug, ev, admin, ended, website }: TabProps) {
     return (
       <>
         {head}
-        <CustomSiteNote website={website.data} readOnly />
+        <CustomSiteNote stage={ev.stage} website={website.data} readOnly />
         <ReadOnlyList
           rows={[
             ["About", saved.about],
@@ -182,7 +182,7 @@ export function About({ slug, ev, admin, ended, website }: TabProps) {
   return (
     <>
       {head}
-      <CustomSiteNote website={website.data} readOnly={false} />
+      <CustomSiteNote stage={ev.stage} website={website.data} readOnly={false} />
       {ended && <EndedEditable />}
       <form className={card} aria-label="About" onSubmit={save}>
         <div className="mb-4">

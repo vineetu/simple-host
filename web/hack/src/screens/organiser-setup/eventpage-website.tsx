@@ -16,7 +16,7 @@ import { paths, useHack } from "@/lib/client";
 import { dateTime } from "@/lib/time";
 import { errorText, uploadBytes } from "./common";
 import { activeVersion, archiveErrorText, type Website as Site } from "./eventpage-data";
-import { EndedReadOnly, FilePick, Pill, SavedTick, TabHead, useSavedTick, type TabProps } from "./eventpage-ui";
+import { customWebsiteTitle, EndedReadOnly, FilePick, Pill, SavedTick, TabHead, useSavedTick, type TabProps } from "./eventpage-ui";
 
 const box = "mt-4 max-w-prose rounded-field border-[1.5px] border-rule bg-card px-4 py-4 md:px-5";
 
@@ -30,6 +30,7 @@ export function Website(p: TabProps) {
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const readOnly = admin || ended;
+  const draft = ev.stage === "draft";
   const url = String(ev.url || "");
   const w: Site = website.data || { mode: String(ev.website_mode || "builtin"), versions: [] };
   const customLive = w.mode === "custom";
@@ -86,7 +87,7 @@ export function Website(p: TabProps) {
     <>
       <TabHead title="Website" sub="What visitors get at your address." />
       {ended && !admin && <EndedReadOnly what="Your website" />}
-      {customLive && <Notice title="Your own website is live at your address.">{readOnly ? null : "Basics, About and Look still save, and show again if you switch back to the built-in page."}</Notice>}
+      {customLive && <Notice title={customWebsiteTitle(ev.stage)}>{readOnly ? null : "Basics, About and Look still save, and show again if you switch back to the built-in page."}</Notice>}
       {website.isError && (
         <Notice
           tone="bad"
@@ -100,17 +101,21 @@ export function Website(p: TabProps) {
           Reload to edit them.
         </Notice>
       )}
-      <section aria-label="Your address" className={box}>
-        <h3 className="type-label text-ink-soft">Your address</h3>
-        <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          <span className="min-w-0 flex-[1_1_14rem] font-mono text-sm break-all">{url.replace(/^https?:\/\//, "")}</span>
-          <CopyButton text={url} />
-          <Button asChild>
-            <a href={url} target="_blank" rel="noopener noreferrer">
-              Open <span className="sr-only">(opens in a new tab)</span>
-            </a>
-          </Button>
-        </div>
+      <section aria-label="Website settings" className={box}>
+        {!draft && (
+          <>
+            <h3 className="type-label text-ink-soft">Your address</h3>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <span className="min-w-0 flex-[1_1_14rem] font-mono text-sm break-all">{url.replace(/^https?:\/\//, "")}</span>
+              <CopyButton text={url} />
+              <Button asChild>
+                <a href={url} target="_blank" rel="noopener noreferrer">
+                  Open <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              </Button>
+            </div>
+          </>
+        )}
         <div className="mt-5 flex flex-wrap items-center gap-x-3">
           <h3 className="type-section text-base">What shows there</h3>
           {!readOnly && <SavedTick on={tick} />}
@@ -144,7 +149,7 @@ export function Website(p: TabProps) {
         <h3 className="type-section">Your own website</h3>
         <p className="mt-0.5 text-sm text-ink-soft">
           A .zip with index.html at the top, up to 25 MB.{" "}
-          {hasUploads ? "Each upload goes live at your address right away. Earlier uploads stay listed." : "Your first upload goes live at your address right away."}
+          {draft ? "Your upload will be public when you open sign-up." : hasUploads ? "Each upload goes live at your address right away. Earlier uploads stay listed." : "Your first upload goes live at your address right away."}
           {w.upload_limits ? " " + w.upload_limits : ""}
         </p>
         {!readOnly && (
@@ -196,8 +201,8 @@ export function Website(p: TabProps) {
         open={ask?.kind === "upload"}
         onOpenChange={(o) => !o && setAsk(null)}
         title="Switch to your own website?"
-        body="This upload replaces the built-in page at your address right away. You can switch back to the built-in page any time."
-        confirmLabel="Upload and go live"
+        body={draft ? "This upload selects your own website for when you open sign-up." : "This upload replaces the built-in page at your address right away. You can switch back to the built-in page any time."}
+        confirmLabel={draft ? "Upload website" : "Upload and go live"}
         onConfirm={() => (ask?.kind === "upload" ? upload(ask.file) : undefined)}
       />
     </>

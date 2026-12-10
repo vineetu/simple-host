@@ -310,6 +310,21 @@ for (const width of [390, 1280]) {
     expect(await orga.page.evaluate(() => Object.keys(localStorage).filter((k) => /key/i.test(k)))).toEqual([]);
     await check(orga.page, "organiser-home-draft", width);
 
+    const publicAddress = `https://${slug}.${HOST}/`;
+    const previewLink = orga.page.getByRole("link", { name: /^Preview: only organisers/ });
+    for (const section of ["overview", "event-page&tab=website"]) {
+      await orga.page.goto(APP + `/e/${slug}/manage?s=${section}`);
+      await expect(previewLink).toHaveAttribute("href", `/e/${slug}`);
+      await expect(orga.page.getByText(publicAddress + " goes live when you open sign-up.")).toBeVisible();
+      await expect(orga.page.locator(`a[href="${publicAddress}"]`)).toHaveCount(0);
+    }
+    const previewOpened = orga.ctx.waitForEvent("page");
+    await previewLink.click();
+    const preview = await previewOpened;
+    await expect(preview.getByRole("heading", { level: 1, name: "Night " + width })).toBeVisible();
+    await preview.close();
+    expect((await get("/", slug + "." + HOST)).status).toBe(404);
+
     await orga.page.goto(APP + `/e/${slug}/manage?s=settings&tab=judging`);
     const assignment = orga.page.getByRole("region", { name: "How judges are assigned" });
     await assignment.getByRole("radio", { name: /^Assigned/ }).click();
@@ -328,6 +343,8 @@ for (const width of [390, 1280]) {
 
     // Sign-ups open; the join link goes to the participants.
     await moveStage(orga, slug, "open");
+    await expect(orga.page.locator(`a[href="${publicAddress}"]`).first()).toBeVisible();
+    expect((await get("/", slug + "." + HOST)).status).toBe(200);
     const ev = (await api(orga, "GET", E)).body as { organiser: { join_url: string; judge_url: string } };
     const joinPath = new URL(ev.organiser.join_url).pathname;
     const judgePath = new URL(ev.organiser.judge_url).pathname;

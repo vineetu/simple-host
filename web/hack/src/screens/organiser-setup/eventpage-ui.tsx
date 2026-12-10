@@ -71,10 +71,14 @@ export function TabHead({ title, sub, action }: { title: string; sub: ReactNode;
   );
 }
 
+export const customWebsiteTitle = (stage: string) => stage === "draft"
+  ? "Your own website goes live when you open sign-up. The preview shows the built-in page."
+  : "Your own website is live at your address.";
+
 /** CustomSiteNote: while the organiser's own website is live, say so (and, where edits still save, that they do). */
-export function CustomSiteNote({ website, readOnly }: { website: Website | undefined; readOnly: boolean }) {
+export function CustomSiteNote({ stage, website, readOnly }: { stage: string; website: Website | undefined; readOnly: boolean }) {
   if (!(website?.mode === "custom" && website.has_custom_page)) return null;
-  return <Notice title="Your own website is live at your address.">{readOnly ? null : "This still saves, and shows again if you switch back to the built-in page."}</Notice>;
+  return <Notice title={customWebsiteTitle(stage)}>{readOnly ? null : "This still saves, and shows again if you switch back to the built-in page."}</Notice>;
 }
 
 export const EndedEditable = () => <Notice title="This event has ended. You can still fix the page text, colour and style." />;

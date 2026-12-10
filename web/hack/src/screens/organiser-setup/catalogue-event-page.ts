@@ -47,6 +47,7 @@ type Variant = [id: string, title: string, tab: string, api: ReturnType<typeof s
 const v: Variant[] = [
   ["loading", "Event page: loading", "basics", orgApi({ ["GET " + E]: "pending" })],
   ["error", "Event page: the event did not load", "basics", orgApi({ ["GET " + E]: refuse(500, "error", "Something went wrong. Try again.") })],
+  ["website-draft", "Website: organiser preview before sign-up opens", "website", svc({}, { stage: "draft" })],
   // Basics
   ["basics", "Basics: name, tagline, dates and zone", "basics", svc()],
   ["basics-dirty", "Basics: unsaved changes", "basics", svc(), [{ fill: ["#f-tag", "Build the greenest campus tool."] }]],
