@@ -2808,6 +2808,16 @@
       "when": "To see when something happens."
     },
     {
+      "id": "p.website",
+      "target": "p.website",
+      "label": "Website",
+      "sources": [
+        "screens/website/Website.tsx"
+      ],
+      "explains": "Open Website to publish your team’s site at its own address. Either follow Publish from your AI app (Claude, ChatGPT, Claude Code or Other), or use Or upload a zip: static files only, with index.html at the root, then Upload. You can publish again until your team’s deadline; after it the site keeps its last version.",
+      "when": "To publish or update the team’s website."
+    },
+    {
       "id": "j.home",
       "target": "j.home",
       "label": "Overview",

@@ -65,6 +65,9 @@ func caller(a *app.App, r *http.Request) (core.Access, error) {
 	if x.Event.TakenDown() {
 		return x, core.ErrTakenDown
 	}
+	if x.Event.Stage == core.Draft && !x.Organiser() {
+		return x, core.ErrEventNotFound // a draft is the organisers' only
+	}
 	return x, nil
 }
 
