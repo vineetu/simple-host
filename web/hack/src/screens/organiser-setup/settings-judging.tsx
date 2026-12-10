@@ -18,7 +18,7 @@ import { href } from "@/routes/resolve";
 import { AppLink } from "@/app/nav";
 import { Failed } from "@/app/states";
 import type { TabProps } from "./Settings";
-import { errorText, localInput, Panel, useRefreshEvent } from "./common";
+import { errorText, localInput, Panel, useFormDraft, useRefreshEvent } from "./common";
 import { weightTotal, type Criterion } from "./settings";
 import { SaveRow, submit, TabLoading, useAnchor } from "./settings-ui";
 import { useUnsaved } from "@kit/guard/unsaved";
@@ -39,11 +39,10 @@ function Rubric({ slug, saved, off }: { slug: string; saved: Criterion[]; off: b
   const api = useHack();
   const qc = useQueryClient();
   const toast = useToast();
-  const [draft, setDraft] = useState<Criterion[]>(saved);
+  const [draft, setDraft, acceptRubric] = useFormDraft(saved);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [deletes, setDeletes] = useState("");
-  useEffect(() => setDraft(saved), [saved]);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   useUnsaved(dirty);
   const total = weightTotal(draft);
@@ -60,6 +59,7 @@ function Rubric({ slug, saved, off }: { slug: string; saved: Criterion[]; off: b
     };
     const r = (await api.judging.setRubric(slug, body)) as { criteria?: Criterion[] };
     qc.setQueryData(["rubric", slug], r);
+    acceptRubric();
     toast("Rubric saved");
   };
   const save = async () => {

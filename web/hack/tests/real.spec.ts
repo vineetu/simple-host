@@ -334,6 +334,24 @@ for (const width of [390, 1280]) {
     await preview.close();
     expect((await get("/", slug + "." + HOST)).status).toBe(404);
 
+    await orga.page.goto(APP + `/e/${slug}/manage?s=settings&tab=signup`);
+    await orga.page.getByRole("button", { name: "Add question" }).click();
+    const prompt = orga.page.getByRole("textbox", { name: "Question 1" });
+    const saveQuestions = orga.page.getByRole("button", { name: "Save questions" });
+    const teamsTab = orga.page.getByRole("tab", { name: "Teams", exact: true });
+    await prompt.fill("Which workshop?");
+    await teamsTab.click();
+    await orga.page.getByRole("dialog", { name: "Leave without saving?" }).getByRole("button", { name: "Stay" }).click();
+    await saveQuestions.click();
+    await expect(saveQuestions).toBeDisabled();
+    // The server normalises this edit back to the value already in the cache.
+    await prompt.fill("  Which workshop?  ");
+    await saveQuestions.click();
+    await expect(prompt).toHaveValue("Which workshop?");
+    await teamsTab.click();
+    await expect(teamsTab).toHaveAttribute("aria-selected", "true");
+    await expect(orga.page.getByRole("dialog", { name: "Leave without saving?" })).toHaveCount(0);
+
     await orga.page.goto(APP + `/e/${slug}/manage?s=settings&tab=judging`);
     const assignment = orga.page.getByRole("region", { name: "How judges are assigned" });
     await assignment.getByRole("radio", { name: /^Assigned/ }).click();

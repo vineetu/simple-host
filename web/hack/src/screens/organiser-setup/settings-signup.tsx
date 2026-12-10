@@ -12,7 +12,7 @@ import { Notice } from "@kit/components/ui/notice";
 import { useToast } from "@kit/components/ui/toast";
 import { useHack } from "@/lib/client";
 import type { TabProps } from "./Settings";
-import { errorText, Panel, SaveFoot, useRefreshEvent } from "./common";
+import { errorText, Panel, SaveFoot, useFormDraft, useRefreshEvent } from "./common";
 import { withIds, type Question } from "./settings";
 import { locks, SaveRow, submit, TabLoading, useAnchor } from "./settings-ui";
 import { useUnsaved } from "@kit/guard/unsaved";
@@ -51,7 +51,7 @@ function Questions({ slug, reg, failed, locked, applicationsOpen }: { slug: stri
   const qc = useQueryClient();
   const toast = useToast();
   const saved = reg?.questions || [];
-  const [draft, setDraft] = useState<Question[]>(saved);
+  const [draft, setDraft, acceptQuestions] = useFormDraft(saved);
   const [approval, setApproval] = useState(!!reg?.approval_required);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -59,9 +59,8 @@ function Questions({ slug, reg, failed, locked, applicationsOpen }: { slug: stri
   const [waiting, setWaiting] = useState<number | null>(null);
   const apps = useQuery({ queryKey: ["applications", slug], queryFn: async () => ((await api.people.applications(slug)) as { applications?: unknown[] }).applications || [], enabled: !locked });
   useEffect(() => {
-    setDraft(reg?.questions || []);
     setApproval(!!reg?.approval_required);
-  }, [reg]);
+  }, [reg?.approval_required]);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   useUnsaved(dirty);
   const off = locked || failed;
@@ -74,6 +73,7 @@ function Questions({ slug, reg, failed, locked, applicationsOpen }: { slug: stri
     try {
       const r = (await api.people.setRegistration(slug, { questions: withIds(draft), approval_required: approval })) as Registration;
       qc.setQueryData(["registration", slug], r);
+      acceptQuestions();
       toast("Questions saved.");
     } catch (e) {
       setError(errorText(e));
@@ -245,11 +245,10 @@ export function TeamsTab({ d }: TabProps) {
   const refresh = useRefreshEvent(slug);
   const saveSwitch = useEventSwitch(slug);
   const savedSize = String(ev.team_size_max ?? "");
-  const [size, setSize] = useState(savedSize);
+  const [size, setSize, acceptSize] = useFormDraft(savedSize);
   const [err, setErr] = useState("");
   const [sizeErr, setSizeErr] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => setSize(savedSize), [savedSize]);
   const dirty = size !== savedSize;
   useUnsaved(dirty);
   const save = async () => {
@@ -260,6 +259,7 @@ export function TeamsTab({ d }: TabProps) {
     try {
       await api.event.update(slug, { team_size_max: n });
       await refresh();
+      acceptSize();
       toast("Saved");
     } catch (e) {
       setSizeErr(errorText(e));

@@ -3,10 +3,12 @@
 // the event is not blocked then); only an admin inspection is read-only.
 import { useMemo, useState, type FormEvent } from "react";
 import { Field, Input, Label, Textarea } from "@kit/components/ui/input";
+import { useQueryClient } from "@tanstack/react-query";
+import type { EventDetail } from "@/lib/client";
 import { useToast } from "@kit/components/ui/toast";
 import { useHack } from "@/lib/client";
 import { dateTime, isLocalMidnight } from "@/lib/time";
-import { boundaryInput, boundaryValue, Counter, DateTimePair, errorText, SaveFoot, useRefreshEvent, ZoneSelect, type Ev } from "./common";
+import { boundaryInput, boundaryValue, Counter, DateTimePair, errorText, SaveFoot, ZoneSelect, type Ev } from "./common";
 import { CustomSiteNote, EndedEditable, TabHead, type TabProps } from "./eventpage-ui";
 import { useUnsaved } from "@kit/guard/unsaved";
 
@@ -41,7 +43,7 @@ const same = <T extends object>(a: T, b: T) => (Object.keys(a) as (keyof T)[]).e
 export function Basics({ slug, ev, admin, ended, website }: TabProps) {
   const api = useHack();
   const toast = useToast();
-  const refresh = useRefreshEvent(slug);
+  const qc = useQueryClient();
   const saved = basicsOf(ev);
   const [f, setF] = useState(saved);
   const [busy, setBusy] = useState(false);
@@ -85,8 +87,9 @@ export function Basics({ slug, ev, admin, ended, website }: TabProps) {
     if (f.ed !== saved.ed || f.et !== saved.et) body.ends_at = boundaryValue(f.ed, f.et);
     setBusy(true);
     try {
-      await api.event.update(slug, body);
-      await refresh();
+      const result = await api.event.update(slug, body) as EventDetail;
+      qc.setQueryData(["event", slug], result);
+      setF((current) => current === f ? basicsOf(result.event) : current);
       toast("Saved");
     } catch (err) {
       setError(errorText(err));
@@ -138,7 +141,7 @@ function aboutOf(ev: Ev): AboutForm {
 export function About({ slug, ev, admin, ended, website }: TabProps) {
   const api = useHack();
   const toast = useToast();
-  const refresh = useRefreshEvent(slug);
+  const qc = useQueryClient();
   const saved = aboutOf(ev);
   const [f, setF] = useState(saved);
   const [busy, setBusy] = useState(false);
@@ -170,8 +173,9 @@ export function About({ slug, ev, admin, ended, website }: TabProps) {
     setError("");
     setBusy(true);
     try {
-      await api.event.update(slug, { overall_prizes: [f.p1, f.p2, f.p3], about: f.about, prizes: f.prizes, rules: f.rules, coc_text: f.coc });
-      await refresh();
+      const result = await api.event.update(slug, { overall_prizes: [f.p1, f.p2, f.p3], about: f.about, prizes: f.prizes, rules: f.rules, coc_text: f.coc }) as EventDetail;
+      qc.setQueryData(["event", slug], result);
+      setF((current) => current === f ? aboutOf(result.event) : current);
       toast("Saved");
     } catch (err) {
       setError(errorText(err));
