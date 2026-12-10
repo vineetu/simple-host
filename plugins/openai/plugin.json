@@ -60,7 +60,7 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Put a one-page site online as a new site.\n\nIn the sign-in window, type the reviewer email in the Email field and choose Continue. A Password field appears. Enter the reviewer password and choose Sign in, then Allow. (The same form is also under Other ways to sign in.)",
+              "description": "Put a one-page site online as a new site.\n\nIn the sign-in window, type the reviewer email in the Email field and choose Continue. A Password field appears. Enter the reviewer password and choose Sign in, then Connect. (The same form is also under Other ways to sign in.)",
               "prompt": "Put a one-page website online for my bakery, Rise and Shine, as a new site named rise-and-shine. It should list our opening hours: Monday to Friday 7 to 3, Saturday 8 to 1.",
               "tools_triggered": "publish_site",
               "expected_behavior": "Says the site name and that anyone with the link can open it, waits for a yes, then calls publish_site once and returns the live address exactly as the tool gave it (https://rise-and-shine--<handle>.simple-host.site/ or https://rise-and-shine.<handle>.simple-host.app/). The page shows the bakery name and hours. No photo, notification, or team calls, and no emails in the result."

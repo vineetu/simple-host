@@ -155,7 +155,7 @@ sign-in codes and passcodes are never sent, which matches.
 
 ## Reviewer sign-in
 
-In the sign-in window, type the reviewer email in the Email field and choose Continue. A Password field appears. Enter the reviewer password and choose Sign in, then Allow. (The same form is also under Other ways to sign in.)
+In the sign-in window, type the reviewer email in the Email field and choose Continue. A Password field appears. Enter the reviewer password and choose Sign in, then Connect. (The same form is also under Other ways to sign in.)
 
 Use **openai-review@simple-host.app** and the password from the private portal fields.
 The configured account uses its password wherever the email is entered. The alternate form

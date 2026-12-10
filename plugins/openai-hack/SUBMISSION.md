@@ -65,7 +65,7 @@ The separate skills archive is `dist/simple-hack-openai-skills.zip`. Three skill
 
 ## Reviewer notes
 
-In the sign-in window, type the reviewer email in the Email field and choose Continue. A Password field appears. Enter the reviewer password and choose Sign in, then Allow. (The same form is also under Other ways to sign in.)
+In the sign-in window, type the reviewer email in the Email field and choose Continue. A Password field appears. Enter the reviewer password and choose Sign in, then Connect. (The same form is also under Other ways to sign in.)
 
 Before submission, configure `SH_REVIEW_EMAIL` and `SH_REVIEW_PASSWORD_HASH` for the prepared ordinary account and test its credentials. The reviewer can then complete approval without receiving an emailed code.
 
