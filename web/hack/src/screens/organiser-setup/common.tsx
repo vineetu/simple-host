@@ -1,7 +1,7 @@
 // What the organiser's setup screens share: the read-only rule and its note,
 // the Save foot of a form, the ?tab= of a tabbed screen, refusal wording,
 // byte uploads (icon, site zip), and the event-zone date fields.
-import { useCallback, useEffect, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "@kit/api/call";
@@ -13,6 +13,13 @@ import { sendBytes } from "@/lib/call";
 import { isLocalMidnight, zoneOptions, zonedParts } from "@/lib/time";
 
 export type Ev = EventDetail["event"] & Record<string, unknown>;
+
+/** Show the saved value until edited. A successful save releases only the draft it sent. */
+export function useFormDraft<T>(saved: T) {
+  const [edits, setEdits] = useState<T | null>(null);
+  const accept = () => setEdits((current) => current === edits ? null : current);
+  return [edits ?? saved, setEdits, accept] as const;
+}
 
 /** errorText is the line for a refusal: a code's own copy when given, else the server's sentence. */
 export function errorText(err: unknown, codes: Record<string, string> = {}): string {

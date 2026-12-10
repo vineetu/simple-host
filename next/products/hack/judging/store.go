@@ -81,7 +81,7 @@ func ensure(ctx context.Context, q db.Q, eventID string) error {
 // saveSetup writes the row as s.
 func saveSetup(ctx context.Context, q db.Q, eventID string, s setup) error {
 	_, err := q.ExecContext(ctx, `UPDATE hack_judging SET mode = $2, judges_per_team = $3, score_mode = $4,
-		tie_criterion_id = NULLIF($5, '')::uuid, organiser_judges = $6::uuid[], closes_at = $7 WHERE event_id = $1`,
+		tie_criterion_id = NULLIF($5, '')::uuid, organiser_judges = COALESCE($6::uuid[], '{}'), closes_at = $7 WHERE event_id = $1`,
 		eventID, s.Mode, s.JudgesPerTeam, s.ScoreMode, s.TieCriterionID, pq.Array(s.OrganiserJudges), s.ClosesAt)
 	return err
 }

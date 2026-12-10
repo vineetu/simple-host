@@ -14,7 +14,7 @@ import { href } from "@/routes/resolve";
 import { AppLink } from "@/app/nav";
 import { Failed } from "@/app/states";
 import type { TabProps } from "./Settings";
-import { errorText, localInput, Panel, useRefreshEvent } from "./common";
+import { errorText, localInput, Panel, useFormDraft, useRefreshEvent } from "./common";
 import { impactLine, SHOW_OPTS, SHOW_ROWS, SUMMARY_OPTS, SUMMARY_ROWS, type FieldMode, type Fields } from "./settings";
 import { SaveRow, submit, TabLoading, useAnchor } from "./settings-ui";
 import { useUnsaved } from "@kit/guard/unsaved";
@@ -106,13 +106,10 @@ function HandIn({ d }: TabProps) {
   const toast = useToast();
   const slug = d.event.slug;
   const q = useQuery({ queryKey: ["entry-rules", slug], queryFn: async () => rulesOf((await api.entries.rules(slug)) as RulesAnswer) });
-  const [rules, setRules] = useState<Rules | null>(null);
+  const [rules, setRules, acceptRules] = useFormDraft(q.data);
   const [impact, setImpact] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
-    if (q.data) setRules(q.data);
-  }, [q.data]);
   const dirty = !!rules && !!q.data && JSON.stringify(rules) !== JSON.stringify(q.data);
   useUnsaved(dirty);
   if (q.isPending) return <TabLoading />;
@@ -128,6 +125,7 @@ function HandIn({ d }: TabProps) {
     try {
       const r = (await api.entries.setRules(slug, body())) as RulesAnswer;
       qc.setQueryData(["entry-rules", slug], rulesOf(r, true));
+      acceptRules();
       void qc.invalidateQueries({ queryKey: ["entry-rules", slug] });
       toast("Saved");
     } catch (e) {

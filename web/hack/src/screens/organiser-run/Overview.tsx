@@ -4,6 +4,7 @@
 // checklist, what needs the organiser, a snapshot, the join and judge links,
 // Change stage, End event, and the walkthrough. Every move then offers to
 // tell participants (Moves.tsx).
+import { draftEventPreview } from "@/shared/event-preview";
 import { useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@kit/components/ui/button";
@@ -229,10 +230,12 @@ export default function Overview({ match }: ScreenProps) {
       </div>
       {host && (
         <p className="mt-1">
-          <a href={host} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center [overflow-wrap:anywhere]">
-            {host.replace(/^https?:\/\//, "")}
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
+          {draftEventPreview(ev) || (
+            <a href={host} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center [overflow-wrap:anywhere]">
+              {host.replace(/^https?:\/\//, "")}
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
         </p>
       )}
       {admin && <Notice tone="bad" title="Viewing as platform admin. Everything here is read only." />}

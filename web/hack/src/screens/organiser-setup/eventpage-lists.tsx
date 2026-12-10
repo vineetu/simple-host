@@ -51,7 +51,7 @@ function useListFrame(p: TabProps, what: string) {
   const readOnly = p.admin || p.ended;
   const notes = (
     <>
-      <CustomSiteNote website={p.website.data} readOnly={readOnly} />
+      <CustomSiteNote stage={p.ev.stage} website={p.website.data} readOnly={readOnly} />
       {p.ended && !p.admin && <EndedReadOnly what={what} />}
     </>
   );

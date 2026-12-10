@@ -13,6 +13,7 @@ import (
 // people's plugs: the sign-up facts and the three sign-up settings of
 // PATCH E.
 func init() {
+	core.OrganiserNames.Provide("people", organiserNames)
 	core.SignupOf.Provide("people", func(ctx context.Context, _ *app.App, q db.Q, eventID string) (core.Signup, error) {
 		return signup(ctx, q, eventID)
 	})

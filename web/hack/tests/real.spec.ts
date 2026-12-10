@@ -310,8 +310,70 @@ for (const width of [390, 1280]) {
     expect(await orga.page.evaluate(() => Object.keys(localStorage).filter((k) => /key/i.test(k)))).toEqual([]);
     await check(orga.page, "organiser-home-draft", width);
 
+    const namePrompt = orga.page.getByRole("listitem").filter({ hasText: "Add your name so people see who is organising" });
+    await namePrompt.getByRole("link").click();
+    const nameForm = orga.page.locator("form").filter({ has: orga.page.getByRole("textbox", { name: "Name", exact: true }) });
+    await nameForm.getByRole("textbox").fill("Dewi");
+    await nameForm.getByRole("button", { name: "Save" }).click();
+    await expect(orga.page.getByText("Saved", { exact: true }).first()).toBeVisible();
+    await orga.page.goBack();
+    await expect(namePrompt).toHaveCount(0);
+
+    const publicAddress = `https://${slug}.${HOST}/`;
+    const previewLink = orga.page.getByRole("link", { name: /^Preview: only organisers/ });
+    for (const section of ["overview", "event-page&tab=website"]) {
+      await orga.page.goto(APP + `/e/${slug}/manage?s=${section}`);
+      await expect(previewLink).toHaveAttribute("href", `/e/${slug}`);
+      await expect(orga.page.getByText(publicAddress + " goes live when you open sign-up.")).toBeVisible();
+      await expect(orga.page.locator(`a[href="${publicAddress}"]`)).toHaveCount(0);
+    }
+    const previewOpened = orga.ctx.waitForEvent("page");
+    await previewLink.click();
+    const preview = await previewOpened;
+    await expect(preview.getByRole("heading", { level: 1, name: "Night " + width })).toBeVisible();
+    await preview.close();
+    expect((await get("/", slug + "." + HOST)).status).toBe(404);
+
+    await orga.page.goto(APP + `/e/${slug}/manage?s=settings&tab=signup`);
+    await orga.page.getByRole("button", { name: "Add question" }).click();
+    const prompt = orga.page.getByRole("textbox", { name: "Question 1" });
+    const saveQuestions = orga.page.getByRole("button", { name: "Save questions" });
+    const teamsTab = orga.page.getByRole("tab", { name: "Teams", exact: true });
+    await prompt.fill("Which workshop?");
+    await teamsTab.click();
+    await orga.page.getByRole("dialog", { name: "Leave without saving?" }).getByRole("button", { name: "Stay" }).click();
+    await saveQuestions.click();
+    await expect(saveQuestions).toBeDisabled();
+    // The server normalises this edit back to the value already in the cache.
+    await prompt.fill("  Which workshop?  ");
+    await saveQuestions.click();
+    await expect(prompt).toHaveValue("Which workshop?");
+    await teamsTab.click();
+    await expect(teamsTab).toHaveAttribute("aria-selected", "true");
+    await expect(orga.page.getByRole("dialog", { name: "Leave without saving?" })).toHaveCount(0);
+
+    await orga.page.goto(APP + `/e/${slug}/manage?s=settings&tab=judging`);
+    const assignment = orga.page.getByRole("region", { name: "How judges are assigned" });
+    await assignment.getByRole("radio", { name: /^Assigned/ }).click();
+    await assignment.getByLabel("Judges per team").fill("2");
+    // A failed save keeps the draft available for retry.
+    await orga.page.route(APP + E + "/judging/settings", (route) => route.fulfill({ status: 500, json: {} }), { times: 1 });
+    await assignment.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(assignment.getByText("Something went wrong. Try again.")).toBeVisible();
+    await expect(assignment.getByRole("radio", { name: /^Assigned/ })).toBeChecked();
+    await expect(assignment.getByLabel("Judges per team")).toHaveValue("2");
+    await assignment.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(assignment.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+    await orga.page.reload();
+    await expect(assignment.getByRole("radio", { name: /^Assigned/ })).toBeChecked();
+    await expect(assignment.getByLabel("Judges per team")).toHaveValue("2");
+
     // Sign-ups open; the join link goes to the participants.
     await moveStage(orga, slug, "open");
+    await expect(orga.page.locator(`a[href="${publicAddress}"]`).first()).toBeVisible();
+    const publicPage = await get("/", slug + "." + HOST);
+    expect(publicPage.status).toBe(200);
+    expect(publicPage.body).toContain("Organised by Dewi");
     const ev = (await api(orga, "GET", E)).body as { organiser: { join_url: string; judge_url: string } };
     const joinPath = new URL(ev.organiser.join_url).pathname;
     const judgePath = new URL(ev.organiser.judge_url).pathname;
@@ -445,6 +507,7 @@ for (const width of [390, 1280]) {
     await jo.page.getByRole("button", { name: "Join as judge" }).click();
     await expect(jo.page).toHaveURL(new RegExp(`/e/${slug}/judge`));
     await skipTour(jo.page);
+    expect((await api(orga, "POST", E + "/assignments/generate", { apply: true })).status).toBe(200);
     const queue = (await api(jo, "GET", E + "/judge/queue")).body as { queue: { team_id: string; team: { name: string } }[] };
     expect(queue.queue.map((q) => q.team.name).sort()).toEqual(["Kopi", "Lumbung"]);
     for (const q of queue.queue) {

@@ -5,6 +5,7 @@
 // part goes to its own screen). The content document and the website state
 // are read once on entry and kept across tab switches. Switching away from
 // a form with unsaved changes asks first (the kit's unsaved guard: tabs are addresses).
+import { draftEventPreview } from "@/shared/event-preview";
 import { useEffect, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Button } from "@kit/components/ui/button";
@@ -48,6 +49,7 @@ export default function EventPage({ match }: ScreenProps) {
   const d = detail.data;
   const ev = d.event as Ev;
   const url = String(ev.url || "");
+  const preview = draftEventPreview(ev);
   const p: TabProps = { slug, d, ev, admin: !!d.admin_view, ended: ev.stage === "archived", content, website };
   const counts: Partial<Record<Tab, number>> = content.data
     ? { schedule: (content.data.schedule || []).length + (content.data.fixed_schedule || []).length, sponsors: (content.data.sponsors || []).length, faq: (content.data.faq || []).length }
@@ -62,7 +64,7 @@ export default function EventPage({ match }: ScreenProps) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <PageTitle
-          sub={
+          sub={preview || (
             <>
               What visitors see at{" "}
               <a href={url} target="_blank" rel="noopener noreferrer">
@@ -70,16 +72,18 @@ export default function EventPage({ match }: ScreenProps) {
               </a>{" "}
               before they sign up.
             </>
-          }
+          )}
         >
           Event page
         </PageTitle>
-        <Button asChild>
-          <a href={url} target="_blank" rel="noopener noreferrer">
-            View public page <span aria-hidden="true">↗</span>
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        </Button>
+        {!preview && (
+          <Button asChild>
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              View public page <span aria-hidden="true">↗</span>
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </Button>
+        )}
       </div>
       {p.admin && <LockNote reason="Viewing as platform admin. Everything here is read only." />}
       <Tabs value={tab} onValueChange={go} className="mt-4">
