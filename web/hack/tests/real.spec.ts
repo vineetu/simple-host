@@ -397,6 +397,27 @@ for (const width of [390, 1280]) {
     await check(ayu.page, "entry", width);
     const card = { title: "Rice Ledger", tagline: "A ledger farmers keep by voice.", problem: "Co-ops lose track of who owes what.", audience: "Rice co-ops", tools: ["Claude"], maturity: "working" };
     expect((await api(ayu, "PUT", E + "/entry", card)).status).toBe(200);
+    await ayu.page.reload();
+    const submit = ayu.page.getByRole("button", { name: "Submit entry", exact: true });
+    await expect(submit).toBeVisible();
+    await check(ayu.page, "entry-never-submitted", width);
+    await submit.click();
+    const confirmation = ayu.page.getByText(/^Submitted .+ by Ayu\.$/);
+    await expect(confirmation).toBeVisible();
+    await check(ayu.page, "entry-submitted", width);
+    await ayu.page.getByLabel("Project name").fill("Rice Ledger 2");
+    await expect(ayu.page.getByText("You've made changes since you last submitted.")).toBeVisible();
+    await ayu.page.getByRole("button", { name: "Save changes" }).click();
+    await expect(ayu.page.getByText("Saved", { exact: true }).first()).toBeVisible();
+    await ayu.page.reload();
+    await expect(ayu.page.getByText("You've made changes since you last submitted.")).toBeVisible();
+    await check(ayu.page, "entry-changed", width);
+    await ayu.page.getByLabel("Project name").fill("Rice Ledger final");
+    await ayu.page.getByRole("button", { name: "Submit again" }).click();
+    await expect(confirmation).toBeVisible();
+    expect((await api<{ entry: { title: string } }>(ayu, "GET", E + "/entry")).body.entry.title).toBe("Rice Ledger final");
+
+    // Kopi saves without pressing Submit and is still scored in the same queue.
     expect((await api(cici, "PUT", E + "/entry", { ...card, title: "Kopi Map", video_url: "https://youtu.be/dQw4w9WgXcQ" })).status).toBe(200);
 
     // The deadline passes ("Close entries now"), and judging starts.
@@ -406,6 +427,9 @@ for (const width of [390, 1280]) {
     await orga.page.getByRole("button", { name: "Close entries", exact: true }).click();
     await expect(orga.page.getByText("Entries are closed").first()).toBeVisible();
     expect((await api(ayu, "PUT", E + "/entry", { ...card, title: "Too late" })).status).toBeGreaterThanOrEqual(400);
+    await ayu.page.reload();
+    await expect(ayu.page.getByText(/^Submitted /)).toBeVisible();
+    await expect(ayu.page.getByRole("button", { name: "Submit again" })).toHaveCount(0);
     await moveStage(orga, slug, "judging");
 
     // A judge accepts the judge link and scores both teams the same.

@@ -11,7 +11,7 @@ export const teams: RunTeam[] = [
 ];
 
 export const rows: EntryItem[] = [
-  { team: { slug: "akar", name: "Akar" }, status: "ready", title: "Compost Map", tagline: "Find a compost drop near you.", site_exists: true },
+  { team: { slug: "akar", name: "Akar" }, status: "ready", submitted_at: "2026-11-19T09:25:00Z", title: "Compost Map", tagline: "Find a compost drop near you.", site_exists: true },
   { team: { slug: "daun-hijau", name: "Daun Hijau" }, status: "missing", title: "Leaf Count", missing: ["video_url", "screenshot"], site_exists: false },
   { team: { slug: "sungai", name: "Sungai" }, status: "ready", title: "River Watch", problem: "Nobody knows when the river floods.", site_exists: true, site_taken_down: true },
   { team: { slug: "panel-surya", name: "Panel Surya" }, status: "missing", missing: ["title", "video_url"], site_exists: false },
@@ -27,11 +27,12 @@ const lists = (o: Record<string, unknown> = {}) => ({
 
 const late: EntryItem[] = [
   rows[0],
-  { ...rows[1], status: "incomplete", incomplete: true },
-  { ...rows[2], status: "excluded", incomplete: true, excluded: true, missing: ["video_url"] },
-  { ...rows[3], status: "incomplete", incomplete: true },
+  { ...rows[1], past_deadline: true, status: "incomplete", incomplete: true },
+  { ...rows[2], past_deadline: true, status: "excluded", incomplete: true, excluded: true, missing: ["video_url"] },
+  { ...rows[3], past_deadline: true, status: "incomplete", incomplete: true },
 ];
 
+const closedList = lists({ ["GET " + E("entries")]: { entries: rows.map((e) => ({ ...e, past_deadline: true })), counts } });
 const u = url("entries");
 export const entries: Entry[] = [
   { id: "organiser-entries.loading", title: "Entries: loading", url: u, api: orgApi(lists({ ["GET " + E("entries")]: "pending" })) },
@@ -63,7 +64,7 @@ export const entries: Entry[] = [
   { id: "organiser-entries.give-more-time-no-date", title: "Entries: Give more time with no date chosen", url: u, api: orgApi(lists()), steps: [{ click: "text=Give this team more time" }] },
   { id: "organiser-entries.clear-extension", title: "Entries: clear an extension, confirm", url: u, api: orgApi(lists()), steps: [{ click: "text=Clear this team’s extension" }] },
   { id: "organiser-entries.no-deadline", title: "Entries: no event deadline yet", url: u, api: orgApi(lists(), org({}, { submission_deadline: null })) },
-  { id: "organiser-entries.entries-closed", title: "Entries: entries closed (judging)", url: u, api: orgApi(lists(), org({}, { stage: "judging" })) },
-  { id: "organiser-entries.ended", title: "Entries: the event has ended", url: u, api: orgApi(lists(), org({}, { stage: "archived" })) },
+  { id: "organiser-entries.entries-closed", title: "Entries: entries closed (judging)", url: u, api: orgApi(closedList, org({}, { stage: "judging" })) },
+  { id: "organiser-entries.ended", title: "Entries: the event has ended", url: u, api: orgApi(closedList, org({}, { stage: "archived" })) },
   { id: "organiser-entries.admin-view", title: "Entries: a platform admin's read-only look", url: u, api: orgApi(lists(), org({ admin_view: true })) },
 ];

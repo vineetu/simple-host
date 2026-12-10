@@ -1,8 +1,11 @@
 package entries_test
 
 import (
+	"archive/zip"
 	"context"
 	"database/sql"
+	"encoding/json"
+	"io"
 	"slices"
 	"strings"
 	"testing"
@@ -62,7 +65,42 @@ func TestEntryIsWhatIsThereAtTheDeadline(t *testing.T) {
 	noVideo := map[string]any{"title": "Bo's", "tagline": "t", "problem": "p", "tools": []string{"Go"}, "maturity": "partial"}
 	want(t, "bo has no video", k.Call(t, bo, "PUT", E+"/entry", noVideo), 200, `"status":"missing"`)
 
+	submit := func(p hacktest.Person) testkit.Res { return k.Call(t, p, "POST", E+"/entry/submit", nil) }
+	want(t, "missing items named", submit(bo), 422, "Add these first: a video.")
+	unsubmitted := k.Call(t, bo, "GET", E+"/entry", nil)
+	if strings.Contains(unsubmitted.Body, "submitted_at") {
+		t.Fatal("incomplete entry recorded a submit")
+	}
+
+	if err := k.App.People.Rename(ctx, f.Participant.ID, "Ann"); err != nil {
+		t.Fatal(err)
+	}
+	readSubmit := func(r testkit.Res) time.Time {
+		t.Helper()
+		want(t, "confirmed by the teammate", r, 200, `"submitted_by_name":"Ann"`)
+		var got struct {
+			Entry struct {
+				At      time.Time `json:"submitted_at"`
+				Changed bool      `json:"changed_since_submit"`
+			}
+		}
+		if err := json.Unmarshal([]byte(r.Body), &got); err != nil || got.Entry.At.IsZero() || got.Entry.Changed {
+			t.Fatalf("submit: %s", r.Body)
+		}
+		return got.Entry.At
+	}
+	first := readSubmit(submit(f.Participant))
+	want(t, "saving the same values leaves the confirmation current", k.Call(t, f.Participant, "PUT", E+"/entry", map[string]any{"title": "Seed Swap 2", "tools": []string{"Claude"}}), 200, `"changed_since_submit":false`)
+	if again := readSubmit(submit(f.Participant)); !again.Equal(first) {
+		t.Fatal("unchanged repeat replaced the confirmation")
+	}
+	want(t, "edits remain possible", k.Call(t, f.Participant, "PUT", E+"/entry", map[string]string{"problem": "Still too many seeds."}), 200, `"changed_since_submit":true`)
+	if again := readSubmit(submit(f.Participant)); !again.After(first) {
+		t.Fatal("later submission did not record the new save")
+	}
+
 	deadlineNow(t, k, f.Event)
+	want(t, "no submit after deadline", submit(f.Participant), 409, "Your team's entry stopped taking changes at its deadline. Ask the organisers for more time.")
 	want(t, "no change after the deadline", k.Call(t, bo, "PUT", E+"/entry", map[string]any{"video_url": "https://v.example/x"}), 409, "submissions_closed")
 	status, _ := core.EntryStatuses.Get(ctx, k.App, k.App.DB, f.Event.ID)
 	if status[f.Team.ID] != core.EntryReady || status[boTeam.ID] != core.EntryIncomplete {
@@ -73,6 +111,21 @@ func TestEntryIsWhatIsThereAtTheDeadline(t *testing.T) {
 		t.Fatalf("judgeable: %v", judged)
 	}
 	want(t, "the organisers' list", k.Call(t, f.Organiser, "GET", E+"/entries", nil), 200, `"incomplete":1`)
+	exported := k.Call(t, f.Organiser, "GET", E+"/export/entries.zip", nil)
+	want(t, "entries export", exported, 200, "")
+	archive, err := zip.NewReader(strings.NewReader(exported.Body), int64(len(exported.Body)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	card, err := archive.Open(boTeam.Slug + "/card.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer card.Close()
+	contents, err := io.ReadAll(card)
+	if err != nil || !strings.Contains(string(contents), "Bo's") {
+		t.Fatalf("unsubmitted team's card: %s (%v)", contents, err)
+	}
 	want(t, "rules lock at the deadline", k.Call(t, f.Organiser, "PUT", E+"/entry-rules", map[string]any{"fields": map[string]string{"code_url": "required"}}), 409, "rules_locked")
 }
 

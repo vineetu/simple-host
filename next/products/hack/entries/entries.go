@@ -3,7 +3,7 @@
 // the organisers' list with each entry's status, one team's extra time, and
 // every team's card for participants from Judging on.
 //
-// There is no Submit (decision 6): an entry is whatever is there at the
+// Submit records a teammate's confirmation. The entry is whatever is saved at the
 // team's deadline. Before it the entry is Ready or Missing items; after it,
 // an entry missing a required item is still judged, marked Incomplete; an
 // organiser can take any entry out (Excluded).
@@ -21,12 +21,19 @@ import (
 //go:embed schema.sql
 var Schema string
 
-// Mount mounts the package's routes (SPEC b1 entries: 14).
+// Submission adds the optional confirmation to existing entries.
+var Submission = app.ProductStep{SQL: submissionSQL}
+
+//go:embed submission.sql
+var submissionSQL string
+
+// Mount mounts the entry routes.
 func Mount(a *app.App, r *core.Router) {
 	h := &handler{a}
 	const E = "/v1/hack/events/{slug}"
 	r.Handle("entries", "GET "+E+"/entry", h.getEntry)
 	r.Handle("entries", "PUT "+E+"/entry", h.putEntry)
+	r.Handle("entries", "POST "+E+"/entry/submit", h.submitEntry)
 	r.Handle("entries", "GET "+E+"/entry/screenshot", h.getShot)
 	r.Handle("entries", "PUT "+E+"/entry/screenshot", h.putShot)
 	r.Handle("entries", "DELETE "+E+"/entry/screenshot", h.deleteShot)

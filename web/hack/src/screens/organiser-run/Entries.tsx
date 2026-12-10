@@ -29,6 +29,7 @@ import {
   remindersHref,
   rowAction,
   siteWords,
+  submitStatus,
   status,
   type EntriesList,
   type EntryItem,
@@ -37,7 +38,7 @@ import {
 } from "./data-entries";
 import { LockNote, writeLock } from "@/shared/locks";
 
-const Title = () => <PageTitle sub="Review entries and give teams more time.">Entries</PageTitle>;
+const Title = () => <PageTitle sub="Review entries and give teams more time. Saved entries count even if the team never presses Submit.">Entries</PageTitle>;
 
 export default function Entries({ match }: ScreenProps) {
   const slug = match.slug!;
@@ -115,7 +116,7 @@ function Loaded({ slug, d, list, teams }: { slug: string; d: EventDetail; list: 
       cell: ({ row }) => {
         const e = row.original;
         const t = teams.find((x) => x.slug === e.team.slug);
-        const bits = [progress(e)];
+        const bits = [submitStatus(e, ev), progress(e)];
         if (t?.extended && t.deadline_override) bits.push("More time until " + when(t.deadline_override));
         bits.push(siteWords(e));
         return <span className="text-ink-soft">{bits.join(" · ")}</span>;

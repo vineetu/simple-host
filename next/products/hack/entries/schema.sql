@@ -1,6 +1,6 @@
 -- Simple Hack entries' tables (HK3 SPEC b1 entries, card 7): each team's
--- summary card with its screenshot, and each event's entry rules. There is
--- no Submit: an entry is what is here at the team's deadline.
+-- summary card with its screenshot, and each event's entry rules. An entry is
+-- what is here at the team's deadline, whether or not a teammate pressed Submit.
 
 CREATE TABLE hack_entries (
   team_id         UUID PRIMARY KEY REFERENCES hack_teams(id) ON DELETE CASCADE,

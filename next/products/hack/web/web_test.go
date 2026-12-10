@@ -318,7 +318,7 @@ func TestWriteCataloguePages(t *testing.T) {
 func TestGetStartedEntrySteps(t *testing.T) {
 	k := hacktest.Start(t)
 	r := testkit.Call(t, k.Browser(), "GET", hacktest.App+"/get-started", nil)
-	if r.Status != 200 || !strings.Contains(r.Body, "Save changes") || strings.Contains(r.Body, "Save draft") || strings.Contains(r.Body, "Submit entry") {
-		t.Fatal("get-started should describe saving the entry card before the deadline")
+	if r.Status != 200 || !strings.Contains(r.Body, "Save changes") || strings.Contains(r.Body, "Save draft") || !strings.Contains(r.Body, "Press Submit") {
+		t.Fatal("get-started should describe saving and submitting the entry card before the deadline")
 	}
 }

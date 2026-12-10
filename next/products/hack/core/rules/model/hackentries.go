@@ -20,6 +20,8 @@ type EventEntry struct {
 	HasScreenshot  bool
 	ScreenshotType string
 	UpdatedAt      time.Time
+	SubmittedAt    sql.NullTime
+	SubmittedBy    sql.NullString
 	UpdatedByName  string
 	ExcludedAt     sql.NullTime
 	ExcludedByName string

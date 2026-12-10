@@ -26,7 +26,7 @@ import type { ScreenProps } from "@/routes/registry";
 import { EntryCard } from "@/shared/EntryCard";
 import { Screenshot } from "@/shared/Screenshot";
 import { errText, useRefreshEvent } from "./common";
-import { entriesHref, joinAnd, labelList, type EntriesList, type EntryItem, type EntryRules, type RunTeam, type TeamsList } from "./data-entries";
+import { entriesHref, joinAnd, labelList, submitStatus, type EntriesList, type EntryItem, type EntryRules, type RunTeam, type TeamsList } from "./data-entries";
 import { LockNote, writeLock } from "@/shared/locks";
 
 export default function EntryDetail({ match }: ScreenProps) {
@@ -117,6 +117,7 @@ function Status({ slug, d, team, entry, lock, onInclude }: { slug: string; d: Ev
     >
       <div className="min-w-0 flex-[1_1_16rem]">
         <p className="font-semibold">{title}</p>
+        {entry && <p className="mt-1 text-sm text-ink-soft">{submitStatus(entry, ev)}. Saved entries count even if the team never presses Submit.</p>}
         {line && <p className="mt-0.5 text-sm text-ink-soft">{line}</p>}
       </div>
       {actions && <div className="flex min-w-0 flex-wrap gap-2">{actions}</div>}

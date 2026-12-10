@@ -21,15 +21,7 @@ func init() {
 		if err != nil {
 			return core.Entry{}, err
 		}
-		w, err := worldOf(ctx, a, q, ev)
-		if err != nil {
-			return core.Entry{}, err
-		}
-		e, err := entryOf(ctx, q, t)
-		if err != nil {
-			return core.Entry{}, err
-		}
-		s, err := w.judge(ctx, a, q, t, e)
+		_, s, err := teamState(ctx, a, q, ev, t)
 		return s.fact(), err
 	})
 	core.EntryStatuses.Provide("entries", func(ctx context.Context, a *app.App, q db.Q, eventID string) (map[string]string, error) {

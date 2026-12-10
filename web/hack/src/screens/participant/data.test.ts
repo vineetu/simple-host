@@ -29,13 +29,18 @@ describe("Your next step", () => {
     const three = progress({ steps: [{ id: "team", done: true }, { id: "summary", missing: ["a", "b", "c"] }] });
     expect(hero(d({ progress: three }), null).title).toBe("Finish your summary card: 3 lines left");
   });
+  it("offers Submit once the entry is ready and until a teammate confirms it", () => {
+    const ready = progress({ next: "", status: "ready" });
+    expect(hero(d({ progress: ready }), null).title).toBe("Submit your entry");
+    expect(hero(d({ progress: { ...ready, submitted: true } }), null).label).toBe("View your entry");
+  });
   it("every teammate hears about join requests", () => {
     expect(hero(d({ me: { team: { slug: "t", name: "Lumbung", pending_requests: 2 } } }), null)).toMatchObject({ title: "2 people asked to join Lumbung", label: "See requests" });
   });
 });
 
 describe("Your entry", () => {
-  it("says Ready, or what is missing, with no Submit", () => {
+  it("says Ready, or what is missing", () => {
     const s = entrySection(d({ progress: progress({ next: "", status: "ready", steps: [{ id: "team", done: true }, { id: "summary", done: true, of: 6 }, { id: "evidence", done: true }] }) }))!;
     expect(s.rows).toHaveLength(3);
     expect(s.rows[1].detail).toBe("All 6 lines filled.");

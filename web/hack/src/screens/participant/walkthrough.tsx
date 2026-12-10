@@ -19,7 +19,7 @@ export const steps: WalkStep[] = [
   { target: rail("schedule"), phone: bar("schedule"), title: "Schedule", body: "What is happening and when." },
   { target: rail("announcements"), phone: bar("announcements"), title: "Announcements", body: "Updates from the organiser." },
   { target: rail("team"), phone: bar("team"), title: "Team", body: "Find or start your team here. If team finding is on, you can see teams looking for people." },
-  { target: rail("entry"), phone: bar("entry"), title: "Entry", body: "Fill in what you built. Teammates can edit it too. Judges see this." },
+  { target: rail("entry"), phone: bar("entry"), title: "Entry", body: "Fill in what you built. Press Submit when you're ready. You can submit again until the deadline. If you forget, what you've saved still counts." },
   { target: rail("website"), phone: bar("website"), title: "Website", body: "Publish your team’s site from an AI app or upload a zip." },
   { target: rail("results"), phone: bar("results"), title: "Results", body: "See the winners and how your team placed." },
   { target: 'aside a[href*="walkthrough=1"]', phone: "nav.fixed button", title: "Any time", body: "Open this walkthrough again from Help." },

@@ -22,7 +22,7 @@ Start with `hack_list_events`, then `hack_get_event`. It returns the stage, what
 5. Write the rubric with `hack_get_rubric` and `hack_set_rubric`. Set the judging mode and the tie criterion with `hack_set_judging_settings`.
 6. Invite co-organisers by email with `hack_invite_organiser`. They accept in Your events or with `hack_accept_link` using kind `organiser` and their invitation id. Acceptance replaces their participant or judge role and removes any team membership. If they are the last member before the team deadline, their team, its entry and its public site are deleted. Explain these effects and get their confirmation before accepting. All organisers are equal. `hack_remove_organiser` removes one. The last stays.
 
-Events move through Draft, Sign-up open, Building, Judging, Results and Ended. `hack_set_event_stage` moves one step either way until the event has ended, and Ended is final. Starting Judging freezes every team. There is no Submit button and no "Entries closed" stage, so an entry is whatever is there at the team's deadline.
+Events move through Draft, Sign-up open, Building, Judging, Results and Ended. `hack_set_event_stage` moves one step either way until the event has ended, and Ended is final. Starting Judging freezes every team. Teams can press Submit on the Entry screen and submit again until their deadline. If they forget, what they saved still counts.
 
 ## During the event
 

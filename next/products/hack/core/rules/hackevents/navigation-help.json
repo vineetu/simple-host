@@ -696,7 +696,7 @@
       "explains": "Set when entries and team website changes close in the event time zone.",
       "when": "Choose when teams must finish.",
       "effects": [
-        "At a team's deadline its entry is whatever is there; one missing something Required is judged, marked Incomplete, unless excluded.",
+        "What the team saved at its deadline counts even if nobody pressed Submit. An entry missing a required item is judged, marked Incomplete, unless excluded.",
         "Close entries now on Home moves the deadline to now. Moving it later reopens entries until then, before Judging. Ended blocks deadline changes.",
         "With Send reminders on, teams still missing something are emailed 24 hours and 1 hour before their deadline."
       ],
@@ -1871,7 +1871,7 @@
       "sources": [
         "screens/organiser-run/Entries.tsx"
       ],
-      "explains": "Review hand-ins: each entry is Ready, Missing, Incomplete (missing something at its deadline) or Excluded. Incomplete entries are judged too unless excluded.",
+      "explains": "Review hand-ins: each entry is Ready, Missing, Incomplete (missing something at its deadline) or Excluded. Saved entries count even if the team never presses Submit. Incomplete entries are judged too unless excluded.",
       "when": "Check hand-ins and missing items.",
       "keywords": [
         "incomplete",

@@ -21,7 +21,7 @@ export default function Submissions({ match }: ScreenProps) {
   const api = useHack();
   const mine = useEventDetail(slug).data?.me?.team?.slug;
   const q = useQuery({ queryKey: ["submissions", slug], queryFn: () => api.entries.submissions(slug) });
-  const title = <PageTitle sub="Explore what the teams submitted.">Submissions</PageTitle>;
+  const title = <PageTitle sub="Explore the teams’ entries.">Submissions</PageTitle>;
 
   if (q.isPending)
     return (
@@ -50,7 +50,7 @@ export default function Submissions({ match }: ScreenProps) {
     return (
       <>
         {title}
-        <EmptyState title="No submissions to show yet">Teams’ entries appear here once they are submitted.</EmptyState>
+        <EmptyState title="No submissions to show yet">Teams’ entries appear here when judging starts.</EmptyState>
       </>
     );
   return (

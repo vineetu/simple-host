@@ -147,7 +147,7 @@ html.hack-story .sh-themes{display:none}body{font:16px/1.6 var(--font,system-ui,
 <div class="cap" data-i="1"><p class="kick">join</p><h3 class="big">sign up, find your team.</h3><p class="sub">Two friends, one team.</p></div>
 <div class="cap" data-i="2"><p class="kick">your idea</p><h3 class="big">you&#x27;ve never written code.</h3><p class="sub">Doesn&#x27;t matter. Tell ChatGPT your idea: a booking site for lab equipment.</p></div>
 <div class="cap" data-i="3"><p class="kick">it builds</p><h3 class="big">the site goes live.</h3><p class="sub">On your team&#x27;s own address.</p></div>
-<div class="cap" data-i="4"><p class="kick">submit</p><h3 class="big">from the same chat.</h3><p class="sub">Done before dinner.</p></div>
+<div class="cap" data-i="4"><p class="kick">save your entry</p><h3 class="big">from the same chat.</h3><p class="sub">Done before dinner.</p></div>
 <div class="cap" data-i="5"><p class="kick">after judging</p><h3 class="big">see your scores and comments.</h3><p class="sub">Only your team sees them.</p></div>
 </div>
 <button class="big-play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span>play with sound</span></button>
@@ -155,10 +155,10 @@ html.hack-story .sh-themes{display:none}body{font:16px/1.6 var(--font,system-ui,
 </div>
 <div class="details"><div class="saw"><h3>What you saw</h3>
 <p>Join the event and form your team.</p>
-<p>Describe your idea and submit from your chat.</p>
+<p>Describe your idea and save your entry from chat. Press Submit when you're ready. You can submit again until the deadline. If you forget, what you've saved still counts.</p>
 <p>Read your team’s scores and comments.</p>
 </div><div class="try"><h3>Try it yourself</h3><p class="demo-instruction" hidden>Open the demo’s join link, sign up, and join or create a team.</p><p class="demo-link" hidden><a href="/demo/join">Open the demo’s join link</a></p><p class="demo-missing">Ask your organizer for the event's link</p>
-<div class="prompt"><pre id="participant-prompt-0">I&#x27;m in the Simple Hack demo, team &lt;your team&gt;. Build us a booking site for lab equipment and submit it.</pre><button class="copy" type="button" data-copy="participant-prompt-0" aria-label="Copy participant prompt">Copy</button></div>
+<div class="prompt"><pre id="participant-prompt-0">I&#x27;m in the Simple Hack demo, team &lt;your team&gt;. Build us a booking site for lab equipment and save our entry.</pre><button class="copy" type="button" data-copy="participant-prompt-0" aria-label="Copy participant prompt">Copy</button></div>
 <p class="small">Add the <a href="/get-started">Simple Hack connector</a> to your AI, then paste the prompt.</p>
 </div></div>
 </section>
@@ -793,7 +793,7 @@ const D=Ink.doodles, star=Ink.star;
     ground(3);DO(3,'laptop',0,98,{s:2.5,screen:'lab booking',site:true});
     DO(3,'note',145,-137,{w:90,h:52,text:'live!',size:32,rot:7,delay:600});
     TX(3,0,147,'team.campushack.simple-hack.app',{size:25,color:'var(--accent-2)'});
-    DO(4,'chat',-70,-50,{w:290,label:'submit it',size:36});DO(4,'check',65,70,{s:5,delay:400});
+    DO(4,'chat',-70,-50,{w:290,label:'save our entry',size:36});DO(4,'check',65,70,{s:5,delay:400});
     DO(4,'spark',-188,62,{s:2,delay:650});DO(4,'spark',180,-90,{s:2,delay:800});
     scorecard(5);DO(5,'note',108,78,{w:185,h:70,text:'great idea!\nshow the data',size:23,rot:4});
     DO(5,'lock',230,-60,{s:1.8});TX(5,218,32,'your team only',{size:21,color:'var(--accent-2)'});

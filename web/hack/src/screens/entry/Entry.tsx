@@ -61,7 +61,13 @@ const Title = () => <PageTitle>Entry</PageTitle>;
 export default function Entry({ match }: ScreenProps) {
   const slug = match.slug!;
   const api = useHack();
-  const q = useQuery({ queryKey: ["entry", slug], queryFn: () => api.entries.get(slug) as Promise<EntryData> });
+  const q = useQuery({
+    queryKey: ["entry", slug],
+    queryFn: () => api.entries.get(slug) as Promise<EntryData>,
+    refetchInterval: ({ state: { data } }) => data?.editable && data.deadline
+      ? Math.min(2_147_483_647, Math.max(1000, Date.parse(data.deadline) - Date.now() + 1))
+      : false,
+  });
   // The rubric is a side card: when it does not load, it is left out.
   const rubric = useQuery({
     queryKey: ["rubric", slug],
@@ -185,6 +191,23 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
     if (r && r !== data) {
       toast("Saved");
       put(r);
+    }
+  };
+
+  const onSubmit = async () => {
+    setBusy("submit");
+    try {
+      const saved = await save(true);
+      if (!saved) return;
+      const submitted = await api.entries.submit(slug) as EntryData;
+      put(submitted);
+      void qc.invalidateQueries({ queryKey: ["event", slug] });
+    } catch (err) {
+      if (signedOut(err)) return;
+      toast(say(err), { bad: true });
+      await reread();
+    } finally {
+      setBusy("");
     }
   };
 
@@ -348,12 +371,12 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
                       aria-describedby="en-shot-msg"
-                      disabled={busy === "shot"}
+                      disabled={!!busy}
                       onChange={(e) => onShot(e.target.files?.[0])}
                       className="mt-3 block min-h-11 w-full max-w-full text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-wobble file:border-[1.5px] file:border-ink-soft file:bg-card file:px-4 file:text-base file:text-ink"
                     />
                     {entry.has_screenshot && (
-                      <Button className="mt-3" onClick={() => setAsk("shot")}>
+                      <Button className="mt-3" disabled={!!busy} onClick={() => setAsk("shot")}>
                         Remove screenshot
                       </Button>
                     )}
@@ -381,10 +404,17 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
           )}
           <p className="mt-4 text-sm text-ink-soft">After results, your summary card, video and website can appear on the event’s public page if the organisers show your entry.</p>
           <div className="sticky bottom-[var(--sh-bottom-bar,0px)] z-10 -mx-4 mt-4 flex flex-wrap items-center gap-2 border-t border-rule bg-paper px-4 py-3 md:mx-0 md:px-0">
-            <Button variant="primary" disabled={!!busy} onClick={onSave}>
+            <Button disabled={!!busy} onClick={onSave}>
               Save changes
             </Button>
-            <span className="hidden text-sm text-ink-soft md:inline">The last save wins. Teammates see it straight away.</span>
+            <Button variant="primary" className="font-normal" disabled={!!busy} onClick={onSubmit}>
+              {entry.submitted_at ? "Submit again" : "Submit entry"}
+            </Button>
+            <p role="status" className="w-full text-sm font-normal text-ink-soft">
+              {!entry.submitted_at ? "You can keep editing and submit again until the deadline."
+                : dirty || entry.changed_since_submit ? "You've made changes since you last submitted."
+                : `Submitted ${dateTime(entry.submitted_at, ev)} by ${entry.submitted_by_name || "a teammate"}.`}
+            </p>
           </div>
         </div>
         <aside className="min-w-0">
@@ -579,6 +609,10 @@ function ReadOnly({ slug, data, criteria }: { slug: string; data: EntryData; cri
   const entry = data.entry || {};
   const rules = data.rules || {};
   const status = data.status || "";
+  const heading = <>
+    <Title />
+    {entry.submitted_at && <p className="mb-3 text-sm text-ink-soft">Submitted {dateTime(entry.submitted_at, d.event)}</p>}
+  </>;
   const card = (incomplete: boolean) => (
     <>
       <EntryCard
@@ -619,7 +653,7 @@ function ReadOnly({ slug, data, criteria }: { slug: string; data: EntryData; cri
   if (status === "ready" && hasAnyContent(entry))
     return (
       <>
-        <Title />
+        {heading}
         <StatusBox tone="ok" title="Ready">
           Your entry stopped taking changes at your deadline. This is what the judges see.
         </StatusBox>
@@ -629,7 +663,7 @@ function ReadOnly({ slug, data, criteria }: { slug: string; data: EntryData; cri
   if (hasAnyContent(entry) && status !== "excluded")
     return (
       <>
-        <Title />
+        {heading}
         <StatusBox title="Incomplete">Something was missing at your deadline. It will still be judged, marked incomplete.</StatusBox>
         {split(card(true), next("The judges score this entry too, with an Incomplete flag. Results show here and on the event page when the organisers publish them."))}
       </>
@@ -637,7 +671,7 @@ function ReadOnly({ slug, data, criteria }: { slug: string; data: EntryData; cri
   const closed = (CLOSED[data.refusal || ""] || CLOSED.submissions_closed).replace(/\.+$/, "") + ". This is what the judges see.";
   return (
     <>
-      <Title />
+      {heading}
       <Notice title={closed} />
       <section className="rounded-wobble border border-rule bg-card px-4 py-4">
         <h2 className="type-section">Your entry</h2>

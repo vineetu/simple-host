@@ -24,6 +24,7 @@ export type Submission = EntryCard & { team: string; team_name: string; screensh
 
 export const get = (call: Call, slug: string) => call<Untyped>("GET", E(slug, "entry"));
 export const save = (call: Call, slug: string, body: Untyped) => call<Untyped>("PUT", E(slug, "entry"), body);
+export const submit = (call: Call, slug: string) => call<Untyped>("POST", E(slug, "entry", "submit"));
 /** The screenshot's bytes: GET/PUT/DELETE at this path (bytes, not JSON). */
 export const screenshotPath = (slug: string) => E(slug, "entry", "screenshot");
 export const removeScreenshot = (call: Call, slug: string) => call<Untyped>("DELETE", E(slug, "entry", "screenshot"));

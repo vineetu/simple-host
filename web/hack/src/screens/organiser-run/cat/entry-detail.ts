@@ -7,6 +7,7 @@ import { E, org, orgApi, url } from "./fx";
 const full: EntryItem = {
   team: { slug: "akar", name: "Akar" },
   status: "ready",
+  submitted_at: "2026-11-19T09:25:00Z",
   title: "Compost Map",
   tagline: "Find a compost drop near you, and see what it takes.",
   problem: "Campus food waste goes to landfill because nobody knows where to compost.",
@@ -59,13 +60,13 @@ export const entries: Entry[] = [
     id: "organiser-entry-detail.not-submitted-after-deadline",
     title: "Entry: not complete after the deadline",
     url: at("daun-hijau"),
-    api: orgApi(lists(teams[1], { ...rows[1], status: "incomplete", incomplete: true }), closed),
+    api: orgApi(lists(teams[1], { ...rows[1], past_deadline: true, status: "incomplete", incomplete: true }), closed),
   },
   {
     id: "organiser-entry-detail.excluded",
     title: "Entry: excluded from judging",
     url: at("daun-hijau"),
-    api: orgApi(lists(teams[1], { ...rows[1], status: "incomplete", incomplete: true, excluded: true }), closed),
+    api: orgApi(lists(teams[1], { ...rows[1], past_deadline: true, status: "incomplete", incomplete: true, excluded: true }), closed),
   },
   {
     id: "organiser-entry-detail.taken-down-by-you",

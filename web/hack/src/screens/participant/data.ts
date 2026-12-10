@@ -18,6 +18,7 @@ export type Step = {
   summary?: string;
 };
 export type Progress = {
+  submitted?: boolean;
   steps: Step[];
   next: "" | "team" | "summary" | "evidence" | string;
   /** The entry as it stands: ready, missing (before the deadline), incomplete (at it) or excluded. */
@@ -35,6 +36,7 @@ export type HomeTeam = {
   pending_requests?: number;
   deadline?: string | null;
   frozen?: boolean;
+  past_deadline?: boolean;
   site?: { exists?: boolean; url?: string } | null;
 };
 /** GET E with the fields Home reads. */
@@ -206,6 +208,8 @@ export function hero(d: HomeDetail, finding: OpenTeams | null, now = Date.now())
     const s = stepOf(p, "evidence").summary;
     return { title: s ? "Add " + s : "Show your work", label: "Publish your website", href: href("participant", slug, "website") };
   }
+  if (teamsOpen && !team.past_deadline && p.status === "ready" && !p.submitted)
+    return { title: "Submit your entry", note: "If you forget, what you've saved still counts.", label: "Go to your entry", href: entryHref };
   return {
     title: (p.title || team.name) + " is ready",
     note: teamDeadline ? "Judges see it as it is at the deadline. You can still change it until " + teamDeadline + "." : "Judges see it as it is at the deadline.",

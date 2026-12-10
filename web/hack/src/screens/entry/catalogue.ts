@@ -54,10 +54,14 @@ const ready: EntryData = {
   entry: { ...draft.entry, tools: ["Claude", "Google Sheets", "Whisper"], maturity: "working", video_url: "https://youtu.be/abc", has_screenshot: true },
 };
 
+const submitted: EntryData = { ...ready, entry: { ...ready.entry, submitted_at: "2026-11-20T09:10:00Z", submitted_by_name: "Ayu" } };
+
 const page = (entry: unknown, o: Record<string, unknown> = {}) => api({ ["GET " + E]: on(LUMBUNG), [ENTRY]: entry, [RUBRIC]: rubric, ...o });
 const closed = (data: EntryData) => page({ ...data, editable: false }, { ["GET " + E]: on({ ...LUMBUNG, frozen: true }, "judging") });
 
 export const entries: Entry[] = [
+  { id: "participant-entry.submitted", title: "Entry: submitted", url, api: page(submitted) },
+  { id: "participant-entry.changed", title: "Entry: changed since submit", url, api: page({ ...submitted, entry: { ...submitted.entry, changed_since_submit: true } }) },
   { id: "participant-entry.loading", title: "Entry: loading", url, api: page("pending") },
   { id: "participant-entry.no-team", title: "Entry: no team yet", url, api: page(refuse(409, "no_team", "Join or start a team first."), { ["GET " + E]: on(null) }) },
   { id: "participant-entry.error", title: "Entry: did not load", url, api: page(refuse(500, "error", "Something went wrong. Try again.")) },
@@ -73,7 +77,7 @@ export const entries: Entry[] = [
   { id: "participant-entry.tools", title: "Entry: tools typed and suggested", url, api: page(draft), steps: [{ click: "text=+ Claude" }, { click: "text=+ Figma" }, { fill: ["#en-tools-input", "Whisp"] }] },
   { id: "participant-entry.tightened", title: "Entry: the rules ask for more now", url, api: page({ ...ready, status: "missing", complete: false, missing: ["code_url"] }) },
   { id: "participant-entry.remove-screenshot", title: "Entry: remove the screenshot", url, api: page(ready), steps: [{ click: "text=Remove screenshot" }] },
-  { id: "participant-entry.closed-submitted", title: "Entry: past the deadline, ready", url, api: closed({ ...ready, refusal: "submissions_closed" }) },
+  { id: "participant-entry.closed-submitted", title: "Entry: past the deadline, ready", url, api: closed({ ...submitted, refusal: "submissions_closed" }) },
   { id: "participant-entry.closed-incomplete", title: "Entry: past the deadline, incomplete", url, api: closed({ ...draft, status: "incomplete", refusal: "submissions_closed" }) },
   { id: "participant-entry.closed-nothing", title: "Entry: nothing entered by the deadline", url, api: closed({ status: "incomplete", refusal: "submissions_closed", rules, entry: {} }) },
 ];

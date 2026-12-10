@@ -43,16 +43,21 @@ func closedFor(ev core.Event, t core.Team) string {
 	return ""
 }
 
-// myTeam is the caller's event and team, as a participant on a team.
-func (h *handler) myTeam(r *http.Request, write bool) (core.Access, core.Team, error) {
-	x, err := core.Caller(h.a, r, r.PathValue("slug"), write, core.Participant)
+// participantTeam is the caller's team, with the entry screen's no-team refusal.
+func participantTeam(ctx context.Context, q db.Q, x core.Access) (core.Team, error) {
+	t, err := core.TeamOf(ctx, q, x.Event.ID, x.PersonID)
+	if errors.Is(err, core.ErrTeamNotFound) {
+		return t, errNoTeam
+	}
+	return t, err
+}
+
+func (h *handler) myTeam(r *http.Request) (core.Access, core.Team, error) {
+	x, err := core.Caller(h.a, r, r.PathValue("slug"), false, core.Participant)
 	if err != nil {
 		return x, core.Team{}, err
 	}
-	t, err := core.TeamOf(r.Context(), h.a.DB, x.Event.ID, x.PersonID)
-	if errors.Is(err, core.ErrTeamNotFound) {
-		return x, t, errNoTeam
-	}
+	t, err := participantTeam(r.Context(), h.a.DB, x)
 	return x, t, err
 }
 
@@ -92,20 +97,24 @@ func deadlineOf(ev core.Event, t core.Team) any {
 // mine is GET (and PUT's answer of) E/entry: the card, the rules, what is
 // missing, the status, and whether the team can still change it.
 func (h *handler) mine(ctx context.Context, q db.Q, ev core.Event, t core.Team) (map[string]any, error) {
-	w, err := worldOf(ctx, h.a, q, ev)
+	w, s, err := teamState(ctx, h.a, q, ev, t)
 	if err != nil {
 		return nil, err
 	}
-	e, err := entryOf(ctx, q, t)
-	if err != nil {
-		return nil, err
-	}
-	s, err := w.judge(ctx, h.a, q, t, e)
-	if err != nil {
-		return nil, err
+	c := card(s)
+	if s.Entry.SubmittedAt.Valid {
+		c["submitted_at"] = s.Entry.SubmittedAt.Time.UTC()
+		c["changed_since_submit"] = s.Entry.UpdatedAt.After(s.Entry.SubmittedAt.Time)
+		if s.Entry.SubmittedBy.Valid {
+			person, err := h.a.People.Get(ctx, s.Entry.SubmittedBy.String)
+			if err != nil {
+				return nil, err
+			}
+			c["submitted_by_name"] = person.DisplayName
+		}
 	}
 	why := closedFor(ev, t)
-	out := map[string]any{"team": t.Slug, "entry": card(s), "rules": rulesView(w), "status": s.Status, "missing": s.Check.Missing,
+	out := map[string]any{"team": t.Slug, "entry": c, "rules": rulesView(w), "status": s.Status, "missing": s.Check.Missing,
 		"missing_text": hackentries.MissingMessage(s.Check.Missing, w.rules), "complete": s.Check.Complete, "editable": why == "",
 		"deadline": deadlineOf(ev, t), "site": map[string]any{"exists": s.Site.Exists, "live_version": s.Site.LiveVersion}}
 	if why != "" {
@@ -115,7 +124,7 @@ func (h *handler) mine(ctx context.Context, q db.Q, ev core.Event, t core.Team) 
 }
 
 func (h *handler) getEntry(w http.ResponseWriter, r *http.Request) error {
-	x, t, err := h.myTeam(r, false)
+	x, t, err := h.myTeam(r)
 	if err != nil {
 		return err
 	}
@@ -128,8 +137,8 @@ func (h *handler) getEntry(w http.ResponseWriter, r *http.Request) error {
 
 // writable runs fn on the caller's team in one transaction, holding the
 // event, while the entry still takes changes; the answer is GET E/entry's.
-func (h *handler) writable(w http.ResponseWriter, r *http.Request, fn func(ctx context.Context, tx *sql.Tx, ev core.Event, t core.Team) error) error {
-	x, t, err := h.myTeam(r, true)
+func (h *handler) writable(w http.ResponseWriter, r *http.Request, fn func(ctx context.Context, tx *sql.Tx, x core.Access, t core.Team) error) error {
+	x, err := core.Caller(h.a, r, r.PathValue("slug"), true, core.Participant)
 	if err != nil {
 		return err
 	}
@@ -140,6 +149,11 @@ func (h *handler) writable(w http.ResponseWriter, r *http.Request, fn func(ctx c
 		if err != nil {
 			return err
 		}
+		t, err := participantTeam(ctx, tx, x)
+		if err != nil {
+			return err
+		}
+		x.Event = ev
 		switch closedFor(ev, t) {
 		case "":
 		case "entries_not_open":
@@ -151,7 +165,7 @@ func (h *handler) writable(w http.ResponseWriter, r *http.Request, fn func(ctx c
 		default:
 			return errClosed
 		}
-		if err := fn(ctx, tx, ev, t); err != nil {
+		if err := fn(ctx, tx, x, t); err != nil {
 			return err
 		}
 		if t, err = core.TeamByID(ctx, tx, t.ID); err != nil {
@@ -172,10 +186,10 @@ func (h *handler) putEntry(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return h.writable(w, r, func(ctx context.Context, tx *sql.Tx, ev core.Event, t core.Team) error {
+	return h.writable(w, r, func(ctx context.Context, tx *sql.Tx, x core.Access, t core.Team) error {
 		if c.track != nil {
 			if *c.track != "" {
-				tracks, err := core.Tracks.Get(ctx, h.a, tx, ev.ID)
+				tracks, err := core.Tracks.Get(ctx, h.a, tx, x.Event.ID)
 				if err != nil {
 					return err
 				}
@@ -196,24 +210,37 @@ func (h *handler) putEntry(w http.ResponseWriter, r *http.Request) error {
 	})
 }
 
+func (h *handler) submitEntry(w http.ResponseWriter, r *http.Request) error {
+	return h.writable(w, r, func(ctx context.Context, tx *sql.Tx, x core.Access, t core.Team) error {
+		w, s, err := teamState(ctx, h.a, tx, x.Event, t)
+		if err != nil {
+			return err
+		}
+		if !s.Check.Complete {
+			return web.Refuse(http.StatusUnprocessableEntity, "entry_incomplete", "Add these first: "+hackentries.MissingMessage(s.Check.Missing, w.rules)+".")
+		}
+		return recordSubmit(ctx, tx, t, x.PersonID)
+	})
+}
+
 func (h *handler) putShot(w http.ResponseWriter, r *http.Request) error {
 	data, mime, err := readImage(w, r)
 	if err != nil {
 		return err
 	}
-	return h.writable(w, r, func(ctx context.Context, tx *sql.Tx, _ core.Event, t core.Team) error {
+	return h.writable(w, r, func(ctx context.Context, tx *sql.Tx, _ core.Access, t core.Team) error {
 		return setShot(ctx, tx, t, data, mime)
 	})
 }
 
 func (h *handler) deleteShot(w http.ResponseWriter, r *http.Request) error {
-	return h.writable(w, r, func(ctx context.Context, tx *sql.Tx, _ core.Event, t core.Team) error {
+	return h.writable(w, r, func(ctx context.Context, tx *sql.Tx, _ core.Access, t core.Team) error {
 		return setShot(ctx, tx, t, nil, "")
 	})
 }
 
 func (h *handler) getShot(w http.ResponseWriter, r *http.Request) error {
-	_, t, err := h.myTeam(r, false)
+	_, t, err := h.myTeam(r)
 	if err != nil {
 		return err
 	}
@@ -345,6 +372,10 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) error {
 		c["status"], c["missing"], c["excluded"] = s.Status, s.Check.Missing, s.Excluded
 		c["incomplete"] = s.Status == core.EntryIncomplete
 		c["site_exists"], c["site_taken_down"] = s.Site.Exists, s.Site.TakenDown
+		c["past_deadline"] = s.Team.PastDeadline(x.Event, core.Now())
+		if s.Entry.SubmittedAt.Valid {
+			c["submitted_at"] = s.Entry.SubmittedAt.Time.UTC()
+		}
 		c["deadline"] = deadlineOf(x.Event, s.Team)
 		out = append(out, c)
 	}

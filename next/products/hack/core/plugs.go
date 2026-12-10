@@ -100,6 +100,7 @@ type (
 		Fields                map[string]string // the card's fields by name
 		Evidence              map[string]string // video, code, ... by name: its link
 		HasScreenshot         bool
+		Submitted             bool
 		Status                string
 		Missing               []string          // required items not there
 		Rules                 map[string]string // the event's entry rules: each item required, optional, one_of or off

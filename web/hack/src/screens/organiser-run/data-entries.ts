@@ -1,6 +1,7 @@
 // Entries and Entry detail: the payloads they read, and their plain words
 // (organiser-entries.js, organiser-entry-detail.js, _orgB-util.js).
-import type { EntryCard } from "@/lib/client";
+import { dateTime } from "@/lib/time";
+import type { EntryCard, EventDetail } from "@/lib/client";
 
 /** One row of GET E/entries. */
 export type EntryItem = EntryCard & {
@@ -8,6 +9,8 @@ export type EntryItem = EntryCard & {
   /** ready, missing (before the deadline), incomplete (missing at the deadline) or excluded. */
   status?: "ready" | "missing" | "incomplete" | "excluded" | "";
   deadline?: string | null;
+  submitted_at?: string;
+  past_deadline?: boolean;
   missing?: string[];
   incomplete?: boolean;
   excluded?: boolean;
@@ -77,6 +80,11 @@ export function progress(e: EntryItem): string {
   if (e.missing?.length) return "Missing: " + labelList(e.missing).join(", ");
   if (hasAnyContent(e)) return "Nothing missing";
   return "No entry yet";
+}
+
+export function submitStatus(e: EntryItem, ev: EventDetail["event"]) {
+  if (e.submitted_at) return "Submitted " + dateTime(e.submitted_at, ev);
+  return e.past_deadline ? "Saved, not submitted" : "Not submitted yet";
 }
 
 export const siteWords = (e: EntryItem) => (e.site_exists ? (e.site_taken_down ? "Site taken down" : "Site live") : "No site yet");
