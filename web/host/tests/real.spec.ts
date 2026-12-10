@@ -13,6 +13,7 @@ import net from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { approvalPath, reviewerConfig, reviewerEmail, reviewerFromEmail } from "../../kit/tests/reviewer";
 import { axe, layout } from "../../kit/tests/checks";
 
 test.describe.configure({ mode: "serial" });
@@ -134,6 +135,7 @@ test.beforeAll(async () => {
   server = spawn(join(dir, "simple-host-next"), [], {
     env: {
       ...process.env,
+      ...reviewerConfig(),
       DATABASE_URL: `postgres://postgres:test@127.0.0.1:54329/${DB}?sslmode=disable`,
       SH_ADDR: `127.0.0.1:${PORT}`,
       SH_DATA_DIR: join(dir, "data"),
@@ -255,6 +257,19 @@ test("Get started keeps the ad through sign-in and takes a signed-in visitor to 
 });
 
 for (const width of [390, 1280]) {
+  test(`main email signs the reviewer into connector approval @${width}`, async ({ page, context }) => {
+    await route(context);
+    await page.setViewportSize({ width, height: 900 });
+    const redirect = "https://example.com/review-callback";
+    const client = await call("POST", "sh.test", "/oauth/register", {
+      client_name: "Review App", redirect_uris: [redirect], token_endpoint_auth_method: "none",
+    });
+    expect(client.status).toBe(201);
+    const next = approvalPath((client.body as { client_id: string }).client_id, redirect);
+    await reviewerFromEmail(page, PORT, APP + next, join(SHOTS, `reviewer-password-${width}.png`));
+    expect(codes[reviewerEmail]).toBeUndefined();
+  });
+
   test(`sign in and run the admin page @${width}`, async ({ browser }) => {
     test.setTimeout(90_000);
     const ctx = await browser.newContext({ viewport: { width, height: 860 }, serviceWorkers: "block" });

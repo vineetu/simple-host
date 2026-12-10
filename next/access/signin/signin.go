@@ -78,6 +78,10 @@ func (h *handler) sendCode(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if h.usesPassword(email) {
+		web.JSON(w, http.StatusOK, map[string]any{"sent": false, "method": "password"})
+		return nil
+	}
 	if err := limits.Allow(r, limits.SignInCodes, email); err != nil {
 		return err
 	}
@@ -119,6 +123,9 @@ func (h *handler) verify(w http.ResponseWriter, r *http.Request) error {
 		email, err := normalEmail(in.Email)
 		if err != nil {
 			return err
+		}
+		if h.usesPassword(email) {
+			return errBadCode
 		}
 		// Every try is counted, in the same statement that checks the
 		// count, before the code is compared: parallel guesses cannot pass

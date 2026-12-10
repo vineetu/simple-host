@@ -58,3 +58,10 @@ web-check: arch-check
 .PHONY: hack-copy-fixture
 hack-copy-fixture:
 	python3 cmd/hack-copy/testdata/fixture.py
+
+# Both programs open the same database and embed the platform schema version.
+HACK_BIN_DIR ?= $(CURDIR)/../build
+.PHONY: hack-binaries
+hack-binaries:
+	mkdir -p "$(HACK_BIN_DIR)"
+	go build -o "$(HACK_BIN_DIR)/" ./cmd/simple-hack ./cmd/hack-review-fixtures

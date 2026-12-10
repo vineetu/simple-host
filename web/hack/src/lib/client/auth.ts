@@ -5,7 +5,7 @@ import type { Call } from "@kit/api/call";
 /** Verified is POST /v1/auth/verify's answer: with a hop, next finishes on the site, or confirm asks once. */
 export type Verified = { id?: string; email?: string; handle?: string; next?: string; confirm?: string };
 
-export const requestCode = (call: Call, email: string) => call<{ sent?: boolean }>("POST", "/v1/auth/code", { email });
+export const requestCode = (call: Call, email: string) => call<{ sent: boolean; method?: "password" }>("POST", "/v1/auth/code", { email });
 export const verify = (call: Call, body: { email?: string; code?: string; hop?: string; confirm?: boolean }) => call<Verified>("POST", "/v1/auth/verify", body);
 export const review = (call: Call, email: string, password: string) => call("POST", "/v1/auth/reviewer", { email, password });
 /** The provider sign-in is a page load, not a call: /v1/auth/oauth/{google|company}?next=… (or ?hop=… for a site's visitor). */

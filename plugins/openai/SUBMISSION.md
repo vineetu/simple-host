@@ -155,12 +155,13 @@ sign-in codes and passcodes are never sent, which matches.
 
 ## Reviewer sign-in
 
-Start the Simple Host connection in ChatGPT. On the Simple Host sign-in page, open **Other ways
-to sign in**, enter the reviewer email **openai-review@simple-host.app** and the password from
-the portal, choose **Sign in**, then **Connect**. No email code or 2FA. The form shows only on the
-way to approving an app, and only when `SH_REVIEW_EMAIL` and `SH_REVIEW_PASSWORD_HASH` are set on
-the server (`next/access/signin/review.go`); it opens only that one non-operator account (it sees
-51 tools, 47 of them for the model, and the three demo sites) and is limited like other sign-in.
+In the sign-in window, type the reviewer email in the Email field and choose Continue. A Password field appears. Enter the reviewer password and choose Sign in, then Allow. (The same form is also under Other ways to sign in.)
+
+Use **openai-review@simple-host.app** and the password from the private portal fields.
+The configured account uses its password wherever the email is entered. The alternate form
+appears during connector approval when both `SH_REVIEW_EMAIL` and `SH_REVIEW_PASSWORD_HASH`
+are set (`next/access/signin/review.go`). Password sign-in is rate-limited and opens only that
+one non-operator account. It sees 51 tools, 47 of them for the model, and the three demo sites.
 
 TODO-OWNER: copy `REVIEW_ACCOUNT_EMAIL` and `REVIEW_ACCOUNT_PASSWORD_HASH` from the old service's
 settings into `SH_REVIEW_EMAIL` and `SH_REVIEW_PASSWORD_HASH` (same values), restart, and check

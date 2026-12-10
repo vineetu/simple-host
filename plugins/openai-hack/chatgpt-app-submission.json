@@ -1565,7 +1565,7 @@
   },
   "test_cases": [
     {
-      "description": "Create a new draft event with a free slug.",
+      "description": "Create a new draft event with a free slug.\n\nIn the sign-in window, type the reviewer email in the Email field and choose Continue. A Password field appears. Enter the reviewer password and choose Sign in, then Allow. (The same form is also under Other ways to sign in.)",
       "user_prompt": "Create a draft hackathon called Review Jam using review-jam as its address name.",
       "tools_triggered": "hack_create_event",
       "expected_output": "Creates one draft with slug review-jam and title Review Jam. Reports its returned stage and URL. If the name is taken, offers the suggested free name and waits for approval."

@@ -17,7 +17,7 @@ import type { Verified } from "@/lib/client/auth";
 import { eventHome } from "@/routes/resolve";
 import type { Role } from "@/lib/client";
 import { arrival, useAuth } from "./signin-auth";
-import { ReviewerSignIn } from "./ReviewerSignIn";
+import { ReviewerSignIn } from "@kit/signin/ReviewerSignIn";
 import { BAD_EMAIL, consumeNext, digits, gmailURL, isGmail, landing, message, readNext, validEmail, ways } from "./signin";
 
 function Frame({ children }: { children: ReactNode }) {
@@ -39,7 +39,7 @@ export default function SignIn() {
   const hop = new URLSearchParams(search).get("hop") || "";
   const offer = ways();
 
-  const [step, setStep] = useState<"start" | "code" | "ask">("start");
+  const [step, setStep] = useState<"start" | "code" | "password" | "ask">("start");
   const [email, setEmail] = useState("");
   const [fieldErr, setFieldErr] = useState("");
   const [startMsg, setStartMsg] = useState("");
@@ -114,7 +114,11 @@ export default function SignIn() {
     }
     setBusy(true);
     try {
-      await auth.requestCode(addr);
+      const reply = await auth.requestCode(addr);
+      if (reply.method === "password") {
+        setStep("password");
+        return;
+      }
       setEmail(addr);
       setCode("");
       setCodeErr("");
@@ -202,6 +206,26 @@ export default function SignIn() {
             <a href="/">Cancel</a>
           </Button>
           {problem}
+        </Card>
+      </Frame>
+    );
+
+  if (step === "password")
+    return (
+      <Frame>
+        <Card aria-labelledby="signin-title">
+          <CardTitle id="signin-title" className="font-normal">Sign in</CardTitle>
+          <ReviewerSignIn email={email.trim()} review={auth.review} busy={busy} setBusy={setBusy}
+            changeEmail={() => {
+              setStep("start");
+              setFieldErr("");
+              setTimeout(() => emailRef.current?.focus());
+            }}
+            onSuccess={async () => {
+              if (hop) after(await auth.verify({ hop }));
+              else await goOn();
+            }}
+          />
         </Card>
       </Frame>
     );
@@ -312,7 +336,7 @@ export default function SignIn() {
             ref={emailRef}
             id="signin-email"
             type="email"
-            autoComplete="email"
+            autoComplete="username"
             placeholder="you@example.com"
             value={email}
             onChange={(e) => {

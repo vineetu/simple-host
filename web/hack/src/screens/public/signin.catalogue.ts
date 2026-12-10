@@ -25,6 +25,11 @@ export const entries: Entry[] = [
     before: meta("sh-review", "1"),
     steps: [{ click: "details summary" }],
   },
+  {
+    id: "signin.password", title: "Sign in: reviewer password", url: "/signin?next=%2Foauth%2Fauthorize",
+    api: out({ "POST /v1/auth/code": { sent: false, method: "password" } }),
+    steps: [{ fill: ["#signin-email", "reviewer@example.test"] }, { click: "text=Continue" }],
+  },
   { id: "signin.google", title: "Sign in: Google or the emailed code", url: "/signin", api: out(), before: meta("sh-google", "1") },
   { id: "signin.company", title: "Sign in: the company sign-in or the emailed code", url: "/signin", api: out(), before: meta("sh-company", "Acme SSO") },
   { id: "signin.bad-email", title: "Sign in: the email does not look right", url: "/signin", api: out(), steps: [{ fill: ["#signin-email", "siti@"] }, { click: "text=Continue" }] },

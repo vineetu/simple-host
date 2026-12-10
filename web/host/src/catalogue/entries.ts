@@ -96,6 +96,11 @@ export const entries: Entry[] = [
     google: true,
     steps: toCode,
   },
+  {
+    id: "signin-password", title: "Sign in: reviewer password", url: "/signin?next=%2Foauth%2Fauthorize",
+    api: signinApi({ code: { sent: false, method: "password" } }),
+    steps: [{ fill: ["#email", "reviewer@example.test"] }, { click: "text=Continue" }],
+  },
   { id: "signin-code", title: "Sign in: check your email", url: "/signin", api: signinApi(), google: true, steps: toCode },
   {
     id: "signin-badcode",

@@ -58,12 +58,15 @@ problems = []
 i = man["extensions"]["com.openai"]["interface"]
 if sub["app_info"]["description"] != i["longDescription"]: problems.append("app_info.description differs from longDescription")
 if sub["app_info"]["subtitle"] != i["shortDescription"]: problems.append("app_info.subtitle differs from shortDescription")
-cases = [(c["user_prompt"], c["expected_output"]) for c in sub["test_cases"] + sub["negative_test_cases"]]
+cases = [(c["description"], c["user_prompt"], c["expected_output"]) for c in sub["test_cases"] + sub["negative_test_cases"]]
 if len(sub["test_cases"]) != 5 or len(sub["negative_test_cases"]) != 3: problems.append("need 5 positive and 3 negative cases")
 review = man["extensions"]["com.openai"].get("review", {}).get("test_cases")
-if review is not None and [(c["prompt"], c["expected_behavior"]) for c in review["positive"] + review["negative"]] != cases:
+if review is not None and [(c["description"], c["prompt"], c["expected_behavior"]) for c in review["positive"] + review["negative"]] != cases:
     problems.append("plugin.json review cases differ from chatgpt-app-submission.json")
-for prompt, expected in cases:
+# The first case carries the reviewer sign-in instructions after its description.
+signin = sub["test_cases"][0]["description"].partition("\n\n")[2]
+if not signin or signin not in md: problems.append("reviewer sign-in instructions differ or are missing")
+for _, prompt, expected in cases:
     if prompt not in md or expected not in md: problems.append(f"SUBMISSION.md lacks the case: {prompt[:60]}")
 for text in [i["longDescription"]] + i.get("capabilities", []) + i.get("defaultPrompt", []):
     if text not in md: problems.append(f"SUBMISSION.md lacks listing text: {text[:60]}")

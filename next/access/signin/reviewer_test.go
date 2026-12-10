@@ -3,6 +3,7 @@ package signin_test
 import (
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"testing"
 
 	"simplehost/access/signin"
@@ -96,5 +97,48 @@ func TestOfferReviewerOnApprovalPath(t *testing.T) {
 		if signin.OfferReviewer(cfg, r) != want {
 			t.Errorf("reviewer offered for %s: want %t", next, want)
 		}
+	}
+}
+
+func TestReviewerEmailUsesPasswordInsteadOfCode(t *testing.T) {
+	k := testkit.Start(t, signin.Mount)
+	const email = "reviewer@example.com"
+	post := func(route, address, code string) testkit.Res {
+		t.Helper()
+		return testkit.Call(t, k.Browser(), "POST", "https://simple-host.app/v1/auth/"+route, map[string]string{"email": address, "code": code})
+	}
+	codeFor := func(address string) string {
+		t.Helper()
+		res := post("code", address, "")
+		if res.Status != 200 || res.Body != "{\"sent\":true}\n" {
+			t.Fatalf("ordinary code request: %d %s", res.Status, res.Body)
+		}
+		mail := k.Mail.To(address)
+		if len(mail) != 1 {
+			t.Fatalf("expected one code email, got %d", len(mail))
+		}
+		return regexp.MustCompile(`[0-9]{6}`).FindString(mail[0].Subject)
+	}
+	// A code issued before reviewer sign-in was enabled must also be refused.
+	oldCode := codeFor(email)
+	hash, err := signin.HashReviewPassword("a-long-test-password-only")
+	if err != nil {
+		t.Fatal(err)
+	}
+	k.App.Config.ReviewEmail, k.App.Config.ReviewPasswordHash = " Reviewer@Example.com ", hash
+	if r := post("code", "  REVIEWER@Example.Com ", ""); r.Status != 200 || r.Body != "{\"method\":\"password\",\"sent\":false}\n" {
+		t.Fatalf("reviewer method: %d %s", r.Status, r.Body)
+	}
+	var count int
+	if err := k.App.DB.QueryRow("SELECT count(*) FROM sign_in_codes").Scan(&count); err != nil || count != 1 || len(k.Mail.All()) != 1 {
+		t.Fatalf("reviewer request created mail or code: %d messages, %d rows (%v)", len(k.Mail.All()), count, err)
+	}
+	unknown := post("verify", "unknown@example.com", "123456")
+	if r := post("verify", "  REVIEWER@example.com ", oldCode); unknown.Status != 401 || r.Status != unknown.Status || r.Body != unknown.Body {
+		t.Fatalf("reviewer's existing code: %d %s", r.Status, r.Body)
+	}
+	const other = "someone@example.com"
+	if r := post("verify", other, codeFor(other)); r.Status != 200 {
+		t.Fatalf("ordinary verification: %d %s", r.Status, r.Body)
 	}
 }

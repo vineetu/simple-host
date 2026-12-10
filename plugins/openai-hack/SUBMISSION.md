@@ -65,9 +65,11 @@ The separate skills archive is `dist/simple-hack-openai-skills.zip`. Three skill
 
 ## Reviewer notes
 
-Start the connector approval flow. In the Simple Hack sign-in window, expand **Other ways to sign in**, enter the reviewer email and password from the private portal fields, then choose **Sign in**. On the approval page, choose **Connect**.
+In the sign-in window, type the reviewer email in the Email field and choose Continue. A Password field appears. Enter the reviewer password and choose Sign in, then Allow. (The same form is also under Other ways to sign in.)
 
 Before submission, configure `SH_REVIEW_EMAIL` and `SH_REVIEW_PASSWORD_HASH` for the prepared ordinary account and test its credentials. The reviewer can then complete approval without receiving an emailed code.
+
+Build the fixture command and the Hack service from the same revision with `make -C next hack-binaries`. Install both outputs together when updating the service.
 
 Before each review run, run `hack-review-fixtures reset` with the Simple Hack service configuration, followed by `hack-review-fixtures check`. Check prints one line for each of P1–P5. Use the free slug printed for P1 in the prompt below. Simple Hack permanently retires a deleted event’s address, so after the first Review Jam the tool suggests a numbered address.
 

@@ -4,8 +4,8 @@ package signin
 // a password, so a plugin directory's reviewer can connect without an
 // emailed code (the directories require demo credentials that need none).
 // It is off unless SH_REVIEW_EMAIL and SH_REVIEW_PASSWORD_HASH are both set,
-// opens only that account, never an operator, and the sign-in page shows the
-// form only on the way to approving an AI app (/oauth/authorize).
+// opens only that account, never an operator, and replaces emailed codes for it.
+// The alternate form is also offered on the way to approving an AI app.
 //
 // The hash is the old service's REVIEW_ACCOUNT_PASSWORD_HASH format, so its
 // value carries over: pbkdf2-sha256$<iterations>$<salt>$<key>, base64url,
@@ -87,7 +87,7 @@ func ReviewOn(cfg app.Config) bool {
 }
 
 // OfferReviewer is the sh-review flag for a sign-in page. Both page shells
-// offer the password only when returning to approval, outside a visitor hop.
+// offer the alternate form only when returning to approval, outside a visitor hop.
 func OfferReviewer(cfg app.Config, r *http.Request) bool {
 	if r.URL.Path != "/signin" {
 		return false
@@ -105,6 +105,13 @@ func review(cfg app.Config) (string, reviewHash, error) {
 	}
 	h, err := parseReviewHash(cfg.ReviewPasswordHash)
 	return email, h, err
+}
+
+// usesPassword decides the method for a normalized email. A code request
+// carries no approval destination, so the account uses its password everywhere.
+func (h *handler) usesPassword(email string) bool {
+	reviewer, _, err := review(h.a.Config)
+	return err == nil && email == reviewer
 }
 
 var errForged = web.Refuse(http.StatusForbidden, "csrf_header", "Send the header X-SH-CSRF: 1 with every change made from a page, and send it from a page on this same address.")

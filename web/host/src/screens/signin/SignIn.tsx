@@ -16,6 +16,7 @@ import { Button } from "@kit/components/ui/button";
 import { Card, CardLead, CardTitle, Fine } from "@kit/components/ui/card";
 import { FieldMessage, Input, Label } from "@kit/components/ui/input";
 import { PageShell } from "@kit/components/ui/page-shell";
+import { ReviewerSignIn } from "@kit/signin/ReviewerSignIn";
 import { Skeleton } from "@kit/components/ui/skeleton";
 
 type Verified = { email?: string; next?: string; confirm?: string };
@@ -41,7 +42,7 @@ export function SignIn() {
   const google = new URLSearchParams(arrival);
   google.set(hop ? "hop" : "next", hop || next);
 
-  const [step, setStep] = useState<"email" | "code" | "ask">("email");
+  const [step, setStep] = useState<"email" | "code" | "password" | "ask">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [ask, setAsk] = useState({ who: "", site: "" });
@@ -51,9 +52,6 @@ export function SignIn() {
   const [, tick] = useState(0);
   const emailRef = useRef<HTMLInputElement>(null);
   const codeRef = useRef<HTMLInputElement>(null);
-  const [rvEmail, setRvEmail] = useState("");
-  const [rvPassword, setRvPassword] = useState("");
-  const [rvSay, setRvSay] = useState<Say>({ text: "" });
   const showReview = !hop && reviewOn() && next.startsWith("/oauth/authorize");
 
   const after = (b: Verified) => {
@@ -86,14 +84,19 @@ export function SignIn() {
   }, [step]);
   const wait = Math.max(0, Math.ceil((sentAt + 30_000 - Date.now()) / 1000));
 
+  const requestCode = async () => {
+    const reply = await call<{ method?: "password" }>("POST", "/v1/auth/code", { email: email.trim() });
+    setCode("");
+    setSentAt(Date.now());
+    setStep(reply.method === "password" ? "password" : "code");
+    setSay({ text: step === "code" && reply.method !== "password" ? "We sent a new code. The old one no longer works." : "" });
+    if (step === "code") codeRef.current?.focus();
+  };
+
   const resend = async () => {
     setBusy(true);
     try {
-      await call("POST", "/v1/auth/code", { email: email.trim() });
-      setSentAt(Date.now());
-      setCode("");
-      setSay({ text: "We sent a new code. The old one no longer works." });
-      codeRef.current?.focus();
+      await requestCode();
     } catch (err) {
       setSay({ text: (err as Error).message, bad: true });
     } finally {
@@ -113,10 +116,7 @@ export function SignIn() {
           return;
         }
         setSay({ text: "Sending…" });
-        await call("POST", "/v1/auth/code", { email: v });
-        setSentAt(Date.now());
-        setStep("code");
-        setSay({ text: "" });
+        await requestCode();
         return;
       }
       setSay({ text: "Checking…" });
@@ -130,18 +130,13 @@ export function SignIn() {
     }
   };
 
-  const reviewSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      setRvSay({ text: "Checking…" });
-      await call("POST", "/v1/auth/reviewer", { email: rvEmail.trim(), password: rvPassword });
-      window.location.replace(next);
-    } catch (err) {
-      setRvSay({ text: (err as Error).message, bad: true });
-    } finally {
-      setBusy(false);
-    }
+  const reviewer = {
+    review: (email: string, password: string) => call("POST", "/v1/auth/reviewer", { email, password }),
+    busy, setBusy,
+    onSuccess: async () => {
+      if (hop) after(await call<Verified>("POST", "/v1/auth/verify", { hop }));
+      else window.location.replace(next);
+    },
   };
 
   const confirm = async () => {
@@ -203,6 +198,15 @@ export function SignIn() {
             </Button>
             <FieldMessage tone={say.bad ? "bad" : undefined}>{say.text}</FieldMessage>
           </Card>
+        ) : step === "password" ? (
+          <Card aria-labelledby="signin-title">
+            <CardTitle id="signin-title" className="font-normal">Sign in</CardTitle>
+            <ReviewerSignIn {...reviewer} email={email.trim()} changeEmail={() => {
+              setStep("email");
+              setSay({ text: "" });
+              setTimeout(() => emailRef.current?.focus());
+            }} />
+          </Card>
         ) : (
           <Card aria-labelledby="signin-title">
             <CardTitle id="signin-title">{step === "code" ? "Check your email" : "Sign in"}</CardTitle>
@@ -249,7 +253,7 @@ export function SignIn() {
                     ref={emailRef}
                     id="email"
                     type="email"
-                    autoComplete="email"
+                    autoComplete="username"
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -303,31 +307,7 @@ export function SignIn() {
                 <>We email you a 6-digit code. No password to remember. {terms}</>
               )}
             </Fine>
-            {step === "email" && showReview && (
-              <details className="mt-4 border-t border-rule pt-3 text-sm">
-                <summary className="cursor-pointer text-ink-soft">Other ways to sign in</summary>
-                <form onSubmit={reviewSubmit} noValidate className="mt-3">
-                  <p className="mb-2 text-ink-soft">For app-directory reviewers using the demo account.</p>
-                  <Label htmlFor="rv-email">Reviewer email</Label>
-                  <Input id="rv-email" type="email" autoComplete="username" value={rvEmail} onChange={(e) => setRvEmail(e.target.value)} />
-                  <Label htmlFor="rv-password">Password</Label>
-                  <Input
-                    id="rv-password"
-                    type="password"
-                    autoComplete="current-password"
-                    value={rvPassword}
-                    onChange={(e) => setRvPassword(e.target.value)}
-                    aria-describedby="rv-msg"
-                  />
-                  <FieldMessage id="rv-msg" tone={rvSay.bad ? "bad" : undefined}>
-                    {rvSay.text}
-                  </FieldMessage>
-                  <Button type="submit" size="lg" className="mt-3" disabled={busy}>
-                    Sign in
-                  </Button>
-                </form>
-              </details>
-            )}
+            {step === "email" && showReview && <ReviewerSignIn {...reviewer} />}
           </Card>
         )}
       </div>
