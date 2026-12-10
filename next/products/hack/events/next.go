@@ -23,16 +23,17 @@ import (
 
 // item is one checklist row; next is the one step the card offers.
 type item struct {
-	ID       string `json:"id"`
-	Label    string `json:"label"`
-	Does     string `json:"does"` // what the button does, in one line
-	State    string `json:"state"`
-	Optional bool   `json:"optional,omitempty"`
-	Detail   string `json:"detail,omitempty"`
-	TargetID string `json:"target_id,omitempty"`
-	Link     *link  `json:"link"`
-	kind     string // stage, link or publish_results
-	stage    string // the stage a stage move goes to
+	ID         string `json:"id"`
+	Label      string `json:"label"`
+	Does       string `json:"does"` // what the button does, in one line
+	State      string `json:"state"`
+	Actionable bool   `json:"actionable,omitempty"`
+	Optional   bool   `json:"optional,omitempty"`
+	Detail     string `json:"detail,omitempty"`
+	TargetID   string `json:"target_id,omitempty"`
+	Link       *link  `json:"link"`
+	kind       string // stage, link or publish_results
+	stage      string // the stage a stage move goes to
 }
 
 type link struct {
@@ -72,6 +73,7 @@ func plural(n int, one, many string) string {
 // facts is what the organiser's list is worked out from.
 type facts struct {
 	ev                         core.Event
+	organiserNames             string
 	ownRubric                  bool // the organisers changed the ready-made rubric
 	participants               int
 	judges, judgeable, waiting int
@@ -118,6 +120,9 @@ func readFacts(ctx context.Context, a *app.App, q db.Q, ev core.Event) (facts, e
 		return f, err
 	}
 	f.accept, f.listed = su.AcceptNewPeople, su.Listed
+	if f.organiserNames, err = core.OrganiserNames.Get(ctx, a, q, ev.ID); err != nil {
+		return f, err
+	}
 	f.page, err = core.PageReady.Get(ctx, a, q, ev.ID)
 	return f, err
 }
@@ -177,6 +182,10 @@ func organiserList(f facts, deadlinePassed bool) checklist {
 		{ID: "o.about", Label: "Say what the event is about", kind: "link", TargetID: "o.about", Optional: true, State: done(f.page.About)},
 		{ID: "o.deadline", Label: "Set the entry deadline", Does: "Team sites and entries stop changing then.", kind: "link", TargetID: "o.deadline",
 			Optional: true, State: done(ev.Deadline.Valid || s >= at(core.Judging))},
+	}
+	if f.organiserNames == "" {
+		setup = append(setup, item{ID: "o.name", Label: "Add your name so people see who is organising", State: "todo",
+			kind: "link", TargetID: "account", Optional: true, Actionable: true})
 	}
 	if f.waiting > 0 {
 		setup = append(setup, item{ID: "o.applications", Label: "Decide on the people waiting", kind: "link", TargetID: "o.applications",

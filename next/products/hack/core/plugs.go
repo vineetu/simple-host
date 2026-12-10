@@ -180,9 +180,10 @@ var (
 	DueCues     = newFact[string, map[string]Cue]("due schedule cues", "content") // event id: move -> its latest due row
 
 	// people
-	SignupOf = newFact[string, Signup]("sign-up", "people")
-	Waiting  = newFact[string, int]("waiting applications", "people")                  // event id: how many wait
-	Answers  = newFact[EventPerson, []model.SignupAnswer]("sign-up answers", "people") // a person's answers
+	OrganiserNames = newFact[string, string]("organiser display names", "people")
+	SignupOf       = newFact[string, Signup]("sign-up", "people")
+	Waiting        = newFact[string, int]("waiting applications", "people")                  // event id: how many wait
+	Answers        = newFact[EventPerson, []model.SignupAnswer]("sign-up answers", "people") // a person's answers
 
 	// teams
 	TeamRules = newFact[string, TeamRule]("team rules", "teams")

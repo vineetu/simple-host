@@ -34,6 +34,7 @@ var pageNow = time.Now
 
 // pageData is everything the page shows, read once.
 type pageData struct {
+	OrganiserNames                             string
 	Slug, Title, Tagline, About, Rules, Prizes string
 	Stage, TimeZone                            string
 	StartsAt, EndsAt, Deadline                 time.Time // zero: not set
@@ -133,6 +134,7 @@ type resultRowView struct {
 
 // eventView is the template's data.
 type eventView struct {
+	OrganiserNames           string
 	Title, Tagline           string
 	DateRange, ZoneNote      string
 	StagePill                string
@@ -286,7 +288,7 @@ func write(w http.ResponseWriter, r *http.Request, app string, status int, noind
 func view(d pageData, now time.Time) eventView {
 	loc, zone := eventLocation(d.TimeZone)
 	color := d.Color
-	v := eventView{Slug: d.Slug, Title: d.Title, Tagline: d.Tagline, StagePill: stagePills[d.Stage], IconURL: d.IconURL,
+	v := eventView{Slug: d.Slug, Title: d.Title, Tagline: d.Tagline, OrganiserNames: d.OrganiserNames, StagePill: stagePills[d.Stage], IconURL: d.IconURL,
 		Initial: initials(d.Title), Color: color, Ink: ink(color), Theme: d.Theme, AppURL: d.AppURL,
 		TakenDown: d.TakenDown, TakenDownReason: d.TakenDownReason, DateRange: dateRange(d.StartsAt, d.EndsAt, loc), MetaDescription: d.Tagline}
 	if v.DateRange != "" {

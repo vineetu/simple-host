@@ -99,6 +99,9 @@ func (h *handler) load(ctx context.Context, ev core.Event) (pageData, error) {
 	if ev.TakenDown() {
 		return d, nil
 	}
+	if d.OrganiserNames, err = core.OrganiserNames.Get(ctx, a, a.DB, ev.ID); err != nil {
+		return d, err
+	}
 	d.Tagline, d.About, d.Rules, d.Prizes, d.Doc = p.Tagline, p.About, p.Rules, p.Prizes, p.Doc
 	d.Doc.Schedule = publicSchedule(d.Doc.Schedule)
 	d.StartsAt, d.EndsAt, d.Deadline = ev.StartsAt.Time, ev.EndsAt.Time, ev.Deadline.Time

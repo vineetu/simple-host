@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"strings"
 
+	"simplehost/app"
 	"simplehost/core/db"
 	"simplehost/core/web"
 	"simplehost/products/hack/core"
@@ -96,14 +97,14 @@ func (h *handler) previewApply(w http.ResponseWriter, r *http.Request) error {
 }
 
 // organiserNames reads only the public display names, in membership order.
-func (h *handler) organiserNames(ctx context.Context, eventID string) (string, error) {
-	ids, err := core.Organisers(ctx, h.a.DB, eventID)
+func organiserNames(ctx context.Context, a *app.App, q db.Q, eventID string) (string, error) {
+	ids, err := core.Organisers(ctx, q, eventID)
 	if err != nil {
 		return "", err
 	}
 	var names []string
 	for _, id := range ids {
-		person, err := h.a.People.Get(ctx, id)
+		person, err := a.People.Get(ctx, id)
 		if err != nil {
 			return "", err
 		}
@@ -153,7 +154,7 @@ func (h *handler) preview(w http.ResponseWriter, r *http.Request, ev core.Event,
 		"starts_at": stamp(ev.StartsAt), "ends_at": stamp(ev.EndsAt), "joinable": true, "applications_open": true,
 		"approval_required": waits, "signup_questions": questions, "coc_default": hackevents.DefaultCoC, "coc_text": coc}
 	if by == byJoin || by == byJudge {
-		name, err := h.organiserNames(ctx, ev.ID)
+		name, err := organiserNames(ctx, h.a, h.a.DB, ev.ID)
 		if err != nil {
 			return err
 		}

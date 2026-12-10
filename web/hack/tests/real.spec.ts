@@ -310,6 +310,15 @@ for (const width of [390, 1280]) {
     expect(await orga.page.evaluate(() => Object.keys(localStorage).filter((k) => /key/i.test(k)))).toEqual([]);
     await check(orga.page, "organiser-home-draft", width);
 
+    const namePrompt = orga.page.getByRole("listitem").filter({ hasText: "Add your name so people see who is organising" });
+    await namePrompt.getByRole("link").click();
+    const nameForm = orga.page.locator("form").filter({ has: orga.page.getByRole("textbox", { name: "Name", exact: true }) });
+    await nameForm.getByRole("textbox").fill("Dewi");
+    await nameForm.getByRole("button", { name: "Save" }).click();
+    await expect(orga.page.getByText("Saved", { exact: true }).first()).toBeVisible();
+    await orga.page.goBack();
+    await expect(namePrompt).toHaveCount(0);
+
     const publicAddress = `https://${slug}.${HOST}/`;
     const previewLink = orga.page.getByRole("link", { name: /^Preview: only organisers/ });
     for (const section of ["overview", "event-page&tab=website"]) {
@@ -344,7 +353,9 @@ for (const width of [390, 1280]) {
     // Sign-ups open; the join link goes to the participants.
     await moveStage(orga, slug, "open");
     await expect(orga.page.locator(`a[href="${publicAddress}"]`).first()).toBeVisible();
-    expect((await get("/", slug + "." + HOST)).status).toBe(200);
+    const publicPage = await get("/", slug + "." + HOST);
+    expect(publicPage.status).toBe(200);
+    expect(publicPage.body).toContain("Organised by Dewi");
     const ev = (await api(orga, "GET", E)).body as { organiser: { join_url: string; judge_url: string } };
     const joinPath = new URL(ev.organiser.join_url).pathname;
     const judgePath = new URL(ev.organiser.judge_url).pathname;

@@ -147,7 +147,7 @@ func TestTitleLineAndInviteLimit(t *testing.T) {
 	want(t, "the 21st invitation in an hour", r.Status, r.Body, 429, "limit_hack_organiser_invites")
 }
 
-func TestLinkPreviewsUseOrganiserDisplayNames(t *testing.T) {
+func TestOrganiserDisplayNames(t *testing.T) {
 	k := hacktest.Start(t)
 	f := k.Event(t, "night", core.Open)
 	registration := k.Call(t, f.Organiser, "GET", "/v1/hack/events/night/registration", nil)
@@ -159,14 +159,22 @@ func TestLinkPreviewsUseOrganiserDisplayNames(t *testing.T) {
 				t.Errorf("%s preview: %s", kind, r.Body)
 			}
 		}
+		page := k.Call(t, f.Participant, "GET", "/e/night", nil)
+		if page.Status != 200 || strings.Contains(page.Body, "Organised by ") != (want != "") ||
+			(want != "" && !strings.Contains(page.Body, "Organised by "+want+"</p>")) {
+			t.Errorf("public byline, want %q", want)
+		}
+		home := k.Call(t, f.Organiser, "GET", "/v1/hack/events/night", nil)
+		if home.Status != 200 || strings.Contains(home.Body, `"id":"o.name"`) != (want == "") {
+			t.Errorf("name prompt with organiser names %q: %s", want, home.Body)
+		}
 	}
 	check("")
 	name := func(p hacktest.Person, display string) {
 		r := k.Call(t, p, "PATCH", "/v1/owners/me", map[string]string{"display_name": display})
 		want(t, "set name", r.Status, r.Body, 200, display)
 	}
-	name(f.Organiser, "Ayu")
-	check("Ayu")
+
 	for _, guest := range []struct{ login, display string }{{"budi", "Budi"}, {"unnamed", ""}, {"jo", "Jo"}} {
 		person := k.Person(t, guest.login)
 		k.Tx(t, func(tx *sql.Tx) error { return core.AddOrganiser(context.Background(), k.App, tx, f.Event, person.ID) })
@@ -174,5 +182,7 @@ func TestLinkPreviewsUseOrganiserDisplayNames(t *testing.T) {
 			name(person, guest.display)
 		}
 	}
+	check("Budi and Jo")
+	name(f.Organiser, "Ayu")
 	check("Ayu, Budi and Jo")
 }
