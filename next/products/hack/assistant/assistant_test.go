@@ -136,8 +136,8 @@ func testMemberAnswers(t *testing.T, k *hacktest.Kit, f hacktest.Fixture, system
 		role, screen string
 		want, absent []string
 	}{
-		{f.Participant, "participant", "participant-entry", []string{`"team":"Team Ann"`, `"entry complete":true`, submitted.Entry.At.UTC().Format("2006-01-02 15:04:05"), deadline.Time.Format("2006-01-02 15:04:05"), "Submit entry"}, []string{"teams left to score", "/judge?"}},
-		{f.Judge, "judge", "judge-home", []string{`"teams left to score":1`, `"judging closes":"2035-07-10 18:30:00 UTC"`, "Save & next"}, []string{"Team Ann", "entry complete", "/team?"}},
+		{f.Participant, "participant", "participant-entry", []string{`"team":"Team Ann"`, `"entry complete":true`, submitted.Entry.At.UTC().Format("Mon 2 Jan 2006, 3:04 pm"), deadline.Time.Format("Mon 2 Jan 2006, 3:04 pm"), "Submit entry"}, []string{"teams left to score", "/judge?"}},
+		{f.Judge, "judge", "judge-home", []string{`"teams left to score":1`, `"judging closes":"Tue 10 Jul 2035, 6:30 pm UTC"`, "Save & next"}, []string{"Team Ann", "entry complete", "/team?"}},
 	} {
 		question["screen"] = tc.screen
 		if body := call(tc.p, "GET", route, nil, 200); !strings.Contains(body, `"daily_limit":10`) {

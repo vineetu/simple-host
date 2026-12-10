@@ -134,7 +134,7 @@ func eventFacts(ctx context.Context, a *app.App, x core.Access) (map[string]any,
 		if !t.Valid {
 			return "not set"
 		}
-		return t.Time.In(loc).Format("2006-01-02 15:04:05 MST")
+		return t.Time.In(loc).Format("Mon 2 Jan 2006, 3:04 pm MST")
 	}
 	facts["name"], facts["stage"], facts["time zone"] = ev.Name, ev.Stage, loc.String()
 	facts["starts"], facts["ends"], facts["entries close"], facts["judging closes"] = at(ev.StartsAt), at(ev.EndsAt), at(ev.Deadline), at(closes)
