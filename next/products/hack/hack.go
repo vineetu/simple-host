@@ -36,7 +36,7 @@ import (
 // each change is one more step appended here, applied once.
 var Schema = []app.ProductStep{{SQL: strings.Join([]string{core.Schema,
 	events.Schema, content.Schema, people.Schema, teams.Schema, sites.Schema, entries.Schema,
-	judging.Schema, results.Schema, messages.Schema, account.Schema, assistant.Schema, web.Schema}, "\n")}, core.FormerTeammates, entries.Submission}
+	judging.Schema, results.Schema, messages.Schema, account.Schema, assistant.Schema, web.Schema}, "\n")}, core.FormerTeammates, entries.Submission, entries.SubmissionTimeOnly, core.NewsTeam}
 
 // Mount sets the address hooks and mounts every package's routes.
 func Mount(a *app.App) {

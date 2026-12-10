@@ -2,30 +2,44 @@ package core
 
 import (
 	"context"
+	_ "embed"
 	"time"
 
+	"simplehost/app"
 	"simplehost/core/db"
 )
+
+// NewsTeam gives a team notice its destination.
+var NewsTeam = app.ProductStep{SQL: newsTeamSQL}
+
+//go:embed upgrades/005/schema.sql
+var newsTeamSQL string
 
 // News is one thing that happened to a person in an event (approved, turned
 // down, given more time, site taken down, a message), shown on their event
 // home until they open it (card 16).
 type News struct {
-	ID, Kind, Text string
-	At             time.Time
+	ID, Kind, Text, Team string
+	At                   time.Time
 }
 
 // Notify records news for the person in the event. Write it in the same
 // transaction as the change it is about.
 func Notify(ctx context.Context, q db.Q, eventID, personID, kind, text string) error {
-	_, err := q.ExecContext(ctx, `INSERT INTO hack_news (event_id, person_id, kind, text) VALUES ($1, $2, $3, $4)`, eventID, personID, kind, text)
+	return NotifyTeam(ctx, q, eventID, personID, kind, text, "")
+}
+
+// NotifyTeam attaches the originating team when the notice opens its thread.
+func NotifyTeam(ctx context.Context, q db.Q, eventID, personID, kind, text, teamID string) error {
+	_, err := q.ExecContext(ctx, `INSERT INTO hack_news (event_id, person_id, kind, text, team_id) VALUES ($1, $2, $3, $4, NULLIF($5, '')::uuid)`, eventID, personID, kind, text, teamID)
 	return err
 }
 
 // Unseen is the person's news in the event not opened yet, oldest first.
 func Unseen(ctx context.Context, q db.Q, eventID, personID string) ([]News, error) {
-	rows, err := q.QueryContext(ctx, `SELECT id, kind, text, created_at FROM hack_news WHERE event_id = $1 AND person_id = $2 AND seen_at IS NULL
-		ORDER BY created_at, id`, eventID, personID)
+	rows, err := q.QueryContext(ctx, `SELECT n.id, n.kind, n.text, n.created_at, COALESCE(t.slug, '')
+        FROM hack_news n LEFT JOIN hack_teams t ON t.id = n.team_id
+        WHERE n.event_id = $1 AND n.person_id = $2 AND n.seen_at IS NULL ORDER BY n.created_at, n.id`, eventID, personID)
 	if err != nil {
 		return nil, err
 	}
@@ -33,7 +47,7 @@ func Unseen(ctx context.Context, q db.Q, eventID, personID string) ([]News, erro
 	out := []News{}
 	for rows.Next() {
 		var n News
-		if err := rows.Scan(&n.ID, &n.Kind, &n.Text, &n.At); err != nil {
+		if err := rows.Scan(&n.ID, &n.Kind, &n.Text, &n.At, &n.Team); err != nil {
 			return nil, err
 		}
 		out = append(out, n)

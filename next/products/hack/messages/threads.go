@@ -254,7 +254,7 @@ func (h *handler) messageOrganisers(w http.ResponseWriter, r *http.Request) erro
 			return err
 		}
 		for _, p := range orgs {
-			if err := core.Notify(ctx, tx, x.Event.ID, p, "team_message", t.Name+" wrote to the organisers."); err != nil {
+			if err := core.NotifyTeam(ctx, tx, x.Event.ID, p, "team_message", t.Name+" wrote to the organisers.", t.ID); err != nil {
 				return err
 			}
 		}

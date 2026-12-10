@@ -20,12 +20,12 @@ import (
 )
 
 const entryFields = `team_id, event_id, title, tagline, problem, audience, tools, maturity, description, video_url, code_url,
-	screenshot IS NOT NULL, screenshot_type, excluded_at, updated_at, submitted_at, submitted_by`
+	screenshot IS NOT NULL, screenshot_type, excluded_at, updated_at, submitted_at`
 
 func scanEntry(row interface{ Scan(...any) error }) (model.EventEntry, error) {
 	var e model.EventEntry
 	err := row.Scan(&e.TeamID, &e.EventID, &e.Title, &e.Tagline, &e.Problem, &e.Audience, pq.Array(&e.Tools), &e.Maturity, &e.Description,
-		&e.VideoURL, &e.CodeURL, &e.HasScreenshot, &e.ScreenshotType, &e.ExcludedAt, &e.UpdatedAt, &e.SubmittedAt, &e.SubmittedBy)
+		&e.VideoURL, &e.CodeURL, &e.HasScreenshot, &e.ScreenshotType, &e.ExcludedAt, &e.UpdatedAt, &e.SubmittedAt)
 	e.Exists = err == nil
 	return e, err
 }
@@ -68,25 +68,18 @@ func saveText(ctx context.Context, tx *sql.Tx, t core.Team, c change) error {
 	if err := ensure(ctx, tx, t); err != nil {
 		return err
 	}
-	trackChanged := c.track != nil && *c.track != t.Track
-	sets, args := []string{"updated_at = clock_timestamp()"}, []any{t.ID, trackChanged}
-	changed := []string{"$2"}
-	add := func(field string, value any) {
-		args = append(args, value)
-		arg := "$" + strconv.Itoa(len(args))
-		sets = append(sets, field+" = "+arg)
-		changed = append(changed, field+" IS DISTINCT FROM "+arg)
-	}
+	sets, args := []string{"updated_at = now()"}, []any{t.ID}
 	for _, f := range textFields {
 		if v, ok := c.fields[f.name]; ok {
-			add(f.name, v)
+			args = append(args, v)
+			sets = append(sets, f.name+" = $"+strconv.Itoa(len(args)))
 		}
 	}
 	if c.tools != nil {
-		add("tools", pq.Array(*c.tools))
+		args = append(args, pq.Array(*c.tools))
+		sets = append(sets, "tools = $"+strconv.Itoa(len(args)))
 	}
-	_, err := tx.ExecContext(ctx, `UPDATE hack_entries SET `+strings.Join(sets, ", ")+
-		` WHERE team_id = $1 AND (`+strings.Join(changed, " OR ")+`)`, args...)
+	_, err := tx.ExecContext(ctx, `UPDATE hack_entries SET `+strings.Join(sets, ", ")+` WHERE team_id = $1`, args...)
 	return err
 }
 
@@ -99,15 +92,13 @@ func setShot(ctx context.Context, tx *sql.Tx, t core.Team, data []byte, mime str
 	if data != nil {
 		v = data
 	}
-	_, err := tx.ExecContext(ctx, `UPDATE hack_entries SET screenshot = $2, screenshot_type = $3, updated_at = clock_timestamp()
-    WHERE team_id = $1 AND (screenshot IS DISTINCT FROM $2 OR screenshot_type <> $3)`, t.ID, v, mime)
+	_, err := tx.ExecContext(ctx, `UPDATE hack_entries SET screenshot = $2, screenshot_type = $3, updated_at = now() WHERE team_id = $1`, t.ID, v, mime)
 	return err
 }
 
-// recordSubmit leaves a repeated confirmation of the same save by the same teammate alone.
-func recordSubmit(ctx context.Context, tx *sql.Tx, t core.Team, personID string) error {
-	_, err := tx.ExecContext(ctx, `UPDATE hack_entries SET submitted_at = clock_timestamp(), submitted_by = $2
-        WHERE team_id = $1 AND (submitted_by IS DISTINCT FROM $2 OR submitted_at < updated_at)`, t.ID, personID)
+// recordSubmit records the time of every successful submit.
+func recordSubmit(ctx context.Context, tx *sql.Tx, t core.Team) error {
+	_, err := tx.ExecContext(ctx, `UPDATE hack_entries SET submitted_at = clock_timestamp() WHERE team_id = $1`, t.ID)
 	return err
 }
 

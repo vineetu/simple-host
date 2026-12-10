@@ -14,6 +14,7 @@ import (
 	"simplehost/core/db"
 	"simplehost/core/web"
 	"simplehost/products/hack/core"
+	"simplehost/products/hack/core/rules/hackevents"
 )
 
 // someone is a person on a list; Email only where the viewer may see it.
@@ -300,7 +301,7 @@ func (h *handler) teamLink(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	out := map[string]any{"event": map[string]any{"slug": ev.Slug, "name": ev.Name, "title": ev.Name, "stage": ev.Stage, "url": core.EventURL(h.a, ev.Slug),
-		"applications_open": su.AcceptNewPeople}, "team": team, "open": forming(ev) && !v.PastDeadline && !t.Locked && !v.Full, "me": "signed_out", "you": nil}
+		"applications_open": hackevents.ApplicationsOpenNow(su.AcceptNewPeople, su.Listed, ev.Stage, ev.TakenDown())}, "team": team, "open": forming(ev) && !v.PastDeadline && !t.Locked && !v.Full, "me": "signed_out", "you": nil}
 	switch {
 	case !forming(ev) || v.PastDeadline:
 		out["reason"] = "teams_closed"

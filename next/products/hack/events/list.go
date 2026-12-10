@@ -155,7 +155,14 @@ func (h *handler) needs(ctx context.Context, x core.Access) ([]map[string]any, e
 		return nil, err
 	}
 	for _, n := range news {
-		out = append(out, map[string]any{"id": n.ID, "kind": "news", "text": n.Text, "dismissable": true})
+		item := map[string]any{"id": n.ID, "kind": "news", "text": n.Text, "dismissable": true}
+		if x.Organiser() && n.Kind == "team_message" {
+			item["section"] = "teams"
+			if n.Team != "" {
+				item["section"], item["team"], item["anchor"] = "team", n.Team, "messages"
+			}
+		}
+		out = append(out, item)
 	}
 	switch {
 	case x.Organiser():

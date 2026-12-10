@@ -27,6 +27,9 @@ var Submission = app.ProductStep{SQL: submissionSQL}
 //go:embed submission.sql
 var submissionSQL string
 
+// SubmissionTimeOnly removes attribution from databases that used to record it.
+var SubmissionTimeOnly = app.ProductStep{SQL: `ALTER TABLE hack_entries DROP COLUMN IF EXISTS submitted_by`}
+
 // Mount mounts the entry routes.
 func Mount(a *app.App, r *core.Router) {
 	h := &handler{a}

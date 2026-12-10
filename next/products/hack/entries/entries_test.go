@@ -72,31 +72,22 @@ func TestEntryIsWhatIsThereAtTheDeadline(t *testing.T) {
 		t.Fatal("incomplete entry recorded a submit")
 	}
 
-	if err := k.App.People.Rename(ctx, f.Participant.ID, "Ann"); err != nil {
-		t.Fatal(err)
-	}
 	readSubmit := func(r testkit.Res) time.Time {
 		t.Helper()
-		want(t, "confirmed by the teammate", r, 200, `"submitted_by_name":"Ann"`)
+		want(t, "submission time", r, 200, `"submitted_at"`)
 		var got struct {
 			Entry struct {
-				At      time.Time `json:"submitted_at"`
-				Changed bool      `json:"changed_since_submit"`
+				At time.Time `json:"submitted_at"`
 			}
 		}
-		if err := json.Unmarshal([]byte(r.Body), &got); err != nil || got.Entry.At.IsZero() || got.Entry.Changed {
+		if err := json.Unmarshal([]byte(r.Body), &got); err != nil || got.Entry.At.IsZero() {
 			t.Fatalf("submit: %s", r.Body)
 		}
 		return got.Entry.At
 	}
 	first := readSubmit(submit(f.Participant))
-	want(t, "saving the same values leaves the confirmation current", k.Call(t, f.Participant, "PUT", E+"/entry", map[string]any{"title": "Seed Swap 2", "tools": []string{"Claude"}}), 200, `"changed_since_submit":false`)
-	if again := readSubmit(submit(f.Participant)); !again.Equal(first) {
-		t.Fatal("unchanged repeat replaced the confirmation")
-	}
-	want(t, "edits remain possible", k.Call(t, f.Participant, "PUT", E+"/entry", map[string]string{"problem": "Still too many seeds."}), 200, `"changed_since_submit":true`)
 	if again := readSubmit(submit(f.Participant)); !again.After(first) {
-		t.Fatal("later submission did not record the new save")
+		t.Fatal("repeat submission did not advance the time")
 	}
 
 	deadlineNow(t, k, f.Event)

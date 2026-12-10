@@ -104,14 +104,6 @@ func (h *handler) mine(ctx context.Context, q db.Q, ev core.Event, t core.Team) 
 	c := card(s)
 	if s.Entry.SubmittedAt.Valid {
 		c["submitted_at"] = s.Entry.SubmittedAt.Time.UTC()
-		c["changed_since_submit"] = s.Entry.UpdatedAt.After(s.Entry.SubmittedAt.Time)
-		if s.Entry.SubmittedBy.Valid {
-			person, err := h.a.People.Get(ctx, s.Entry.SubmittedBy.String)
-			if err != nil {
-				return nil, err
-			}
-			c["submitted_by_name"] = person.DisplayName
-		}
 	}
 	why := closedFor(ev, t)
 	out := map[string]any{"team": t.Slug, "entry": c, "rules": rulesView(w), "status": s.Status, "missing": s.Check.Missing,
@@ -219,7 +211,7 @@ func (h *handler) submitEntry(w http.ResponseWriter, r *http.Request) error {
 		if !s.Check.Complete {
 			return web.Refuse(http.StatusUnprocessableEntity, "entry_incomplete", "Add these first: "+hackentries.MissingMessage(s.Check.Missing, w.rules)+".")
 		}
-		return recordSubmit(ctx, tx, t, x.PersonID)
+		return recordSubmit(ctx, tx, t)
 	})
 }
 
