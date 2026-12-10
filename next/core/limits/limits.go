@@ -27,9 +27,11 @@ var (
 	SignInCodes = Limit{"sign_in_codes", 5, 15 * time.Minute, "Too many codes asked for this email. Wait 15 minutes."}
 	CodeMails   = Limit{"code_mails", 30, time.Hour, "Too many sign-in codes sent from your address. Wait an hour."}
 	ReviewTries = Limit{"review_tries", 10, 15 * time.Minute, "Too many sign-in tries. Wait 15 minutes."}
-	// ReviewFails counts only wrong reviewer passwords, from everyone, so
-	// guessing from many addresses is slow without locking the reviewer out.
-	ReviewFails   = Limit{"review_fails", 50, 15 * time.Minute, "Too many sign-in tries. Wait 15 minutes."}
+	// ReviewFails counts wrong reviewer passwords from everyone together. It is
+	// set high on purpose: at 50 a stranger with a handful of addresses could
+	// keep the reviewer locked out for a whole review. The long random password
+	// resists guessing; ReviewTries slows each single address.
+	ReviewFails   = Limit{"review_fails", 5000, 15 * time.Minute, "Too many sign-in tries. Wait 15 minutes."}
 	PasscodeTries = Limit{"passcode_tries", 5, 15 * time.Minute, "Too many wrong passcodes. Wait 15 minutes and try again."}
 	Reports       = Limit{"reports", 10, time.Hour, "You sent a few reports already. The operator will read them; wait an hour to send more."}
 	AccessAsks    = Limit{"access_asks", 3, time.Hour, "You asked for access a few times already. The owner has been told; wait for them."}

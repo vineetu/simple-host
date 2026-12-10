@@ -128,10 +128,9 @@ func (h *handler) reviewer(w http.ResponseWriter, r *http.Request) error {
 	if !web.FromOwnPage(r) {
 		return errForged
 	}
-	// Per address (every try counts), and for everyone together (only wrong
-	// passwords count, so a stranger's guesses cannot lock the reviewer out):
-	// a spread-out guessing run is as slow as one, and so is the CPU each
-	// derivation costs.
+	// Per address (every try counts), and a high ceiling on wrong passwords from
+	// everyone together, so a spread-out guessing run is bounded without letting
+	// a few addresses lock the reviewer out.
 	if err := limits.Allow(r, limits.ReviewTries, "ip:"+limits.Address(r)); err != nil {
 		return err
 	}
