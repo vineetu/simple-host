@@ -55,7 +55,7 @@ function Ready({ code, info, teamHref }: { code: string; info: TeamLinkInfo; tea
   return (
     <Card>
       <h2 className="type-section">You’re about to join {name}</h2>
-      <p className="mt-1.5 text-ink-soft">You’ll be on the team straight away and can work on its entry and website. You can leave while teams are open.</p>
+      <p className="mt-1.5 text-ink-soft">You’ll be on the team straight away and can work on its entry and website. You can leave while teams are open. Teammates can see each other's email.</p>
       <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
         {facts.map(([k, v]) => (
           <div key={k} className="contents">
@@ -139,7 +139,7 @@ export default function TeamLink({ match }: ScreenProps) {
       return page(
         <Answer
           title="Join the event first"
-          sub={`This link adds you to a team in ${evTitle}, and you’re not in that event yet.` + (ev.applications_open ? "" : " Ask the organiser for the event’s join link.")}
+          sub={ev.applications_open ? `This link adds you to a team in ${evTitle}, and you’re not in that event yet.` : "Join the event first with the organisers' join link, then open this team link again."}
         >
           {ev.applications_open && (
             <LinkButton primary href={open + "/apply"}>

@@ -95,7 +95,7 @@ export function TeamMessageDialog({
   );
 }
 
-/** MessageRows is a team's thread: "<sender> (team|organiser) · 3 hours ago · Thu 19 Nov, 4:00 pm". */
+/** MessageRows is a team's thread: "<sender> · 3 hours ago · Thu 19 Nov, 4:00 pm". */
 export function MessageRows({ messages, event }: { messages: Message[]; event: { time_zone?: string } }) {
   return (
     <ul className="m-0 list-none p-0" aria-label="Messages">
@@ -106,7 +106,7 @@ export function MessageRows({ messages, event }: { messages: Message[]; event: {
           <li key={m.id || i} className="border-b border-rule py-2.5 last:border-b-0">
             <p className="whitespace-pre-wrap">{m.text}</p>
             <p className="mt-0.5 text-sm text-ink-soft">
-              {m.sender_name || (m.from_team ? "A teammate" : "An organiser")} ({m.from_team ? "team" : "organiser"}) · {rel ? rel + " · " + abs : abs}
+              {m.sender_name || (m.from_team ? "A teammate" : "An organiser")} · {rel ? rel + " · " + abs : abs}
             </p>
           </li>
         );

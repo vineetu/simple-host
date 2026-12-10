@@ -225,7 +225,7 @@ function NoTeam({ slug, r, f, removal }: { slug: string; r: Rules; f: Finding; r
 
   return (
     <>
-      <PageTitle sub="You’re not on a team yet.">Team</PageTitle>
+      <PageTitle sub="You’re not on a team yet. Teammates can see each other's email.">Team</PageTitle>
       {removal}
       {invites.length > 0 && (
         <Section title="Invites for you">
@@ -265,7 +265,7 @@ function NoTeam({ slug, r, f, removal }: { slug: string; r: Rules; f: Finding; r
                               Withdraw request
                             </Button>
                           ) : (
-                            <Button disabled={!!busy || t.full || !r.canJoinByCode} onClick={() => run("q" + t.slug, () => act(() => api.team.askToJoin(slug, t.slug)))}>
+                            <Button disabled={!!busy || t.full || !r.canJoinByCode} onClick={() => run("q" + t.slug, () => act(() => api.team.askToJoin(slug, t.slug), { saved: "Asked. The team will see your request." }))}>
                               {t.full ? "Full" : "Ask to join"}
                             </Button>
                           )}
@@ -374,6 +374,8 @@ const TAB_LABEL = { members: "Members", people: "Find people", settings: "Settin
 
 function OnTeam({ slug, team, r, f, messages, uid }: { slug: string; team: MyTeam; r: Rules; f: Finding; messages: Message[]; uid: string }) {
   const [params, setParams] = useSearchParams();
+  const tracks = evOf(useEventDetail(slug).data!).tracks;
+  const track = tracks?.find((t) => t.slug === team.track);
   const tabs = tabsFor(f);
   const asked = params.get("tab") || "";
   const tab = (tabs as string[]).includes(asked) ? (asked as (typeof tabs)[number]) : "members";
@@ -393,7 +395,7 @@ function OnTeam({ slug, team, r, f, messages, uid }: { slug: string; team: MyTea
   };
   return (
     <>
-      <PageTitle sub={(team.track ? team.track.name : "No track") + " · " + members.length + " of " + r.size + " people"}>
+      <PageTitle sub={(track?.name || "No track") + " · " + members.length + " of " + r.size + " people"}>
         <span className="inline-flex flex-wrap items-center gap-2">
           {team.name}
           {team.locked && <Badge>Locked</Badge>}
@@ -516,7 +518,7 @@ function Members({ slug, team, r, f, messages, placed }: { slug: string; team: M
           })}
         </List>
         <p className="mt-2 text-sm text-ink-soft">
-          {members.length} of {r.size} people.{r.canAct && !team.locked ? " Lock the team in Settings when it’s complete." : ""}
+          {members.length} of {r.size} people. Teammates can see each other's email.{r.canAct && !team.locked ? " Lock the team in Settings when it’s complete." : ""}
         </p>
       </Section>
       <Thread slug={slug} ended={r.ended} messages={messages} />
@@ -657,7 +659,7 @@ function Settings({ slug, team, r }: { slug: string; team: MyTeam; r: Rules }) {
               aria-label="Track"
               className="mt-3 w-full md:w-80"
               disabled={!r.canAct}
-              value={team.track?.slug || ""}
+              value={team.track || ""}
               onChange={(e) => {
                 const v = e.target.value;
                 void act(() => api.teams.update(slug, team.slug, { track: v }), { saved: "Saved" });

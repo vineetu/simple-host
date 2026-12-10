@@ -33,7 +33,7 @@ export function Thread({ slug, ended, messages }: { slug: string; ended: boolean
               <li key={m.id || i} className="border-b border-rule py-2.5 last:border-b-0">
                 <p className="break-words whitespace-pre-line">{m.text}</p>
                 <p className="mt-0.5 text-sm text-ink-soft">
-                  {(m.sender_name || (m.from_team ? "A teammate" : "An organiser")) + " (" + (m.from_team ? "team" : "organiser") + ") · " + (rel ? rel + " · " + abs : abs)}
+                  {m.sender_name || (m.from_team ? "A teammate" : "An organiser")} · {rel ? rel + " · " + abs : abs}
                 </p>
               </li>
             );

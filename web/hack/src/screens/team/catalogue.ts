@@ -45,7 +45,7 @@ export const LUMBUNG: MyTeam = {
   frozen: false,
   looking_for: "A designer",
   members,
-  track: { slug: "food", name: "Food" },
+  track: "food",
   pending_requests: 1,
 };
 

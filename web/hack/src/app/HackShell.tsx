@@ -84,15 +84,22 @@ export function eventSections(role: Role, d: EventDetail, section?: string): She
   return links;
 }
 
-function rowLabel(e: EventRow) {
+function closedEntryStatus(d: EventDetail) {
+  const team = d.me?.team;
+  const deadline = d.event.submission_deadline;
+  const closed = team ? team.frozen : deadline && Date.parse(deadline) <= Date.now();
+  return d.event.stage === "building" && closed ? "Entries closed" : undefined;
+}
+
+function rowLabel(e: EventRow, status = stageLabel(e.stage)) {
   return (
     roleLabel(e.role) +
     " · " +
-    (e.taken_down ? "Taken down" : e.approval_status === "pending" ? "Waiting for approval" : e.approval_status === "rejected" ? "Not accepted" : stageLabel(e.stage))
+    (e.taken_down ? "Taken down" : e.approval_status === "pending" ? "Waiting for approval" : e.approval_status === "rejected" ? "Not accepted" : status)
   );
 }
 
-function EventHead({ e, open }: { e: EventRow; open: boolean }) {
+function EventHead({ e, open, status }: { e: EventRow; open: boolean; status?: string }) {
   const content = (
     <>
       <EventMark title={e.title} color={e.color} />
@@ -100,8 +107,8 @@ function EventHead({ e, open }: { e: EventRow; open: boolean }) {
         <span className={open ? "block truncate font-semibold text-ink" : "block truncate"} title={e.title}>
           {e.title}
         </span>
-        <span className="block truncate text-sm text-ink-soft" title={rowLabel(e)}>
-          {rowLabel(e)}
+        <span className="block truncate text-sm text-ink-soft" title={rowLabel(e, status)}>
+          {rowLabel(e, status)}
         </span>
       </span>
     </>
@@ -149,7 +156,7 @@ export function HackShell({ title, where, children }: { title: string; where: Wh
       label: d.event.title,
       head: (
         <div className="mb-1">
-          <EventHead e={{ ...mine, role: d.admin_view ? "organiser" : mine.role }} open />
+          <EventHead e={{ ...mine, role: d.admin_view ? "organiser" : mine.role }} status={closedEntryStatus(d)} open />
           {d.admin_view && <p className="px-3 text-sm text-ink-soft">Read-only inspection</p>}
         </div>
       ),
@@ -229,7 +236,7 @@ function StatusStrip({ d }: { d: EventDetail }) {
   const next = ev.stage !== "archived" ? nextDeadline(ev) : null;
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft" aria-label="Event status">
-      <Badge tone="accent">{stageLabel(ev.stage)}</Badge>
+      <Badge tone="accent">{closedEntryStatus(d) || stageLabel(ev.stage)}</Badge>
       {d.role === "judge" && ev.stage !== "archived" && (
         <Badge tone={ev.judging_locked_at ? "down" : ev.scoring_open ? "ok" : "neutral"}>
           {ev.judging_locked_at ? "Scoring locked" : ev.scoring_open ? "Scoring open" : "Scoring not open"}

@@ -218,7 +218,7 @@ export default function Home({ match }: ScreenProps) {
       {title}
       <NeedsYou role="participant" slug={slug} items={needsFor(d.needs_you, h.kind)} />
       {live && <Nudge rows={rows} ev={ev} scheduleHref={href("participant", slug, "schedule")} />}
-      {placed.get(uid) && team && (
+      {placed.get(uid) && team?.name && (
         <Notice title={`You are on ${team.name} now.`} action={<Go to={href("participant", slug, "team")}>Meet your team</Go>} />
       )}
       <NextStep h={h} urgent={urgent} />

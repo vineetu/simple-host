@@ -54,8 +54,9 @@ export function href(role: Role, slug: string, section?: string): string {
 export const eventHome = (role: Role, slug: string) => href(role, slug, role === "organiser" ? "overview" : "home");
 
 /** needHref is the screen a to-do opens, inside the person's own area (needs.js). */
-export function needHref(role: Role, slug: string, item: { section?: string; team?: string }): string {
+export function needHref(role: Role, slug: string, item: { section?: string; team?: string; anchor?: string }): string {
   const section = item.section === "home" ? undefined : item.section;
   const base = href(role, slug, section);
-  return item.team ? base + (base.includes("?") ? "&" : "?") + "team=" + encodeURIComponent(item.team) : base;
+  const page = item.team ? base + (base.includes("?") ? "&" : "?") + "team=" + encodeURIComponent(item.team) : base;
+  return item.anchor ? page + "#" + encodeURIComponent(item.anchor) : page;
 }

@@ -183,7 +183,7 @@ export default function Apply({ match }: ScreenProps) {
     if (me.role !== "participant")
       return page(
         <>
-          <Notice title={`You're already part of this event as ${article(me.role || "")} ${me.role}.`} />
+          <Notice title={me.role ? `You're already part of this event as ${article(me.role)} ${me.role}.` : "You're already part of this event."} />
           <Actions>
             <LinkButton href="/events">Open the event</LinkButton>
           </Actions>

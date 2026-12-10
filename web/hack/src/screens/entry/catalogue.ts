@@ -54,14 +54,13 @@ const ready: EntryData = {
   entry: { ...draft.entry, tools: ["Claude", "Google Sheets", "Whisper"], maturity: "working", video_url: "https://youtu.be/abc", has_screenshot: true },
 };
 
-const submitted: EntryData = { ...ready, entry: { ...ready.entry, submitted_at: "2026-11-20T09:10:00Z", submitted_by_name: "Ayu" } };
+const submitted: EntryData = { ...ready, entry: { ...ready.entry, submitted_at: "2026-11-20T09:10:00Z" } };
 
 const page = (entry: unknown, o: Record<string, unknown> = {}) => api({ ["GET " + E]: on(LUMBUNG), [ENTRY]: entry, [RUBRIC]: rubric, ...o });
 const closed = (data: EntryData) => page({ ...data, editable: false }, { ["GET " + E]: on({ ...LUMBUNG, frozen: true }, "judging") });
 
 export const entries: Entry[] = [
   { id: "participant-entry.submitted", title: "Entry: submitted", url, api: page(submitted) },
-  { id: "participant-entry.changed", title: "Entry: changed since submit", url, api: page({ ...submitted, entry: { ...submitted.entry, changed_since_submit: true } }) },
   { id: "participant-entry.loading", title: "Entry: loading", url, api: page("pending") },
   { id: "participant-entry.no-team", title: "Entry: no team yet", url, api: page(refuse(409, "no_team", "Join or start a team first."), { ["GET " + E]: on(null) }) },
   { id: "participant-entry.error", title: "Entry: did not load", url, api: page(refuse(500, "error", "Something went wrong. Try again.")) },

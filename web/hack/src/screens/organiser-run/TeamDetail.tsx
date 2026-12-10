@@ -33,6 +33,10 @@ import { LockNote, writeLock } from "@/shared/locks";
 type Track = { slug: string; name: string };
 type People = { user_id: string; email?: string }[];
 
+function openMessageThread(node: HTMLDivElement | null) {
+  if (location.hash === "#messages") node?.scrollIntoView();
+}
+
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Section title={title} className="mt-0 rounded-wobble border border-rule bg-card px-4 py-4 first:mt-0 md:px-5">
@@ -383,20 +387,22 @@ export default function TeamDetail({ match }: ScreenProps) {
             <TrackPick key={team.track?.slug || ""} team={team} tracks={tracks} disabled={trackLocked} onSave={(track) => act(() => api.teams.update(slug, teamSlug, { track })).then(() => {})} />
           </Card>
         )}
-        <Card title="Messages">
-          {msgQ.isError ? (
-            <p className="text-ink-soft">Messages did not load.</p>
-          ) : messages.length ? (
-            <MessageRows messages={messages} event={ev} />
-          ) : (
-            <p className="text-ink-soft">No messages with this team yet.</p>
-          )}
-          {ev.stage !== "archived" && (
-            <Button className="mt-3" disabled={!!d.admin_view || !!ev.taken_down} onClick={() => setMessaging(true)}>
-              Message team
-            </Button>
-          )}
-        </Card>
+        <div id="messages" ref={openMessageThread}>
+          <Card title="Messages">
+            {msgQ.isError ? (
+              <p className="text-ink-soft">Messages did not load.</p>
+            ) : messages.length ? (
+              <MessageRows messages={messages} event={ev} />
+            ) : (
+              <p className="text-ink-soft">No messages with this team yet.</p>
+            )}
+            {ev.stage !== "archived" && (
+              <Button className="mt-3" disabled={!!d.admin_view || !!ev.taken_down} onClick={() => setMessaging(true)}>
+                Message team
+              </Button>
+            )}
+          </Card>
+        </div>
         {!team.kept && (
           <Card title="Joining">
             <Check checked={!!team.locked} disabled={!!lock} onChange={(on) => void setLocked(on)} hint="No more people can join by link, code, request or invite, and Fill teams skips it. You can still place people here.">

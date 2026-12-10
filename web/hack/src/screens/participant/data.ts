@@ -171,7 +171,7 @@ export function hero(d: HomeDetail, finding: OpenTeams | null, now = Date.now())
     return { title: me.team_removal_notice, ...(teamsOpen && !deadlinePassed ? { label: "Find a team", href: teamHref } : {}) };
   if (!team) {
     const invite = (finding?.pending || []).find((p) => p.kind === "invite");
-    if (invite) return { kind: "invite", title: "You have an invite from " + invite.team_name, note: deadline ? "Entries close " + deadline + "." : "", label: "Go to Team", href: teamHref };
+    if (invite) return { kind: "invite", title: invite.team_name ? "You have an invite from " + invite.team_name : "A team invited you to join", note: deadline ? "Entries close " + deadline + "." : "", label: "Go to Team", href: teamHref };
     if (teamsOpen && !deadlinePassed) {
       const n = Array.isArray(finding?.teams) ? finding!.teams!.length : 0;
       const open = n ? n + " team" + (n === 1 ? " is" : "s are") + " looking for members." : "";
@@ -186,16 +186,16 @@ export function hero(d: HomeDetail, finding: OpenTeams | null, now = Date.now())
     const n = team.pending_requests!;
     return {
       kind: "join_request",
-      title: n + (n === 1 ? " person" : " people") + " asked to join " + team.name,
+      title: n + (n === 1 ? " person" : " people") + " asked to join " + (team.name || "your team"),
       note: "Say yes or no on your Team page.",
       label: n === 1 ? "See request" : "See requests",
       href: teamHref + "&tab=members",
     };
   }
   const p = d.progress;
-  if (!p) return { title: teamDeadline ? "Keep building. Entries close " + teamDeadline : "You are on " + team.name + ". Keep building", label: "Go to your entry", href: entryHref };
+  if (!p) return { title: teamDeadline ? "Keep building. Entries close " + teamDeadline : team.name ? "You are on " + team.name + ". Keep building" : "Keep building", label: "Go to your entry", href: entryHref };
   if (p.status === "incomplete")
-    return { title: team.name + " is not complete", note: "Not complete. It will still be judged, marked incomplete.", label: "Go to your entry", href: entryHref };
+    return { title: (team.name || "Your entry") + " is not complete", note: "Not complete. It will still be judged, marked incomplete.", label: "Go to your entry", href: entryHref };
   if (p.next === "summary") {
     const words = (stepOf(p, "summary").missing || []).map(plain);
     return {
@@ -211,7 +211,7 @@ export function hero(d: HomeDetail, finding: OpenTeams | null, now = Date.now())
   if (teamsOpen && !team.past_deadline && p.status === "ready" && !p.submitted)
     return { title: "Submit your entry", note: "If you forget, what you've saved still counts.", label: "Go to your entry", href: entryHref };
   return {
-    title: (p.title || team.name) + " is ready",
+    title: (p.title || team.name || "Your entry") + " is ready",
     note: teamDeadline ? "Judges see it as it is at the deadline. You can still change it until " + teamDeadline + "." : "Judges see it as it is at the deadline.",
     label: "View your entry",
     href: entryHref,
@@ -257,7 +257,7 @@ export function entrySection(d: HomeDetail): EntrySection | null {
     evidence = stepOf(p, "evidence");
   const nowId = p.next ? "p." + p.next : "";
   const row = (id: string, step: { done?: boolean }, label: string, detail: string, action?: EntryRow["action"]): EntryRow => {
-    const done = item(id)?.state ? item(id)!.state === "done" : !!step.done;
+    const done = !!step.done;
     return { id, label, detail, done, current: !done && nowId === id, action };
   };
   const entryHref = href("participant", slug, "entry");
@@ -284,7 +284,7 @@ export function entrySection(d: HomeDetail): EntrySection | null {
           ? "Ready. Judges see your entry as it is at the deadline."
           : "Missing: " + (missing.length ? joinAnd(missing.map(plain)) : "the steps above") + ".";
   const rows = [
-    row("p.team", team, "Join or start a team", team.detail || "You're not on a team yet.", team.done ? undefined : { label: "Find a team", href: href("participant", slug, "team") }),
+    row("p.team", team, "Join or start a team", team.done ? team.detail || d.me?.team?.name || "You're on a team." : "You're not on a team yet.", team.done ? undefined : { label: "Find a team", href: href("participant", slug, "team") }),
     row("p.summary", summary, "Fill in the summary card", summarySub, !summary.done && team.done && open ? { label: "Edit", href: entryHref } : undefined),
     row(
       "p.evidence",

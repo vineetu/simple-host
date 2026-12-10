@@ -88,7 +88,7 @@ export function formatResetDate(iso?: string): string {
   return month ? parseInt(m[3], 10) + " " + month : String(iso);
 }
 export const monthlyBudgetLine = (resets?: string) => "The assistant has used this month's budget. It's back on " + formatResetDate(resets) + ".";
-export const dailyLimitLine = (dailyLimit?: number) => "You've asked " + dailyLimit + " questions today. The limit resets at midnight UTC.";
+export const dailyLimitLine = (dailyLimit?: number) => (dailyLimit == null ? "You've reached the daily question limit." : "You've asked " + dailyLimit + " questions today.") + " The limit resets at midnight UTC.";
 
 /** Status is GET E/assistant. */
 export type Status = { enabled?: boolean; remaining_today?: number; daily_limit?: number; budget_reached?: boolean; resets?: string };

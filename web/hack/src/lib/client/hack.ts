@@ -28,7 +28,7 @@ export type EventRow = {
 };
 
 /** A thing waiting on the person (an event row's and an event's needs_you). */
-export type Need = { id?: string; kind: string; text: string; section?: string; team?: string; count?: number; dismissable?: boolean };
+export type Need = { id?: string; kind: string; text: string; section?: string; team?: string; anchor?: string; count?: number; dismissable?: boolean };
 
 export const events = async (call: Call) => {
   const r = await call<EventRow[] | { events: EventRow[] }>("GET", "/v1/hack/events");

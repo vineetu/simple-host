@@ -387,33 +387,34 @@ for (const width of [390, 1280]) {
     await ayu.page.getByRole("button", { name: "Use another email" }).click();
     await expect(ayu.page.getByLabel("Email", { exact: true })).toBeFocused();
 
+    expect((await api(orga, "PUT", E + "/tracks", { tracks: [{ slug: "learning", name: "Learning" }] })).status).toBe(200);
     await ayu.page.goto(APP + `/e/${slug}/team?s=entry`);
     await skipTour(ayu.page);
     await expect(ayu.page.getByRole("heading", { name: "Entry", level: 1 })).toBeVisible();
     await ayu.page.getByLabel("Project name").fill("Rice Ledger");
+    await ayu.page.locator("#en-track").selectOption("learning");
     await ayu.page.getByLabel("Problem, in one line").fill("Co-ops lose track of who owes what.");
     await ayu.page.getByRole("button", { name: /^Save/ }).first().click();
     await expect(ayu.page.getByText("Saved").first()).toBeVisible();
+    await expect(ayu.page.getByText(/^Saved .+,/)).toBeVisible();
     await check(ayu.page, "entry", width);
     const card = { title: "Rice Ledger", tagline: "A ledger farmers keep by voice.", problem: "Co-ops lose track of who owes what.", audience: "Rice co-ops", tools: ["Claude"], maturity: "working" };
     expect((await api(ayu, "PUT", E + "/entry", card)).status).toBe(200);
+    await budi.page.goto(APP + `/e/${slug}/team?s=team&tab=settings`);
+    await expect(budi.page.getByText("Learning · 2 of 20 people")).toBeVisible();
+    await expect(budi.page.getByLabel("Track", { exact: true })).toHaveValue("learning");
     await ayu.page.reload();
     const submit = ayu.page.getByRole("button", { name: "Submit entry", exact: true });
     await expect(submit).toBeVisible();
     await check(ayu.page, "entry-never-submitted", width);
     await submit.click();
-    const confirmation = ayu.page.getByText(/^Submitted .+ by Ayu\.$/);
+    const confirmation = ayu.page.getByText(/^Submitted .+\. You can keep editing and submit again until the deadline\.$/);
     await expect(confirmation).toBeVisible();
     await check(ayu.page, "entry-submitted", width);
-    await ayu.page.getByLabel("Project name").fill("Rice Ledger 2");
-    await expect(ayu.page.getByText("You've made changes since you last submitted.")).toBeVisible();
-    await ayu.page.getByRole("button", { name: "Save changes" }).click();
-    await expect(ayu.page.getByText("Saved", { exact: true }).first()).toBeVisible();
-    await ayu.page.reload();
-    await expect(ayu.page.getByText("You've made changes since you last submitted.")).toBeVisible();
-    await check(ayu.page, "entry-changed", width);
     await ayu.page.getByLabel("Project name").fill("Rice Ledger final");
+    const resubmitted = ayu.page.waitForResponse((r) => r.url().endsWith("/entry/submit") && r.status() === 200);
     await ayu.page.getByRole("button", { name: "Submit again" }).click();
+    await resubmitted;
     await expect(confirmation).toBeVisible();
     expect((await api<{ entry: { title: string } }>(ayu, "GET", E + "/entry")).body.entry.title).toBe("Rice Ledger final");
 
@@ -428,8 +429,10 @@ for (const width of [390, 1280]) {
     await expect(orga.page.getByText("Entries are closed").first()).toBeVisible();
     expect((await api(ayu, "PUT", E + "/entry", { ...card, title: "Too late" })).status).toBeGreaterThanOrEqual(400);
     await ayu.page.reload();
+    await expect(ayu.page.getByLabel("Event status")).toContainText("Entries closed");
     await expect(ayu.page.getByText(/^Submitted /)).toBeVisible();
     await expect(ayu.page.getByRole("button", { name: "Submit again" })).toHaveCount(0);
+    await check(ayu.page, "entry-closed-submitted", width);
     await moveStage(orga, slug, "judging");
 
     // A judge accepts the judge link and scores both teams the same.
@@ -516,7 +519,10 @@ for (const width of [390, 1280]) {
     await ayu.page.getByRole("dialog").getByLabel("Message").fill("Can we keep the site after the event?");
     await ayu.page.getByRole("dialog").getByRole("button", { name: "Send" }).click();
     await expect(ayu.page.getByText("Sent to the organisers").first()).toBeVisible();
-    await expect.poll(async () => JSON.stringify((await api(orga, "GET", E + "/teams/lumbung/messages")).body)).toContain("keep the site");
+    await orga.page.goto(APP + `/e/${slug}/manage?s=overview`);
+    const notice = orga.page.getByRole("status").filter({ hasText: "Lumbung wrote to the organisers." });
+    await notice.getByRole("link", { name: "Open" }).click();
+    await expect(orga.page.getByText("Can we keep the site after the event?")).toBeInViewport();
 
     // The only organiser cannot delete their account.
     await orga.page.goto(APP + "/account");

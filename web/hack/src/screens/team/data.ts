@@ -15,7 +15,7 @@ export type MyTeam = {
   frozen?: boolean;
   looking_for?: string;
   members?: Member[];
-  track?: Track | null;
+  track?: string;
   pending_requests?: number;
   deadline?: string | null;
   site?: { url?: string } | null;

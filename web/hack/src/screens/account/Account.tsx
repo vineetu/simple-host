@@ -191,7 +191,7 @@ function DeleteAccount({ me }: { me: Me }) {
             }
           }}
         >
-          <Field id="acct-delete-input" label={`Type ${me.email} to confirm. This cannot be undone.`} error={err}>
+          <Field id="acct-delete-input" label={`Type ${me.email || "your email"} to confirm. This cannot be undone.`} error={err}>
             <Input id="acct-delete-input" type="email" autoComplete="off" autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} aria-describedby="acct-delete-input-msg" />
           </Field>
           <DialogActions>

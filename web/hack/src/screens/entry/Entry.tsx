@@ -159,16 +159,11 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
   const reread = () => qc.invalidateQueries({ queryKey: ["entry", slug] });
 
   /** save writes the changed lines; it answers the saved entry, or null when it did not save. */
-  const save = async (quiet = false): Promise<EntryData | null> => {
+  const save = async (): Promise<EntryData | null> => {
     setErrs({});
-    if (!dirty) {
-      if (!quiet) toast("Saved");
-      return data;
-    }
-    const sent = body;
+    if (!dirty) return data;
     try {
-      const r = (await api.entries.save(slug, sent)) as EntryData;
-      return r;
+      return await api.entries.save(slug, body) as EntryData;
     } catch (err) {
       if (signedOut(err)) return null;
       const code = codeOf(err);
@@ -177,7 +172,7 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
         await reread();
         return null;
       }
-      const fields = fieldOf(code, sent);
+      const fields = fieldOf(code, body);
       if (fields.length) setErrs(Object.fromEntries(fields.map((f) => [f, say(err)])));
       else toast(say(err), { bad: true });
       return null;
@@ -188,7 +183,7 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
     setBusy("save");
     const r = await save();
     setBusy("");
-    if (r && r !== data) {
+    if (r) {
       toast("Saved");
       put(r);
     }
@@ -197,8 +192,7 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
   const onSubmit = async () => {
     setBusy("submit");
     try {
-      const saved = await save(true);
-      if (!saved) return;
+      if (!await save()) return;
       const submitted = await api.entries.submit(slug) as EntryData;
       put(submitted);
       void qc.invalidateQueries({ queryKey: ["event", slug] });
@@ -410,10 +404,9 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
             <Button variant="primary" className="font-normal" disabled={!!busy} onClick={onSubmit}>
               {entry.submitted_at ? "Submit again" : "Submit entry"}
             </Button>
+            {entry.updated_at && <span className="text-sm font-normal text-ink-soft">Saved {dateTime(entry.updated_at, ev)}</span>}
             <p role="status" className="w-full text-sm font-normal text-ink-soft">
-              {!entry.submitted_at ? "You can keep editing and submit again until the deadline."
-                : dirty || entry.changed_since_submit ? "You've made changes since you last submitted."
-                : `Submitted ${dateTime(entry.submitted_at, ev)} by ${entry.submitted_by_name || "a teammate"}.`}
+              {entry.submitted_at && `Submitted ${dateTime(entry.submitted_at, ev)}. `}You can keep editing and submit again until the deadline.
             </p>
           </div>
         </div>

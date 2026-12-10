@@ -7,7 +7,7 @@ import { ucfirst } from "../team/words";
 
 export type Mode = "required" | "optional" | "off" | "one_of";
 export type Rules = { fields?: Record<string, Mode>; summary?: string; has_tracks?: boolean };
-export type Entry = EntryCard & { description?: string; updated_at?: string; submitted_at?: string; submitted_by_name?: string; changed_since_submit?: boolean; track?: { slug?: string; name?: string } | null };
+export type Entry = EntryCard & { description?: string; updated_at?: string; submitted_at?: string; track?: { slug?: string; name?: string } | null };
 /** GET/PUT E/entry: the card, the rules, what is missing and whether it still takes changes. */
 export type EntryData = {
   entry?: Entry;

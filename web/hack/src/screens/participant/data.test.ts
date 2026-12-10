@@ -42,7 +42,7 @@ describe("Your next step", () => {
 describe("Your entry", () => {
   it("says Ready, or what is missing", () => {
     const s = entrySection(d({ progress: progress({ next: "", status: "ready", steps: [{ id: "team", done: true }, { id: "summary", done: true, of: 6 }, { id: "evidence", done: true }] }) }))!;
-    expect(s.rows).toHaveLength(3);
+    expect(s.rows[0]).toMatchObject({ done: true, detail: "Lumbung" });
     expect(s.rows[1].detail).toBe("All 6 lines filled.");
     expect(s.status).toMatch(/^Ready/);
     expect(s.countdown?.left).toBe("left to make changes");

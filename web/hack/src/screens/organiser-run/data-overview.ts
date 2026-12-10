@@ -188,6 +188,7 @@ export function cueHeading(ev: { time_zone?: string }, step: Step | null | undef
       phrase = c.now ? "Judging closes now" : "Judging closed at " + at;
       break;
     default:
+      if (!c.title) return "";
       phrase = c.now ? c.title + " is now" : c.title + " was at " + at;
   }
   return phrase + ". " + label + "?";
