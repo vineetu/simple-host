@@ -1,5 +1,4 @@
-// The organiser's Ask panel (off unless the server enables it). POST streams (SSE),
-// so the screen reads it with fetch directly; this is the status read.
+// The event Ask panel uses GET for status and POST for the streamed answer.
 import type { Call } from "@kit/api/call";
 import { E, type Untyped } from "./_e";
 export const status = (call: Call, slug: string) => call<{ enabled?: boolean; remaining_today?: number } & Untyped>("GET", E(slug, "assistant"));

@@ -12,6 +12,9 @@ import (
 // entries' facts: a team's entry, every entry's status, the teams judges
 // score, and every card.
 func init() {
+	core.EntryRules.Provide("entries", func(ctx context.Context, _ *app.App, q db.Q, eventID string) (map[string]string, error) {
+		return rulesOf(ctx, q, eventID)
+	})
 	core.EntryOf.Provide("entries", func(ctx context.Context, a *app.App, q db.Q, teamID string) (core.Entry, error) {
 		t, err := core.TeamByID(ctx, q, teamID)
 		if err != nil {

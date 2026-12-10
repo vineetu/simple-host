@@ -26,7 +26,7 @@ import { inApp } from "./nav";
 import { Failed, Loading } from "./states";
 
 // The organiser's Ask panel sits beside every organiser screen, mounted once here (so it stays open across screens).
-const Assistant = lazy(() => import("@/screens/organiser-run/Assistant").then((m) => ({ default: m.Assistant })));
+const Assistant = lazy(() => import("@/shared/assistant/Assistant").then((m) => ({ default: m.Assistant })));
 
 const ABILITY: Record<Role, string> = { organiser: "manage", judge: "judge", participant: "take_part" };
 
@@ -137,9 +137,9 @@ function EventScreen({ match }: { match: Match }) {
   return (
     <HackShell title={def.tabTitle ? def.tabTitle(new URLSearchParams(search), d.event) : def.title} where={{ screen: match.id, event: view, section: match.section, params: new URLSearchParams(search) }}>
       {locked ? <Locked d={d} /> : <Body id={match.id} match={match} />}
-      {match.role === "organiser" && (
+      {!locked && !d.admin_view && (
         <Suspense fallback={null}>
-          <Assistant slug={d.event.slug} screen={match.id} />
+          <Assistant detail={view} screen={match.id} />
         </Suspense>
       )}
     </HackShell>

@@ -65,7 +65,7 @@ var gates = []gate{
 	{"DELETE", "E/announcements/x", "O", ""}, {"POST", "E/team-messages", "O", ""}, {"GET", "E/teams/{team}/messages", "O", ""},
 	{"GET", "E/reminders", "O", ""}, {"PUT", "E/reminders", "O", ""},
 	// the Ask helper (decision 4)
-	{"GET", "E/assistant", "O", ""}, {"POST", "E/assistant", "O", ""},
+	{"GET", "E/assistant", "OJP", ""}, {"POST", "E/assistant", "OJP", ""},
 }
 
 // toolGates are the same rules for the AI app's tools (signed out has no

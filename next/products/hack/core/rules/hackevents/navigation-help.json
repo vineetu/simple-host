@@ -598,7 +598,7 @@
       "target": "o.signup",
       "label": "Question",
       "sources": [
-        "screens/organiser-run/Assistant.tsx"
+        "screens/organiser-setup/settings-signup.tsx"
       ],
       "explains": "Ask Required or optional registration questions; required answers must be supplied to register.",
       "when": "Collect details from new sign-ups.",
@@ -2591,7 +2591,7 @@
       "target": "o.notifications",
       "label": "URL",
       "sources": [
-        "screens/organiser-run/Assistant.tsx"
+        "screens/organiser-setup/settings-notifications.tsx"
       ],
       "explains": "The webhook receiver address.",
       "limits": [
@@ -2776,6 +2776,66 @@
         "screens/organiser-setup/eventpage-look.tsx"
       ],
       "explains": "Off by default. From Judging, participants see other teams' entries in Submissions; on, visitors do too."
+    },
+    {
+      "id": "p.entry",
+      "target": "p.entry",
+      "label": "Entry",
+      "sources": [
+        "screens/entry/Entry.tsx"
+      ],
+      "explains": "Open Entry, fill the required items and choose Save changes. Once the entry is complete, choose Submit entry. You can edit and use Submit again until your team’s deadline. Starting judging closes entries, including extensions. The entry shows when you last submitted. A track is needed only if the event offers tracks.",
+      "when": "To submit or check what is missing."
+    },
+    {
+      "id": "p.team",
+      "target": "p.team",
+      "label": "Team",
+      "sources": [
+        "screens/team/Team.tsx"
+      ],
+      "explains": "Open Team to find your teammates or join or start a team.",
+      "when": "To get a team before working on its entry."
+    },
+    {
+      "id": "p.schedule",
+      "target": "p.schedule",
+      "label": "Schedule",
+      "sources": [
+        "screens/participant/Schedule.tsx"
+      ],
+      "explains": "Open Schedule for the event dates and times. Check Entry for your own team’s deadline.",
+      "when": "To see when something happens."
+    },
+    {
+      "id": "j.home",
+      "target": "j.home",
+      "label": "Overview",
+      "sources": [
+        "screens/judge/Home.tsx"
+      ],
+      "explains": "Overview shows your judging progress and the planned closing time. Scoring closes when the organiser finishes judging. Choose Score next to open your next team.",
+      "when": "To see how much judging remains."
+    },
+    {
+      "id": "j.queue",
+      "target": "j.queue",
+      "label": "My teams",
+      "sources": [
+        "screens/judge/Scoring.tsx"
+      ],
+      "explains": "Open My teams and choose a team. Review its entry, choose points for each rubric criterion, then choose Save & next. On the last team choose Save & finish.",
+      "when": "To score an assigned team."
+    },
+    {
+      "id": "j.rubric",
+      "target": "j.rubric",
+      "label": "Rubric & brief",
+      "sources": [
+        "screens/judge/Rubric.tsx"
+      ],
+      "explains": "Open Rubric & brief for the criteria and what each one means.",
+      "when": "To check what to look for before scoring."
     }
   ]
 }

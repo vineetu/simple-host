@@ -12,7 +12,7 @@ import (
 	"simplehost/products/hack/core"
 )
 
-// The caps: an organiser's questions per UTC day, and every event's spend
+// The caps: a person's questions per UTC day, and all events’ combined spend
 // per calendar month. A question reserves its worst cost first (a prompt of
 // its size, the longest answer), and the reservation is settled to what
 // the provider reports once the answer is in, or handed back when the
@@ -20,6 +20,7 @@ import (
 // the month's spend never race.
 
 const (
+	memberDaily    = 10         // participants and judges
 	maxTokens      = 800        // the longest answer
 	typicalPrompt  = 64 << 10   // bytes: the reservation Status keeps room for
 	lockKey        = 7394202601 // pg_advisory_xact_lock
@@ -61,10 +62,19 @@ func spent(ctx context.Context, q db.Q, m time.Time) (int64, error) {
 	return n, err
 }
 
-// status is GET E/assistant's answer for an organiser, the assistant on.
-func status(ctx context.Context, a *app.App, person string) (map[string]any, error) {
+// Event members share the configured budget. Participants and judges can ask
+// up to ten questions per day, or fewer when the configured limit is lower.
+func dailyLimit(x core.Access) int {
+	daily := core.Conf().Assistant.Daily
+	if x.Organiser() {
+		return daily
+	}
+	return min(memberDaily, daily)
+}
+
+func status(ctx context.Context, a *app.App, x core.Access) (map[string]any, error) {
 	now := core.Now()
-	used, err := usedToday(ctx, a.DB, person, day(now))
+	used, err := usedToday(ctx, a.DB, x.PersonID, day(now))
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +82,7 @@ func status(ctx context.Context, a *app.App, person string) (map[string]any, err
 	if err != nil {
 		return nil, err
 	}
-	daily := core.Conf().Assistant.Daily
+	daily := dailyLimit(x)
 	reached := budget()-s < cost(typicalPrompt/bytesPerToken, maxTokens)
 	out := map[string]any{"enabled": true, "daily_limit": daily, "used_today": used, "remaining_today": max(daily-used, 0), "budget_reached": reached}
 	if reached {
@@ -104,13 +114,13 @@ func locked(ctx context.Context, a *app.App, fn func(*sql.Tx) error) error {
 
 // reserve counts one question of person today and reserves its worst cost
 // in this month's spend, or refuses at either cap.
-func reserve(ctx context.Context, a *app.App, person string, now time.Time, micro int64) error {
+func reserve(ctx context.Context, a *app.App, x core.Access, now time.Time, micro int64) error {
 	return locked(ctx, a, func(tx *sql.Tx) error {
-		used, err := usedToday(ctx, tx, person, day(now))
+		used, err := usedToday(ctx, tx, x.PersonID, day(now))
 		if err != nil {
 			return err
 		}
-		if daily := core.Conf().Assistant.Daily; used >= daily {
+		if daily := dailyLimit(x); used >= daily {
 			return &refusal{Code: "daily_limit", Message: fmt.Sprintf("You've asked %d questions today. The limit resets at midnight UTC.", daily)}
 		}
 		s, err := spent(ctx, tx, month(now))
@@ -124,7 +134,7 @@ func reserve(ctx context.Context, a *app.App, person string, now time.Time, micr
 		}
 		_, err = tx.ExecContext(ctx, `INSERT INTO hack_assistant_use (person_id, day, questions, cost_micro) VALUES ($1, $2, 1, $3)
 			ON CONFLICT (person_id, day) DO UPDATE SET questions = hack_assistant_use.questions + 1,
-			cost_micro = hack_assistant_use.cost_micro + EXCLUDED.cost_micro`, person, day(now), micro)
+			cost_micro = hack_assistant_use.cost_micro + EXCLUDED.cost_micro`, x.PersonID, day(now), micro)
 		return err
 	})
 }

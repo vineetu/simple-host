@@ -60,6 +60,7 @@ const page = (entry: unknown, o: Record<string, unknown> = {}) => api({ ["GET " 
 const closed = (data: EntryData) => page({ ...data, editable: false }, { ["GET " + E]: on({ ...LUMBUNG, frozen: true }, "judging") });
 
 export const entries: Entry[] = [
+  { id: "participant-entry.ask", title: "Ask about your entry", url, api: page(draft, { [E + "/assistant"]: { enabled: true } }), steps: [{ click: "[data-tour='assistant']" }] },
   { id: "participant-entry.submitted", title: "Entry: submitted", url, api: page(submitted) },
   { id: "participant-entry.loading", title: "Entry: loading", url, api: page("pending") },
   { id: "participant-entry.no-team", title: "Entry: no team yet", url, api: page(refuse(409, "no_team", "Join or start a team first."), { ["GET " + E]: on(null) }) },

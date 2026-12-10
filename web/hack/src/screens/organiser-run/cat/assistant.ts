@@ -1,8 +1,9 @@
 // The Ask panel's states (atlas organiser-overview "Ask: …"), shown over People.
-// The question goes out through transport.send, which these entries replace
+// The question goes out through assistantStream.send, which these entries replace
 // with a fake stream (before() runs ahead of the screen).
+import { assistantStream } from "@/lib/call";
 import type { Entry } from "@kit/catalogue/harness";
-import { sse, transport } from "../data-assistant";
+import { sse } from "@/shared/assistant/data-assistant";
 import { E, orgApi, url } from "./fx";
 
 const u = url("people");
@@ -39,7 +40,7 @@ export const entries: Entry[] = [
     api: on({}),
     before: () => {
       clear();
-      transport.send = async () => sse([{ delta: "Close entries in **Home** with Close entries now. " }, { delta: "Teams with their own extension keep it. See [Entries](/e/green-campus/manage?s=entries)." }], true);
+      assistantStream.send = async () => sse([{ delta: "Close entries in **Home** with Close entries now. " }, { delta: "Teams with their own extension keep it. See [Entries](/e/green-campus/manage?s=entries)." }], true);
     },
     steps: [{ click: "[data-tour='assistant']" }, { click: "text=What happens when I close entries?" }],
   },
@@ -50,7 +51,7 @@ export const entries: Entry[] = [
     api: on({ remaining_today: 4 }),
     before: () => {
       clear();
-      transport.send = async () =>
+      assistantStream.send = async () =>
         sse([{ delta: "Both links are on **Home**, under Share your event:\n\n- the join link for participants\n- the judge link for judges\n\nMake new ones in [Settings → Links](/e/green-campus/manage?s=settings&tab=links)." }, { done: true, remaining_today: 3 }]);
     },
     steps: [{ click: "[data-tour='assistant']" }, { click: "text=Where do I find the join and judge links?" }],
@@ -70,7 +71,7 @@ export const entries: Entry[] = [
     api: on({}),
     before: () => {
       clear();
-      transport.send = async () => sse([{ error: true, message: "The assistant couldn't answer. Try again." }]);
+      assistantStream.send = async () => sse([{ error: true, message: "The assistant couldn't answer. Try again." }]);
     },
     steps: [{ click: "[data-tour='assistant']" }, { click: "text=What happens when I close entries?" }],
   },

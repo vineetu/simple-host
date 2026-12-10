@@ -251,5 +251,5 @@ func (s state) fact() core.Entry {
 	tools, _ := json.Marshal(e.Tools)
 	return core.Entry{TeamID: s.Team.ID, Title: e.Title, OneLine: e.Tagline, Track: s.Team.Track,
 		Fields:   map[string]string{"problem": e.Problem, "tagline": e.Tagline, "audience": e.Audience, "tools": string(tools), "maturity": e.Maturity, "description": e.Description},
-		Evidence: ev, HasScreenshot: e.HasScreenshot, Submitted: e.SubmittedAt.Valid, Status: s.Status, Missing: s.Check.Missing, Rules: s.rules, Excluded: s.Excluded}
+		Evidence: ev, HasScreenshot: e.HasScreenshot, Complete: s.Check.Complete, SubmittedAt: e.SubmittedAt, Status: s.Status, Missing: s.Check.Missing, Rules: s.rules, Excluded: s.Excluded}
 }

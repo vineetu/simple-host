@@ -32,8 +32,8 @@ for r in data['roles']:
     for n in r['nav']:
         assert n['target_id'] in ids, n
         assert any(s['role'] == r['id'] and s['section'] == n['id'] for s in screens.values()), n
-# The explanation layer (navigation-help.json) is what the organiser's
-# assistant says about each setting. Every label it names, and every option
+# The explanation layer (navigation-help.json) is what the event
+# assistant says about each screen or setting. Every label it names, and every option
 # label, is text the app shows: each record cites the app files (under
 # web/hack/src) that carry it, and the check fails when a label leaves them.
 import re
@@ -56,8 +56,8 @@ def help_errors(help_map, navigation):
             errors.append(f'help record {rid!r}: add a unique non-empty id')
         seen.add(rid)
         target = targets.get(r.get('target'))
-        if not target or target['role'] != 'organiser' or '{' in target['href_pattern'].replace('{slug}', ''):
-            errors.append(f'help record {rid}: target must be an existing organiser list/setting target (only shared {{slug}} is allowed)')
+        if not target or target['role'] not in ('organiser', 'participant', 'judge') or '{' in target['href_pattern'].replace('{slug}', ''):
+            errors.append(f'help record {rid}: target must be an existing event role target (only shared {{slug}} is allowed)')
         if ('options' in r or r.get('target') not in targets_used) and not r.get('when', '').strip():
             errors.append(f'help record {rid}: options and first record for a target require non-empty when')
         targets_used.add(r.get('target'))

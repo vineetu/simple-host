@@ -210,7 +210,7 @@ func (h *handler) participantView(ctx context.Context, x core.Access, out map[st
 			"site": map[string]any{"exists": site.Exists && site.LiveVersion > 0, "url": core.TeamSiteURL(a, ev.Slug, t.Slug),
 				"taken_down": site.TakenDown, "reason": site.Reason}}
 		progress["deadline"], progress["deadline_is_extension"] = stamp(t.Deadline(ev)), t.OwnDeadline.Valid
-		progress["title"], progress["status"], progress["submitted"] = e.Title, e.Status, e.Submitted
+		progress["title"], progress["status"], progress["submitted"] = e.Title, e.Status, e.SubmittedAt.Valid
 	}
 	cl := participantList(ev, onTeam, e)
 	resolve(&cl, a, ev.Slug)

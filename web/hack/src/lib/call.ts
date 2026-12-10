@@ -86,3 +86,10 @@ export const fetchBytes: Bytes = async (path) => {
   if (!res.ok) throw refusal(res.status, (await res.json().catch(() => ({}))) as Record<string, unknown>);
   return res.blob();
 };
+
+/** assistantStream.send posts a question list (POST E/assistant, on the session cookie). The catalogue replaces send with a fake stream. */
+export const assistantStream = {
+  send(path: string, body: unknown, signal: AbortSignal): Promise<Response> {
+    return fetch(path, { method: "POST", credentials: "same-origin", headers: headers("application/json"), body: JSON.stringify(body), signal });
+  },
+};

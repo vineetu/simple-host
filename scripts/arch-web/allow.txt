@@ -2,7 +2,6 @@
 # "rule | key | count | reason". A count may only go down. Never add a line without a reason
 # and the owner's rule that permits it (ARCHITECTURE.md, "When a change does not fit").
 
-areas | web/hack/src/app/Screen.tsx -> hack/organiser-run | 1 | the event frame opens the Ask assistant from organiser-run; the panel belongs in src/shared/
 areas | web/hack/src/screens/entry/Entry.tsx -> hack/team | 2 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
 areas | web/hack/src/screens/entry/Entry.tsx -> hack/website | 1 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
 areas | web/hack/src/screens/entry/catalogue.ts -> hack/team | 1 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
@@ -12,7 +11,6 @@ areas | web/hack/src/screens/website/Website.tsx -> hack/entry | 1 | team's data
 areas | web/hack/src/screens/website/Website.tsx -> hack/team | 2 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
 areas | web/hack/src/screens/website/catalogue.ts -> hack/team | 1 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
 areas | web/hack/src/screens/website/data.ts -> hack/team | 1 | team's data and words helpers are shared by entry and website through the team folder; move them to src/shared/
-fetch | web/hack/src/screens/organiser-run/data-assistant.ts | 1 | the assistant streams (SSE); the client needs a streaming call, then this goes
 fetch | web/host/src/screens/admin/Growth.tsx | 1 | loads the world map picture, not the API
 fetch | web/host/src/screens/upload/data.ts | 1 | the upload page runs signed out with a link token; belongs in src/lib/api.ts as a token call
 screens | web/host/src/screens/admin | 1 | Host areas were built before the catalogue-per-area rule; their states are in src/catalogue/*.ts

@@ -5,10 +5,10 @@ import (
 	"testing"
 )
 
-// Stable organiser links all contain the shared event address {slug}.
+// Stable event links all contain the shared event address {slug}.
 // Detail placeholders, such as {team}, need a selected object and are forbidden.
 func stableHelpTarget(target NavigationTarget) bool {
-	return target.Role == "organiser" && !strings.Contains(strings.ReplaceAll(target.HrefPattern, "{slug}", ""), "{")
+	return (target.Role == "organiser" || target.Role == "participant" || target.Role == "judge") && !strings.Contains(strings.ReplaceAll(target.HrefPattern, "{slug}", ""), "{")
 }
 
 func TestNavigationHelp(t *testing.T) {
@@ -32,7 +32,7 @@ func TestNavigationHelp(t *testing.T) {
 		}
 		target, ok := targets[record.Target]
 		if !ok || !stableHelpTarget(target) {
-			t.Errorf("help record %s: choose an existing organiser target without detail placeholders: %s", record.ID, record.Target)
+			t.Errorf("help record %s: choose an stable event target without detail placeholders: %s", record.ID, record.Target)
 		}
 		if (record.Options != nil || !used[record.Target]) && strings.TrimSpace(record.When) == "" {
 			t.Errorf("help record %s: options and first record for a target require non-empty when", record.ID)
@@ -60,7 +60,7 @@ func TestNavigationHelp(t *testing.T) {
 			}
 		}
 	}
-	// The whole layer goes into every assistant prompt: keep it compact
+	// Keep the navigation help compact
 	// (the whole-prompt guard is in products/hack/assistant's tests).
 	if rendered >= 56_000 {
 		t.Errorf("rendered help is %d bytes; tighten wording to < 56 KB, or select records per question", rendered)

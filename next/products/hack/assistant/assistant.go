@@ -1,11 +1,5 @@
-// Package assistant is the organiser's Ask helper (HK3 SPEC b1 assistant,
-// kept by decision 4): an organiser asks about their event's screens and
-// settings and gets a short answer, streamed, from the one OpenAI-compatible
-// endpoint the program is configured with (core.Conf().Assistant, through
-// a.Streaming). GET E/assistant is its status; POST asks. Each organiser has
-// a daily number of questions and every event together a monthly budget
-// (use.go). It is off unless the endpoint and model are set. It has no tool:
-// it stays on the website.
+// Package assistant answers event members’ questions through the configured
+// streaming endpoint. GET reports availability and POST asks a question.
 package assistant
 
 import (
@@ -33,7 +27,7 @@ var Schema string
 // Mount mounts the status and the question.
 func Mount(a *app.App, r *core.Router) {
 	r.Handle("assistant", "GET /v1/hack/events/{slug}/assistant", func(w http.ResponseWriter, req *http.Request) error {
-		x, err := organiser(a, req)
+		x, err := caller(a, req)
 		if err != nil {
 			return err
 		}
@@ -41,7 +35,7 @@ func Mount(a *app.App, r *core.Router) {
 			web.JSON(w, http.StatusOK, map[string]any{"enabled": false})
 			return nil
 		}
-		s, err := status(req.Context(), a, x.PersonID)
+		s, err := status(req.Context(), a, x)
 		if err != nil {
 			return err
 		}
@@ -59,14 +53,12 @@ func on() bool {
 }
 
 var (
-	errOff     = web.Refuse(http.StatusNotFound, "assistant_off", "The Ask helper is not set up on this server. Use the next step on Overview instead.")
+	errOff     = web.Refuse(http.StatusNotFound, "assistant_off", "The Ask helper is not set up on this server.")
 	errBadBody = web.Refuse(http.StatusBadRequest, "bad_json", `Send {"messages": [{"role": "user", "content": "your question"}]}.`)
 )
 
-// organiser is the caller, who must organise the event, which must not be
-// taken down.
-func organiser(a *app.App, r *http.Request) (core.Access, error) {
-	x, err := core.Caller(a, r, r.PathValue("slug"), false, core.Organiser)
+func caller(a *app.App, r *http.Request) (core.Access, error) {
+	x, err := core.Caller(a, r, r.PathValue("slug"), false, core.Organiser, core.Participant, core.Judge)
 	if err != nil {
 		return x, err
 	}
@@ -85,7 +77,7 @@ type question struct {
 }
 
 func ask(a *app.App, w http.ResponseWriter, r *http.Request) error {
-	x, err := organiser(a, r)
+	x, err := caller(a, r)
 	if err != nil {
 		return err
 	}
@@ -107,7 +99,7 @@ func ask(a *app.App, w http.ResponseWriter, r *http.Request) error {
 	}
 	ctx := r.Context()
 	now := core.Now()
-	system, err := prompt(ctx, a, asking{Event: x.Event, Person: x.PersonID, Screen: in.Screen, Tab: in.Tab}, now)
+	system, err := prompt(ctx, a, x, in.Screen, in.Tab, now)
 	if err != nil {
 		return err
 	}
@@ -116,7 +108,7 @@ func ask(a *app.App, w http.ResponseWriter, r *http.Request) error {
 		size += len(m.Content)
 	}
 	reserved := cost(size/bytesPerToken, maxTokens)
-	if err := reserve(ctx, a, x.PersonID, now, reserved); err != nil {
+	if err := reserve(ctx, a, x, now, reserved); err != nil {
 		var ref *refusal
 		if errors.As(err, &ref) {
 			return answerRefusal(w, ref)
@@ -134,7 +126,7 @@ func ask(a *app.App, w http.ResponseWriter, r *http.Request) error {
 	after, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer cancel()
 	if streamErr != nil {
-		if ctx.Err() == nil { // not the organiser going away
+		if ctx.Err() == nil { // the caller is still connected
 			log.Printf("hack: assistant provider: %v", streamErr)
 			if text.Len() == 0 {
 				if err := refund(after, a, x.PersonID, now, reserved); err != nil {
@@ -159,12 +151,12 @@ func ask(a *app.App, w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		log.Printf("hack: assistant used today: %v", err)
 	}
-	s.send(map[string]any{"done": true, "remaining_today": max(c.Daily-n, 0)})
+	s.send(map[string]any{"done": true, "remaining_today": max(dailyLimit(x)-n, 0)})
 	return nil
 }
 
 // check is the conversation's shape: 1 to 20 turns, the last the
-// organiser's; each of theirs 1 to 2000 characters after trimming, the
+// user's; each of theirs 1 to 2000 characters after trimming, the
 // assistant's cut to 2000; 12000 in all.
 func check(ms []message) *refusal {
 	bad := func(m string) *refusal { return &refusal{Code: "bad_request", Message: m} }
@@ -172,7 +164,7 @@ func check(ms []message) *refusal {
 		return bad("Send 1 to 20 messages.")
 	}
 	if ms[len(ms)-1].Role != "user" {
-		return bad(`Make the last message the organiser's, with role "user".`)
+		return bad(`Send your question last, with role "user".`)
 	}
 	total := 0
 	for i := range ms {

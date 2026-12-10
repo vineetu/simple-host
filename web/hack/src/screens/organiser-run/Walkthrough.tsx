@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Walkthrough, markSeenHere, seenHere, type WalkStep } from "@kit/walkthrough/walkthrough";
 import { useMe } from "@/app/data";
-import { useAssistantStatus } from "./Assistant";
+import { useAssistantStatus } from "@/shared/assistant/Assistant";
 
 const rail = (section: string) => `aside a[href*="s=${section}"]`;
 /** The phone's More button (every rail link is in its sheet). */

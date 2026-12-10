@@ -100,7 +100,8 @@ type (
 		Fields                map[string]string // the card's fields by name
 		Evidence              map[string]string // video, code, ... by name: its link
 		HasScreenshot         bool
-		Submitted             bool
+		Complete              bool
+		SubmittedAt           sql.NullTime
 		Status                string
 		Missing               []string          // required items not there
 		Rules                 map[string]string // the event's entry rules: each item required, optional, one_of or off
@@ -195,6 +196,7 @@ var (
 	TeamSiteState = newFact[string, SiteState]("team site state", "sites") // team id
 
 	// entries
+	EntryRules    = newFact[string, map[string]string]("entry rules", "entries")    // event id
 	EntryOf       = newFact[string, Entry]("entry of team", "entries")              // team id
 	EntryStatuses = newFact[string, map[string]string]("entry statuses", "entries") // event id: team id -> status
 	Judgeable     = newFact[string, []string]("judgeable teams", "entries")         // past their deadline (or Judging on) and not excluded
