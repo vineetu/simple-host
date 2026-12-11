@@ -28,7 +28,7 @@ export type EventDetail = {
     team?: { slug: string; name?: string; frozen?: boolean } | null;
   } & Untyped;
   needs_you?: Need[];
-  organiser?: { counts?: { on_no_team?: number } } & Untyped;
+  organiser?: { counts?: { participants?: number; teams?: number; judges?: number; on_no_team?: number; waiting?: number; emailable_participants?: number } } & Untyped;
   admin_view?: boolean;
 } & Untyped;
 

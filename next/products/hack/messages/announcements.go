@@ -10,6 +10,7 @@ import (
 	"context"
 	"database/sql"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -153,7 +154,7 @@ func (h *handler) post(w http.ResponseWriter, r *http.Request) error {
 	}
 	ctx := r.Context()
 	var made announcement
-	queued, copied := 0, false
+	var queued []string
 	err = core.InTx(ctx, h.a, func(tx *sql.Tx) error {
 		if in.Pinned {
 			if _, err := tx.ExecContext(ctx, `UPDATE hack_announcements SET pinned = false WHERE event_id = $1 AND pinned`, x.Event.ID); err != nil {
@@ -171,7 +172,6 @@ func (h *handler) post(w http.ResponseWriter, r *http.Request) error {
 		}
 		for _, p := range people {
 			if p == x.PersonID {
-				copied = in.Email
 				continue
 			}
 			if err := core.Notify(ctx, tx, x.Event.ID, p, "announcement", "New announcement: "+in.Title); err != nil {
@@ -182,12 +182,6 @@ func (h *handler) post(w http.ResponseWriter, r *http.Request) error {
 			if queued, err = queue(ctx, h.a, tx, x.Event, people, announcementMail(h.a, x.Event, id, in.Title, in.Body)); err != nil {
 				return err
 			}
-			if copied {
-				copied, err = core.EmailUpdates.Get(ctx, h.a, tx, x.PersonID)
-				if err != nil {
-					return err
-				}
-			}
 		}
 		made, err = one(ctx, tx, x.Event.ID, id)
 		return err
@@ -195,7 +189,7 @@ func (h *handler) post(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	web.JSON(w, http.StatusCreated, map[string]any{"announcement": made.view(), "emails_queued": queued, "organiser_copied": copied})
+	web.JSON(w, http.StatusCreated, map[string]any{"announcement": made.view(), "emails_queued": len(queued), "organiser_copied": slices.Contains(queued, x.PersonID)})
 	return nil
 }
 

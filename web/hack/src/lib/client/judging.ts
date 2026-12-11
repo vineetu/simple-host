@@ -16,7 +16,32 @@ export const conflicts = (call: Call, slug: string, mine = false) => call<Untype
 export const declareConflict = (call: Call, slug: string, body: Untyped) => call<Untyped>("POST", E(slug, "conflicts"), body);
 export const removeConflict = (call: Call, slug: string, team: string) => call<Untyped>("DELETE", E(slug, "conflicts", seg(team)));
 export const removeFormerJudge = (call: Call, slug: string, user: string) => call<Untyped>("DELETE", E(slug, "judging", "former-judges", seg(user)));
-export const queue = (call: Call, slug: string) => call<Untyped>("GET", E(slug, "judge", "queue"));
+export type QueueRow = {
+  team_id: string;
+  team: { id: string; slug: string; name: string };
+  title: string;
+  one_line: string;
+  track: string;
+  fields: { problem?: string; tagline?: string; audience?: string; tools?: string; maturity?: "working" | "partial" | "concept" | ""; description?: string };
+  evidence: { video_url?: string; code_url?: string; site?: string };
+  has_screenshot: boolean;
+  incomplete: boolean;
+  done: boolean;
+  site_url: string;
+  site_exists: boolean;
+};
+export type JudgeQueue = {
+  queue: QueueRow[];
+  candidates: { team_id: string; team_name: string; conflicted: boolean }[];
+  scores: { team_id: string; scores: { criterion_id: string; points: number }[]; comment: string; complete: boolean }[];
+  conflicts: { judge_id: string; judge_name: string; team_id: string; team_slug: string; team_name: string; declared_by: string; had_score: boolean }[];
+  assignment_mode: "every" | "assigned";
+  scoring_open: boolean;
+  scored: number;
+  left: number;
+};
+
+export const queue = (call: Call, slug: string) => call<JudgeQueue>("GET", E(slug, "judge", "queue"));
 export const scores = (call: Call, slug: string, team: string) => call<Untyped>("GET", E(slug, "judge", "scores", seg(team)));
 export const score = (call: Call, slug: string, team: string, body: Untyped) => call<Untyped>("PUT", E(slug, "judge", "scores", seg(team)), body);
 

@@ -1990,7 +1990,7 @@
         "Editing it later never sends another email.",
         "Saving changes doesn't email anyone again.",
         "It disappears from your page and from everyone's app. Emails already sent stay sent.",
-        "When nobody has an email address yet, the disabled email option says: No participant has an email address yet.",
+        "When nobody has an email address yet, the disabled email option says: Nobody has an email address yet.",
         "If you asked to email and no emails were queued, it says: Posted. Nobody had an email address on file, so no email was sent.",
         "If you asked to email and emails were queued, the screen says Posted and emailed to the queued number of people, adding (including a copy to you) when you were copied.",
         "Add link beside Message opens Label and Address; bare hosts get https://. A Zoom, Google Meet, Microsoft Teams or YouTube address on its own line becomes a call or video card. Only http/https links; bold, bullets and line breaks are supported.",
@@ -2159,7 +2159,7 @@
     {
       "id": "ties",
       "target": "o.ties",
-      "label": "Some teams tie. They share the place unless you give each one its own place:",
+      "label": "You can give them separate places below.",
       "sources": [
         "screens/organiser-run/Moves.tsx"
       ],
@@ -2664,7 +2664,7 @@
     {
       "id": "announcement.email",
       "target": "o.announcements",
-      "label": "Email ${emailableCount} participants",
+      "label": "Email ${emailableCount} people",
       "sources": [
         "screens/organiser-run/Announcements.tsx"
       ],

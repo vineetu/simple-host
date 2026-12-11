@@ -193,13 +193,13 @@ function NewAnnouncement({ slug, emailable, onPosted }: { slug: string; emailabl
         New announcement
       </h2>
       <Composer slug={slug} draft={draft} set={setDraft} errors={errors} counter />
-      <Check checked={email} onChange={setEmail} disabled={!emailable} hint={emailable ? "Editing it later never sends another email." : "No participant has an email address yet."}>
-        Email {emailable} participants
+      <Check checked={email} onChange={setEmail} disabled={!emailable} hint={emailable ? "Editing it later never sends another email." : "Nobody has an email address yet."}>
+        Email {emailable} people
       </Check>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <span className="text-sm text-ink-soft">Shows on your page and in the app straight away.</span>
         <Button type="submit" variant="primary" disabled={busy}>
-          {email ? `Post and email ${emailable} participants` : "Post"}
+          {email ? `Post and email ${emailable} people` : "Post"}
         </Button>
       </div>
     </form>
@@ -306,7 +306,7 @@ export default function Announcements({ match }: ScreenProps) {
   const admin = !!d?.admin_view;
   const ended = ev?.stage === "archived";
   const readOnly = admin || ended || !!ev?.taken_down;
-  const emailable = (d?.organiser?.counts as Record<string, number> | undefined)?.emailable_participants || 0;
+  const emailable = d?.organiser?.counts?.emailable_participants ?? 0;
   const q = useQuery({ queryKey: ["announcements", slug], queryFn: async () => ((await api.messages.announcements(slug)) as { announcements?: Announcement[] }).announcements || [] });
   const [editing, setEditing] = useState<Announcement | null>(null);
   const [deleting, setDeleting] = useState<Announcement | null>(null);

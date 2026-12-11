@@ -1,27 +1,12 @@
 // The judge's screens' plain logic and the payloads they read (the old
 // _judge-util.js, judge-home/queue/scoring/rubric.js decisions, same words).
 import type { EventDetail } from "@/lib/client";
-import type { EntryCard } from "@/lib/client";
+import type { JudgeQueue as Queue, QueueRow } from "@/lib/client/judging";
+export type { JudgeQueue as Queue, QueueRow } from "@/lib/client/judging";
 import { safeHref } from "@/lib/labels";
 
 // ---- Payloads (GET E/judge/queue, E/rubric, E/conflicts, E/judge/scores/{t}, E/checklist) ----
 
-export type QueueRow = EntryCard & {
-  team_id: string;
-  team: { id?: string; slug: string; name: string };
-  description?: string;
-  done?: boolean;
-  incomplete?: boolean;
-  updated_at?: string | null;
-  video?: { url: string; host?: string; embed_url?: string | null } | null;
-  site?: { url?: string; preview_url?: string | null; host?: string; frameable?: boolean; not_frameable_why?: string | null } | null;
-  site_url?: string;
-  site_exists?: boolean;
-  pinned_url?: string | null;
-  pinned_version?: number | null;
-};
-export type Candidate = { team_id: string; team_name: string; conflicted?: boolean };
-export type Queue = { queue: QueueRow[]; candidates?: Candidate[]; judge_first?: string; assignment_mode?: string };
 export type Criterion = { id: string; name: string; description?: string; max_points: number; weight?: number | null };
 export type Rubric = { criteria: Criterion[]; version?: string };
 export type Conflict = { team_id: string; team_name: string; had_score?: boolean };
@@ -151,26 +136,23 @@ export function hostLabel(url?: string | null): string {
   }
 }
 
-/** siteHref is the team's site to open: the pinned snapshot wins over the live site. */
+/** Prefer the submitted website evidence; a team with a site can also be opened directly. */
 export function siteHref(row: QueueRow): string {
-  if (row.pinned_url) return safeHref(row.pinned_url);
-  if (row.site_exists && row.site_url) return safeHref(row.site_url);
-  return "";
+  return safeHref(row.evidence.site) || (row.site_exists ? safeHref(row.site_url) : "");
 }
 
 /** emptyToScore is what To score says when nothing is left in it (judge-queue.js). */
 export function emptyToScore(q: Queue, scoredCount: number): string {
   if (scoredCount) return "Nothing left — you’ve scored everyone assigned to you.";
   if ((q.candidates?.length || 0) > 0 && !(q.queue || []).length) return "Nothing to score — you know someone on every team on your list.";
-  if (q.assignment_mode && q.assignment_mode !== "open") return "Nothing to score yet. No team with an entry is on your list.";
+  if (q.assignment_mode === "assigned") return "Nothing to score yet. No team with an entry is on your list.";
   return "Nothing to score yet. No team has an entry to judge.";
 }
 
-/** knownList is every team to look over for "Teams I know": the candidates (or the queue), plus own conflicts. */
+/** knownList is every team to look over for "Teams I know": the candidates, plus own conflicts. */
 export function knownList(q: Queue, conflicts: Conflict[]): { team_id: string; team_name: string; mine?: Conflict }[] {
-  const base: { team_id: string; team_name: string }[] = q.candidates || (q.queue || []).map((r) => ({ team_id: r.team_id, team_name: r.team.name }));
   const all = new Map<string, { team_id: string; team_name: string }>();
-  for (const c of [...base, ...conflicts]) all.set(c.team_id, { team_id: c.team_id, team_name: c.team_name });
+  for (const c of [...q.candidates, ...conflicts]) all.set(c.team_id, { team_id: c.team_id, team_name: c.team_name });
   return [...all.values()].map((c) => ({ ...c, mine: conflicts.find((x) => x.team_id === c.team_id) }));
 }
 
@@ -212,38 +194,6 @@ export function guardLine(unscored: string[]): string {
   if (!unscored.length) return "";
   const list = unscored.length === 1 ? unscored[0] : unscored.slice(0, -1).join(", ") + " and " + unscored[unscored.length - 1];
   return `${list} ${unscored.length === 1 ? "has" : "have"} no score yet. Press again to move on.`;
-}
-
-const PLAYERS = /^https:\/\/(www\.youtube-nocookie\.com\/embed\/|player\.vimeo\.com\/video\/|www\.loom\.com\/embed\/|drive\.google\.com\/file\/d\/)/;
-/** embedURL is the server-built player address, only when it is one of the four fixed players. */
-export function embedURL(row: QueueRow): string {
-  const v = row.video;
-  return v && safeHref(v.url) && typeof v.embed_url === "string" && PLAYERS.test(v.embed_url) ? v.embed_url : "";
-}
-
-/** framedURL is the server-issued preview, only when the site may be framed and it is on the site's own host. */
-export function framedURL(row: QueueRow): string {
-  const s = row.site;
-  if (!s || !s.frameable || !s.preview_url || !safeHref(s.preview_url) || !/^https:/.test(s.preview_url)) return "";
-  return hostLabel(s.preview_url) === String(s.host || "").toLowerCase() ? s.preview_url : "";
-}
-
-export const WHY: Record<string, string> = {
-  passcode: "This site asks visitors for a passcode, so it can’t show here.",
-  viewers: "Only people the team named can open this site, so it can’t show here.",
-  offline: "The team took this site offline.",
-  taken_down: "The organiser took this site down.",
-  not_ready: "This site can’t show here.",
-};
-
-/** onJudgeDocument is whether this page was loaded at a judge address, whose policy lets the site and video frames load. */
-export function onJudgeDocument(firstURL: string | undefined): boolean {
-  if (!firstURL) return true;
-  try {
-    return /^\/e\/[^/]+\/judge\/?$/.test(new URL(firstURL).pathname);
-  } catch {
-    return true;
-  }
 }
 
 /** paragraphs splits free text on blank lines. */

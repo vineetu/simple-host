@@ -636,7 +636,9 @@ function ReadOnly({ slug, data, criteria }: { slug: string; data: EntryData; cri
   const next = (text: string) => (
     <section className="rounded-wobble border border-rule bg-card px-4 py-4">
       <h2 className="type-section">What happens next</h2>
-      <p className="mt-1 text-sm">{text}</p>
+      <p className="mt-1 text-sm">
+        {d.event.results_published ? <>Results are out. <AppLink to={href("participant", slug, "results")}>View results</AppLink>.</> : text}
+      </p>
     </section>
   );
   const split = (main: ReactNode, side: ReactNode) => (

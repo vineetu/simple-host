@@ -40,7 +40,7 @@ const checklist = (stage: string, next: Step | null): Checklist => ({
 
 /** at is Home at a stage with a next step (and the checklist off unless given). */
 const at = (stage: string, step: Step | null, o: Partial<Org> = {}, ev: Record<string, unknown> = {}) => org({ next_step: step, checklist: null, ...o }, { stage, ...ev });
-const home = (ev: Org, over: Record<string, Answer> = {}) => orgApi({ ...off, [E("judging/settings")]: settings, ...over }, ev);
+const home = (ev: Org, over: Record<string, Answer> = {}) => orgApi({ ...off, [E("voting")]: { enabled: false }, [E("judging/settings")]: settings, ...over }, ev);
 
 const building = at("building", { kind: "stage", stage: "judging", label: "Start judging" }, { checklist: checklist("building", { kind: "stage", stage: "judging", label: "Start judging" }) });
 const closed = at("building", { kind: "stage", stage: "judging", label: "Start judging" }, {}, { submission_deadline: "2026-11-19T10:00:00Z" });

@@ -15,8 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kit/components/ui/tab
 import { useToast } from "@kit/components/ui/toast";
 import type { ApiError } from "@kit/api/call";
 import { paths, useHack, type EventDetail } from "@/lib/client";
-import { MATURITY } from "@/lib/labels";
-import { dateTime } from "@/lib/time";
+import { MATURITY, safeHref } from "@/lib/labels";
 import { href } from "@/routes/resolve";
 import { useEventDetail } from "@/app/data";
 import { AppLink } from "@/app/nav";
@@ -29,22 +28,15 @@ import { useMyConflicts, useQueue, useRefreshJudging, useRubric } from "./querie
 
 type Mode = "to-score" | "scored" | "readonly";
 
-function subLine(row: QueueRow, ev: EventDetail["event"]): string {
-  const at = row.updated_at;
-  const submitted = row.incomplete ? "Not complete at the deadline" : at ? "Updated " + dateTime(at, ev) : "";
-  const team = row.title && row.title !== row.team.name ? row.team.name : "";
-  return [team, submitted, String(row.tagline || "").trim()].filter(Boolean).join(" · ");
-}
-
 function Row({ row, mode, first, total, max, d }: { row: QueueRow; mode: Mode; first: boolean; total?: number; max: number; d: EventDetail }) {
   const slug = d.event.slug;
   const [shot, setShot] = useState(false);
   const title = row.title || row.team.name || "Entry";
-  const sub = subLine(row, d.event);
+  const sub = [row.title !== row.team.name && row.team.name, row.incomplete && "Not complete at the deadline", row.one_line].filter(Boolean).join(" · ");
   const site = siteHref(row);
-  const video = row.video?.url && hostLabel(row.video.url) ? row.video.url : "";
+  const video = safeHref(row.evidence.video_url);
   const open = site ? ["Open site", site] : video ? ["Watch video", video] : null;
-  const mat = row.maturity ? MATURITY[row.maturity] : undefined;
+  const mat = row.fields.maturity ? MATURITY[row.fields.maturity] : undefined;
   const score = total != null ? `${total}/${max}` : "";
   const to = href("judge", slug, "scoring") + "&team=" + encodeURIComponent(row.team_id);
   return (
@@ -53,10 +45,10 @@ function Row({ row, mode, first, total, max, d }: { row: QueueRow; mode: Mode; f
         <div className="min-w-0 flex-[1_1_16rem]">
           <p className="font-semibold">{title}</p>
           {sub && <p className="text-sm text-ink-soft">{sub}</p>}
-          {(row.track?.name || mat || row.incomplete) && (
+          {(row.track || mat || row.incomplete) && (
             <p className="mt-1 flex flex-wrap gap-1.5">
-              {row.track?.name && <Badge>{row.track.name} track</Badge>}
-              {mat && <Badge tone={row.maturity === "working" ? "ok" : "neutral"}>{mat.label}</Badge>}
+              {row.track && <Badge>{row.track} track</Badge>}
+              {mat && <Badge tone={row.fields.maturity === "working" ? "ok" : "neutral"}>{mat.label}</Badge>}
               {row.incomplete && <Badge tone="down">Incomplete</Badge>}
             </p>
           )}

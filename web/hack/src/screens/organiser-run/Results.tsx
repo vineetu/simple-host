@@ -30,7 +30,7 @@ function StandingsTable({ rows }: { rows: Standing[] }) {
     <table className="w-full border-collapse text-[15px] tabular-nums" aria-label="Current standings">
       <thead>
         <tr>
-          {["Rank", "Team", "Score"].map((h) => (
+          {["Rank", "Team", "Score (out of 100)"].map((h) => (
             <th key={h} className="border-b border-rule bg-paper-lo px-2 py-1 text-left type-label text-ink-soft first:pl-3">
               {h}
             </th>

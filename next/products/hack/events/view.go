@@ -147,8 +147,12 @@ func (h *handler) organiserView(ctx context.Context, x core.Access, out map[stri
 			}
 		}
 	}
+	emailable, err := core.AnnouncementEmailCount.Get(ctx, a, a.DB, ev.ID)
+	if err != nil {
+		return err
+	}
 	org := map[string]any{"website_site": ev.Slug, "join_url": "", "judge_url": "",
-		"counts": map[string]int{"participants": in, "teams": len(teams), "judges": f.judges, "on_no_team": alone, "waiting": f.waiting}}
+		"counts": map[string]int{"participants": in, "emailable_participants": emailable, "teams": len(teams), "judges": f.judges, "on_no_team": alone, "waiting": f.waiting}}
 	if su.JoinCode != "" {
 		org["join_url"] = core.JoinURL(a, su.JoinCode)
 	}

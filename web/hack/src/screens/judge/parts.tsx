@@ -55,11 +55,7 @@ export function NewTab({ to, children, primary, className }: { to: string; child
   );
 }
 
-/**
- * Shot is the team's screenshot, read with the key as soon as the screen
- * shows (the judge's one evidence when the site cannot be framed, so it is
- * not left to load on scroll). Nothing shows if it fails.
- */
+/** Shot shows the team's screenshot when its bytes are available. */
 export function Shot({ path, alt }: { path: string; alt: string }) {
   const bytes = useBytes();
   const [src, setSrc] = useState("");

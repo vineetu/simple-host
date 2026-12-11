@@ -160,7 +160,7 @@ export default function Home({ match }: ScreenProps) {
   const heroKind = top?.kind === "next" ? "next" : top?.kind === "done" ? "done" : "other";
   const step = top && (top.kind === "next" || top.kind === "done") ? setupStep(checklist.data) : null;
   const steps = useMemo(() => homeSteps(ev, step ? "other" : heroKind), [ev, heroKind, step]);
-  const tour = useTour("judge", steps, !!queue.data && !checklist.isPending, true);
+  const tour = useTour(steps, !!queue.data && !checklist.isPending, true);
   const title = <PageTitle>Overview</PageTitle>;
 
   if (queue.isPending || conflicts.isPending)

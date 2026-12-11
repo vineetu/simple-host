@@ -219,8 +219,9 @@ var (
 	ResultsShown  = newFact[string, ResultsView]("results view", "results")
 
 	// messages
-	Announcements = newFact[string, []Announcement]("announcements", "messages")
-	Unread        = newFact[EventPerson, int]("unread", "messages") // announcements and team messages not seen
+	AnnouncementEmailCount = newFact[string, int]("announcement email count", "messages")
+	Announcements          = newFact[string, []Announcement]("announcements", "messages")
+	Unread                 = newFact[EventPerson, int]("unread", "messages") // announcements and team messages not seen
 
 	// account
 	EmailUpdates = newFact[string, bool]("email updates", "account") // person id

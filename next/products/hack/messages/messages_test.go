@@ -116,6 +116,7 @@ func TestAnnouncement(t *testing.T) {
 	f := k.Event(t, "kick", core.Building)
 	turnEmailOff(t, k, f.Judge)
 	E := "/v1/hack/events/kick"
+	call(t, k, f.Organiser, "GET", E, nil, 200, `"emailable_participants":2`)
 	call(t, k, f.Organiser, "POST", E+"/announcements", map[string]any{"title": "Kickoff", "body": "Join the call:\nhttps://zoom.us/j/123",
 		"email_participants": true}, 201, `"emails_queued":2`)
 	call(t, k, f.Participant, "GET", E+"/announcements", nil, 200, `"title":"Kickoff"`)
@@ -128,6 +129,9 @@ func TestAnnouncement(t *testing.T) {
 	sweep(t, k)
 	if m := mails(t, k, f.Participant, "https://zoom.us/j/123"); len(m) != 1 || !strings.Contains(m[0].Subject, "Kickoff") || !strings.Contains(m[0].Text, "https://kick.simple-hack.app/") {
 		t.Fatalf("participant's mail: %+v", m)
+	}
+	if m := mails(t, k, f.Organiser, "https://zoom.us/j/123"); len(m) != 1 {
+		t.Fatalf("organiser received %d copies", len(m))
 	}
 	if m := mails(t, k, f.Judge); len(m) != 0 {
 		t.Fatalf("the judge has email updates off and got %+v", m)
