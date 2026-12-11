@@ -84,7 +84,7 @@ function ChecklistRow({ item, n, next }: { item: ChecklistItem; n: number; next?
   const now = !done && next === item.id;
   const detail = itemDetail(item);
   return (
-    <li className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule py-2 last:border-b-0", (item.optional || item.settled) && !now && "text-ink-soft")} data-checklist-id={item.id}>
+    <li className={cn("max-[360px]:scroll-mb-[calc(var(--sh-bottom-bar)+env(safe-area-inset-bottom)+4rem)] max-[360px]:pr-14 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule py-2 last:border-b-0", (item.optional || item.settled) && !now && "text-ink-soft")} data-checklist-id={item.id}>
       <span
         aria-hidden="true"
         className={cn(
@@ -94,7 +94,7 @@ function ChecklistRow({ item, n, next }: { item: ChecklistItem; n: number; next?
       >
         {done ? "✓" : n}
       </span>
-      <span className="min-w-0 flex-[1_1_12rem]">
+      <span className="min-w-0 flex-[1_1_12rem] max-[360px]:basis-32">
         <span className={cn("block", now && "font-semibold text-ink")}>
           {item.label}
           <span className="sr-only">{done ? " (done)" : now ? " (next)" : ""}</span>

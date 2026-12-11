@@ -17,7 +17,7 @@ import (
 	"simplehost/products/hack/core"
 )
 
-// The two fixed times, largest first, and their words.
+// The two fixed reminders and their lead times.
 var entryTimes = []struct {
 	before      time.Duration
 	kind, words string
@@ -60,7 +60,7 @@ func remind(ctx context.Context, a *app.App, now time.Time) error {
 }
 
 // entryReminders: each team whose entry is not Ready (or excluded), at the
-// smallest fixed time already reached before its deadline.
+// fixed reminder window before its deadline.
 func entryReminders(ctx context.Context, a *app.App, ev core.Event, now time.Time) error {
 	ts, err := core.Teams(ctx, a.DB, ev.ID)
 	if err != nil || len(ts) == 0 {
@@ -72,45 +72,44 @@ func entryReminders(ctx context.Context, a *app.App, ev core.Event, now time.Tim
 	}
 	for _, t := range ts {
 		dl := t.Deadline(ev)
-		if !dl.Valid || !now.Before(dl.Time) {
+		if !dl.Valid {
 			continue
 		}
 		if s := statuses[t.ID]; s == core.EntryReady || s == core.EntryExcluded {
 			continue
 		}
-		due := -1
-		for i, x := range entryTimes {
-			if dl.Time.Sub(now) <= x.before {
-				due = i
+		for _, x := range entryTimes {
+			if !reminderDue(dl.Time.Sub(now), x.before) {
+				continue
 			}
-		}
-		if due < 0 {
-			continue
-		}
-		x := entryTimes[due]
-		err := core.InTx(ctx, a, func(tx *sql.Tx) error {
-			if ok, err := claim(ctx, tx, ev.ID, x.kind, t.ID, dl.Time, now); err != nil || !ok {
+			err := core.InTx(ctx, a, func(tx *sql.Tx) error {
+				if ok, err := claim(ctx, tx, ev.ID, x.kind, t.ID, dl.Time, now); err != nil || !ok {
+					return err
+				}
+				members, err := core.TeamMembers(ctx, tx, t.ID)
+				if err != nil {
+					return err
+				}
+				_, err = queue(ctx, a, tx, ev, members, entryReminderMail(a, ev, t, x.words, dl.Time))
 				return err
-			}
-			members, err := core.TeamMembers(ctx, tx, t.ID)
+			})
 			if err != nil {
 				return err
 			}
-			_, err = queue(ctx, a, tx, ev, members, entryReminderMail(a, ev, t, x.words, dl.Time))
-			return err
-		})
-		if err != nil {
-			return err
 		}
 	}
 	return nil
+}
+
+func reminderDue(remaining, before time.Duration) bool {
+	return before-time.Hour < remaining && remaining <= before
 }
 
 // judgeReminders: each judge with teams left, 24 hours before judging
 // closes.
 func judgeReminders(ctx context.Context, a *app.App, ev core.Event, now time.Time) error {
 	closes, err := core.JudgingClosesAt.Get(ctx, a, a.DB, ev.ID)
-	if err != nil || !closes.Valid || !now.Before(closes.Time) || closes.Time.Sub(now) > 24*time.Hour {
+	if err != nil || !closes.Valid || !reminderDue(closes.Time.Sub(now), 24*time.Hour) {
 		return err
 	}
 	judges, err := core.Members(ctx, a.DB, ev.ID, core.Judge)

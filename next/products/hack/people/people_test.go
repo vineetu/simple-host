@@ -56,6 +56,14 @@ func TestApprovalAndConduct(t *testing.T) {
 	want(t, "approve", r.Status, r.Body, 200, `"status":"in"`)
 	r = k.Call(t, ben, "GET", E+"/teams", nil)
 	want(t, "ben is in", r.Status, r.Body, 200, `"teams"`)
+	for _, open := range []bool{true, false} {
+		r = k.Call(t, f.Organiser, "PUT", E+"/registration", map[string]bool{"applications_open": open})
+		want(t, "change sign-up", r.Status, r.Body, 200, "applications_open")
+		r = k.Call(t, ben, "GET", E+"/leave", nil)
+		if r.Status != 200 || (field(t, r.Body, "rejoin") == "join") != open {
+			t.Fatalf("leave preview with applications open=%v: %s", open, r.Body)
+		}
+	}
 }
 
 // PLAN 2A: an unlisted event refuses public sign-up; once listed, an

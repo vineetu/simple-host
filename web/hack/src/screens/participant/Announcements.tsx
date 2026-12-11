@@ -1,7 +1,4 @@
-// Announcements (/e/{slug}/team?s=announcements): news from the organisers,
-// pinned first, then newest. Opening it marks them seen in this browser, so
-// the rail's unread count clears (sh_ann_seen:<slug>, as before).
-import { useEffect } from "react";
+// Announcements from the organisers, pinned first, then newest.
 import { useQuery } from "@tanstack/react-query";
 import { EmptyState } from "@kit/components/ui/empty-state";
 import { PageTitle } from "@kit/components/ui/page-shell";
@@ -10,17 +7,15 @@ import { useHack } from "@/lib/client";
 import { useEventDetail } from "@/app/data";
 import { Failed } from "@/app/states";
 import type { ScreenProps } from "@/routes/registry";
-import { markAnnouncementsSeen, type Announcement } from "./data";
-import { AnnouncementBody } from "./parts";
+import type { Announcement } from "./data";
+import { AnnouncementBody, useReadAnnouncements } from "./parts";
 
 export default function Announcements({ match }: ScreenProps) {
   const slug = match.slug!;
   const api = useHack();
-  const ev = useEventDetail(slug).data!.event;
+  const { event: ev, needs_you } = useEventDetail(slug).data!;
   const q = useQuery({ queryKey: ["announcements", slug], queryFn: () => api.messages.announcements(slug).then((r) => (r.announcements as Announcement[]) || []) });
-  useEffect(() => {
-    if (q.data) markAnnouncementsSeen(slug, q.data);
-  }, [q.data, slug]);
+  useReadAnnouncements(slug, q.data, needs_you);
   const title = <PageTitle sub="News from the organisers.">Announcements</PageTitle>;
   if (q.isPending)
     return (

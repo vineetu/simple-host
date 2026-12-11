@@ -10,6 +10,7 @@ export type EventDetail = {
     title: string;
     stage: Stage;
     time_zone?: string;
+    stage_changed_at?: string;
     color?: string;
     taken_down?: boolean;
     results_published?: boolean;

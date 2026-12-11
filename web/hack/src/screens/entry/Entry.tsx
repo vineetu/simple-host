@@ -18,7 +18,7 @@ import { Skeleton } from "@kit/components/ui/skeleton";
 import { useToast } from "@kit/components/ui/toast";
 import { cn } from "@kit/lib/utils";
 import { paths, useHack } from "@/lib/client";
-import { AI_TOOLS, MATURITY, safeHref } from "@/lib/labels";
+import { AI_TOOLS, MATURITY, entryClosedWhen, safeHref } from "@/lib/labels";
 import { dateTime } from "@/lib/time";
 import { href } from "@/routes/resolve";
 import { useEventDetail } from "@/app/data";
@@ -607,6 +607,7 @@ function ReadOnly({ slug, data, criteria }: { slug: string; data: EntryData; cri
   const entry = data.entry || {};
   const rules = data.rules || {};
   const status = data.status || "";
+  const when = entryClosedWhen(d.event, data.deadline || team?.deadline || d.event.submission_deadline);
   const heading = <>
     <Title />
     {entry.submitted_at && <p className="mb-3 text-sm text-ink-soft">Submitted {dateTime(entry.submitted_at, d.event)}</p>}
@@ -655,7 +656,7 @@ function ReadOnly({ slug, data, criteria }: { slug: string; data: EntryData; cri
       <>
         {heading}
         <StatusBox tone="ok" title="Ready">
-          Your entry stopped taking changes at your deadline. This is what the judges see.
+          Your entry stopped taking changes {when}. This is what the judges see.
         </StatusBox>
         {split(card(false), next("The judges score every entry. Results show here and on the event page when the organisers publish them."))}
       </>
@@ -664,7 +665,7 @@ function ReadOnly({ slug, data, criteria }: { slug: string; data: EntryData; cri
     return (
       <>
         {heading}
-        <StatusBox title="Incomplete">Something was missing at your deadline. It will still be judged, marked incomplete.</StatusBox>
+        <StatusBox title="Incomplete">Something was missing {when}. It will still be judged, marked incomplete.</StatusBox>
         {split(card(true), next("The judges score this entry too, with an Incomplete flag. Results show here and on the event page when the organisers publish them."))}
       </>
     );
@@ -675,7 +676,7 @@ function ReadOnly({ slug, data, criteria }: { slug: string; data: EntryData; cri
       <Notice title={closed} />
       <section className="rounded-wobble border border-rule bg-card px-4 py-4">
         <h2 className="type-section">Your entry</h2>
-        <p className="mt-1 text-ink-soft">Nothing was entered by the deadline.</p>
+        <p className="mt-1 text-ink-soft">Nothing was entered before entries closed.</p>
       </section>
       <div className="max-w-md">
         <Rubric criteria={criteria} />

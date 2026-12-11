@@ -108,18 +108,15 @@ func dateRange(starts, ends time.Time, loc *time.Location) string {
 
 // scheduleViews sorts the rows by start, marks Now and Next, and words
 // each row's time.
-func scheduleViews(items []ScheduleItem, fixed []FixedRow, loc *time.Location, zone string, now time.Time) []scheduleView {
+func scheduleViews(items []ScheduleItem, fixed []FixedRow, loc *time.Location, zone string, now time.Time, showNext bool) []scheduleView {
 	rows := timedRows(items, fixed, loc)
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].SortAt.Before(rows[j].SortAt) })
 	ongoing, next := -1, -1
 	for i, r := range rows {
-		if r.AllDay {
-			continue
-		}
-		if ongoing < 0 && r.HasEnd && !now.Before(r.Start) && now.Before(r.End) {
+		if ongoing < 0 && !r.AllDay && r.HasEnd && !now.Before(r.Start) && now.Before(r.End) {
 			ongoing = i
 		}
-		if now.Before(r.Start) && (next < 0 || r.Start.Before(rows[next].Start)) {
+		if showNext && next < 0 && now.Before(r.Start) {
 			next = i
 		}
 	}

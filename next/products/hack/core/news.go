@@ -5,6 +5,8 @@ import (
 	_ "embed"
 	"time"
 
+	"github.com/lib/pq"
+
 	"simplehost/app"
 	"simplehost/core/db"
 )
@@ -61,8 +63,9 @@ func Unseen(ctx context.Context, q db.Q, eventID, personID string) ([]News, erro
 	return out, rows.Err()
 }
 
-// SeeNews marks all the person's news in the event opened.
-func SeeNews(ctx context.Context, q db.Q, eventID, personID string) error {
-	_, err := q.ExecContext(ctx, `UPDATE hack_news SET seen_at = now() WHERE event_id = $1 AND person_id = $2 AND seen_at IS NULL`, eventID, personID)
+// SeeNews marks the given notices opened. A nil list opens all news in the event.
+func SeeNews(ctx context.Context, q db.Q, eventID, personID string, ids []string) error {
+	_, err := q.ExecContext(ctx, `UPDATE hack_news SET seen_at = now() WHERE event_id = $1 AND person_id = $2 AND seen_at IS NULL
+		AND ($3::uuid[] IS NULL OR id = ANY($3))`, eventID, personID, pq.Array(ids))
 	return err
 }

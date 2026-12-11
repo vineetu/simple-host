@@ -310,8 +310,9 @@ func view(d pageData, now time.Time) eventView {
 	v.About, v.Rules, v.Prizes = paras(d.About), paras(d.Rules), paras(d.Prizes)
 	v.Tracks, v.FAQ, v.Submissions = d.Tracks, d.Doc.FAQ, d.Submissions
 	v.Sponsors = sponsorViews(d.Doc.Sponsors)
-	v.Schedule = scheduleViews(d.Doc.Schedule, d.Fixed, loc, zone, now)
-	v.RulesCollapsed = d.Stage == "results" || d.Stage == "archived"
+	finished := d.Stage == "results" || d.Stage == "archived"
+	v.Schedule = scheduleViews(d.Doc.Schedule, d.Fixed, loc, zone, now, !finished)
+	v.RulesCollapsed = finished
 	for i, a := range d.Announcements {
 		if i < 3 {
 			v.AnnouncementLines = append(v.AnnouncementLines, a)

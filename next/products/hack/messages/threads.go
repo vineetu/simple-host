@@ -275,7 +275,15 @@ func (h *handler) seen(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if err := core.SeeNews(r.Context(), h.a.DB, x.Event.ID, x.PersonID); err != nil {
+	var in struct {
+		IDs []string `json:"ids"`
+	}
+	if r.ContentLength != 0 {
+		if err := web.Read(r, &in); err != nil {
+			return err
+		}
+	}
+	if err := core.SeeNews(r.Context(), h.a.DB, x.Event.ID, x.PersonID, in.IDs); err != nil {
 		return err
 	}
 	web.JSON(w, http.StatusOK, map[string]any{"cleared": true})

@@ -162,7 +162,7 @@ function Publish({ slug, team }: { slug: string; team: MyTeam }) {
               <span className="break-all">{hostOnly(site.url)}</span>
             )}
           </div>
-          <p className="mt-1 text-sm text-ink-soft">{siteLine(site)}</p>
+          <p className="mt-1 text-sm text-ink-soft">{siteLine(site, Date.now(), closed)}</p>
           {link && (
             <div className="mt-3">
               <Button asChild>
@@ -179,7 +179,7 @@ function Publish({ slug, team }: { slug: string; team: MyTeam }) {
       ) : notYet ? (
         <Notice title="Publishing opens when the organisers start Building." />
       ) : closed ? (
-        <Notice title="Nothing was published by the deadline." />
+        <Notice title="Nothing was published before entries closed." />
       ) : null}
 
       {notYet ? null : closed ? (

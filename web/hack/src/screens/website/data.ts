@@ -2,6 +2,7 @@
 // shape, the state line, the lock line, the ready prompt, the zip's refusals
 // in plain words, and the webhook labels.
 import { ApiError } from "@kit/api/call";
+import { entryClosedWhen } from "@/lib/labels";
 import { dateTime } from "@/lib/time";
 import { ago, say } from "../team/words";
 
@@ -42,26 +43,27 @@ export function strip(site: Site, closed: boolean, now = Date.now()): { web: Cel
       sub: ago(site.published_at, now),
       link: site.url,
     };
-  else if (closed) web = { on: "", label: "Not published", sub: "Nothing was published by the deadline." };
+  else if (closed) web = { on: "", label: "Not published", sub: "Publishing has closed." };
   else web = { on: "wait", label: "Not published yet", sub: "Your address is ready: " + hostOnly(site.url) };
   return { web };
 }
 
 /** siteLine: "Version 3, published via claude, 2 hours ago. Judges see the version that is live at your deadline." */
-export function siteLine(site: Site, now = Date.now()): string {
+export function siteLine(site: Site, now = Date.now(), closed = false): string {
   const bits: string[] = [];
   if (typeof site.live_version === "number") bits.push("Version " + site.live_version);
   if (site.published_via) bits.push("published via " + site.published_via);
   let sub = bits.join(", ");
   const when = ago(site.published_at, now);
   if (when) sub += (sub ? ", " : "") + when;
+  if (closed) return sub ? sub + "." : "";
   return sub + (sub ? ". " : "") + "Judges see the version that is live at your deadline.";
 }
 
 /** lockLine says when the site stops taking changes, or that it has. */
-export function lockLine(site: Site, closed: boolean, ev?: { time_zone?: string }): string {
+export function lockLine(site: Site, closed: boolean, ev?: { time_zone?: string; stage?: string; stage_changed_at?: string }): string {
   if (site.taken_down) return "Publishing is closed.";
-  if (closed) return "Publishing is closed. Your site took its last change at your team’s deadline" + (site.exists ? " and stays live as it is." : ".");
+  if (closed) return "Publishing is closed. Your site took its last change " + entryClosedWhen(ev || {}, site.deadline) + (site.exists ? " and stays live as it is." : ".");
   return site.deadline ? "Your site takes changes until your team’s deadline, " + dateTime(site.deadline, ev) + "." : "";
 }
 

@@ -315,17 +315,6 @@ export function justPlaced(uid: string, slug: string, teamSlug: string): boolean
   return baseline !== teamSlug && !!teamSlug;
 }
 
-/** markAnnouncementsSeen: the newest one this browser has shown, so the rail's unread count clears. */
-export function markAnnouncementsSeen(slug: string, items: Announcement[]) {
-  if (!items.length) return;
-  const newest = items.reduce((n, a) => (ms(a.created_at) > ms(n) ? a.created_at : n), items[0].created_at);
-  try {
-    localStorage.setItem("sh_ann_seen:" + slug, newest);
-  } catch {
-    /* storage blocked */
-  }
-}
-
 // ---- Schedule ----
 
 export type Row = ScheduleRow & { now?: boolean; next?: boolean };

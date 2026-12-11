@@ -19,6 +19,14 @@ export function closedEntryStatus(event: EventStatus, team = event.team) {
   return event.stage === "building" && closed ? "Entries closed" : undefined;
 }
 
+export function entryClosedWhen(ev: { stage?: string; stage_changed_at?: string }, deadline?: string | null) {
+  if (["judging", "results", "archived"].includes(ev.stage || "")) {
+    if (!deadline || Date.parse(deadline) > (ev.stage_changed_at ? Date.parse(ev.stage_changed_at) : Date.now())) return "when judging started";
+    if (ev.stage !== "judging") return "when entries closed";
+  }
+  return "at your deadline";
+}
+
 export function eventStageLabel(event: EventStatus, team = event.team) {
   return closedEntryStatus(event, team) || stageLabel(event.stage);
 }

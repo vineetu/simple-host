@@ -142,3 +142,18 @@ func cataloguePage(now time.Time, stage string) pageData {
 	}
 	return p
 }
+
+func TestNextScheduleRow(t *testing.T) {
+	now := time.Now().UTC()
+	for _, stage := range []string{"building", "results", "archived"} {
+		next := []string{}
+		for _, row := range view(cataloguePage(now, stage), now).Schedule {
+			if row.Status == "Next" {
+				next = append(next, row.Title)
+			}
+		}
+		if (stage == "building" && (len(next) != 1 || next[0] != "Demos")) || (stage != "building" && len(next) != 0) {
+			t.Errorf("%s: Next on %v", stage, next)
+		}
+	}
+}

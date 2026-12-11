@@ -14,7 +14,8 @@ describe("Website strip", () => {
   });
   it("says when the site stops taking changes", () => {
     expect(lockLine({ deadline: "2026-11-22T10:00:00Z" }, false, { time_zone: "UTC" })).toMatch(/^Your site takes changes until your team’s deadline, /);
-    expect(lockLine({ exists: true }, true)).toBe("Publishing is closed. Your site took its last change at your team’s deadline and stays live as it is.");
+    expect(lockLine({ exists: true, deadline: "2026-11-22T10:00:00Z" }, true, { stage: "judging", stage_changed_at: "2026-11-20T10:00:00Z" })).toContain("when judging started");
+    expect(lockLine({ exists: true }, true)).toBe("Publishing is closed. Your site took its last change at your deadline and stays live as it is.");
   });
   it("says who published and how", () => {
     expect(siteLine({ live_version: 3, published_via: "Claude", published_at: "2026-11-20T08:00:00Z" }, NOW)).toBe("Version 3, published via Claude, 2 hours ago. Judges see the version that is live at your deadline.");

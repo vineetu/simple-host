@@ -1,6 +1,8 @@
 // Pieces Home and Schedule share: the live countdown, the schedule nudge line
 // and an announcement as the organisers wrote it.
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useHack, type Need } from "@/lib/client";
 import { Badge } from "@kit/components/ui/badge";
 import { cn } from "@kit/lib/utils";
 import { dateTime } from "@/lib/time";
@@ -61,6 +63,20 @@ export function Nudge({ rows, ev, scheduleHref }: { rows: Row[]; ev: { time_zone
       )}
     </p>
   );
+}
+
+export function useReadAnnouncements(slug: string, items: Announcement[] | undefined, needs?: Need[]) {
+  const api = useHack();
+  const qc = useQueryClient();
+  const shown = new Set(items?.map((a) => a.created_at));
+  const ids = needs?.filter((n) => n.id && n.announcement_at && shown.has(n.announcement_at)).map((n) => n.id).join(",");
+  useEffect(() => {
+    if (!ids) return;
+    void api.event.noticesSeen(slug, ids.split(",")).then(() => Promise.all([
+      qc.invalidateQueries({ queryKey: ["event", slug] }),
+      qc.invalidateQueries({ queryKey: ["events"] }),
+    ])).catch(() => { /* still unread; opening the page again retries */ });
+  }, [api, qc, slug, ids]);
 }
 
 /** AnnouncementBody is an announcement: its title, date, pin and the organisers' text (HTML the server made safe). */

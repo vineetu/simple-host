@@ -164,6 +164,10 @@ func (h *handler) needs(ctx context.Context, x core.Access) ([]map[string]any, e
 	}
 	for _, n := range news {
 		item := map[string]any{"id": n.ID, "kind": "news", "text": n.Text, "dismissable": true}
+		if n.Kind == "announcement" {
+			// The announcement and its notices share the posting transaction's timestamp.
+			item["announcement_at"] = n.At.UTC()
+		}
 		if x.Organiser() && n.Kind == "team_message" {
 			item["section"] = "teams"
 			if n.Team != "" {

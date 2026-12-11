@@ -22,6 +22,7 @@ var errLast = web.Refuse(http.StatusConflict, "last_organiser", "Add another org
 // participant on a team, that team and whether it goes with them.
 type leaving struct {
 	Case       string         `json:"case"`
+	Rejoin     string         `json:"rejoin,omitempty"`
 	CanLeave   bool           `json:"can_leave"`
 	ScoresStay bool           `json:"scores_stay"`
 	Team       map[string]any `json:"team"`
@@ -65,6 +66,15 @@ func (h *handler) leavePreview(w http.ResponseWriter, r *http.Request) error {
 	l, err := h.leaving(r.Context(), h.a.DB, x)
 	if err != nil {
 		return err
+	}
+	if l.Case == "participant" {
+		s, err := signup(r.Context(), h.a.DB, x.Event.ID)
+		if err != nil {
+			return err
+		}
+		if open(x.Event, s, byJoin) == nil {
+			l.Rejoin = "join"
+		}
 	}
 	web.JSON(w, http.StatusOK, l)
 	return nil

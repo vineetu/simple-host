@@ -310,12 +310,39 @@ for (const width of [390, 1280]) {
     await skipTour(orga.page);
     await expect(orga.page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
     expect(await orga.page.evaluate(() => Object.keys(localStorage).filter((k) => /key/i.test(k)))).toEqual([]);
+    const rubric = orga.page.locator('[data-tour="next-move"]');
+    await expect(rubric).toHaveAccessibleName("Set");
+    await rubric.click();
+    await expect(orga.page.getByRole("tab", { name: "Judging", exact: true })).toHaveAttribute("aria-selected", "true");
+    await orga.page.goBack();
     if (width === 390) {
       const clearance = await orga.page.locator("main section").last().evaluate((section) => {
         return section.closest("main")!.getBoundingClientRect().bottom - section.getBoundingClientRect().bottom;
       });
       const bar = await orga.page.locator("html").evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue("--sh-bottom-bar")));
       expect(clearance).toBeGreaterThanOrEqual(bar + 44);
+      const statusURL = APP + E + "/assistant";
+      await orga.page.route(statusURL, (route) => route.fulfill({ json: { enabled: true, remaining_today: 30 } }));
+      await orga.page.reload();
+      await expect(orga.page.locator('[data-tour="assistant"]')).toBeVisible();
+      for (const phone of [320, 335]) {
+        await orga.page.setViewportSize({ width: phone, height: 640 });
+        const ends = orga.page.locator('[data-checklist-id="o.end"]');
+        await ends.evaluate((row) => row.scrollIntoView({ block: "end" }));
+        const ask = await orga.page.locator('[data-tour="assistant"]').boundingBox();
+        const start = orga.page.locator('[data-checklist-id="o.judging"]');
+        const label = await start.locator("span.block").first().boundingBox();
+        expect(label!.x + label!.width).toBeLessThanOrEqual(ask!.x);
+        await orga.page.screenshot({ path: join(SHOTS, `organiser-checklist-${phone}.png`) });
+        for (const id of ["o.judging", "o.finish", "o.publish", "o.end"]) {
+          const row = await orga.page.locator(`[data-checklist-id="${id}"]`).boundingBox();
+          expect.soft(row!.y, `${id} at ${phone}px`).toBeGreaterThanOrEqual(0);
+          expect.soft(row!.y + row!.height, `${id} at ${phone}px`).toBeLessThanOrEqual(ask!.y);
+        }
+      }
+      await orga.page.unroute(statusURL);
+      await orga.page.setViewportSize({ width, height: 900 });
+      await orga.page.reload();
     }
     await check(orga.page, "organiser-home-draft", width);
 
@@ -634,6 +661,10 @@ for (const width of [390, 1280]) {
     await orga.page.getByLabel("Title").fill("Thank you");
     await orga.page.getByLabel("Message").fill("Thanks for building with us.");
     await orga.page.getByRole("button", { name: "Post", exact: true }).click();
+    await expect(orga.page.getByText("Thank you", { exact: true }).first()).toBeVisible();
+    await ayu.page.goto(APP + `/e/${slug}/team?s=${width === 390 ? "home" : "announcements"}`);
+    await expect(ayu.page.getByText("Thanks for building with us.").first()).toBeVisible();
+    await expect.poll(async () => JSON.stringify((await api(ayu, "GET", E)).body.needs_you)).not.toContain("New announcement: Thank you");
     await ayu.page.goto(APP + `/e/${slug}/team?s=announcements`);
     await expect(ayu.page.getByText("Thanks for building with us.").first()).toBeVisible();
     await check(ayu.page, "announcements", width);

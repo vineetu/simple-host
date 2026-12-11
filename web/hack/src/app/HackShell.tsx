@@ -24,25 +24,11 @@ type Where = { screen: string; event?: EventDetail; section?: string; params?: U
 
 const needCount = (items: Need[], kinds: string[]) => items.filter((n) => kinds.includes(n.kind)).reduce((s, n) => s + (n.count || 1), 0);
 
-/** unreadAnnouncements: posted since this browser last opened Announcements (localStorage, per event; needs.js). */
-export function unreadAnnouncements(slug: string, times: string[] | undefined): number {
-  if (!Array.isArray(times) || !times.length) return 0;
-  let seen: string | null = null;
-  try {
-    seen = localStorage.getItem("sh_ann_seen:" + slug);
-  } catch {
-    return 0;
-  }
-  if (!seen) return times.length;
-  const at = Date.parse(seen);
-  return times.filter((t) => Date.parse(t) > at).length;
-}
-
-function badgeFor(role: Role, id: string, d: EventDetail, section?: string): number {
+function badgeFor(role: Role, id: string, d: EventDetail): number {
   const needs = d.needs_you || [];
   if (role === "participant" && id === "team") return needCount(needs, ["join_request", "invite"]);
   if (role === "participant" && id === "home") return needs.filter((n) => n.dismissable).length;
-  if (role === "participant" && id === "announcements") return section === "announcements" ? 0 : unreadAnnouncements(d.event.slug, d.event.announcement_times);
+  if (role === "participant" && id === "announcements") return needs.filter((n) => n.announcement_at).length;
   if (role === "organiser" && id === "people") return needCount(needs, ["application_new"]);
   return 0;
 }
@@ -65,7 +51,7 @@ export function eventSections(role: Role, d: EventDetail, section?: string): She
         label: it.label,
         icon: <Icon name={it.icon} />,
         current: section === it.id,
-        badge: badgeFor(role, it.id, d, section),
+        badge: badgeFor(role, it.id, d),
         closed:
           role === "participant" && ["entry", "website"].includes(it.id) && !d.me?.team
             ? "Join or start a team first"

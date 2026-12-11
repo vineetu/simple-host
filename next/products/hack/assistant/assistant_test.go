@@ -75,11 +75,14 @@ func TestAskStreams(t *testing.T) {
 	}
 	testMemberAnswers(t, k, f, func() string { return asked.Messages[0].Content })
 	question["screen"] = "judge-home"
+	question["messages"].([]map[string]string)[0]["content"] = "How many teams do I have left?"
 	for _, stage := range []string{core.Building, core.Results, core.Ended} {
 		k.Exec(t, "UPDATE hack_events SET stage = $2 WHERE id = $1", f.Event.ID, stage)
 		r := k.Call(t, f.Judge, "POST", "/v1/hack/events/night/assistant", question)
 		prompt := asked.Messages[0].Content
-		if r.Status != 200 || strings.Contains(prompt, "Scoring opens when the organiser starts judging.") != (stage == core.Building) || strings.Contains(prompt, "teams left to score") {
+		beforeJudging := stage == core.Building
+		if r.Status != 200 || strings.Contains(prompt, `"teams left to score"`) != beforeJudging ||
+			strings.Contains(prompt, "None yet: scoring opens when the organiser starts judging.") != beforeJudging {
 			t.Errorf("unexpected judge scoring availability at %s (HTTP %d)", stage, r.Status)
 		}
 	}

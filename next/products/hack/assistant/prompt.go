@@ -28,7 +28,7 @@ func prompt(ctx context.Context, a *app.App, x core.Access, screen, tab string, 
 	}
 	var canJudge bool
 	if x.Role == core.Judge && hackevents.StageIndex(x.Event.Stage) < hackevents.StageIndex(core.Judging) {
-		facts["scoring"] = "Scoring opens when the organiser starts judging."
+		facts["teams left to score"] = "None yet: scoring opens when the organiser starts judging."
 	} else if x.Organiser() || (x.Role == core.Judge && x.Event.Stage == core.Judging) {
 		work, err := core.JudgeWorkOf.Get(ctx, a, a.DB, core.EventPerson{EventID: x.Event.ID, PersonID: x.PersonID})
 		if err != nil {

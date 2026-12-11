@@ -34,7 +34,7 @@ import {
   type OpenTeams,
   type TeamsAnswer,
 } from "./data";
-import { AnnouncementBody, Countdown, Nudge, urgentLeft, useLeft } from "./parts";
+import { AnnouncementBody, Countdown, Nudge, urgentLeft, useLeft, useReadAnnouncements } from "./parts";
 import { useWalkthrough } from "./walkthrough";
 
 const box = "mt-6 rounded-wobble border border-rule bg-card px-4 py-4 md:px-5";
@@ -186,6 +186,8 @@ export default function Home({ match }: ScreenProps) {
     ],
   });
   const loading = (wantFinding && finding.isPending) || news.isPending || leave.isPending || (live && content.isPending);
+  const latest = ((news.data as Announcement[] | null) || []).slice(0, 2);
+  useReadAnnouncements(slug, loading ? undefined : latest, d.needs_you);
   const uid = me ? me.id || me.username || "anon" : "";
   // Read once per visit, as soon as the person is known (it updates this browser's baseline).
   const [placed] = useState(() => new Map<string, boolean>());
@@ -209,7 +211,6 @@ export default function Home({ match }: ScreenProps) {
 
   const h = hero(d, (finding.data as OpenTeams | null) || null);
   const rows = merge(content.data as Content | null, ev);
-  const latest = ((news.data as Announcement[] | null) || []).slice(0, 2);
   const entryHref = href("participant", slug, "entry");
 
 

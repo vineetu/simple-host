@@ -116,6 +116,18 @@ func TestAnnouncement(t *testing.T) {
 	if n := unread(t, k, f.Event, f.Participant); n != 1 {
 		t.Fatalf("participant's home shows %d unread", n)
 	}
+	ctx := context.Background()
+	notices, err := core.Unseen(ctx, k.App.DB, f.Event.ID, f.Participant.ID)
+	if err != nil || len(notices) != 1 {
+		t.Fatalf("announcement notice: %v, %v", notices, err)
+	}
+	if err := core.Notify(ctx, k.App.DB, f.Event.ID, f.Participant.ID, "team_message", "Check your team"); err != nil {
+		t.Fatal(err)
+	}
+	call(t, k, f.Participant, "POST", E+"/notices/seen", map[string][]string{"ids": {notices[0].ID}}, 200, `"cleared":true`)
+	if left, err := core.Unseen(ctx, k.App.DB, f.Event.ID, f.Participant.ID); err != nil || len(left) != 1 || left[0].Kind != "team_message" {
+		t.Fatalf("reading the announcement should leave the team message: %v, %v", left, err)
+	}
 	if r := k.Call(t, f.Participant, "GET", "/e/kick", nil); !strings.Contains(r.Body, "Kickoff") || !strings.Contains(r.Body, "zoom.us") {
 		t.Fatalf("public page: %d %s", r.Status, r.Body)
 	}
@@ -222,12 +234,14 @@ func TestHearingThings(t *testing.T) {
 		t.Fatalf("una has email updates off and got %+v", m)
 	}
 
-	// Reminders, by the injected clock: the deadline is 30 hours away.
-	t0 := time.Now()
-	k.Tx(t, func(tx *sql.Tx) error {
-		_, err := core.SetDeadline(ctx, k.App, tx, f.Event, sql.NullTime{Time: t0.Add(30 * time.Hour), Valid: true})
-		return err
-	})
+	// Set a short deadline, then move it far enough out for both reminders.
+	t0 := time.Now().Truncate(time.Second)
+	deadline := func(after time.Duration) {
+		k.Tx(t, func(tx *sql.Tx) error {
+			_, err := core.SetDeadline(ctx, k.App, tx, f.Event, sql.NullTime{Time: t0.Add(after), Valid: true})
+			return err
+		})
+	}
 	at := func(d time.Duration) {
 		c := core.Defaults()
 		c.Now = func() time.Time { return t0.Add(d) }
@@ -241,9 +255,21 @@ func TestHearingThings(t *testing.T) {
 		}
 		return out
 	}
-	at(5 * time.Hour) // 25 hours left: nothing yet
+	deadline(64 * time.Minute)
+	at(0)
 	sweep(t, k)
 	if r := reminders(); len(r) != 0 {
+		t.Fatalf("24-hour reminder with 64 minutes left: %v", r)
+	}
+	at(4 * time.Minute)
+	sweep(t, k)
+	if r := reminders(); len(r) != 1 || !strings.Contains(r[0], "due in 1 hour") {
+		t.Fatalf("one hour left: %v", r)
+	}
+	deadline(30 * time.Hour)
+	at(5 * time.Hour) // 25 hours left: nothing yet
+	sweep(t, k)
+	if r := reminders(); len(r) != 1 {
 		t.Fatalf("early reminder: %v", r)
 	}
 	at(6*time.Hour + 30*time.Minute)
@@ -255,7 +281,7 @@ func TestHearingThings(t *testing.T) {
 	at(31 * time.Hour) // past the deadline: nothing more
 	sweep(t, k)
 	r := reminders()
-	if len(r) != 2 || !strings.Contains(r[0], "due in 24 hours") || !strings.Contains(r[1], "due in 1 hour") {
+	if len(r) != 3 || !strings.Contains(r[1], "due in 24 hours") || !strings.Contains(r[2], "due in 1 hour") {
 		t.Fatalf("reminders: %v", r)
 	}
 }
@@ -265,13 +291,22 @@ func TestHearingThings(t *testing.T) {
 func TestJudgeReminder(t *testing.T) {
 	k := hacktest.Start(t)
 	f := k.Event(t, "jr", core.Judging)
-	t0 := time.Now()
-	call(t, k, f.Organiser, "PATCH", "/v1/hack/events/jr", map[string]any{"judging_ends_at": t0.Add(30 * time.Hour).UTC().Format(time.RFC3339)}, 200, "")
+	t0 := time.Now().Truncate(time.Second)
+	closes := func(after time.Duration) {
+		call(t, k, f.Organiser, "PATCH", "/v1/hack/events/jr", map[string]any{"judging_ends_at": t0.Add(after).UTC().Format(time.RFC3339)}, 200, "")
+	}
+	closes(23 * time.Hour)
 	c := core.Defaults()
-	c.Now = func() time.Time { return t0.Add(7 * time.Hour) }
+	c.Now = func() time.Time { return t0 }
 	core.Configure(c)
 	t.Cleanup(func() { core.Configure(core.Defaults()) })
 	sweep(t, k)
+	for _, m := range mails(t, k, f.Judge) {
+		if strings.Contains(m.Subject, "closes in 24 hours") {
+			t.Fatal("judge got a 24-hour reminder with only 23 hours left")
+		}
+	}
+	closes(24 * time.Hour)
 	sweep(t, k)
 	sweep(t, k)
 	var got []testkit.Message
