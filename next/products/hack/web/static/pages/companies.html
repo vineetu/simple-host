@@ -45,12 +45,12 @@ a:hover{background-size:100% 3px}
 :focus-visible{outline:2.5px dashed var(--accent);outline-offset:4px;border-radius:6px}
 
 /* ── typography ── */
-h1,h2,h3,.hand{font-family:var(--hand);font-weight:700;line-height:1.08;letter-spacing:0;margin:0 0 .5rem;text-wrap:balance}
-h1{font-size:var(--fs-4);font-weight:600}
+h1,h2,h3,.hand{font-family:var(--hand);font-weight: 400;line-height:1.08;letter-spacing:0;margin:0 0 .5rem;text-wrap:balance}
+h1{font-size:var(--fs-4);font-weight: 400}
 h2{font-size:var(--fs-2);margin-top:0}
 p,li{max-width:var(--measure)}
 p{margin:0 0 1rem}
-.lede{font-size:var(--fs-2);font-family:var(--hand);font-weight:500;line-height:1.3;color:var(--line-soft);max-width:36ch;margin:0 auto 4px}
+.lede{font-size:var(--fs-2);font-family:var(--hand);font-weight: 400;line-height:1.3;color:var(--line-soft);max-width:36ch;margin:0 auto 4px}
 .small{font-size:var(--fs-0);color:var(--line-soft)}
 .ink-red{color:var(--accent)} .ink-blue{color:var(--accent-2)}
   html.hack-story{color-scheme:light!important;--bg:var(--paper);--text:var(--line);--text-secondary:var(--line-soft);--dim:var(--line-faint);--surface:var(--paper-hi);--border:var(--paper-ink)}
@@ -69,17 +69,17 @@ p{margin:0 0 1rem}
 .frame video,.frame .poster,.frame .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;margin:0}
 .frame video{background:#f6f4e9}
 .player:not([data-state="poster"]) .poster{display:none}
-.bigplay{position:absolute;left:4.5%;bottom:9%;display:flex;align-items:center;gap:12px;padding:14px 26px 14px 18px;border:1.8px solid var(--accent);border-radius:var(--wobble);background:var(--accent);color:var(--paper-hi);font:700 22px/1.2 var(--note);box-shadow:3px 4px 0 rgba(43,39,36,.25);cursor:pointer}
+.bigplay{position:absolute;left:4.5%;bottom:9%;display:flex;align-items:center;gap:12px;padding:14px 26px 14px 18px;border:1.8px solid var(--accent);border-radius:var(--wobble);background:var(--accent);color:var(--paper-hi);font:400 22px/1.2 var(--note);box-shadow:3px 4px 0 rgba(43,39,36,.25);cursor:pointer}
 .bigplay:hover{background:var(--accent-hover)}
 .bigplay svg{width:34px;height:34px;flex:none}
 .bigplay small{display:block;font:15px/1.2 var(--body);opacity:.9}
 .player:not([data-state="poster"]) .bigplay{display:none}
 .player[data-state="loading"] .bigplay{display:flex;cursor:progress}
 .end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:var(--paper);color:var(--line);text-align:center}
-.end p{margin:0;font:600 clamp(22px,4vw,30px)/1.2 var(--hand)}
+.end p{margin:0;font:400 clamp(22px,4vw,30px)/1.2 var(--hand)}
 .end .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .player:not([data-state="ended"]) .end{display:none}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 18px;font:700 20px/1.3 var(--note);border:1.8px solid var(--line);border-radius:var(--wobble);background:var(--paper-hi);color:var(--line);text-decoration:none;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 18px;font:400 20px/1.3 var(--note);border:1.8px solid var(--line);border-radius:var(--wobble);background:var(--paper-hi);color:var(--line);text-decoration:none;cursor:pointer}
 .btn.ink{background:var(--accent);color:var(--paper-hi);border-color:var(--accent)}
 .btn.ink:hover{background:var(--accent-hover)}
 :root{--accent-hover:color-mix(in oklab,var(--accent) 85%,var(--line))}
@@ -117,7 +117,7 @@ p{margin:0 0 1rem}
 .table-wrap{overflow-x:auto;margin:14px 0 8px}
 table{width:100%;min-width:540px;border-collapse:collapse;font-size:var(--fs-0);font-family:var(--body)}
 th,td{text-align:left;padding:10px 12px;border-bottom:1.5px dashed var(--paper-ink);vertical-align:top}
-th{font-family:var(--note);color:var(--line);font-weight:700;white-space:nowrap}
+th{font-family:var(--note);color:var(--line);font-weight: 400;white-space:nowrap}
 td{color:var(--line-soft)}
 th:first-child,td:first-child{white-space:nowrap}
 /* Stack each row as a small card below 640px, rather than scrolling a

@@ -123,7 +123,7 @@ html.hack-features { color-scheme: light !important; }
 }
 .feature-map h1 {
   width: fit-content; margin: 0 auto 28px; padding: 14px 26px;
-  background: var(--color-accent-soft); font-size: var(--text-4xl); font-weight: var(--w-strong);
+  background: var(--color-accent-soft); font-size: var(--text-4xl); font-weight: 400;
 }
 .map-branches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .map-branches section { position: relative; padding: 22px 12px 0; }
@@ -136,7 +136,7 @@ html.hack-features { color-scheme: light !important; }
 .map-branches section:last-child::before { right: 50%; }
 .map-branches h2 {
   margin: 0; padding: 12px; background: var(--color-card); text-align: center;
-  font-size: var(--text-xl); font-weight: var(--w-strong);
+  font-size: var(--text-xl); font-weight: 400;
 }
 .map-branches h2::before { bottom: 100%; left: 50%; height: 23px; border-left-width: 1px; }
 .map-branches ul { list-style: none; margin: 0 2px 0 14px; padding: 0; }
@@ -145,7 +145,7 @@ html.hack-features { color-scheme: light !important; }
 .map-branches li::before { top: 0; left: -1px; width: 13px; height: 24px; border-width: 0 0 1px 1px; border-bottom-left-radius: 4px; }
 .map-branches details { border-bottom: 1px solid var(--color-rule); }
 .map-branches summary, .map-branches a { display: flex; align-items: center; min-height: 46px; color: var(--color-accent); }
-.map-branches summary { justify-content: space-between; gap: 12px; cursor: pointer; font-weight: var(--w-medium); }
+.map-branches summary { justify-content: space-between; gap: 12px; cursor: pointer; font-weight: 400; }
 .map-branches summary:hover { text-decoration: underline; }
 .map-branches summary::-webkit-details-marker { display: none; }
 .map-branches summary::after {
@@ -180,7 +180,7 @@ html.sh-hack body.sh-status main {
   background: var(--color-card); border: 1px solid var(--color-rule); border-radius: var(--radius-wobble);
   width: calc(100% - 32px);
 }
-html.sh-hack body.sh-status main h1 { font-size: var(--text-2xl); line-height: 1.2; margin: 0 0 8px; font-weight: var(--w-strong); }
+html.sh-hack body.sh-status main h1 { font-size: var(--text-2xl); line-height: 1.2; margin: 0 0 8px; font-weight: 400; }
 html.sh-hack body.sh-status main p { color: var(--color-ink-soft); }
 html.sh-hack body.sh-status main a:not([class]) { display: inline-flex; align-items: center; min-height: 44px; }
 
@@ -188,3 +188,5 @@ html.sh-hack body.sh-status main a:not([class]) { display: inline-flex; align-it
 @media (max-width: 699.98px) {
   html.sh-hack body :not(svg, svg *, .sh-logo, .sh-logo *) { font-weight: 400 !important; }
 }
+/* No bold anywhere (owner rule); the wordmark keeps its own weight. */
+b,strong,th,h1,h2,h3,h4,h5,h6{font-weight:400}

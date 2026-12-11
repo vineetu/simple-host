@@ -52,17 +52,17 @@ a:hover{background-size:100% 3px}
 :focus-visible{outline:2.5px dashed var(--accent);outline-offset:4px;border-radius:6px}
 
 /* ── typography ── */
-h1,h2,h3,h4,.hand{font-family:var(--hand);font-weight:700;line-height:1.05;letter-spacing:0;margin:0 0 var(--s0);text-wrap:balance}
-h1{font-size:var(--fs-4);font-weight:600}
-h2{font-size:var(--fs-3);font-weight:600}
+h1,h2,h3,h4,.hand{font-family:var(--hand);font-weight: 400;line-height:1.05;letter-spacing:0;margin:0 0 var(--s0);text-wrap:balance}
+h1{font-size:var(--fs-4);font-weight: 400}
+h2{font-size:var(--fs-3);font-weight: 400}
 h3{font-size:var(--fs-2)}
 p,li{max-width:var(--measure)}
 p{margin:0 0 var(--s0)}
-.hw{font-family:var(--note);font-weight:600}
-.note{font-family:var(--note);font-weight:500;font-size:1.1em;line-height:1.3;color:var(--line-soft)}
+.hw{font-family:var(--note);font-weight: 400}
+.note{font-family:var(--note);font-weight: 400;font-size:1.1em;line-height:1.3;color:var(--line-soft)}
 .rough-text{filter:url(#roughText)}            /* visible fibre on display text. headings only, never body. */
 .ink-red,.hw-a{color:var(--accent)} .ink-blue,.hw-b{color:var(--accent-2)}
-.lede{font-size:var(--fs-2);font-family:var(--hand);font-weight:500;line-height:1.3;color:var(--line-soft);max-width:30ch}
+.lede{font-size:var(--fs-2);font-family:var(--hand);font-weight: 400;line-height:1.3;color:var(--line-soft);max-width:30ch}
 .small{font-size:var(--fs-0);color:var(--line-soft)}
 .caps{font-family:var(--note);text-transform:lowercase;letter-spacing:.08em;font-size:.95em;color:var(--line-soft)}
 .measure{max-width:var(--measure)}
@@ -85,14 +85,14 @@ p{margin:0 0 var(--s0)}
 .frame video,.frame .poster,.frame .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;margin:0}
 .frame video{background:#f6f4e9}
 .player:not([data-state="poster"]) .poster{display:none}
-.bigplay{position:absolute;left:4.5%;bottom:9%;display:flex;align-items:center;gap:12px;padding:14px 26px 14px 18px;border:2px solid #103f49;border-radius:var(--wobble);background:#116b77;color:#fffdf5;font-weight:600;line-height:1.2;box-shadow:3px 4px 0 rgba(16,63,73,.35);cursor:pointer}
+.bigplay{position:absolute;left:4.5%;bottom:9%;display:flex;align-items:center;gap:12px;padding:14px 26px 14px 18px;border:2px solid #103f49;border-radius:var(--wobble);background:#116b77;color:#fffdf5;font-weight: 400;line-height:1.2;box-shadow:3px 4px 0 rgba(16,63,73,.35);cursor:pointer}
 .bigplay:hover{background:#0d525d}
 .bigplay svg{width:34px;height:34px;flex:none}
 .bigplay small{display:block;font:15px/1.2 var(--font);opacity:.9}
 .player:not([data-state="poster"]) .bigplay{display:none}
 .player[data-state="loading"] .bigplay{display:flex;cursor:progress}
 .end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:rgba(246,244,233,.97);color:#103f49;text-align:center}
-.end p{margin:0;font:600 clamp(24px,4vw,34px)/1.2 var(--hand)}
+.end p{margin:0;font:400 clamp(24px,4vw,34px)/1.2 var(--hand)}
 .end .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .player:not([data-state="ended"]) .end{display:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 18px;background:var(--paper-hi);color:var(--line);text-decoration:none;cursor:pointer}
@@ -139,8 +139,8 @@ p{margin:0 0 var(--s0)}
 
 :root{--font:var(--body);--accent-hover:color-mix(in oklab,var(--accent) 85%,var(--line));--on-accent:var(--paper-hi);color-scheme:light}
 html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-.btn{font:700 22px/1.3 var(--note);border:1.8px solid var(--line);border-radius:var(--wobble);min-height:44px;background-image:none}
-.bigplay{font:700 22px/1.2 var(--note);background:var(--accent);border-color:var(--accent);color:var(--paper-hi)}
+.btn{font:400 22px/1.3 var(--note);border:1.8px solid var(--line);border-radius:var(--wobble);min-height:44px;background-image:none}
+.bigplay{font:400 22px/1.2 var(--note);background:var(--accent);border-color:var(--accent);color:var(--paper-hi)}
 .bigplay:hover{background:var(--accent-hover)}
 .frame,.frame video{background:var(--paper)}
 .end{background:var(--paper);color:var(--line)}

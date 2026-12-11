@@ -29,9 +29,9 @@ export async function layout(page: Page): Promise<Problem[]> {
       const clips = /(hidden|clip)/.test(cs.overflowX) || cs.textOverflow === "ellipsis";
       if (clips && el.scrollWidth > el.clientWidth + 1 && el.textContent?.trim() && !(cs.textOverflow === "ellipsis" && el.getAttribute("title"))) out.push(`text cut off: ${name(el)}`);
     }
-    // Owner rule: no bold on a phone. Every visible word is weight 400 below the
-    // 700 px breakpoint (the wordmark, set in the hand font, is the one exception).
-    if (vw < 700) {
+    // Owner rule: no bold anywhere. Every visible word is weight 400 at every
+    // width (the wordmark, set in the hand font, is the one exception).
+    {
       for (const el of document.body.querySelectorAll("*")) {
         if (!shown(el) || el.closest("svg") || el.closest(".sr-only")) continue;
         const cs = getComputedStyle(el);

@@ -437,9 +437,9 @@ func AnnouncementEmailHTML(body string) string {
 			}
 			b.WriteString(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;border:1px solid #e2d9c6;border-radius:10px;background:#fffdf7;"><tr><td style="padding:16px 18px;` + emailFont + `">` +
 				svcLine +
-				`<div style="font-size:16px;font-weight:600;color:#1a1a1a;margin:0 0 14px;word-break:break-word;">` + html.EscapeString(cardTitle(c)) + `</div>` +
+				`<div style="font-size:16px;font-weight: 400;color:#1a1a1a;margin:0 0 14px;word-break:break-word;">` + html.EscapeString(cardTitle(c)) + `</div>` +
 				`<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="` + emailAccent + `" style="border-radius:8px;background:` + emailAccent + `;">` +
-				`<a href="` + html.EscapeString(c.url) + `" style="display:inline-block;padding:12px 22px;` + emailFont + `font-size:15px;font-weight:600;line-height:1;color:#ffffff;text-decoration:none;border-radius:8px;">` + html.EscapeString(c.action) + `</a>` +
+				`<a href="` + html.EscapeString(c.url) + `" style="display:inline-block;padding:12px 22px;` + emailFont + `font-size:15px;font-weight: 400;line-height:1;color:#ffffff;text-decoration:none;border-radius:8px;">` + html.EscapeString(c.action) + `</a>` +
 				`</td></tr></table></td></tr></table>`)
 		}
 	}

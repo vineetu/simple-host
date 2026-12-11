@@ -8,13 +8,13 @@
    only: every other word on every screen is the system font. */
 @font-face { font-family: HackCaveat; src: url("/hack/app/fonts/caveat-bold-latin.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 
-/* Weights are tokens. Wide screens: 500 for controls and labels, 600 for titles
-   and names. Phone widths (below the 700 px breakpoint): 400 everywhere, owner
-   rule, so hierarchy there comes from size, colour and spacing only. */
-:root { --w-medium: 500; --w-strong: 600; --page-size: var(--text-2xl); --page-leading: var(--text-2xl--line-height); }
+/* Weights are tokens, and every one is 400: the owner wants no bold anywhere
+   (the wordmark, in the hand font, is the one exception). Hierarchy comes from
+   size, colour and spacing. */
+:root { --w-medium: 400; --w-strong: 400; --page-size: var(--text-2xl); --page-leading: var(--text-2xl--line-height); }
+b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 400; }
 @media (max-width: 699.98px) {
-  :root { --w-medium: 400; --w-strong: 400; --page-size: var(--text-3xl); --page-leading: var(--text-3xl--line-height); }
-  b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 400; }
+  :root { --page-size: var(--text-3xl); --page-leading: var(--text-3xl--line-height); }
 }
 
 @theme {
