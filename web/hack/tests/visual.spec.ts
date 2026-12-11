@@ -62,3 +62,10 @@ for (const id of ["judge-home.walkthrough", "participant-home.walkthrough", "org
     await expect(tour).toContainText(await replay.innerText());
   });
 }
+
+for (const id of ["judge-queue.mixed", "judge-scoring.default"]) {
+  test(`judge sees the track name in ${id}`, async ({ page }) => {
+    await page.goto(`/catalogue.html?id=${id}`);
+    await expect(page.getByText("Payments track", { exact: true })).toBeVisible();
+  });
+}

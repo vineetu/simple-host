@@ -11,8 +11,7 @@ const off = { ["GET " + E("assistant")]: { enabled: false }, "/v1/hack/preferenc
 const settings = { assignment_mode: "assigned", judges_per_team: 2, judges: [{ name: "Rina Wijaya" }, { name: "Tomo Hadi" }, { name: "Siti Rahma", organiser: true }] };
 const dashboard = {
   settings,
-  coverage: { target: 2, min: 1, max: 3, fix_href: "/e/green-campus/manage?s=assignments", short: [{ name: "Ojek AI", have: 1 }] },
-  entries: { judged: 5, no_entry: 1, excluded: 0 },
+  coverage: { target: 2, min: 1, max: 3, short: [{ name: "Ojek AI", have: 1 }] },
 };
 const teams = { teams: [{ slug: "lumbung", name: "Lumbung", track: { name: "Food" } }, { slug: "ojek-ai", name: "Ojek AI", track: null }, { slug: "kopi", name: "Kopi Club", track: null }] };
 const standings = {
@@ -85,7 +84,7 @@ export const entries: Entry[] = [
   { id: "organiser-overview.closed", title: "Home: the entry deadline passed, ready to start judging", url: u, api: home(closed) },
   {
     id: "organiser-overview.start-judging",
-    title: "Home: confirming Start judging (pool and setup)",
+    title: "Home: confirming Start judging (setup)",
     url: u,
     api: home(closed, { [E("teams")]: teams, [E("judging/dashboard")]: dashboard }),
     steps: [confirmNext],

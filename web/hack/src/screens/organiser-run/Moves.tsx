@@ -20,6 +20,7 @@ import {
   publishedRows,
   rankText,
   savedPlace,
+  scoreHeading,
   scoreText,
   setupLines,
   stageChoices,
@@ -177,7 +178,7 @@ function Announce({ d, move, onDone }: { d: OrgView; move: string; onDone: () =>
         <Field id="sa-body" label="Message" error={errs.body}>
           <Textarea id="sa-body" rows={4} maxLength={3000} value={body} aria-invalid={!!errs.body} aria-describedby="sa-body-msg" onChange={(e) => setBody(e.target.value)} />
         </Field>
-        <Check checked={email} disabled={!emailable} onChange={setEmail} hint={emailable ? "Editing it later never sends another email." : "Nobody has an email address yet."}>
+        <Check checked={email} disabled={!emailable} onChange={setEmail} hint={emailable ? "Editing it later never sends another email." : "No one to email yet."}>
           Email {emailable} people
         </Check>
         {errs.form && (
@@ -246,8 +247,8 @@ function Publish({ d, text, onClose, onPublished }: { d: OrgView; text?: string;
       <table className="w-full border-collapse text-[15px] tabular-nums" aria-label="Standings">
         <thead>
           <tr>
-            {["Rank", "Team", "Score (out of 100)"].map((h) => (
-              <th key={h} className="border-b border-rule bg-paper-lo px-2 py-1 text-left type-label text-ink-soft">
+            {["Rank", "Team", scoreHeading(rows)].map((h) => (
+              <th key={h} className="border-b border-rule bg-paper-lo px-2 py-1 text-left type-label text-ink-soft last:font-normal">
                 {h}
               </th>
             ))}

@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"simplehost/app"
-	"simplehost/core/db"
 	"simplehost/products/hack/core"
 	"simplehost/products/hack/core/rules/hackevents"
 )
@@ -28,24 +27,9 @@ type note struct {
 	kind, ref, subject, text string
 }
 
-// emailRecipients filters the audience by each person's email preference.
-func emailRecipients(ctx context.Context, a *app.App, q db.Q, people []string) ([]string, error) {
-	var recipients []string
-	for _, p := range people {
-		on, err := core.EmailUpdates.Get(ctx, a, q, p)
-		if err != nil {
-			return nil, err
-		}
-		if on {
-			recipients = append(recipients, p)
-		}
-	}
-	return recipients, nil
-}
-
 // queue records one delivery per recipient and returns the people it queued.
 func queue(ctx context.Context, a *app.App, tx *sql.Tx, ev core.Event, people []string, n note) ([]string, error) {
-	recipients, err := emailRecipients(ctx, a, tx, people)
+	recipients, err := core.EmailRecipients.Get(ctx, a, tx, people)
 	if err != nil {
 		return nil, err
 	}

@@ -224,19 +224,6 @@ export function cardContent(d: OrgView, step: Step, settingsHref: string, now = 
   return c;
 }
 
-const teams = (k: number) => k + (k === 1 ? " team" : " teams");
-
-/** judgingPoolLine: "3 teams will be judged. 1 team has no entry, so it won't be." */
-export function judgingPoolLine(e: { judged?: number; no_entry?: number; excluded?: number }): string {
-  const n = e.judged || 0;
-  const none = e.no_entry || 0;
-  const out = e.excluded || 0;
-  let line = n ? teams(n) + " will be judged." : "No team has an entry to judge yet.";
-  if (none) line += " " + teams(none) + (none === 1 ? " has no entry, so it won't be." : " have no entry, so they won't be.");
-  if (out) line += " " + teams(out) + (out === 1 ? " you excluded stays out." : " you excluded stay out.");
-  return line;
-}
-
 /** headsUp is the one warning the move's confirm shows (only one applies at a time). */
 export function headsUp(step: Step, o: { pending: number; onNoTeam: number; judges: number }): string {
   if (step.kind !== "stage") return "";
@@ -256,7 +243,7 @@ export const END_CONFIRM = {
 // ---- the judging setup summary (before Start judging) ------------------------
 
 export type JudgingSettings = { assignment_mode?: string; judges_per_team?: number; judges?: { name: string; organiser?: boolean }[] };
-export type Coverage = { target: number; min: number; max: number; fix_href?: string; short: { name: string; have: number }[] };
+export type Coverage = { target: number; min: number; max: number; short: { name: string; have: number }[] };
 
 /** setupLines are the summary's lines, each linking where it is changed; short is whether to say "Start anyway". */
 export function setupLines(slug: string, s: JudgingSettings, cov: Coverage): { lines: [string, string][]; short: boolean } {
@@ -273,7 +260,7 @@ export function setupLines(slug: string, s: JudgingSettings, cov: Coverage): { l
     ["Who judges: " + (judges.map((j) => j.name + (j.organiser ? " (organiser)" : "")).join(", ") || "No judges"), setup + "organiser-judges"],
     [
       cov.short.length ? "Short: " + cov.short.map((t) => t.name + " (" + t.have + " of " + cov.target + ")").join(", ") : "Every team has at least " + cov.min + (cov.min === 1 ? " judge" : " judges"),
-      cov.fix_href || setup + "organiser-judges",
+      assigned && cov.short.length ? root + "assignments" : setup + "organiser-judges",
     ],
   ];
   return { lines, short: cov.short.length > 0 || !judges.length };
@@ -281,7 +268,7 @@ export function setupLines(slug: string, s: JudgingSettings, cov: Coverage): { l
 
 // ---- results ---------------------------------------------------------------
 
-export type Standing = { team_id: string; team_name?: string; rank?: number | null; total?: number | null; tied?: boolean; tie_decider?: string };
+export type Standing = { deciding_mode?: string; team_id: string; team_name?: string; rank?: number | null; total?: number | null; tied?: boolean; tie_decider?: string };
 
 /** published reads GET E/results: its rows once published, else null. */
 export function publishedRows(r: unknown): Standing[] | null {
@@ -331,6 +318,7 @@ export function tieOverrides(groups: [number, Standing[]][], places: Record<stri
 }
 
 export const rankText = (r: Standing) => (r.rank == null ? "Not scored" : "#" + r.rank);
+export const scoreHeading = (rows: Standing[]) => rows[0]?.deciding_mode === "normalised" ? "Evened-out score (100-point scale)" : "Score (out of 100)";
 export const scoreText = (r: Standing) => (r.total == null ? "No score" : String(r.total));
 
 // ---- telling participants (SIM-341) ----------------------------------------

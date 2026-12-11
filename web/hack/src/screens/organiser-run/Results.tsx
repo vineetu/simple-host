@@ -16,7 +16,7 @@ import { AppLink } from "@/app/nav";
 import { Failed } from "@/app/states";
 import type { ScreenProps } from "@/routes/registry";
 import { useDownload } from "./common";
-import { publishedRows, rankText, scoreText, scoresChangedSincePublish, type Standing } from "./data-overview";
+import { publishedRows, rankText, scoreHeading, scoreText, scoresChangedSincePublish, type Standing } from "./data-overview";
 
 const DOWNLOADS: [CsvExport | "entries", string, string][] = [
   ["entries", "Entries and team sites (.zip)", "-entries.zip"],
@@ -30,8 +30,8 @@ function StandingsTable({ rows }: { rows: Standing[] }) {
     <table className="w-full border-collapse text-[15px] tabular-nums" aria-label="Current standings">
       <thead>
         <tr>
-          {["Rank", "Team", "Score (out of 100)"].map((h) => (
-            <th key={h} className="border-b border-rule bg-paper-lo px-2 py-1 text-left type-label text-ink-soft first:pl-3">
+          {["Rank", "Team", scoreHeading(rows)].map((h) => (
+            <th key={h} className="border-b border-rule bg-paper-lo px-2 py-1 text-left type-label text-ink-soft last:font-normal first:pl-3">
               {h}
             </th>
           ))}
@@ -56,6 +56,7 @@ function Preview({ rows }: { rows: Standing[] }) {
       <summary className="flex min-h-12 cursor-pointer items-center type-section">Preview current standings</summary>
       <div className="pb-4">
         <StandingsTable rows={rows} />
+        {rows[0]?.deciding_mode === "normalised" && <p className="mt-2 text-sm text-ink-soft">Evening out scores can take a total slightly above 100 or below 0.</p>}
       </div>
     </details>
   );

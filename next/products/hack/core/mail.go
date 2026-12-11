@@ -14,8 +14,8 @@ import (
 // mail for the send log. An account with no real email (.invalid) is
 // skipped. Only messages calls it; its texts live there.
 func SendMail(ctx context.Context, a *app.App, personID, kind, subject, text string) error {
-	on, err := EmailUpdates.Get(ctx, a, a.DB, personID)
-	if err != nil || !on {
+	recipients, err := EmailRecipients.Get(ctx, a, a.DB, []string{personID})
+	if err != nil || len(recipients) == 0 {
 		return err
 	}
 	p, err := a.People.Get(ctx, personID)

@@ -1043,7 +1043,7 @@
       "sources": [
         "screens/organiser-setup/settings.ts"
       ],
-      "explains": "Demo video link; supported players embed, other links open externally.",
+      "explains": "Video links open in a new tab.",
       "when": "Request a demo before entries close.",
       "limits": [
         "Absolute HTTP or HTTPS URL, up to 500 characters."
@@ -1990,7 +1990,7 @@
         "Editing it later never sends another email.",
         "Saving changes doesn't email anyone again.",
         "It disappears from your page and from everyone's app. Emails already sent stay sent.",
-        "When nobody has an email address yet, the disabled email option says: Nobody has an email address yet.",
+        "When there are no email recipients, the disabled email option says: No one to email yet.",
         "If you asked to email and no emails were queued, it says: Posted. Nobody had an email address on file, so no email was sent.",
         "If you asked to email and emails were queued, the screen says Posted and emailed to the queued number of people, adding (including a copy to you) when you were copied.",
         "Add link beside Message opens Label and Address; bare hosts get https://. A Zoom, Google Meet, Microsoft Teams or YouTube address on its own line becomes a call or video card. Only http/https links; bold, bullets and line breaks are supported.",

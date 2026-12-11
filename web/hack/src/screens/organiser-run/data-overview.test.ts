@@ -3,7 +3,6 @@ import {
   chooseStep,
   cueHeading,
   headsUp,
-  judgingPoolLine,
   nextStepContent,
   savedPlace,
   tieOverrides,
@@ -40,10 +39,6 @@ describe("the next step", () => {
     expect(headsUp(s, { pending: 0, onNoTeam: 0, judges: 0 })).toBe("No judges have joined yet. Share the judge link first.");
     expect(headsUp(s, { pending: 0, onNoTeam: 2, judges: 2 })).toBe("2 people are not on a team yet.");
     expect(headsUp({ kind: "stage", stage: "building" }, { pending: 1, onNoTeam: 0, judges: 0 })).toMatch(/^1 person is still waiting/);
-  });
-  it("counts the judging pool", () => {
-    expect(judgingPoolLine({ judged: 3, no_entry: 1 })).toBe("3 teams will be judged. 1 team has no entry, so it won't be.");
-    expect(judgingPoolLine({ judged: 0, excluded: 2 })).toBe("No team has an entry to judge yet. 2 teams you excluded stay out.");
   });
 });
 

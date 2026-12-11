@@ -63,7 +63,7 @@ const checklist = (o: Partial<Checklist> = {}): Checklist => ({
 type Ev = Partial<EventDetail["event"]>;
 const judge = (ev: Ev = {}, o: Partial<EventDetail> = {}) => {
   const d = detail(SLUG, { me: {}, needs_you: [], ...o });
-  return { ...d, checklist: checklist(), event: { ...d.event, about: "Build money tools for people banks leave out.\n\nOne weekend, in person in Jakarta.", rules: "Teams of up to four. Build during the event.", prizes: "Rp 20 juta for the winner.", ...ev } };
+  return { ...d, checklist: checklist(), event: { ...d.event, tracks: [{ slug: "payments", name: "Payments" }], about: "Build money tools for people banks leave out.\n\nOne weekend, in person in Jakarta.", rules: "Teams of up to four. Build during the event.", prizes: "Rp 20 juta for the winner.", ...ev } };
 };
 
 /** j is the judge's world; over wins for any path it names. Walkthroughs are seen unless an entry says otherwise. */
@@ -74,7 +74,7 @@ function j(over: Record<string, Answer> = {}, ev: Ev = {}, o: Partial<EventDetai
     [E + "/conflicts?mine=1"]: { conflicts: [] },
     [E + "/announcements"]: { announcements: [{ id: "a1", title: "Judges: start with the Payments track", body_html: "<p>Coffee is in room 2. Ask Dewi if a site will not load.</p>", pinned: true }] },
     [E + "/leave"]: { case: "judge", slug: SLUG, scored_teams: 1 },
-    [E + "/rubric"]: { criteria, version: "v1" },
+    [E + "/rubric"]: { criteria },
     [E + "/judge/scores/t-arisan"]: { scores: criteria.map((c, i) => ({ criterion_id: c.id, points: 6 + i })), comment: "Clear pitch. Show the log on a phone next time." },
     [E + "/judge/scores/t-pasar"]: { scores: [], comment: "" },
     [E + "/judge/scores/t-kopi"]: { scores: [], comment: "" },

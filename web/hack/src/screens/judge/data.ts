@@ -8,7 +8,7 @@ import { safeHref } from "@/lib/labels";
 // ---- Payloads (GET E/judge/queue, E/rubric, E/conflicts, E/judge/scores/{t}, E/checklist) ----
 
 export type Criterion = { id: string; name: string; description?: string; max_points: number; weight?: number | null };
-export type Rubric = { criteria: Criterion[]; version?: string };
+export type Rubric = { criteria: Criterion[] };
 export type Conflict = { team_id: string; team_name: string; had_score?: boolean };
 export type Scores = { scores: { criterion_id: string; points: number }[]; comment?: string; complete?: boolean };
 export type ChecklistItem = {
@@ -34,6 +34,10 @@ export function eventFlags(ev: EventDetail["event"]) {
   const resultsOut = !!ev.results_published && !ev.scoring_open;
   const notOpen = !ev.scoring_open && !locked && !resultsOut;
   return { locked, resultsOut, notOpen };
+}
+
+export function trackOf(event: EventDetail["event"], slug: string) {
+  return (event.tracks as { slug: string; name: string }[] | undefined)?.find((t) => t.slug === slug);
 }
 
 export const teamWord = (n: number) => (n === 1 ? "team" : "teams");

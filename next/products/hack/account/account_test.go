@@ -51,8 +51,8 @@ func TestEmailUpdates(t *testing.T) {
 	if r := k.Call(t, ann, "PATCH", "/v1/hack/preferences", map[string]any{"email_updates": false}); r.Status != 200 || !strings.Contains(r.Body, `false`) {
 		t.Fatalf("turn off: %d %s", r.Status, r.Body)
 	}
-	if on, err := core.EmailUpdates.Get(context.Background(), k.App, k.App.DB, ann.ID); err != nil || on {
-		t.Errorf("EmailUpdates after turning off: %v %v", on, err)
+	if recipients, err := core.EmailRecipients.Get(context.Background(), k.App, k.App.DB, []string{ann.ID}); err != nil || len(recipients) != 0 {
+		t.Errorf("recipients after turning off: %v %v", recipients, err)
 	}
 }
 

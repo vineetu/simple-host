@@ -193,7 +193,7 @@ function NewAnnouncement({ slug, emailable, onPosted }: { slug: string; emailabl
         New announcement
       </h2>
       <Composer slug={slug} draft={draft} set={setDraft} errors={errors} counter />
-      <Check checked={email} onChange={setEmail} disabled={!emailable} hint={emailable ? "Editing it later never sends another email." : "Nobody has an email address yet."}>
+      <Check checked={email} onChange={setEmail} disabled={!emailable} hint={emailable ? "Editing it later never sends another email." : "No one to email yet."}>
         Email {emailable} people
       </Check>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

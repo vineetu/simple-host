@@ -56,7 +56,7 @@ export function Website(p: TabProps) {
     setBusy(true);
     try {
       // The event's site is the event account's site named by the event id; ?create=1 makes it on the first upload.
-      const site = w.site || String(ev.id || p.d.organiser?.website_site || "");
+      const site = w.site || String(p.d.organiser?.website_site || "");
       await uploadBytes("PUT", paths.siteUpload(site, slug), file, "application/zip");
     } catch (e) {
       setBusy(false);

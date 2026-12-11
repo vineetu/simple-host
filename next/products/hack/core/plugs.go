@@ -224,7 +224,7 @@ var (
 	Unread                 = newFact[EventPerson, int]("unread", "messages") // announcements and team messages not seen
 
 	// account
-	EmailUpdates = newFact[string, bool]("email updates", "account") // person id
+	EmailRecipients = newFact[[]string, []string]("email recipients", "account") // person ids with email updates on
 )
 
 // Settings: the PATCH E fields other packages own (GET E shows them too),

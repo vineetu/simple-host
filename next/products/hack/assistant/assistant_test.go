@@ -74,16 +74,14 @@ func TestAskStreams(t *testing.T) {
 		t.Errorf("status after one question: %s", r.Body)
 	}
 	testMemberAnswers(t, k, f, func() string { return asked.Messages[0].Content })
-	k.Tx(t, func(tx *sql.Tx) error {
-		_, err := core.MoveStage(context.Background(), k.App, tx, f.Event.ID, core.Building)
-		return err
-	})
 	question["screen"] = "judge-home"
-	question["messages"] = []map[string]string{{"role": "user", "content": "How many teams do I have left?"}}
-	r = k.Call(t, f.Judge, "POST", "/v1/hack/events/night/assistant", question)
-	if r.Status != 200 || !strings.Contains(asked.Messages[0].Content, "Scoring opens when the organiser starts judging.") ||
-		strings.Contains(asked.Messages[0].Content, "teams left to score") {
-		t.Errorf("judge outside judging should get scoring availability without a queue count")
+	for _, stage := range []string{core.Building, core.Results, core.Ended} {
+		k.Exec(t, "UPDATE hack_events SET stage = $2 WHERE id = $1", f.Event.ID, stage)
+		r := k.Call(t, f.Judge, "POST", "/v1/hack/events/night/assistant", question)
+		prompt := asked.Messages[0].Content
+		if r.Status != 200 || strings.Contains(prompt, "Scoring opens when the organiser starts judging.") != (stage == core.Building) || strings.Contains(prompt, "teams left to score") {
+			t.Errorf("unexpected judge scoring availability at %s (HTTP %d)", stage, r.Status)
+		}
 	}
 }
 

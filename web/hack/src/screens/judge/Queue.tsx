@@ -22,7 +22,7 @@ import { AppLink } from "@/app/nav";
 import { Failed } from "@/app/states";
 import type { ScreenProps } from "@/routes/registry";
 import { Screenshot } from "@/shared/Screenshot";
-import { emptyToScore, eventFlags, hostLabel, knownList, openTab, pointsOf, rubricMax, siteHref, type QueueRow, type Scores } from "./data";
+import { emptyToScore, eventFlags, hostLabel, knownList, openTab, pointsOf, rubricMax, siteHref, trackOf, type QueueRow, type Scores } from "./data";
 import { NewTab, NotOpen } from "./parts";
 import { useMyConflicts, useQueue, useRefreshJudging, useRubric } from "./queries";
 
@@ -36,6 +36,7 @@ function Row({ row, mode, first, total, max, d }: { row: QueueRow; mode: Mode; f
   const site = siteHref(row);
   const video = safeHref(row.evidence.video_url);
   const open = site ? ["Open site", site] : video ? ["Watch video", video] : null;
+  const track = trackOf(d.event, row.track);
   const mat = row.fields.maturity ? MATURITY[row.fields.maturity] : undefined;
   const score = total != null ? `${total}/${max}` : "";
   const to = href("judge", slug, "scoring") + "&team=" + encodeURIComponent(row.team_id);
@@ -45,9 +46,9 @@ function Row({ row, mode, first, total, max, d }: { row: QueueRow; mode: Mode; f
         <div className="min-w-0 flex-[1_1_16rem]">
           <p className="font-semibold">{title}</p>
           {sub && <p className="text-sm text-ink-soft">{sub}</p>}
-          {(row.track || mat || row.incomplete) && (
+          {(track || mat || row.incomplete) && (
             <p className="mt-1 flex flex-wrap gap-1.5">
-              {row.track && <Badge>{row.track} track</Badge>}
+              {track && <Badge className="font-normal">{track.name} track</Badge>}
               {mat && <Badge tone={row.fields.maturity === "working" ? "ok" : "neutral"}>{mat.label}</Badge>}
               {row.incomplete && <Badge tone="down">Incomplete</Badge>}
             </p>

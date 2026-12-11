@@ -72,7 +72,7 @@ export const MAXLEN: Record<string, number> = { title: 80, problem: 140, tagline
 export const HELP: Record<string, string> = {
   problem: "What goes wrong today, and for whom.",
   tagline: "What you built. This line also shows on the team sites list.",
-  video_url: "YouTube, Vimeo, Loom or Google Drive play right on the judges’ screen. Other links open in a new tab.",
+  video_url: "Video links open in a new tab.",
 };
 export const CLOSED: Record<string, string> = {
   submissions_closed: "Entries are closed",

@@ -29,7 +29,6 @@ import {
   chooseStep,
   headsUp,
   itemDetail,
-  judgingPoolLine,
   publishedRows,
   scoresChangedSincePublish,
   type ChecklistItem,
@@ -53,17 +52,15 @@ function useExtras(d: OrgView, stage: string | undefined) {
     queryKey: ["overview-extras", slug, stage, checkRepublish],
     queryFn: async () => {
       const soft = <T,>(p: Promise<T>) => p.catch(() => null);
-      const [settings, apps, dash, pub] = await Promise.all([
+      const [settings, apps, pub] = await Promise.all([
         soft(api.judging.settings(slug)),
         stage === "building" ? soft(api.people.applications(slug)) : null,
-        stage === "judging" ? soft(api.judging.dashboard(slug)) : null,
         checkRepublish ? soft(api.voting.results(slug)) : null,
       ]);
       const s = settings as { judges?: unknown[] } | null;
       return {
         judges: s?.judges ? s.judges.length : undefined,
         pending: ((apps as { applications?: unknown[] } | null)?.applications || []).length,
-        pool: (dash as { entries?: { judged?: number; no_entry?: number; excluded?: number } } | null)?.entries || null,
         republish: !!pub && scoresChangedSincePublish(publishedRows(pub), ((pub as { standings?: Standing[] }).standings || []) as Standing[]),
       };
     },
@@ -202,7 +199,6 @@ export default function Overview({ match }: ScreenProps) {
       body: (
         <div className="space-y-3">
           <p>{c.confirmBody || c.sentence}</p>
-          {atStartJudging && x.pool && <p>{judgingPoolLine(x.pool)}</p>}
           {warning && <p className="rounded-field border-[1.5px] border-bad px-3 py-2 text-sm text-bad">{warning}</p>}
           {atStartJudging && <SetupSummary slug={slug} />}
         </div>

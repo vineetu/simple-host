@@ -51,7 +51,7 @@ export const SUMMARY_ROWS = [
   { id: "maturity", label: "What works today", help: "Demo-ready, partly working or concept" },
 ];
 export const SHOW_ROWS = [
-  { id: "video_url", label: "Video link", help: "Plays on the judge’s screen when it’s YouTube, Vimeo, Loom or Drive" },
+  { id: "video_url", label: "Video link", help: "Video links open in a new tab." },
   { id: "site", label: "Website", help: "The team site, published from an AI app or a zip" },
   { id: "code_url", label: "Code link", help: "GitHub or similar" },
   { id: "screenshot", label: "Screenshot" },

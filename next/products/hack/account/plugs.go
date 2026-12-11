@@ -8,9 +8,9 @@ import (
 	"simplehost/products/hack/core"
 )
 
-// account's plug: whether a person gets Hack's emails (card 16).
+// account's plug: who gets Hack's emails (card 16).
 func init() {
-	core.EmailUpdates.Provide("account", func(ctx context.Context, _ *app.App, q db.Q, personID string) (bool, error) {
-		return emailUpdates(ctx, q, personID)
+	core.EmailRecipients.Provide("account", func(ctx context.Context, _ *app.App, q db.Q, people []string) ([]string, error) {
+		return emailRecipients(ctx, q, people)
 	})
 }

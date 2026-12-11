@@ -25,6 +25,7 @@ import {
   hostLabel,
   pickTeam,
   siteHref,
+  trackOf,
   walkOrder,
   weightPct,
   type Criterion,
@@ -289,13 +290,13 @@ function Score({ d, queue, order, row, index, rubric, locked }: Props) {
             Team {index + 1} of {order.length}
           </span>
         </div>
-        <div data-tour="card">
+        <div data-tour="card" className="[--font-weight-medium:400]">
           <EntryCard
             entry={{
               title: row.title || row.team.name,
               team_name: row.title && row.title !== row.team.name ? row.team.name : "",
               ...row.fields,
-              track: { name: row.track },
+              track: trackOf(d.event, row.track),
               tools: JSON.parse(row.fields.tools || "[]") ?? [],
             }}
             badges={row.incomplete ? <Badge tone="down">Incomplete</Badge> : undefined}

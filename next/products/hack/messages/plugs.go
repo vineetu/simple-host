@@ -18,7 +18,7 @@ func init() {
 		if err != nil {
 			return 0, err
 		}
-		recipients, err := emailRecipients(ctx, a, q, people)
+		recipients, err := core.EmailRecipients.Get(ctx, a, q, people)
 		return len(recipients), err
 	})
 	core.Announcements.Provide("messages", func(ctx context.Context, a *app.App, q db.Q, eventID string) ([]core.Announcement, error) {

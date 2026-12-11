@@ -25,7 +25,7 @@ export const entries: Entry[] = [
     id: "organiser-results.preview",
     title: "Results: the current standings opened",
     url: u,
-    api: orgApi({ ...off, [E("results")]: { results: rows, standings: rows } }, ev),
+    api: orgApi({ ...off, [E("results")]: { results: rows, standings: rows.map((r) => ({ ...r, deciding_mode: "normalised" })) } }, ev),
     steps: [{ click: "summary" }],
   },
   {

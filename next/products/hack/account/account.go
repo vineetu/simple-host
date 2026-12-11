@@ -16,6 +16,8 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/lib/pq"
+
 	access "simplehost/access/core"
 	"simplehost/app"
 	"simplehost/core/db"
@@ -72,22 +74,22 @@ func signedIn(r *http.Request) (web.Caller, error) {
 	return c, nil
 }
 
-// emailUpdates is the person's switch: on without a row (card 16).
-func emailUpdates(ctx context.Context, q db.Q, personID string) (bool, error) {
-	on := true
-	err := q.QueryRowContext(ctx, `SELECT email_updates FROM hack_preferences WHERE person_id = $1`, personID).Scan(&on)
-	if err == sql.ErrNoRows {
-		err = nil
-	}
-	return on, err
+// emailRecipients keeps people with no preference row or with updates on.
+func emailRecipients(ctx context.Context, q db.Q, people []string) ([]string, error) {
+	var recipients []string
+	err := q.QueryRowContext(ctx, `SELECT ARRAY(
+		SELECT person_id FROM unnest($1::uuid[]) AS audience(person_id)
+		WHERE NOT EXISTS (SELECT 1 FROM hack_preferences p WHERE p.person_id = audience.person_id AND NOT p.email_updates)
+	)`, pq.Array(people)).Scan(pq.Array(&recipients))
+	return recipients, err
 }
 
 func answer(w http.ResponseWriter, ctx context.Context, q db.Q, personID string) error {
-	on, err := emailUpdates(ctx, q, personID)
+	recipients, err := emailRecipients(ctx, q, []string{personID})
 	if err != nil {
 		return err
 	}
-	web.JSON(w, http.StatusOK, map[string]bool{"email_updates": on})
+	web.JSON(w, http.StatusOK, map[string]bool{"email_updates": len(recipients) > 0})
 	return nil
 }
 

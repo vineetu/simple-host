@@ -7,11 +7,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
-	"simplehost/app"
 	"simplehost/core/db"
 	"simplehost/core/testkit"
 	"simplehost/products/hack/core"
@@ -19,32 +17,23 @@ import (
 	"simplehost/products/hack/messages"
 )
 
-// Until account (phase 4C) answers email updates, the test answers them;
-// afterwards the person turns them off with the real route.
-var (
-	mu       sync.Mutex
-	emailOff = map[string]bool{}
-	fake     = slices.Contains(core.Pending(), "fact email updates (account)")
-)
+type queryCount struct {
+	db.Q
+	reads int
+}
 
-func init() {
-	if fake {
-		core.EmailUpdates.Provide("account", func(_ context.Context, _ *app.App, _ db.Q, id string) (bool, error) {
-			mu.Lock()
-			defer mu.Unlock()
-			return !emailOff[id], nil
-		})
-	}
+func (q *queryCount) QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row {
+	q.reads++
+	return q.Q.QueryRowContext(ctx, query, args...)
+}
+
+func (q *queryCount) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
+	q.reads++
+	return q.Q.QueryContext(ctx, query, args...)
 }
 
 func turnEmailOff(t *testing.T, k *hacktest.Kit, p hacktest.Person) {
 	t.Helper()
-	if fake {
-		mu.Lock()
-		emailOff[p.ID] = true
-		mu.Unlock()
-		return
-	}
 	if r := k.Call(t, p, "PATCH", "/v1/hack/preferences", map[string]any{"email_updates": false}); r.Status != 200 {
 		t.Fatalf("email updates off: %d %s", r.Status, r.Body)
 	}
@@ -115,6 +104,10 @@ func TestAnnouncement(t *testing.T) {
 	k := hacktest.Start(t)
 	f := k.Event(t, "kick", core.Building)
 	turnEmailOff(t, k, f.Judge)
+	q := &queryCount{Q: k.App.DB}
+	if n, err := core.AnnouncementEmailCount.Get(context.Background(), k.App, q, f.Event.ID); err != nil || n != 2 || q.reads != 3 {
+		t.Fatalf("counted %d recipients in %d reads, want 2 in 3 (organisers, members, preferences): %v", n, q.reads, err)
+	}
 	E := "/v1/hack/events/kick"
 	call(t, k, f.Organiser, "GET", E, nil, 200, `"emailable_participants":2`)
 	call(t, k, f.Organiser, "POST", E+"/announcements", map[string]any{"title": "Kickoff", "body": "Join the call:\nhttps://zoom.us/j/123",
