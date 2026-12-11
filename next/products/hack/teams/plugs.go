@@ -18,6 +18,18 @@ func init() {
 	core.TeamRules.Provide("teams", func(ctx context.Context, _ *app.App, q db.Q, eventID string) (core.TeamRule, error) {
 		return rules(ctx, q, eventID)
 	})
+	core.PendingRequests.Provide("teams", func(ctx context.Context, _ *app.App, q db.Q, person core.EventPerson) (int, error) {
+		team, err := core.TeamOf(ctx, q, person.EventID, person.PersonID)
+		if errors.Is(err, core.ErrTeamNotFound) {
+			return 0, nil
+		}
+		if err != nil {
+			return 0, err
+		}
+		var n int
+		err = q.QueryRowContext(ctx, `SELECT count(*) FROM hack_team_requests WHERE team_id = $1 AND kind = 'request'`, team.ID).Scan(&n)
+		return n, err
+	})
 	core.OpenTeams.Provide("teams", openTeams)
 	core.Looking.Provide("teams", func(ctx context.Context, _ *app.App, q db.Q, eventID string) ([]core.LookingPerson, error) {
 		rows, err := requests(ctx, q, eventID)

@@ -184,7 +184,16 @@ func (h *handler) needs(ctx context.Context, x core.Access) ([]map[string]any, e
 				"text": plural(work.Left, "team is", "teams are") + " left for you to score."})
 		}
 	case x.Role == core.Participant && x.Member.In():
-		n, err := core.Unread.Get(ctx, a, a.DB, core.EventPerson{EventID: ev.ID, PersonID: x.PersonID})
+		person := core.EventPerson{EventID: ev.ID, PersonID: x.PersonID}
+		n, err := core.PendingRequests.Get(ctx, a, a.DB, person)
+		if err != nil {
+			return nil, err
+		}
+		if n > 0 {
+			out = append(out, map[string]any{"kind": "join_request", "section": "team", "count": n,
+				"text": plural(n, "person asked", "people asked") + " to join your team."})
+		}
+		n, err = core.Unread.Get(ctx, a, a.DB, person)
 		if err != nil {
 			return nil, err
 		}

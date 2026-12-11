@@ -173,13 +173,16 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
         return null;
       }
       const fields = fieldOf(code, body);
-      if (fields.length) setErrs(Object.fromEntries(fields.map((f) => [f, say(err)])));
-      else toast(say(err), { bad: true });
+      if (fields.length) {
+        setErrs(Object.fromEntries(fields.map((f) => [f, say(err)])));
+        toast("Check the highlighted fields.", { bad: true });
+      } else toast(say(err), { bad: true });
       return null;
     }
   };
 
   const onSave = async () => {
+    toast("Saving changes…");
     setBusy("save");
     const r = await save();
     setBusy("");
@@ -190,10 +193,12 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
   };
 
   const onSubmit = async () => {
+    toast("Submitting entry…");
     setBusy("submit");
     try {
       if (!await save()) return;
       const submitted = await api.entries.submit(slug) as EntryData;
+      toast("Submitted");
       put(submitted);
       void qc.invalidateQueries({ queryKey: ["event", slug] });
     } catch (err) {

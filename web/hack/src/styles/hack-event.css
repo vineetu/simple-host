@@ -76,6 +76,7 @@
   .pub-foot a { color: var(--line-soft); display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
   .hero { padding: 28px 0 18px; }
   .hero h1 { font-size: 34px; line-height: 1.1; margin: 0 0 10px; font-weight: var(--w-strong); }
+  .hero h1.unopened { font-weight: 400; }
   .hero p { font-size: 17px; color: var(--line-soft); max-width: 620px; }
   .ev-header { border-left: 4px solid var(--ev); padding-left: 18px; }
   .ev-head-top { display: flex; align-items: center; gap: 16px; }

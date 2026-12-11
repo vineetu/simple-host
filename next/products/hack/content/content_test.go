@@ -41,12 +41,17 @@ func TestEventPage(t *testing.T) {
 	}
 	stranger := k.Person(t, "zed")
 	r = k.Call(t, stranger, "GET", "/e/night", nil)
-	want(t, "the draft page for anyone else", r.Status, r.Body, 404, "Event not found")
+	want(t, "the draft page for anyone else", r.Status, r.Body, 404, "This event isn’t open yet.")
+	host := "https://night." + hacktest.Domain + "/"
+	r = testkit.Call(t, k.Browser(), "GET", host, nil)
+	want(t, "public draft address", r.Status, r.Body, 404, "This event isn’t open yet.")
+	if strings.Contains(r.Body, "Build lamps") || strings.Contains(r.Body, "One night, many lamps") || r.Header.Get("X-Robots-Tag") != "noindex" {
+		t.Fatal("draft page exposes event details or permits indexing")
+	}
 
 	// Open: the page is public, at both addresses, and the same each time.
 	r = k.Call(t, f.Organiser, "POST", E+"/stage", map[string]string{"stage": "open"})
 	want(t, "open", r.Status, r.Body, 200, `"stage":"open"`)
-	host := "https://night." + hacktest.Domain + "/"
 	a := testkit.Call(t, k.Browser(), "GET", host, nil)
 	want(t, "the page on its own address", a.Status, a.Body, 200, "Build lamps for the village.")
 	b := testkit.Call(t, k.Browser(), "GET", hacktest.App+"/e/night", nil)

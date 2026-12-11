@@ -180,11 +180,12 @@ export type TeamLinkInfo = {
 };
 
 /** teamLinkCase is which answer the team link gives this person, in the old screen's order. */
-export function teamLinkCase(info: TeamLinkInfo, signedIn: boolean): string {
-  if (!signedIn) return "signed-out";
+export function teamLinkCase(info: TeamLinkInfo): string {
+  if (!info.you) return "signed-out";
   const status = info.you?.status;
   if (status === "organiser" || status === "judge") return "staff";
   if (status && ["pending", "rejected", "not_in_event", "on_this_team", "on_other_team"].includes(status)) return status;
+  if (status !== "no_team") return "not_in_event";
   if (info.reason && ["locked", "full", "teams_closed"].includes(info.reason)) return info.reason;
   return "ready";
 }

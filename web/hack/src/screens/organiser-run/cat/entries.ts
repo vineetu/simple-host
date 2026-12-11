@@ -11,9 +11,9 @@ export const teams: RunTeam[] = [
 ];
 
 export const rows: EntryItem[] = [
-  { team: { slug: "akar", name: "Akar" }, status: "ready", submitted_at: "2026-11-19T09:25:00Z", title: "Compost Map", tagline: "Find a compost drop near you.", site_exists: true },
-  { team: { slug: "daun-hijau", name: "Daun Hijau" }, status: "missing", title: "Leaf Count", missing: ["video_url", "screenshot"], site_exists: false },
-  { team: { slug: "sungai", name: "Sungai" }, status: "ready", title: "River Watch", problem: "Nobody knows when the river floods.", site_exists: true, site_taken_down: true },
+  { team: { slug: "akar", name: "Akar" }, status: "ready", submitted_at: "2026-11-19T09:25:00Z", updated_at: "2026-11-19T09:20:00Z", title: "Compost Map", tagline: "Find a compost drop near you.", site_exists: true },
+  { team: { slug: "daun-hijau", name: "Daun Hijau" }, status: "missing", updated_at: "2026-11-19T09:20:00Z", title: "Leaf Count", missing: ["video_url", "screenshot"], site_exists: false },
+  { team: { slug: "sungai", name: "Sungai" }, status: "ready", updated_at: "2026-11-19T09:20:00Z", title: "River Watch", problem: "Nobody knows when the river floods.", site_exists: true, site_taken_down: true },
   { team: { slug: "panel-surya", name: "Panel Surya" }, status: "missing", missing: ["title", "video_url"], site_exists: false },
 ];
 

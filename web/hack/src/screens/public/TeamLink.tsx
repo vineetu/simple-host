@@ -12,7 +12,7 @@ import { useHack } from "@/lib/client";
 import { href } from "@/routes/resolve";
 import type { ScreenProps } from "@/routes/registry";
 import { JOIN_ERRORS, OFFLINE_LOAD, errText, isGone, isOffline, teamLinkCase, type TeamLinkInfo } from "./data";
-import { Actions, LinkButton, LinkLoading, Page, Problem, SignInStep, eventPage, useAccount, useLink } from "./parts";
+import { Actions, LinkButton, LinkLoading, Page, Problem, SignInStep, eventPage, useLink } from "./parts";
 
 function Answer({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
   return (
@@ -78,7 +78,6 @@ function Ready({ code, info, teamHref }: { code: string; info: TeamLinkInfo; tea
 export default function TeamLink({ match }: ScreenProps) {
   const code = match.code || "";
   const api = useHack();
-  const acct = useAccount();
   const q = useLink(["team-link", code], () => api.invites.teamLink(code) as Promise<TeamLinkInfo>);
 
   if (q.isPending) return <LinkLoading label="Loading the team link" />;
@@ -122,11 +121,11 @@ export default function TeamLink({ match }: ScreenProps) {
       Go to your team
     </LinkButton>
   );
-  switch (teamLinkCase(info, acct.signedIn)) {
+  switch (teamLinkCase(info)) {
     case "signed-out":
       return page(
         <SignInStep title={"Sign in to join " + team}>
-          <p className="text-ink-soft">Use the account you joined {evTitle} with. You’ll come straight back here.</p>
+          <p className="text-ink-soft">Use the account you joined {evTitle} with. You’ll come straight back here. {ev.applications_open ? "If you haven’t joined the event yet, apply first, then open this team link again." : "If you haven’t joined the event yet, use the organisers’ join link first, then open this team link again."}</p>
         </SignInStep>,
       );
     case "staff":
@@ -139,7 +138,7 @@ export default function TeamLink({ match }: ScreenProps) {
       return page(
         <Answer
           title="Join the event first"
-          sub={ev.applications_open ? `This link adds you to a team in ${evTitle}, and you’re not in that event yet.` : "Join the event first with the organisers' join link, then open this team link again."}
+          sub={ev.applications_open ? `Apply to ${evTitle} first. Once you’re in, open this team link again.` : "Join the event first with the organisers' join link, then open this team link again."}
         >
           {ev.applications_open && (
             <LinkButton primary href={open + "/apply"}>

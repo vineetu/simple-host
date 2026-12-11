@@ -51,7 +51,7 @@ export function detail(slug: string, o: Partial<EventDetail> & { me?: EventDetai
     },
     role: row.role,
     can: { take_part: row.role === "participant", judge: row.role === "judge", manage: row.role === "organiser" },
-    me: { approval_status: row.approval_status, team: { slug: "lumbung", name: "Lumbung", pending_requests: 0 } },
+    me: { approval_status: row.approval_status, team: { slug: "lumbung", name: "Lumbung" } },
     needs_you: [{ id: "n1", kind: "news", text: "Judging has started.", dismissable: true }],
     ...o,
   };

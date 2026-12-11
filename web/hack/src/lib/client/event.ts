@@ -25,7 +25,7 @@ export type EventDetail = {
   can?: Record<string, boolean>;
   me?: {
     approval_status?: "approved" | "pending" | "rejected";
-    team?: { slug: string; name?: string; frozen?: boolean; admin?: boolean; pending_requests?: number } | null;
+    team?: { slug: string; name?: string; frozen?: boolean } | null;
   } & Untyped;
   needs_you?: Need[];
   organiser?: { counts?: { on_no_team?: number } } & Untyped;

@@ -142,7 +142,7 @@ type eventView struct {
 	Ink, Theme, Slug, AppURL string
 	TakenDown                bool
 	TakenDownReason          string
-	NotFound                 bool
+	NotFound, PrivateDraft   bool
 	CountLine                string
 	MetaDescription, OGImage string
 	Chips                    []chip

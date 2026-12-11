@@ -102,9 +102,6 @@ func (h *handler) ask(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		out, err = h.offerOrJoin(ctx, tx, x.Event, t, x.PersonID, kindRequest, kindInvite)
-		if err == nil && out["joined"] != true {
-			err = notifyTeam(ctx, tx, t, "team_request", "Someone asks to join "+t.Name+".")
-		}
 		return err
 	})
 	if err != nil {
@@ -223,9 +220,6 @@ func (h *handler) accept(w http.ResponseWriter, r *http.Request) error {
 		}
 		if err == nil {
 			err = core.JoinTeam(ctx, h.a, tx, t, rq.PersonID, false)
-		}
-		if err == nil && rq.Kind == kindRequest {
-			err = core.Notify(ctx, tx, x.Event.ID, rq.PersonID, "team_joined", t.Name+" let you in.")
 		}
 		return err
 	})

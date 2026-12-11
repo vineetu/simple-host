@@ -188,9 +188,10 @@ var (
 	Answers        = newFact[EventPerson, []model.SignupAnswer]("sign-up answers", "people") // a person's answers
 
 	// teams
-	TeamRules = newFact[string, TeamRule]("team rules", "teams")
-	OpenTeams = newFact[string, []OpenTeam]("open teams", "teams")
-	Looking   = newFact[string, []LookingPerson]("people looking", "teams")
+	PendingRequests = newFact[EventPerson, int]("pending team requests", "teams")
+	TeamRules       = newFact[string, TeamRule]("team rules", "teams")
+	OpenTeams       = newFact[string, []OpenTeam]("open teams", "teams")
+	Looking         = newFact[string, []LookingPerson]("people looking", "teams")
 
 	// sites
 	TeamSiteState = newFact[string, SiteState]("team site state", "sites") // team id

@@ -28,6 +28,7 @@ export const pageEntries: PageEntry[] = [
   page("event-classic-winners", "Event page: winners only"),
   page("event-classic-bare", "Event page: nothing filled in yet"),
   page("event-takendown", "Event page: taken down"),
+  page("event-unopened", "Event page: draft opened by a visitor"),
   page("event-notfound", "Event page: no such event"),
   page("home", "Home"),
   page("hackathons", "Hackathons"),

@@ -61,13 +61,18 @@ func TestWriteEventPages(t *testing.T) {
 	gone := cataloguePage(now, "open")
 	gone.TakenDown, gone.TakenDownReason, gone.Theme = true, "It broke the rules for public pages.", "poster"
 	write("event-takendown", gone)
-	b, err := pages.execute("hack-event.html", eventView{NotFound: true, Title: "Event not found"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	b = bytes.ReplaceAll(b, []byte(`src="/account-corner"`), []byte(`src="/catalogue-pages/account-corner.html"`))
-	if err := os.WriteFile(filepath.Join(dir, "event-notfound.html"), b, 0o644); err != nil {
-		t.Fatal(err)
+	for name, v := range map[string]eventView{
+		"event-notfound": {NotFound: true, Title: "Event not found"},
+		"event-unopened": {PrivateDraft: true, Title: "This event isn’t open yet."},
+	} {
+		b, err := pages.execute("hack-event.html", v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b = bytes.ReplaceAll(b, []byte(`src="/account-corner"`), []byte(`src="/catalogue-pages/account-corner.html"`))
+		if err := os.WriteFile(filepath.Join(dir, name+".html"), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 

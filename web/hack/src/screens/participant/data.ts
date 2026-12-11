@@ -33,7 +33,6 @@ export type ChecklistItem = { id: string; label?: string; state?: string; link?:
 export type HomeTeam = {
   slug: string;
   name?: string;
-  pending_requests?: number;
   deadline?: string | null;
   frozen?: boolean;
   past_deadline?: boolean;
@@ -182,8 +181,8 @@ export function hero(d: HomeDetail, finding: OpenTeams | null, now = Date.now())
   if (ev.stage === "judging" || ev.stage === "results")
     return { title: ev.stage === "results" ? "Judging is done. Results are coming soon" : "Judges are scoring now. Results come next", ...yourSite() };
   if (teamFrozen) return { title: "Entries are closed. Judging starts soon", ...yourSite() };
-  if ((team.pending_requests || 0) > 0) {
-    const n = team.pending_requests!;
+  const n = d.needs_you?.find((item) => item.kind === "join_request")?.count;
+  if (n) {
     return {
       kind: "join_request",
       title: n + (n === 1 ? " person" : " people") + " asked to join " + (team.name || "your team"),

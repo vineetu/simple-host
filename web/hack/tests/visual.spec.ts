@@ -37,3 +37,10 @@ for (const e of pageEntries) {
     });
   }
 }
+
+test("organiser Teams does not flag participants without a team as waiting", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/catalogue.html?id=organiser-entries.loaded");
+  await page.waitForSelector("body[data-ready]");
+  await expect(page.getByRole("link", { name: /^Teams/ }).first()).toHaveAccessibleName("Teams");
+});

@@ -35,7 +35,7 @@ describe("Your next step", () => {
     expect(hero(d({ progress: { ...ready, submitted: true } }), null).label).toBe("View your entry");
   });
   it("every teammate hears about join requests", () => {
-    expect(hero(d({ me: { team: { slug: "t", name: "Lumbung", pending_requests: 2 } } }), null)).toMatchObject({ title: "2 people asked to join Lumbung", label: "See requests" });
+    expect(hero(d({ me: { team: { slug: "t", name: "Lumbung" } }, needs_you: [{ kind: "join_request", count: 2, text: "2 people asked to join your team.", section: "team" }] }), null)).toMatchObject({ title: "2 people asked to join Lumbung", label: "See requests" });
   });
 });
 

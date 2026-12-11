@@ -344,7 +344,7 @@ export const navigation = {
       "icon": "team",
       "phone_tab": false,
       "badge": null,
-      "stage_rule": "Always shown. Fill teams and team-finding controls disable once the event passes Building, with a note why. Badge: people not on a team, from Open through Building.",
+      "stage_rule": "Always shown. Fill teams and team-finding controls disable once the event passes Building, with a note why.",
       "order": 50,
       "group": "Run",
       "action_label": "Edit"
@@ -1721,7 +1721,7 @@ export const navigation = {
           "icon": "team",
           "phone_tab": false,
           "badge": null,
-          "stage_rule": "Always shown. Fill teams and team-finding controls disable once the event passes Building, with a note why. Badge: people not on a team, from Open through Building.",
+          "stage_rule": "Always shown. Fill teams and team-finding controls disable once the event passes Building, with a note why.",
           "order": 50,
           "group": "Run",
           "target_id": "o.teams"

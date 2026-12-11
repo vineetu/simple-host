@@ -9,6 +9,7 @@ export type EntryItem = EntryCard & {
   /** ready, missing (before the deadline), incomplete (missing at the deadline) or excluded. */
   status?: "ready" | "missing" | "incomplete" | "excluded" | "";
   deadline?: string | null;
+  updated_at?: string;
   submitted_at?: string;
   past_deadline?: boolean;
   missing?: string[];
@@ -84,7 +85,7 @@ export function progress(e: EntryItem): string {
 
 export function submitStatus(e: EntryItem, ev: EventDetail["event"]) {
   if (e.submitted_at) return "Submitted " + dateTime(e.submitted_at, ev);
-  return e.past_deadline ? "Saved, not submitted" : "Not submitted yet";
+  return e.updated_at ? "Saved, not submitted" : "Not submitted yet";
 }
 
 export const siteWords = (e: EntryItem) => (e.site_exists ? (e.site_taken_down ? "Site taken down" : "Site live") : "No site yet");

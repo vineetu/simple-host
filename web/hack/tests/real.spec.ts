@@ -390,9 +390,22 @@ for (const width of [390, 1280]) {
     await check(ayu.page, "team", width);
     const teamLink = ((await api(ayu, "GET", E + "/teams")).body.my_team as { link_url: string }).link_url;
 
-    // Budi joins the event, then the team by its link.
+    // The team link takes Budi through event admission before offering to join the team.
     const budi = await person(browser, "budi", width);
-    await joinEvent(budi, joinPath, "Budi");
+    await budi.page.goto(APP + new URL(teamLink).pathname);
+    await expect(budi.page.getByText(/If you haven’t joined the event yet, use the organisers’ join link/)).toBeVisible();
+    await budi.page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await signIn(budi);
+    await expect(budi.page.getByText("Join the event first with the organisers' join link, then open this team link again.")).toBeVisible();
+    expect((await api(orga, "PATCH", E + "/directory", { listed: true })).status).toBe(200);
+    await budi.page.reload();
+    await budi.page.getByRole("link", { name: "Apply to the event" }).click();
+    await budi.page.getByLabel("Your name").fill("Budi");
+    await budi.page.getByRole("checkbox", { name: "I agree to the code of conduct" }).check();
+    await budi.page.getByRole("button", { name: "Send application" }).click();
+    await expect(budi.page.getByText("Your application is waiting for the organisers.")).toBeVisible();
+    const budiID = (await api<{ id: string }>(budi, "GET", "/v1/me")).body.id;
+    expect((await api(orga, "POST", E + "/applications/" + budiID + "/decision", { decision: "approved" })).status).toBe(200);
     await budi.page.goto(APP + new URL(teamLink).pathname);
     await budi.page.getByRole("button", { name: "Join Lumbung" }).click();
     await expect(budi.page).toHaveURL(/\/team\?s=team/);
@@ -469,9 +482,16 @@ for (const width of [390, 1280]) {
     const submit = ayu.page.getByRole("button", { name: "Submit entry", exact: true });
     await expect(submit).toBeVisible();
     await check(ayu.page, "entry-never-submitted", width);
+    // A refused submit stays on the same screen. Complete the saved card and retry.
+    await ayu.page.getByLabel("Solution, in one line").fill("");
+    await submit.click();
+    const refused = ayu.page.getByText(/^Add these first:/);
+    await expect(refused).toBeVisible();
+    await ayu.page.getByLabel("Solution, in one line").fill(card.tagline);
     await submit.click();
     const confirmation = ayu.page.getByText(/^Submitted .+\. You can keep editing and submit again until the deadline\.$/);
     await expect(confirmation).toBeVisible();
+    await expect(refused).toBeHidden({ timeout: 1000 });
     await check(ayu.page, "entry-submitted", width);
     await ayu.page.getByLabel("Project name").fill("Rice Ledger final");
     const resubmitted = ayu.page.waitForResponse((r) => r.url().endsWith("/entry/submit") && r.status() === 200);

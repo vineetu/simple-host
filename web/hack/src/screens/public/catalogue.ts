@@ -74,7 +74,7 @@ const TEAM = "/v1/hack/team-links/kopi-kode";
 const teamInfo = {
   event: { slug: "jakarta-ai-night", title: "Jakarta AI Night", applications_open: true },
   team: { name: "Kopi Kode", member_count: 3, team_size_max: 5, track: { name: "Food" } },
-  you: { status: "ok" },
+  you: { status: "no_team" },
 };
 const team = (o: Record<string, unknown> = {}, more: Record<string, unknown> = {}) => api({ [TEAM]: { ...teamInfo, ...o }, ...more });
 

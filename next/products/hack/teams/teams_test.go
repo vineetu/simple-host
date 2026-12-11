@@ -52,6 +52,8 @@ func TestAskAcceptAndFill(t *testing.T) {
 	want(t, "sol asks Team Ann", r.Status, r.Body, 200, `"joined":false`)
 	var ask struct{ Request struct{ ID string } }
 	json.Unmarshal([]byte(r.Body), &ask)
+	r = k.Call(t, f.Participant, "GET", E, nil)
+	want(t, "request on Overview", r.Status, r.Body, 200, `"kind":"join_request"`)
 	r = k.Call(t, f.Participant, "POST", E+"/requests/"+ask.Request.ID+"/accept", nil)
 	want(t, "Ann accepts", r.Status, r.Body, 200, `"joined":true`)
 
@@ -63,6 +65,10 @@ func TestAskAcceptAndFill(t *testing.T) {
 	r = k.Call(t, oli, "GET", E+"/teams", nil)
 	want(t, "Other's requests", r.Status, r.Body, 200, `"requests":[]`)
 
+	for _, teammate := range []hacktest.Person{f.Participant, oli} {
+		r = k.Call(t, teammate, "GET", E, nil)
+		want(t, "both teams' requests settled", r.Status, r.Body, 200, `"needs_you":[]`)
+	}
 	r = k.Call(t, lou, "PUT", E+"/me/looking", map[string]any{"looking": true})
 	want(t, "lou looks", r.Status, r.Body, 200, `"looking":true`)
 	r = k.Call(t, f.Organiser, "POST", E+"/teams/fill", map[string]any{"apply": true, "size": 2})
@@ -74,6 +80,10 @@ func TestAskAcceptAndFill(t *testing.T) {
 	if _, err := core.TeamOf(ctx, k.App.DB, f.Event.ID, nat.ID); !errors.Is(err, core.ErrTeamNotFound) {
 		t.Fatalf("nat, not looking, was placed (%v)", err)
 	}
+	r = k.Call(t, f.Organiser, "DELETE", E+"/teams/team-ann/members/"+sol.ID, nil)
+	want(t, "sol removed", r.Status, r.Body, 200, `"removed":true`)
+	r = k.Call(t, sol, "GET", E, nil)
+	want(t, "no acceptance notice after removal", r.Status, r.Body, 200, `"needs_you":[]`)
 }
 
 // Card 5: a person joins by the team link and can publish to the team site
@@ -88,6 +98,11 @@ func TestJoinByLinkAndEmptyTeamGoes(t *testing.T) {
 	want(t, "link-only event", r.Status, r.Body, 200, `"applications_open":false`)
 	r = k.Call(t, f.Organiser, "PATCH", E+"/directory", map[string]bool{"listed": true})
 	want(t, "list the event", r.Status, r.Body, 200, `"listed":true`)
+	outsider := k.Person(t, "outside")
+	r = k.Call(t, outsider, "GET", link, nil)
+	want(t, "apply first", r.Status, r.Body, 200, `"you":{"status":"not_in_event"}`)
+	r = k.Call(t, outsider, "POST", E+"/teams/join", map[string]string{"code": f.Team.LinkCode})
+	want(t, "team link alone cannot join the event", r.Status, r.Body, 404, "event_not_found")
 	r = k.Call(t, ben, "GET", link, nil)
 	want(t, "listed event takes applications", r.Status, r.Body, 200, `"applications_open":true`)
 	want(t, "preview", r.Status, r.Body, 200, `"me":"no_team"`)

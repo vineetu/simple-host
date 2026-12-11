@@ -40,11 +40,10 @@ export function unreadAnnouncements(slug: string, times: string[] | undefined): 
 
 function badgeFor(role: Role, id: string, d: EventDetail, section?: string): number {
   const needs = d.needs_you || [];
-  if (role === "participant" && id === "team") return needCount(needs, ["join_request", "invite"]) || (d.me?.team?.admin && d.me.team.pending_requests) || 0;
+  if (role === "participant" && id === "team") return needCount(needs, ["join_request", "invite"]);
   if (role === "participant" && id === "home") return needs.filter((n) => n.dismissable).length;
   if (role === "participant" && id === "announcements") return section === "announcements" ? 0 : unreadAnnouncements(d.event.slug, d.event.announcement_times);
   if (role === "organiser" && id === "people") return needCount(needs, ["application_new"]);
-  if (role === "organiser" && id === "teams" && ["open", "building"].includes(d.event.stage)) return d.organiser?.counts?.on_no_team || 0;
   return 0;
 }
 

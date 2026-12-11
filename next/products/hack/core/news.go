@@ -15,6 +15,12 @@ var NewsTeam = app.ProductStep{SQL: newsTeamSQL}
 //go:embed upgrades/005/schema.sql
 var newsTeamSQL string
 
+// RetireTeamNews clears the stored notices replaced by current team state.
+var RetireTeamNews = app.ProductStep{SQL: retireTeamNewsSQL}
+
+//go:embed upgrades/006/schema.sql
+var retireTeamNewsSQL string
+
 // News is one thing that happened to a person in an event (approved, turned
 // down, given more time, site taken down, a message), shown on their event
 // home until they open it (card 16).

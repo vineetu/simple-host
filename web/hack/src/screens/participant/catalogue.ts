@@ -52,7 +52,7 @@ function ev(o: { event?: Record<string, unknown>; me?: Record<string, unknown>; 
     needs_you: [],
     ...o,
     event: { ...base.event, stage: "building", submission_deadline: "2026-11-22T10:00:00Z", url: "https://jakarta-ai-night.simple-hack.app/", ...(o.event || {}) },
-    me: { ...base.me, team: { slug: "lumbung", name: "Lumbung", pending_requests: 0 }, ...(o.me || {}) },
+    me: { ...base.me, team: { slug: "lumbung", name: "Lumbung" }, ...(o.me || {}) },
   } as EventDetail;
 }
 
@@ -153,7 +153,7 @@ export const entries: Entry[] = [
   home("judging", "judges are scoring", ev({ event: { stage: "judging" } })),
   home("results", "results published", ev({ event: { stage: "results", results_published: true } })),
   home("ended", "event ended, leaving closed", ev({ event: { stage: "archived" } }), { [E + "/leave"]: { case: "participant", blocked: { code: "event_closed", message: "This event has ended." } } }),
-  home("join-requests", "people asked to join the team", ev({ me: { team: { slug: "lumbung", name: "Lumbung", pending_requests: 2 } }, progress: prog() })),
+  home("join-requests", "people asked to join the team", ev({ me: { team: { slug: "lumbung", name: "Lumbung" } }, needs_you: [{ kind: "join_request", count: 2, text: "2 people asked to join your team.", section: "team" }], progress: prog() })),
   home("schedule-soon", "a schedule row starts soon", ev({ progress: prog() }), { [E + "/content"]: schedule }),
   home(
     "needs-you",

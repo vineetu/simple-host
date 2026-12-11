@@ -32,11 +32,12 @@ describe("link pages", () => {
     expect(applyField("invalid_display_name")).toBe("name");
     expect(applyField("rate_limited")).toBe("");
   });
-  it("pick the team link's answer in the old order", () => {
-    expect(teamLinkCase({}, false)).toBe("signed-out");
-    expect(teamLinkCase({ you: { status: "organiser" } }, true)).toBe("staff");
-    expect(teamLinkCase({ you: { status: "on_other_team" }, reason: "full" }, true)).toBe("on_other_team");
-    expect(teamLinkCase({ you: { status: "ok" }, reason: "full" }, true)).toBe("full");
-    expect(teamLinkCase({ you: { status: "ok" } }, true)).toBe("ready");
+  it("pick the team link’s answer from the preview", () => {
+    expect(teamLinkCase({ you: {} })).toBe("not_in_event");
+    expect(teamLinkCase({})).toBe("signed-out");
+    expect(teamLinkCase({ you: { status: "organiser" } })).toBe("staff");
+    expect(teamLinkCase({ you: { status: "on_other_team" }, reason: "full" })).toBe("on_other_team");
+    expect(teamLinkCase({ you: { status: "no_team" }, reason: "full" })).toBe("full");
+    expect(teamLinkCase({ you: { status: "no_team" } })).toBe("ready");
   });
 });

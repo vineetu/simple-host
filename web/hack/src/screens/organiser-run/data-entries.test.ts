@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { joinAnd, labelList, progress, rowAction, siteWords, status, type EntryItem } from "./data-entries";
+import { joinAnd, labelList, progress, rowAction, siteWords, status, submitStatus, type EntryItem } from "./data-entries";
 
 const e = (o: Partial<EntryItem> = {}): EntryItem => ({ team: { slug: "t", name: "T" }, ...o });
 
@@ -9,6 +9,16 @@ describe("entries words", () => {
     expect(status(e({ status: "ready" })).label).toBe("Ready");
     expect(status(e({ incomplete: true, status: "incomplete", title: "x" })).label).toBe("Incomplete");
     expect(status(e({ status: "missing" })).label).toBe("Missing");
+  });
+  it("distinguishes saved and untouched entries on either side of the deadline", () => {
+    const ev = { slug: "night", title: "Night", stage: "building" } as const;
+    const updated_at = "2026-11-19T09:25:00Z";
+    for (const past_deadline of [false, true]) {
+      expect(submitStatus(e({ past_deadline, updated_at, missing: ["video_url"] }), ev)).toBe("Saved, not submitted");
+      expect(submitStatus(e({ past_deadline, updated_at, status: "ready" }), ev)).toBe("Saved, not submitted");
+      expect(submitStatus(e({ past_deadline }), ev)).toBe("Not submitted yet");
+      expect(submitStatus(e({ past_deadline, updated_at, submitted_at: updated_at }), ev)).toMatch(/^Submitted /);
+    }
   });
   it("says what is missing", () => {
     expect(progress(e({ missing: ["video_url", "one_of", "zz"] }))).toBe("Missing: a video link, a video or website, zz");

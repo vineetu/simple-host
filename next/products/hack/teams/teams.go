@@ -153,14 +153,3 @@ func refusal(e *hackevents.ValidationError) error {
 	}
 	return web.Refuse(http.StatusBadRequest, e.Code, string(m)+".")
 }
-
-// notifyTeam records news for every member of the team.
-func notifyTeam(ctx context.Context, tx *sql.Tx, t core.Team, kind, text string) error {
-	ids, err := core.TeamMembers(ctx, tx, t.ID)
-	for _, id := range ids {
-		if err == nil {
-			err = core.Notify(ctx, tx, t.EventID, id, kind, text)
-		}
-	}
-	return err
-}

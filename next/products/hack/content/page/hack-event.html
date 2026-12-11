@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}} · Simple Hack</title>
-{{if or .TakenDown .NotFound}}
+{{if or .TakenDown .NotFound .PrivateDraft}}
 <meta name="robots" content="noindex">
 {{else}}
 <meta name="description" content="{{.MetaDescription}}">
@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="{{.AppURL}}/hack/themes.css?v={{themesVersion}}">{{end}}
 </head>
 <body>
-{{if .NotFound}}
+{{if or .NotFound .PrivateDraft .TakenDown}}
 <div class="pub">
 
 {{template "event-top" .}}
@@ -27,42 +27,21 @@
 <main>
 
 <header class="hero">
-  <h1>Event not found</h1>
+  <h1{{if .PrivateDraft}} class="unopened"{{end}}>{{.Title}}</h1>
 </header>
 
+{{if not .PrivateDraft}}
 <div class="locked">
+  {{if .NotFound}}
   <h2>This event is no longer available.</h2>
   <p>It may have been deleted, or the link may be wrong.</p>
-  <a class="btn quiet" href="{{.AppURL}}/directory">Find another hackathon</a>
-</div>
-
-</main>
-
-<footer class="pub-foot">
-  <span>Made with Simple Hack</span>
-  <a href="{{.AppURL}}/features">Features</a>
-  <a href="{{.AppURL}}/privacy.html">Privacy</a>
-  <a href="{{.AppURL}}/terms">Terms</a>
-  <a href="{{.AppURL}}/report">Report a page</a>
-</footer>
-
-</div>
-{{else if .TakenDown}}
-<div class="pub">
-
-{{template "event-top" .}}
-
-<main>
-
-<header class="hero">
-  <h1>{{.Title}}</h1>
-</header>
-
-<div class="locked">
+  {{else}}
   <h2>This event has been taken down.</h2>
   {{if .TakenDownReason}}<p>Reason: {{.TakenDownReason}}</p>{{end}}
+  {{end}}
   <a class="btn quiet" href="{{.AppURL}}/directory">Find another hackathon</a>
 </div>
+{{end}}
 
 </main>
 

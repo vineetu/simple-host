@@ -44,11 +44,13 @@ func (h *handler) serve(w http.ResponseWriter, r *http.Request, slug string) {
 	ctx := r.Context()
 	app := core.Origin(h.a)
 	ev, err := core.EventBySlug(ctx, h.a.DB, slug)
-	if err == nil && ev.Stage == core.Draft && !h.organiserOf(r, ev) {
-		err = core.ErrEventNotFound
-	}
-	if errors.Is(err, core.ErrEventNotFound) {
-		b, err := h.page.execute("hack-event.html", eventView{NotFound: true, Title: "Event not found", AppURL: app})
+	privateDraft := err == nil && ev.Stage == core.Draft && !h.organiserOf(r, ev)
+	if privateDraft || errors.Is(err, core.ErrEventNotFound) {
+		v := eventView{NotFound: !privateDraft, PrivateDraft: privateDraft, Title: "Event not found", AppURL: app}
+		if privateDraft {
+			v.Title = "This event isn’t open yet."
+		}
+		b, err := h.page.execute("hack-event.html", v)
 		if err != nil {
 			web.Fail(w, r, err)
 			return
