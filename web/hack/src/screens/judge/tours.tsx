@@ -24,7 +24,7 @@ export function homeSteps(ev: EventDetail["event"], hero: "next" | "done" | "oth
     { target: '[data-tour="progress"]', title: "Your progress", body: "How many of your teams you have scored so far." },
     { target: navLink("queue"), phone: barLink("queue"), title: "My teams", body: "Every team you are scoring. Scored teams move to Scored. Teams where you know someone go under Teams I know." },
     { target: navLink("rubric"), phone: barLink("rubric"), title: "Rubric & brief", body: "What each criterion means and what the points are for. Read it once before you start." },
-    { target: help, title: "Any time", body: "Open this walkthrough again from Help." },
+    { target: help, title: "Any time", body: "Choose Replay walkthrough to open it again." },
   ];
 }
 

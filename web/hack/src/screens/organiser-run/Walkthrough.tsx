@@ -30,7 +30,7 @@ export const ORGANISER_STEPS: WalkStep[] = [
   { target: rail("entries"), phone: MORE, title: "Entries", body: "Review entries and give one team more time." },
   { target: rail("judging"), phone: MORE, title: "Judging", body: "Assign judges, watch progress, and finish judging from Home when every score is in." },
   { target: rail("results"), phone: MORE, title: "Results", body: "Preview the standings, choose what the public page shows and download exports. Publish results from Home." },
-  { target: 'aside a[href*="walkthrough=1"]', phone: MORE, title: "Any time", body: "Open this walkthrough again from Help." },
+  { target: 'aside a[href*="walkthrough=1"]', phone: MORE, title: "Any time", body: "Choose Replay walkthrough to open it again." },
 ];
 
 let autoTried = false;

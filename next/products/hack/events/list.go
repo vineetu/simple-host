@@ -101,13 +101,21 @@ func (h *handler) row(ctx context.Context, x core.Access) (map[string]any, error
 	}
 	out := map[string]any{"slug": ev.Slug, "title": ev.Name, "stage": ev.Stage, "role": x.Role, "url": core.EventURL(h.a, ev.Slug),
 		"icon_url": iconURL(h.a, ev.Slug, l), "color": l.Color, "accent_color": l.AccentColor, "time_zone": ev.TimeZone,
-		"starts_at": stamp(ev.StartsAt), "ends_at": stamp(ev.EndsAt), "taken_down": ev.TakenDown(), "ended_at": nil,
+		"submission_deadline": stamp(ev.Deadline), "starts_at": stamp(ev.StartsAt), "ends_at": stamp(ev.EndsAt), "taken_down": ev.TakenDown(), "ended_at": nil,
 		"needs_you": needs, "can": can(x)}
 	if ev.Ended() {
 		out["ended_at"] = ev.StageChangedAt.UTC().Format(time.RFC3339)
 	}
 	if x.Role == core.Participant {
 		out["approval_status"] = approval(x.Member.Status)
+		if ev.Stage == core.Building && x.Member.In() {
+			t, err := core.TeamOf(ctx, h.a.DB, ev.ID, x.PersonID)
+			if err == nil {
+				out["team"] = map[string]any{"frozen": t.Closed(ev, core.Now())}
+			} else if !errors.Is(err, core.ErrTeamNotFound) {
+				return nil, err
+			}
+		}
 	}
 	if x.Organiser() && !ev.TakenDown() && !ev.Ended() {
 		f, err := readFacts(ctx, h.a, h.a.DB, ev)

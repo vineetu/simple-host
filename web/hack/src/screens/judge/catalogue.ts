@@ -134,7 +134,7 @@ const homeSeen = () => {
 
 const list: Entry[] = [
   // ---- Overview ----
-  { id: "judge-home.ask", title: "Ask about judging", url: home, api: j({ [E + "/assistant"]: { enabled: true } }), steps: [{ click: "[data-tour='assistant']" }] },
+  { id: "judge-home.ask", title: "Ask about judging", url: home, api: j({ [E + "/assistant"]: { enabled: true, remaining_today: 10 } }), steps: [{ click: "[data-tour='assistant']" }] },
   { id: "judge-home.loading", title: "Judge Overview: loading", url: home, api: j({ [E + "/judge/queue"]: "pending" }) },
   { id: "judge-home.error", title: "Judge Overview: the queue did not load", url: home, api: j({ [E + "/judge/queue"]: fail }) },
   {

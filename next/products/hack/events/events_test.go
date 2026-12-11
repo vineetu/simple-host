@@ -93,6 +93,13 @@ func TestStagesAndDeadline(t *testing.T) {
 	want(t, "bea's invitation", r.Status, r.Body, 200, `"invitations":[{"event":"night"`)
 	r = k.Call(t, ann, "GET", "/v1/hack/events", nil)
 	want(t, "ann's events", r.Status, r.Body, 200, `"role":"participant"`)
+	want(t, "closed team on the event list", r.Status, r.Body, 200, `"frozen":true`)
+	k.Tx(t, func(tx *sql.Tx) error {
+		_, err := core.SetTeamDeadline(ctx, k.App, tx, ev, team, sql.NullTime{Time: core.Now().Add(time.Hour), Valid: true})
+		return err
+	})
+	r = k.Call(t, ann, "GET", "/v1/hack/events", nil)
+	want(t, "extended team on the event list", r.Status, r.Body, 200, `"frozen":false`)
 }
 
 // Card 18: a fresh event's next step is the rubric, then opening sign-up;

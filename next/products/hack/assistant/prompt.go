@@ -27,7 +27,9 @@ func prompt(ctx context.Context, a *app.App, x core.Access, screen, tab string, 
 		return "", err
 	}
 	var canJudge bool
-	if x.Role == core.Judge || x.Organiser() {
+	if x.Role == core.Judge && x.Event.Stage != core.Judging {
+		facts["scoring"] = "Scoring opens when the organiser starts judging."
+	} else if x.Role == core.Judge || x.Organiser() {
 		work, err := core.JudgeWorkOf.Get(ctx, a, a.DB, core.EventPerson{EventID: x.Event.ID, PersonID: x.PersonID})
 		if err != nil {
 			return "", err

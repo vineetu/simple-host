@@ -10,6 +10,7 @@ const u = url("overview");
 const off = { ["GET " + E("assistant")]: { enabled: false }, "/v1/hack/preferences": { organiser_walkthrough_done: true } };
 const settings = { assignment_mode: "assigned", judges_per_team: 2, judges: [{ name: "Rina Wijaya" }, { name: "Tomo Hadi" }, { name: "Siti Rahma", organiser: true }] };
 const dashboard = {
+  settings,
   coverage: { target: 2, min: 1, max: 3, fix_href: "/e/green-campus/manage?s=assignments", short: [{ name: "Ojek AI", have: 1 }] },
   entries: { judged: 5, no_entry: 1, excluded: 0 },
 };

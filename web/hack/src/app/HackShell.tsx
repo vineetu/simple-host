@@ -12,7 +12,7 @@ import { dateTime, nextDeadline } from "@/lib/time";
 import { navigation } from "@/navigation.gen";
 import { useHack, type EventDetail, type EventRow, type Need, type Role } from "@/lib/client";
 import { eventGroups } from "@/lib/events";
-import { roleLabel, stageLabel } from "@/lib/labels";
+import { closedEntryStatus, eventStageLabel, roleLabel, stageLabel } from "@/lib/labels";
 import { forget } from "@/lib/session";
 import { eventHome, href } from "@/routes/resolve";
 import { useEvents, useMe } from "./data";
@@ -84,14 +84,7 @@ export function eventSections(role: Role, d: EventDetail, section?: string): She
   return links;
 }
 
-function closedEntryStatus(d: EventDetail) {
-  const team = d.me?.team;
-  const deadline = d.event.submission_deadline;
-  const closed = team ? team.frozen : deadline && Date.parse(deadline) <= Date.now();
-  return d.event.stage === "building" && closed ? "Entries closed" : undefined;
-}
-
-function rowLabel(e: EventRow, status = stageLabel(e.stage)) {
+function rowLabel(e: EventRow, status = eventStageLabel(e)) {
   return (
     roleLabel(e.role) +
     " · " +
@@ -156,7 +149,7 @@ export function HackShell({ title, where, children }: { title: string; where: Wh
       label: d.event.title,
       head: (
         <div className="mb-1">
-          <EventHead e={{ ...mine, role: d.admin_view ? "organiser" : mine.role }} status={closedEntryStatus(d)} open />
+          <EventHead e={{ ...mine, role: d.admin_view ? "organiser" : mine.role }} status={closedEntryStatus(d.event, d.me?.team) || stageLabel(mine.stage)} open />
           {d.admin_view && <p className="px-3 text-sm text-ink-soft">Read-only inspection</p>}
         </div>
       ),
@@ -236,7 +229,7 @@ function StatusStrip({ d }: { d: EventDetail }) {
   const next = ev.stage !== "archived" ? nextDeadline(ev) : null;
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft" aria-label="Event status">
-      <Badge tone="accent">{closedEntryStatus(d) || stageLabel(ev.stage)}</Badge>
+      <Badge tone="accent">{eventStageLabel(ev, d.me?.team)}</Badge>
       {d.role === "judge" && ev.stage !== "archived" && (
         <Badge tone={ev.judging_locked_at ? "down" : ev.scoring_open ? "ok" : "neutral"}>
           {ev.judging_locked_at ? "Scoring locked" : ev.scoring_open ? "Scoring open" : "Scoring not open"}

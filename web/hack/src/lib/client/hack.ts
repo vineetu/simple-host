@@ -17,6 +17,9 @@ export type EventRow = {
   icon_url?: string;
   accent_color?: string;
   color?: string;
+  submission_deadline?: string | null;
+  /** In Building, whether this participant's team has stopped taking entries. */
+  team?: { frozen?: boolean } | null;
   starts_at?: string | null;
   ends_at?: string | null;
   taken_down?: boolean;

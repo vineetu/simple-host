@@ -47,8 +47,8 @@ function useSetup(slug: string) {
   return useQuery({
     queryKey: ["judging-setup", slug],
     queryFn: async () => {
-      const [s, dash] = await Promise.all([api.judging.settings(slug), api.judging.dashboard(slug)]);
-      return setupLines(slug, s as JudgingSettings, (dash as { coverage: Coverage }).coverage);
+      const { settings, coverage } = await api.judging.dashboard(slug) as { settings: JudgingSettings; coverage: Coverage };
+      return setupLines(slug, settings, coverage);
     },
   });
 }

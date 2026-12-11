@@ -495,6 +495,11 @@ for (const width of [390, 1280]) {
     await expect(ayu.page.getByText(/^Submitted /)).toBeVisible();
     await expect(ayu.page.getByRole("button", { name: "Submit again" })).toHaveCount(0);
     await check(ayu.page, "entry-closed-submitted", width);
+    await ayu.page.goto(APP + "/events");
+    const currentEvents = ayu.page.getByRole("list", { name: "Current events" });
+    await expect(currentEvents.getByText("Participant · Entries closed")).toBeVisible();
+    await expect(currentEvents.getByText("Keep building")).toHaveCount(0);
+    await check(ayu.page, "events-entries-closed", width);
     await moveStage(orga, slug, "judging");
 
     // A judge accepts the judge link and scores both teams the same.

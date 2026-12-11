@@ -159,7 +159,7 @@ function Panel({ chatKey, slug, role, screen, status, stage, checklist }: { chat
   const empty = !v.messages.length && !v.streaming;
   const hint = v.limit
     ? v.limit
-    : typeof v.remaining === "number" && v.remaining <= 5
+    : typeof v.remaining === "number"
       ? v.remaining + (v.remaining === 1 ? " question left today." : " questions left today.")
       : "";
 
