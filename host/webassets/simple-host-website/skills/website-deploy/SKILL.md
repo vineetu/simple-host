@@ -41,7 +41,7 @@ the person's own domain.
 | Bring a site back from the bin | `restore_site` |
 | Move a site to the bin (kept 7 days) | `delete_site` |
 | Open to anyone | `open_site_to_anyone` |
-| Passcode (set in a screen in the chat) | `require_passcode` |
+| Passcode (set by the person, never in chat text) | `require_passcode` |
 | Only named people; add or remove them | `allow_only_named_people`, `add_site_viewers`, `remove_site_viewers` |
 | Sign everyone out | `sign_out_site_visitors` |
 | Own domain or short name | `set_site_address` |
@@ -94,8 +94,10 @@ open). Pass `namespace` only for another store. Never build an upload page for t
 
 `open_site_to_anyone`, `require_passcode`, or named people: `allow_only_named_people` (replaces
 the list), `add_site_viewers`, `remove_site_viewers` (emails the person gave you, nothing else).
-`require_passcode` opens a screen in the chat that sets or shows the passcode, so it never enters
-the chat. `get_site` counts the named people; pass `include_emails: true` only when the person
+`require_passcode` never takes the passcode as text. Report the state it returns: a site with no
+saved passcode is not locked until the person sets one. Give the dashboard settings address from
+the result; the person sets or changes the passcode there, or in the screen if one appears in the
+chat (some apps and plans do not show it). Never ask for or repeat the passcode. `get_site` counts the named people; pass `include_emails: true` only when the person
 asks who exactly.
 Do not ask for or repeat one. A visitor who is not allowed can press "Ask for access", which
 `set_notifications` with `{"kind":"access"}` tells the owner about.
