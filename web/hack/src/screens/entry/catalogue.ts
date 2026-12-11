@@ -57,7 +57,7 @@ const ready: EntryData = {
 const submitted: EntryData = { ...ready, entry: { ...ready.entry, submitted_at: "2026-11-20T09:10:00Z" } };
 
 const page = (entry: unknown, o: Record<string, unknown> = {}) => api({ ["GET " + E]: on(LUMBUNG), [ENTRY]: entry, [RUBRIC]: rubric, ...o });
-const closed = (data: EntryData) => page({ ...data, editable: false }, { ["GET " + E]: on({ ...LUMBUNG, frozen: true }, "judging") });
+const closed = (data: EntryData, published = false) => page({ ...data, editable: false }, { ["GET " + E]: on({ ...LUMBUNG, frozen: true }, published ? "results" : "judging", {}, { results_published: published }) });
 
 export const entries: Entry[] = [
   { id: "participant-entry.ask", title: "Ask about your entry", url, api: page(draft, { [E + "/assistant"]: { enabled: true } }), steps: [{ click: "[data-tour='assistant']" }] },
@@ -78,6 +78,7 @@ export const entries: Entry[] = [
   { id: "participant-entry.tightened", title: "Entry: the rules ask for more now", url, api: page({ ...ready, status: "missing", complete: false, missing: ["code_url"] }) },
   { id: "participant-entry.remove-screenshot", title: "Entry: remove the screenshot", url, api: page(ready), steps: [{ click: "text=Remove screenshot" }] },
   { id: "participant-entry.closed-submitted", title: "Entry: past the deadline, ready", url, api: closed({ ...submitted, refusal: "submissions_closed" }) },
+  { id: "participant-entry.results-published", title: "Entry: results are out", url, api: closed(submitted, true) },
   { id: "participant-entry.closed-incomplete", title: "Entry: past the deadline, incomplete", url, api: closed({ ...draft, status: "incomplete", refusal: "submissions_closed" }) },
   { id: "participant-entry.closed-nothing", title: "Entry: nothing entered by the deadline", url, api: closed({ status: "incomplete", refusal: "submissions_closed", rules, entry: {} }) },
 ];

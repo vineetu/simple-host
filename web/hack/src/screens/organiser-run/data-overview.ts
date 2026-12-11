@@ -37,9 +37,8 @@ export type ChecklistItem = {
   blocked_reason?: string | null;
 };
 export type Checklist = { role?: string; stage?: string; items?: ChecklistItem[]; next?: Step | null };
-export type Counts = { participants?: number; teams?: number; judges?: number; on_no_team?: number; emailable_participants?: number };
 export type OrgView = EventDetail & {
-  organiser?: { join_url?: string; judge_url?: string; counts?: Counts };
+  organiser?: { join_url?: string; judge_url?: string };
   next_step?: Step | null;
   checklist?: Checklist | null;
 };

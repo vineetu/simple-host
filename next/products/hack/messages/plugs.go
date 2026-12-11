@@ -13,6 +13,14 @@ import (
 // read them), each person's unread count, the decision email, and the
 // "judging is open" email to judges.
 func init() {
+	core.AnnouncementEmailCount.Provide("messages", func(ctx context.Context, a *app.App, q db.Q, eventID string) (int, error) {
+		people, err := everyone(ctx, q, eventID)
+		if err != nil {
+			return 0, err
+		}
+		recipients, err := emailRecipients(ctx, a, q, people)
+		return len(recipients), err
+	})
 	core.Announcements.Provide("messages", func(ctx context.Context, a *app.App, q db.Q, eventID string) ([]core.Announcement, error) {
 		xs, err := list(ctx, q, eventID, "")
 		out := make([]core.Announcement, 0, len(xs))

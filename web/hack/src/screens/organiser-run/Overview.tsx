@@ -211,7 +211,7 @@ export default function Overview({ match }: ScreenProps) {
   };
 
   return (
-    <>
+    <div className="max-md:pb-[calc(var(--sh-bottom-bar)+env(safe-area-inset-bottom)+3rem)]">
       <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 className="mr-auto type-page">Home</h1>
         <Button data-tour="change-stage" disabled={archived || locked} onClick={moves.picker}>
@@ -313,6 +313,6 @@ export default function Overview({ match }: ScreenProps) {
       )}
       {moves.dialog}
       <OrganiserWalkthrough slug={slug} force={force} ready />
-    </>
+    </div>
   );
 }

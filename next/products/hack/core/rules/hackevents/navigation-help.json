@@ -2159,7 +2159,7 @@
     {
       "id": "ties",
       "target": "o.ties",
-      "label": "Some teams tie. They share the place unless you give each one its own place:",
+      "label": "You can give them separate places below.",
       "sources": [
         "screens/organiser-run/Moves.tsx"
       ],

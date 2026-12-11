@@ -197,7 +197,7 @@ func TestEntriesZip(t *testing.T) {
 		t.Fatalf("link: %d %s", r.Status, r.Body)
 	}
 	check("the link", k.Call(t, k.Person(t, "zip-anyone"), "GET", strings.TrimPrefix(link.URL, hacktest.App), nil))
-	want(t, "the results sheet", k.Call(t, f.Organiser, "GET", E+"/export/results.csv", nil), 200, "Place,Team")
+	want(t, "the results sheet", k.Call(t, f.Organiser, "GET", E+"/export/results.csv", nil), 200, "Place,Team,Track,Total (out of 100)")
 	score(t, k, f, teams[0], 4)
 	want(t, "a judge's points in the sheet", k.Call(t, f.Organiser, "GET", E+"/export/results.csv", nil), 200, ",4,4,4,4")
 	want(t, "the people sheet", k.Call(t, f.Organiser, "GET", E+"/export/people.csv", nil), 200, "zip-ann@example.com")

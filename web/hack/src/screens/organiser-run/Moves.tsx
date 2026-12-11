@@ -10,6 +10,7 @@ import { Check } from "@kit/components/ui/choice";
 import { Field, Input, Label, NativeSelect, Textarea } from "@kit/components/ui/input";
 import { useToast } from "@kit/components/ui/toast";
 import { useHack } from "@/lib/client";
+import { href } from "@/routes/resolve";
 import { stageLabel } from "@/lib/labels";
 import { errText, useRefreshEvent } from "./common";
 import {
@@ -54,19 +55,28 @@ function useSetup(slug: string) {
 }
 
 function SetupSummary({ slug }: { slug: string }) {
+  const api = useHack();
+  const voting = useQuery({ queryKey: ["voting", slug], queryFn: () => api.voting.settings(slug) });
   const q = useSetup(slug);
   if (q.isPending) return <p className="mt-3 text-sm text-ink-soft">Loading the judging setup…</p>;
   if (q.isError) return <p className="mt-3 text-sm text-bad">Could not load judging setup.</p>;
   return (
-    <ul className="mt-3 list-none space-y-1 p-0" aria-label="Judging setup">
-      {q.data.lines.map(([label, to]) => (
-        <li key={label}>
-          <a href={to} className="inline-flex min-h-11 items-center">
-            {label}
-          </a>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="mt-3 list-none space-y-1 p-0" aria-label="Judging setup">
+        {q.data.lines.map(([label, to]) => (
+          <li key={label}>
+            <a href={to} className="inline-flex min-h-11 items-center">
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+      {voting.data?.enabled === false && (
+        <p className="mt-2 text-sm text-ink-soft">
+          People's choice voting is off. Turn it on in <a href={href("organiser", slug, "settings") + "&tab=results#voting"}>Results settings</a> if you want participants to vote.
+        </p>
+      )}
+    </>
   );
 }
 
@@ -236,7 +246,7 @@ function Publish({ d, text, onClose, onPublished }: { d: OrgView; text?: string;
       <table className="w-full border-collapse text-[15px] tabular-nums" aria-label="Standings">
         <thead>
           <tr>
-            {["Rank", "Team", "Score"].map((h) => (
+            {["Rank", "Team", "Score (out of 100)"].map((h) => (
               <th key={h} className="border-b border-rule bg-paper-lo px-2 py-1 text-left type-label text-ink-soft">
                 {h}
               </th>
@@ -253,7 +263,11 @@ function Publish({ d, text, onClose, onPublished }: { d: OrgView; text?: string;
           ))}
         </tbody>
       </table>
-      {groups.length > 0 && <p className="mt-4">Some teams tie. They share the place unless you give each one its own place:</p>}
+      {groups.length > 0 && (
+        <p className="mt-4">
+          Tied teams share a place under the current <a href={href("organiser", slug, "settings") + "&tab=judging#tie-break"}>tie-break setting</a>. You can give them separate places below.
+        </p>
+      )}
       {groups.map(([rank, g]) => (
         <fieldset key={rank} className="mt-2 border-0 p-0">
           <legend className="text-sm text-ink-soft">Tied for #{rank}:</legend>

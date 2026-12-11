@@ -3,7 +3,7 @@
 import { refuse, type Answer, type Entry } from "@kit/catalogue/harness";
 import { api, detail } from "@/catalogue/fixtures";
 import type { EventDetail } from "@/lib/client";
-import type { Checklist, Criterion, QueueRow } from "./data";
+import type { Checklist, Criterion, Queue, QueueRow } from "./data";
 
 const SLUG = "fintech-jam";
 const E = "/v1/hack/events/" + SLUG;
@@ -18,60 +18,35 @@ const criteria: Criterion[] = [
   { id: "c3", name: "Design & clarity", max_points: 10, weight: 25 },
 ];
 
+const pasarURL = "https://pasar.fintech-jam.simple-hack.app/";
+const arisanURL = "https://arisan.fintech-jam.simple-hack.app/";
 const rows: QueueRow[] = [
   {
-    team_id: "t-pasar",
-    team: { slug: "pasar", name: "Pasar" },
-    title: "PasarPay",
-    tagline: "Market stalls take QR payments without a bank account.",
-    problem: "Stall owners lose sales when buyers carry no cash.",
-    audience: "Traditional market sellers in Jakarta",
-    tools: ["Claude", "Supabase"],
-    maturity: "working",
-    track: { name: "Payments" },
-    description: "We started from interviews with twelve sellers at Pasar Santa.\n\nThe ledger runs on a shared sheet.",
-    updated_at: "2026-11-19T09:12:00Z",
-    done: false,
-    has_screenshot: true,
-    video: { url: "https://youtu.be/abc123", host: "youtu.be", embed_url: "https://www.youtube-nocookie.com/embed/abc123" },
-    site: { url: "https://pasar.fintech-jam.simple-hack.app/", preview_url: "https://pasar.fintech-jam.simple-hack.app/_preview/v2", host: "pasar.fintech-jam.simple-hack.app", frameable: true },
-    site_url: "https://pasar.fintech-jam.simple-hack.app/",
-    site_exists: true,
-    pinned_url: "https://pasar.fintech-jam.simple-hack.app/_preview/v2",
-    pinned_version: 2,
-    code_url: "https://github.com/example/pasarpay",
+    team_id: "t-pasar", team: { id: "t-pasar", slug: "pasar", name: "Pasar" }, title: "PasarPay", track: "payments",
+    one_line: "Market stalls take QR payments without a bank account.",
+    fields: {
+      tagline: "Market stalls take QR payments without a bank account.", problem: "Stall owners lose sales when buyers carry no cash.",
+      audience: "Traditional market sellers in Jakarta", tools: JSON.stringify(["Claude", "Supabase"]), maturity: "working",
+      description: "We started from interviews with twelve sellers at Pasar Santa.\n\nThe ledger runs on a shared sheet.",
+    },
+    evidence: { video_url: "https://youtu.be/abc123", code_url: "https://github.com/example/pasarpay", site: pasarURL },
+    site_url: pasarURL, site_exists: true, done: false, incomplete: false, has_screenshot: true,
   },
   {
-    team_id: "t-arisan",
-    team: { slug: "arisan", name: "Arisan Club" },
-    title: "Arisan Club",
-    tagline: "Rotating savings groups, kept honest by a shared log.",
-    problem: "Groups argue over who paid in.",
-    audience: "",
-    tools: ["ChatGPT"],
-    maturity: "partial",
-    updated_at: "2026-11-19T10:40:00Z",
-    done: true,
-    has_screenshot: true,
-    video: { url: "https://www.dropbox.com/s/demo.mp4", host: "www.dropbox.com", embed_url: null },
-    site: { url: "https://arisan.fintech-jam.simple-hack.app/", preview_url: null, host: "arisan.fintech-jam.simple-hack.app", frameable: false, not_frameable_why: "passcode" },
-    site_url: "https://arisan.fintech-jam.simple-hack.app/",
-    site_exists: true,
+    team_id: "t-arisan", team: { id: "t-arisan", slug: "arisan", name: "Arisan Club" }, title: "Arisan Club", track: "",
+    one_line: "Rotating savings groups, kept honest by a shared log.",
+    fields: {
+      tagline: "Rotating savings groups, kept honest by a shared log.", problem: "Groups argue over who paid in.",
+      audience: "", tools: JSON.stringify(["ChatGPT"]), maturity: "partial", description: "",
+    },
+    evidence: { video_url: "https://www.dropbox.com/s/demo.mp4", code_url: "", site: arisanURL },
+    site_url: arisanURL, site_exists: true, done: true, incomplete: false, has_screenshot: true,
   },
   {
-    team_id: "t-kopi",
-    team: { slug: "kopi", name: "Kopi Ledger" },
-    title: "",
-    tagline: "",
-    problem: "",
-    tools: [],
-    maturity: "concept",
-    incomplete: true,
-    done: false,
-    has_screenshot: false,
-    video: null,
-    site: null,
-    site_exists: false,
+    team_id: "t-kopi", team: { id: "t-kopi", slug: "kopi", name: "Kopi Ledger" }, title: "", track: "", one_line: "",
+    fields: { tagline: "", problem: "", audience: "", tools: "[]", maturity: "concept", description: "" },
+    evidence: { video_url: "", code_url: "" },
+    site_url: "https://kopi.fintech-jam.simple-hack.app/", site_exists: false, done: false, incomplete: true, has_screenshot: false,
   },
 ];
 
@@ -95,7 +70,7 @@ const judge = (ev: Ev = {}, o: Partial<EventDetail> = {}) => {
 function j(over: Record<string, Answer> = {}, ev: Ev = {}, o: Partial<EventDetail> = {}) {
   return api({
     [E]: judge(ev, o),
-    [E + "/judge/queue"]: { queue: rows, candidates: rows.map((r) => ({ team_id: r.team_id, team_name: r.team.name })), judge_first: "video", assignment_mode: "open" },
+    ...queueOf(rows, { scoring_open: ev.scoring_open ?? true }),
     [E + "/conflicts?mine=1"]: { conflicts: [] },
     [E + "/announcements"]: { announcements: [{ id: "a1", title: "Judges: start with the Payments track", body_html: "<p>Coffee is in room 2. Ask Dewi if a site will not load.</p>", pinned: true }] },
     [E + "/leave"]: { case: "judge", slug: SLUG, scored_teams: 1 },
@@ -106,22 +81,17 @@ function j(over: Record<string, Answer> = {}, ev: Ev = {}, o: Partial<EventDetai
     ...over,
   });
 }
-const queueOf = (list: QueueRow[], o: Record<string, unknown> = {}) => ({ [E + "/judge/queue"]: { queue: list, candidates: list.map((r) => ({ team_id: r.team_id, team_name: r.team.name })), judge_first: "video", assignment_mode: "open", ...o } });
+function queueOf(list: QueueRow[], overrides: Partial<Queue> = {}) {
+  const scored = list.filter((r) => r.done).length;
+  const answer: Queue = {
+    queue: list, candidates: list.map((r) => ({ team_id: r.team_id, team_name: r.team.name, conflicted: false })),
+    scores: [], conflicts: [], assignment_mode: "every", scoring_open: true, scored, left: list.length - scored, ...overrides,
+  };
+  return { [E + "/judge/queue"]: answer };
+}
 const allDone = rows.map((r) => ({ ...r, done: true }));
 const LOCKED: Ev = { judging_locked_at: "2026-11-21T12:00:00Z", scoring_open: false };
 const fail = refuse(500, "error", "Something went wrong. Try again.");
-
-// The scoring walkthrough's seen-state lives in this browser, per person.
-const scoringSeen = (seen: boolean) => () => {
-  try {
-    if (seen) localStorage.setItem("sh-judge-scoring-tour-done-u-siti", "1");
-    else localStorage.removeItem("sh-judge-scoring-tour-done-u-siti");
-    sessionStorage.removeItem("sh-judge-order-" + SLUG);
-  } catch {
-    /* storage blocked */
-  }
-};
-const s = (e: Omit<Entry, "before"> & { tour?: boolean }): Entry => ({ ...e, before: scoringSeen(!e.tour) });
 
 // Overview's walkthrough's seen-state lives in this browser too.
 const homeSeen = () => {
@@ -153,7 +123,7 @@ const list: Entry[] = [
     id: "judge-home.everything-conflicted",
     title: "Judge Overview: a conflict with every team",
     url: home,
-    api: j({ [E + "/judge/queue"]: { queue: [], candidates: rows.map((r) => ({ team_id: r.team_id, team_name: r.team.name, conflicted: true })) } }),
+    api: j(queueOf([], { candidates: rows.map((r) => ({ team_id: r.team_id, team_name: r.team.name, conflicted: true })) })),
   },
   {
     id: "judge-home.event-ended",
@@ -190,32 +160,30 @@ const list: Entry[] = [
   { id: "judge-queue.locked", title: "My teams: locked, read-only", url: queueURL, api: j({}, LOCKED) },
   { id: "judge-queue.results", title: "My teams: results are out", url: queueURL + "&tab=scored", api: j({}, { stage: "results", scoring_open: false, results_published: true }) },
   { id: "judge-queue.all-done", title: "My teams: everyone scored", url: queueURL + "&tab=to-score", api: j(queueOf(allDone)) },
-  { id: "judge-queue.nothing-yet", title: "My teams: nothing to judge yet (assigned mode)", url: queueURL, api: j({ [E + "/judge/queue"]: { queue: [], candidates: [], assignment_mode: "assigned" } }) },
+  { id: "judge-queue.nothing-yet", title: "My teams: nothing to judge yet (assigned mode)", url: queueURL, api: j(queueOf([], { assignment_mode: "assigned" })) },
   {
     id: "judge-queue.all-conflicted",
     title: "My teams: a conflict with everyone",
     url: queueURL + "&tab=to-score",
     api: j({
-      [E + "/judge/queue"]: { queue: [], candidates: rows.map((r) => ({ team_id: r.team_id, team_name: r.team.name, conflicted: true })) },
+      ...queueOf([], { candidates: rows.map((r) => ({ team_id: r.team_id, team_name: r.team.name, conflicted: true })) }),
       [E + "/conflicts?mine=1"]: { conflicts: rows.map((r) => ({ team_id: r.team_id, team_name: r.team.name })) },
     }),
   },
 
   // ---- Scoring ----
-  s({ id: "judge-scoring.loading", title: "Scoring: loading", url: scoring("t-pasar"), api: j({ [E + "/judge/queue"]: "pending" }) }),
-  s({ id: "judge-scoring.error", title: "Scoring: the queue did not load", url: scoring("t-pasar"), api: j({ [E + "/judge/queue"]: fail }) }),
-  s({ id: "judge-scoring.nothing", title: "Scoring: nothing assigned", url: scoring(), api: j(queueOf([])) }),
-  s({ id: "judge-scoring.no-rubric", title: "Scoring: no rubric yet", url: scoring("t-pasar"), api: j({ [E + "/rubric"]: { criteria: [] } }) }),
-  s({ id: "judge-scoring.before-judging", title: "Scoring: not open yet", url: scoring("t-pasar"), api: j({}, { stage: "building", scoring_open: false }) }),
-  s({ id: "judge-scoring.default", title: "Scoring: video plays here, site framed", url: scoring("t-pasar"), api: j() }),
-  s({ id: "judge-scoring.playing", title: "Scoring: the video, after Play", url: scoring("t-pasar"), api: j(), steps: [{ click: "[data-play]" }] }),
-  s({ id: "judge-scoring.elsewhere", title: "Scoring: video elsewhere, site behind a passcode; already scored", url: scoring("t-arisan"), api: j() }),
-  s({ id: "judge-scoring.website-first", title: "Scoring: website first, then code, then video", url: scoring("t-pasar"), api: j(queueOf(rows, { judge_first: "site" })) }),
-  s({ id: "judge-scoring.no-media", title: "Scoring: no video, no site, incomplete; the last team", url: scoring("t-kopi"), api: j() }),
-  s({ id: "judge-scoring.unscored-guard", title: "Scoring: Save & next with criteria left", url: scoring("t-pasar"), api: j(), steps: [{ click: "text=Save & next" }] }),
-  s({ id: "judge-scoring.score-saved", title: "Scoring: a score tapped and saved", url: scoring("t-pasar"), api: j({ ["PUT " + E + "/judge/scores/t-pasar"]: { scores: [{ criterion_id: "c1", points: 7 }], comment: "", complete: false } }), steps: [{ click: "[aria-label='Idea & impact'] [role=radio]@7" }] }),
-  s({ id: "judge-scoring.locked", title: "Scoring: locked, read-only", url: scoring("t-arisan"), api: j({}, LOCKED) }),
-  s({ id: "judge-scoring.walkthrough", title: "Scoring: the walkthrough, first step", url: scoring("t-pasar"), api: j(), tour: true }),
+  { id: "judge-scoring.loading", title: "Scoring: loading", url: scoring("t-pasar"), api: j({ [E + "/judge/queue"]: "pending" }) },
+  { id: "judge-scoring.error", title: "Scoring: the queue did not load", url: scoring("t-pasar"), api: j({ [E + "/judge/queue"]: fail }) },
+  { id: "judge-scoring.nothing", title: "Scoring: nothing assigned", url: scoring(), api: j(queueOf([])) },
+  { id: "judge-scoring.no-rubric", title: "Scoring: no rubric yet", url: scoring("t-pasar"), api: j({ [E + "/rubric"]: { criteria: [] } }) },
+  { id: "judge-scoring.before-judging", title: "Scoring: not open yet", url: scoring("t-pasar"), api: j({}, { stage: "building", scoring_open: false }) },
+  { id: "judge-scoring.default", title: "Scoring: video, website, code and screenshot", url: scoring("t-pasar"), api: j() },
+  { id: "judge-scoring.elsewhere", title: "Scoring: video and website links, already scored", url: scoring("t-arisan"), api: j() },
+  { id: "judge-scoring.no-media", title: "Scoring: no video, no site, incomplete; the last team", url: scoring("t-kopi"), api: j() },
+  { id: "judge-scoring.unscored-guard", title: "Scoring: Save & next with criteria left", url: scoring("t-pasar"), api: j(), steps: [{ click: "text=Save & next" }] },
+  { id: "judge-scoring.score-saved", title: "Scoring: a score tapped and saved", url: scoring("t-pasar"), api: j({ ["PUT " + E + "/judge/scores/t-pasar"]: { scores: [{ criterion_id: "c1", points: 7 }], comment: "", complete: false } }), steps: [{ click: "[aria-label='Idea & impact'] [role=radio]@7" }] },
+  { id: "judge-scoring.locked", title: "Scoring: locked, read-only", url: scoring("t-arisan"), api: j({}, LOCKED) },
+  { id: "judge-scoring.walkthrough", title: "Scoring: the walkthrough, first step", url: scoring("t-pasar") + "&walkthrough=1", api: j() },
 
   // ---- Rubric ----
   { id: "judge-rubric.loading", title: "Rubric: loading", url: rubricURL, api: j({ [E + "/rubric"]: "pending" }) },

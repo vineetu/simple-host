@@ -225,6 +225,7 @@ async function moveStage(p: Person, slug: string, stage: string) {
   await p.page.locator("[data-tour='change-stage']").click();
   const dlg = p.page.getByRole("dialog", { name: "Change stage" });
   await dlg.getByLabel("New stage").selectOption(stage);
+  if (stage === "judging") await expect(dlg.getByRole("link", { name: "Results settings" })).toHaveAttribute("href", /tab=results#voting$/);
   await dlg.getByRole("button", { name: /^(Continue|Start judging|Start anyway)$/ }).click();
   const tell = p.page.getByRole("dialog", { name: "Tell participants?" });
   if (await tell.isVisible({ timeout: 8000 }).catch(() => false)) await tell.getByRole("button", { name: "Don’t post" }).click();
@@ -305,9 +306,17 @@ for (const width of [390, 1280]) {
     await check(orga.page, "create-event", width);
     await orga.page.getByRole("button", { name: "Create event" }).last().click();
     await expect(orga.page).toHaveURL(new RegExp(`/e/${slug}/manage`));
+    await expect(orga.page.locator("main section").last()).toBeVisible();
     await skipTour(orga.page);
     await expect(orga.page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
     expect(await orga.page.evaluate(() => Object.keys(localStorage).filter((k) => /key/i.test(k)))).toEqual([]);
+    if (width === 390) {
+      const clearance = await orga.page.locator("main section").last().evaluate((section) => {
+        return section.closest("main")!.getBoundingClientRect().bottom - section.getBoundingClientRect().bottom;
+      });
+      const bar = await orga.page.locator("html").evaluate((el) => parseFloat(getComputedStyle(el).getPropertyValue("--sh-bottom-bar")));
+      expect(clearance).toBeGreaterThanOrEqual(bar + 44);
+    }
     await check(orga.page, "organiser-home-draft", width);
 
     const namePrompt = orga.page.getByRole("listitem").filter({ hasText: "Add your name so people see who is organising" });
@@ -481,7 +490,8 @@ for (const width of [390, 1280]) {
     expect((await api<{ entry: { title: string } }>(ayu, "GET", E + "/entry")).body.entry.title).toBe("Rice Ledger final");
 
     // Kopi saves without pressing Submit and is still scored in the same queue.
-    expect((await api(cici, "PUT", E + "/entry", { ...card, title: "Kopi Map", video_url: "https://youtu.be/dQw4w9WgXcQ" })).status).toBe(200);
+    const evidence = { video_url: "https://youtu.be/dQw4w9WgXcQ", code_url: "https://example.com/kopi/code" };
+    expect((await api(cici, "PUT", E + "/entry", { ...card, ...evidence, title: "Kopi Map" })).status).toBe(200);
 
     // The deadline passes ("Close entries now"), and judging starts.
     await orga.page.goto(APP + `/e/${slug}/manage?s=overview`);
@@ -512,7 +522,17 @@ for (const width of [390, 1280]) {
     expect(queue.queue.map((q) => q.team.name).sort()).toEqual(["Kopi", "Lumbung"]);
     for (const q of queue.queue) {
       await jo.page.goto(APP + `/e/${slug}/judge?s=scoring&team=${encodeURIComponent(q.team_id)}`);
-      await skipTour(jo.page);
+      const entry = jo.page.locator("[data-tour=card]");
+      for (const field of [card.problem, card.tagline, card.audience, ...card.tools, "Demo-ready"]) await expect(entry.getByText(field, { exact: true })).toBeVisible();
+      if (q.team.name === "Kopi") {
+        await expect(jo.page.getByRole("link", { name: /Watch demo video/ })).toHaveAttribute("href", evidence.video_url);
+        await expect(jo.page.getByRole("link", { name: /Open code/ })).toHaveAttribute("href", evidence.code_url);
+      } else {
+        await expect(jo.page.getByRole("link", { name: /Open website/ })).toHaveAttribute("href", teamSite);
+      }
+      await expect(jo.page.getByRole("radiogroup").first()).toBeVisible();
+      await jo.page.waitForLoadState("networkidle");
+      await expect(jo.page.getByRole("dialog")).toHaveCount(0);
       for (const crit of ["Idea", "Execution", "Design", "Demo"]) await jo.page.getByRole("radiogroup", { name: crit }).getByRole("radio", { name: "4", exact: true }).click();
       await jo.page.getByLabel("Comment for the team").fill("Strong idea. Show it on a phone.");
       await expect(jo.page.getByText("Score saved").first()).toBeVisible();
@@ -542,8 +562,18 @@ for (const width of [390, 1280]) {
     await moveStage(orga, slug, "results");
     await orga.page.goto(APP + `/e/${slug}/manage?s=overview`);
     await orga.page.locator("[data-tour='next-move']").filter({ hasText: "Publish results" }).click();
+    const publish = orga.page.getByRole("dialog");
+    await expect(publish.getByRole("link", { name: /tie.break/i })).toHaveAttribute("href", /tab=judging#tie-break$/);
+    await expect(publish.getByRole("columnheader", { name: /out of 100/ })).toBeVisible();
     await orga.page.getByRole("dialog").getByRole("button", { name: "Publish results" }).click();
-    await orga.page.getByRole("dialog", { name: "Tell participants?" }).getByRole("button", { name: "Post", exact: true }).click();
+    const tell = orga.page.getByRole("dialog", { name: "Tell participants?" });
+    const email = tell.getByRole("checkbox", { name: /Email [1-9]\d* participants/ });
+    await email.check();
+    const queued = orga.page.waitForResponse((r) => r.url().endsWith("/announcements") && r.request().method() === "POST");
+    const count = (await api<{ organiser: { counts: { emailable_participants: number } } }>(orga, "GET", E)).body.organiser.counts.emailable_participants;
+    await expect(email).toHaveAccessibleName(new RegExp("Email " + count + " participants"));
+    await tell.getByRole("button", { name: "Post", exact: true }).click();
+    expect((await (await queued).json()).emails_queued).toBe(count);
     const res = (await api(orga, "GET", E + "/results")).body as { published: boolean; results: { team_name: string; rank: number; tied: boolean }[] };
     expect(res.published).toBe(true);
     expect(res.results.map((r) => [r.team_name, r.rank, r.tied]).sort()).toEqual([
@@ -552,9 +582,14 @@ for (const width of [390, 1280]) {
     ]);
     await orga.page.goto(APP + `/e/${slug}/manage?s=results`);
     await expect(orga.page.getByText(/^Published/).first()).toBeVisible();
+    await orga.page.getByText("Preview current standings").click();
+    await expect(orga.page.getByRole("columnheader", { name: /out of 100/ })).toBeVisible();
     await check(orga.page, "organiser-results", width);
 
     // The teams see their place and the judge's comment.
+    await budi.page.goto(APP + `/e/${slug}/team?s=entry`);
+    const next = budi.page.locator("section").filter({ has: budi.page.getByRole("heading", { name: "What happens next" }) });
+    await expect(next.getByRole("link", { name: /results/i })).toHaveAttribute("href", /team\?s=results$/);
     await budi.page.goto(APP + `/e/${slug}/team?s=results`);
     await skipTour(budi.page);
     await expect(budi.page.getByText("Strong idea. Show it on a phone.").first()).toBeVisible();

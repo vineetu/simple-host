@@ -1,13 +1,12 @@
-// The judge screens' reads, one hook each, typed here (the client gives them
-// untyped). Keys are shared, so moving between the four screens reuses them.
+// The judge screens' reads, one hook each, with shared query keys. The four screens reuse the same answers.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useHack } from "@/lib/client";
 import { useEventDetail } from "@/app/data";
-import type { Checklist, Conflict, Queue, Rubric, Scores } from "./data";
+import type { Checklist, Conflict, Rubric, Scores } from "./data";
 
 export function useQueue(slug: string) {
   const api = useHack();
-  return useQuery({ queryKey: ["judge-queue", slug], queryFn: async () => (await api.judging.queue(slug)) as unknown as Queue });
+  return useQuery({ queryKey: ["judge-queue", slug], queryFn: () => api.judging.queue(slug) });
 }
 
 export function useMyConflicts(slug: string) {

@@ -290,7 +290,7 @@ func (h *handler) resultsSheet(ctx context.Context, w io.Writer, ev core.Event) 
 	if err != nil {
 		return err
 	}
-	head := []string{"Place", "Team", "Track", "Total", "Raw total", "Evened-out total", "Track place", "Track winner", "People's choice votes", "Judge"}
+	head := []string{"Place", "Team", "Track", "Total (out of 100)", "Raw total (out of 100)", "Evened-out total (out of 100)", "Track place", "Track winner", "People's choice votes", "Judge"}
 	for _, c := range rubric {
 		head = append(head, c.Name)
 	}

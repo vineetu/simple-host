@@ -1,14 +1,5 @@
 // Scoring one team (/e/{slug}/judge?s=scoring&team=…): the judge's one screen.
-// Left: back to My teams and "Team n of m", the entry's summary card, then
-// the video and the team's site in the event's order (judge_first), the
-// code link, and the team's longer description folded. Right: progress, each
-// criterion's score chips (a tap saves at once), the comment (saves by
-// itself once there is a score), I know someone on this team, and Previous /
-// Save & next (N and P on a keyboard). Locked: read-only.
-//  - The video plays here only from the server-built embed_url on one of the
-//    four fixed players, and only once Play is pressed.
-//  - The site is framed only from the server-issued preview_url, on the
-//    site's own host, when the server says it may be.
+// The entry card and evidence sit beside the rubric and scoring controls.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -29,13 +20,9 @@ import { Failed } from "@/app/states";
 import type { ScreenProps } from "@/routes/registry";
 import { EntryCard } from "@/shared/EntryCard";
 import {
-  WHY,
-  embedURL,
   eventFlags,
-  framedURL,
   guardLine,
   hostLabel,
-  onJudgeDocument,
   pickTeam,
   siteHref,
   walkOrder,
@@ -49,132 +36,22 @@ import { useMyScores, useQueue, useRefreshJudging, useRubric } from "./queries";
 import { scoringSteps, useTour } from "./tours";
 
 const teamURL = (slug: string, team: string) => href("judge", slug, "scoring") + "&team=" + encodeURIComponent(team);
-/** The catalogue and vite dev have no server: frames show a stand-in there, never a real site. */
-const serverMode = () => import.meta.env.MODE === "production";
-
-function MediaBar({ title, host, open }: { title: string; host: string; open?: { to: string; label: string } }) {
+function Evidence({ row, slug }: { row: QueueRow; slug: string }) {
+  const links = [
+    { label: "Watch demo video", url: safeHref(row.evidence.video_url), tour: "video" },
+    { label: "Open website", url: siteHref(row), tour: "site" },
+    { label: "Open code", url: safeHref(row.evidence.code_url) },
+  ].filter((link) => link.url);
+  if (!links.length && !row.has_screenshot) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule px-4 py-2">
-      <h2 className="type-label">{title}</h2>
-      {host && <span className="text-sm text-ink-soft">{host}</span>}
-      {open && (
-        <span className="ml-auto">
-          <NewTab to={open.to}>{open.label}</NewTab>
-        </span>
-      )}
-    </div>
-  );
-}
-
-function Video({ row }: { row: QueueRow }) {
-  const [playing, setPlaying] = useState(false);
-  const v = row.video;
-  if (!v || !safeHref(v.url)) return null;
-  const host = v.host || hostLabel(v.url);
-  const embed = embedURL(row);
-  const name = row.team.name || row.title || "the team";
-  return (
-    <section className="mt-5 overflow-hidden rounded-wobble border border-rule bg-card" data-tour="video">
-      <MediaBar title="Demo video" host={host} open={embed ? { to: safeHref(v.url), label: "Open on " + host } : undefined} />
-      {embed ? (
-        playing ? (
-          <iframe
-            title={name + " demo video"}
-            src={serverMode() ? embed : undefined}
-            srcDoc={serverMode() ? undefined : "<p style='font:16px system-ui;padding:16px'>The video plays here.</p>"}
-            className="block aspect-video w-full border-0"
-            sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
-            allow="fullscreen; picture-in-picture"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setPlaying(true)}
-            data-play=""
-            className="flex aspect-video w-full cursor-pointer flex-col items-center justify-center gap-3 bg-ink/90 text-on-accent"
-          >
-            <span aria-hidden="true" className="grid size-16 place-items-center rounded-tag bg-accent text-2xl">
-              ▶
-            </span>
-            <span className="sr-only">Play the {name} demo video here. </span>
-            <span className="text-sm">Plays here · nothing loads until you press play</span>
-          </button>
-        )
-      ) : (
-        <a href={safeHref(v.url)} target="_blank" rel="noopener noreferrer" className="flex min-h-16 items-center gap-4 px-4 py-3 no-underline">
-          <span aria-hidden="true" className="grid size-11 flex-none place-items-center rounded-tag bg-accent text-on-accent">
-            ▶
-          </span>
-          <span>
-            <span className="block text-ink">Watch the demo video</span>
-            <span className="block text-sm text-ink-soft">Opens {host} in a new tab</span>
-          </span>
-        </a>
-      )}
-    </section>
-  );
-}
-
-function Site({ row, slug }: { row: QueueRow; slug: string }) {
-  const site = row.site || null;
-  const open = siteHref(row);
-  const name = row.team.name || row.title || "Team";
-  const shot = row.has_screenshot ? <Shot path={paths.teamScreenshot(slug, row.team.slug)} alt={"Screenshot of " + name} /> : null;
-  if (!site && !open)
-    // No site at all: the screenshot, when there is one, is the only evidence.
-    return shot ? (
-      <section className="mt-5 overflow-hidden rounded-wobble border border-rule bg-card">
-        <MediaBar title="Screenshot" host="" />
-        <div className="px-4 pb-4">{shot}</div>
-      </section>
-    ) : null;
-  const label = row.pinned_version != null ? "Website · as submitted" : "Website";
-  const host = site?.host || hostLabel(open);
-  const framed = framedURL(row);
-  if (framed)
-    return (
-      <section className="mt-5 overflow-hidden rounded-wobble border border-rule bg-card" data-tour="site">
-        <MediaBar title={label} host={host} open={open ? { to: open, label: "Open" } : undefined} />
-        <iframe
-          title={name + " website"}
-          src={serverMode() ? framed : undefined}
-          srcDoc={serverMode() ? undefined : `<p style='font:16px system-ui;padding:16px'>The team’s website, framed: ${host}</p>`}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-          className="block h-[520px] w-full border-0 bg-white"
-        />
-      </section>
-    );
-  const why = WHY[site?.not_frameable_why || ""] || "";
-  return (
-    <section className="mt-5 overflow-hidden rounded-wobble border border-rule bg-card">
-      <MediaBar title={label} host={host} open={open ? { to: open, label: "Open" } : undefined} />
-      <div className="px-4 pb-4">
-        {shot}
-        {open ? (
-          <>
-            {why && <p className="mt-3 text-sm text-ink-soft">{why}</p>}
-            <p className="mt-3" data-tour="site">
-              <NewTab to={open}>Open website</NewTab>
-            </p>
-          </>
-        ) : (
-          <p className="mt-3 text-ink-soft">{site?.not_frameable_why === "taken_down" ? WHY.taken_down : "Nothing published."}</p>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function Code({ row }: { row: QueueRow }) {
-  const to = safeHref(row.code_url);
-  if (!to) return null;
-  return (
-    <section className="mt-5 overflow-hidden rounded-wobble border border-rule bg-card">
-      <MediaBar title="Code" host={hostLabel(to)} open={{ to, label: "Open" }} />
+    <section className="mt-5 space-y-3 rounded-wobble border border-rule bg-card p-4">
+      <h2 className="type-label">Evidence</h2>
+      {links.map(({ label, url, tour }) => (
+        <div key={label} data-tour={tour}>
+          <NewTab to={url}>{label} ({hostLabel(url)})</NewTab>
+        </div>
+      ))}
+      {row.has_screenshot && <Shot path={paths.teamScreenshot(slug, row.team.slug)} alt={"Screenshot of " + row.team.name} />}
     </section>
   );
 }
@@ -386,24 +263,9 @@ function Score({ d, queue, order, row, index, rubric, locked }: Props) {
     return () => document.removeEventListener("keydown", onKey);
   }, [locked, index]);
 
-  const tour = useTour("judgeScoring", scoringSteps, seeded, !locked);
+  const tour = useTour(scoringSteps, seeded);
   const doneCount = (qc.getQueryData<Queue>(["judge-queue", slug]) || queue).queue.filter((q) => q.done).length;
-  const judgeFirst = queue.judge_first === "site" ? "site" : "video";
-  const desc = String(row.description || "").trim();
-  const media =
-    judgeFirst === "site" ? (
-      <>
-        <Site row={row} slug={slug} />
-        <Code row={row} />
-        <Video row={row} />
-      </>
-    ) : (
-      <>
-        <Video row={row} />
-        <Site row={row} slug={slug} />
-        <Code row={row} />
-      </>
-    );
+  const desc = row.fields.description?.trim();
 
   if (saved.isError)
     return (
@@ -432,12 +294,9 @@ function Score({ d, queue, order, row, index, rubric, locked }: Props) {
             entry={{
               title: row.title || row.team.name,
               team_name: row.title && row.title !== row.team.name ? row.team.name : "",
-              track: row.track,
-              problem: row.problem,
-              tagline: row.tagline,
-              audience: row.audience,
-              tools: row.tools,
-              maturity: row.maturity,
+              ...row.fields,
+              track: { name: row.track },
+              tools: JSON.parse(row.fields.tools || "[]") ?? [],
             }}
             badges={row.incomplete ? <Badge tone="down">Incomplete</Badge> : undefined}
           />
@@ -448,7 +307,7 @@ function Score({ d, queue, order, row, index, rubric, locked }: Props) {
             Go to scoring ↓
           </a>
         </p>
-        {media}
+        <Evidence row={row} slug={slug} />
         {desc && (
           <details className="mt-5 rounded-wobble border border-rule bg-card px-4">
             <summary className="flex min-h-11 cursor-pointer items-center">More detail from the team</summary>
@@ -576,12 +435,6 @@ export default function Scoring({ match }: ScreenProps) {
   const { locked: lockedAt, resultsOut, notOpen } = eventFlags(d.event);
   const locked = lockedAt || resultsOut || !d.event.scoring_open;
 
-  // The site and the video frame only under the judge address's own policy:
-  // arriving here from another screen inside the app loads the page again.
-  const wrongPolicy = serverMode() && !onJudgeDocument((performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.name);
-  useEffect(() => {
-    if (wrongPolicy) location.reload();
-  }, [wrongPolicy]);
   // An address with no team (or one no longer on the list) names the one opened.
   useEffect(() => {
     if (team && team !== asked) {
@@ -614,7 +467,6 @@ export default function Scoring({ match }: ScreenProps) {
       <AppLink to={href("judge", slug, "queue")}>Back to My teams</AppLink>
     </p>
   );
-  if (wrongPolicy) return null;
   if (queue.isPending || rubric.isPending)
     return (
       <div className="mt-6" role="status" aria-busy="true" aria-label="Loading the team">

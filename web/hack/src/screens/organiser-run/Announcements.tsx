@@ -306,7 +306,7 @@ export default function Announcements({ match }: ScreenProps) {
   const admin = !!d?.admin_view;
   const ended = ev?.stage === "archived";
   const readOnly = admin || ended || !!ev?.taken_down;
-  const emailable = (d?.organiser?.counts as Record<string, number> | undefined)?.emailable_participants || 0;
+  const emailable = d?.organiser?.counts?.emailable_participants ?? 0;
   const q = useQuery({ queryKey: ["announcements", slug], queryFn: async () => ((await api.messages.announcements(slug)) as { announcements?: Announcement[] }).announcements || [] });
   const [editing, setEditing] = useState<Announcement | null>(null);
   const [deleting, setDeleting] = useState<Announcement | null>(null);
