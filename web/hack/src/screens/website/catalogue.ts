@@ -58,6 +58,12 @@ export const entries: Entry[] = [
   { id: "participant-website.remove-hook", title: "Website: remove a notification", url, api: page(status(live)), steps: [open(2), { click: "text=Remove" }] },
   { id: "participant-website.taken-down", title: "Website: the site was taken down", url, api: page(status({ ...live, taken_down: true, taken_down_reason: "Taken down by the organiser: copyrighted images." })) },
   {
+    id: "participant-website.not-open-yet",
+    title: "Website: sign-up stage, publishing has not opened",
+    url,
+    api: page(status({ frozen: true }), { ["GET " + E]: on(LUMBUNG, "open") }),
+  },
+  {
     id: "participant-website.closed-nothing",
     title: "Website: nothing published by the deadline",
     url,

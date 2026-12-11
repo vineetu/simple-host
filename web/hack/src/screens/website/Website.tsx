@@ -120,7 +120,9 @@ function Publish({ slug, team }: { slug: string; team: MyTeam }) {
     );
   const site = data!.site || {};
   const closed = !!(site.taken_down || site.frozen || frozen || ended);
-  const s = strip(site, closed);
+  // During sign-up nothing has been published and the site is not open yet: say that, not "closed".
+  const notYet = ev.stage === "open" && !site.exists && !site.taken_down;
+  const s = strip(site, closed && !notYet);
   const polling = !site.exists && !closed;
   const link = safeHref(site.url);
 
@@ -174,11 +176,13 @@ function Publish({ slug, team }: { slug: string; team: MyTeam }) {
         </Box>
       ) : !site.ready ? (
         <Notice title="Your team’s address is being set up. It is usually ready within a few minutes." />
+      ) : notYet ? (
+        <Notice title="Publishing opens when the organisers start Building." />
       ) : closed ? (
         <Notice title="Nothing was published by the deadline." />
       ) : null}
 
-      {closed ? (
+      {notYet ? null : closed ? (
         <Notice title={lockLine(site, closed, ev)} />
       ) : (
         <>
