@@ -1,6 +1,6 @@
-// Your events: the rows' plain words, from role and stage only (the two
-// fields the events list really has; landing-your-events.js nextAction/menuItems).
+// Your events: the next step and leave menu for each event row.
 import type { EventRow } from "@/lib/client";
+import { closedEntryStatus } from "@/lib/labels";
 
 export function nextAction(e: EventRow): string {
   if (e.taken_down) return e.role === "organiser" ? "Home" : "";
@@ -9,7 +9,7 @@ export function nextAction(e: EventRow): string {
   const words: Record<string, Record<string, string>> = {
     organiser: { draft: "Finish setting up", open: "Sign-up is open", building: "Teams are building", judging: "Judges are scoring", results: "Open event" },
     judge: { draft: "Not open yet", open: "Not open yet", building: "Not open yet", judging: "Score teams", results: "Open event", archived: "Open event", ended: "Open event" },
-    participant: { draft: "Not open yet", open: "Open event", building: "Keep building", judging: "Judges are scoring", results: "Open event", archived: "Open event", ended: "Open event" },
+    participant: { draft: "Not open yet", open: "Open event", building: closedEntryStatus(e) ? "Open event" : "Keep building", judging: "Judges are scoring", results: "Open event", archived: "Open event", ended: "Open event" },
   };
   return words[e.role]?.[e.stage] || (e.role === "organiser" ? "Home" : "Open");
 }

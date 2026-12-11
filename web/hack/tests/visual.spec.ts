@@ -44,3 +44,21 @@ test("organiser Teams does not flag participants without a team as waiting", asy
   await page.waitForSelector("body[data-ready]");
   await expect(page.getByRole("link", { name: /^Teams/ }).first()).toHaveAccessibleName("Teams");
 });
+for (const [id, remaining] of [["judge-home.ask", 10], ["participant-entry.ask", 10], ["organiser-overview.ask-empty", 18]] as const) {
+  test(`Ask shows the daily balance in ${id}`, async ({ page }) => {
+    await page.goto(`/catalogue.html?id=${id}`);
+    await expect(page.getByRole("dialog").getByText(`${remaining} questions left today.`)).toBeVisible();
+  });
+}
+
+for (const id of ["judge-home.walkthrough", "participant-home.walkthrough", "organiser-overview.walkthrough-1"]) {
+  test(`the walkthrough names its replay link in ${id}`, async ({ page }) => {
+    await page.goto(`/catalogue.html?id=${id}`);
+    const tour = page.getByRole("dialog");
+    const next = tour.getByRole("button", { name: "Next" });
+    await expect(next).toBeVisible();
+    while (await next.isVisible()) await next.click();
+    const replay = page.locator('aside a[href*="walkthrough=1"]');
+    await expect(tour).toContainText(await replay.innerText());
+  });
+}

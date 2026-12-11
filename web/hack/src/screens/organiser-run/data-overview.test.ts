@@ -57,8 +57,8 @@ describe("change stage", () => {
     expect(stageEffect("draft", "open")).toMatch(/^Sign-up opens/);
   });
   it("summarises the judging setup and says when it is short", () => {
-    const r = setupLines("g", { assignment_mode: "assigned", judges_per_team: 2, judges: [{ name: "A" }] }, { target: 2, min: 1, max: 2, short: [{ name: "T", have: 1 }] });
-    expect(r.lines.map((l) => l[0])).toEqual(["Mode: Assigned", "1–2 per team", "Who judges: A", "Short: T (1 of 2)"]);
+    const r = setupLines("g", { assignment_mode: "assigned", judges_per_team: 2, judges: [{ name: "A" }] }, { target: 2, min: 0, max: 0, short: [{ name: "T", have: 0 }] });
+    expect(r.lines.map((l) => l[0])).toEqual(["Mode: Assigned", "2 per team", "Who judges: A", "Short: T (0 of 2)"]);
     expect(r.short).toBe(true);
   });
 });

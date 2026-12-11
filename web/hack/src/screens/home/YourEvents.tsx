@@ -14,7 +14,7 @@ import { Skeleton } from "@kit/components/ui/skeleton";
 import { useToast } from "@kit/components/ui/toast";
 import { useHack, type EventRow, type Invitation } from "@/lib/client";
 import { eventGroups } from "@/lib/events";
-import { roleLabel, stageLabel } from "@/lib/labels";
+import { eventStageLabel, roleLabel } from "@/lib/labels";
 import { takeFlash } from "@/lib/session";
 import { eventHome, needHref } from "@/routes/resolve";
 import { useEvents } from "@/app/data";
@@ -34,7 +34,7 @@ function Row({ e, onLeave }: { e: EventRow; onLeave: (e: EventRow) => void }) {
     <span className="min-w-0 flex-1">
       <span className="block font-semibold text-ink">{e.title}</span>
       <span className="block text-sm text-ink-soft">
-        {roleLabel(e.role)} · {e.taken_down ? "Taken down" : stageLabel(e.stage)}
+        {roleLabel(e.role)} · {e.taken_down ? "Taken down" : eventStageLabel(e)}
       </span>
       {next && <span className="block text-sm text-ink md:hidden">{next}</span>}
     </span>

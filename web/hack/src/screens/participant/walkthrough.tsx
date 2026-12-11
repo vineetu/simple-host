@@ -22,7 +22,7 @@ export const steps: WalkStep[] = [
   { target: rail("entry"), phone: bar("entry"), title: "Entry", body: "Fill in what you built. Press Submit when you're ready. You can submit again until the deadline. If you forget, what you've saved still counts." },
   { target: rail("website"), phone: bar("website"), title: "Website", body: "Publish your team’s site from an AI app or upload a zip." },
   { target: rail("results"), phone: bar("results"), title: "Results", body: "See the winners and how your team placed." },
-  { target: 'aside a[href*="walkthrough=1"]', phone: "nav.fixed button", title: "Any time", body: "Open this walkthrough again from Help." },
+  { target: 'aside a[href*="walkthrough=1"]', phone: "nav.fixed button", title: "Any time", body: "Choose Replay walkthrough to open it again." },
 ];
 
 const seenKey = (uid: string) => "sh-participant-tour-done-" + uid;

@@ -1,5 +1,5 @@
 // Plain words shared by every screen (the old ui.js helpers of the same names).
-import type { Role } from "@/lib/client";
+import type { EventRow, Role } from "@/lib/client";
 
 export const STAGES: Record<string, string> = {
   draft: "Not open yet",
@@ -11,6 +11,18 @@ export const STAGES: Record<string, string> = {
   ended: "Ended",
 };
 export const stageLabel = (stage?: string) => (stage ? STAGES[stage] || stage : "");
+type EventStatus = Pick<EventRow, "stage" | "submission_deadline" | "team">;
+
+export function closedEntryStatus(event: EventStatus, team = event.team) {
+  const deadline = event.submission_deadline;
+  const closed = team ? team.frozen : deadline && Date.parse(deadline) <= Date.now();
+  return event.stage === "building" && closed ? "Entries closed" : undefined;
+}
+
+export function eventStageLabel(event: EventStatus, team = event.team) {
+  return closedEntryStatus(event, team) || stageLabel(event.stage);
+}
+
 export const roleLabel = (role?: string) => ({ organiser: "Organiser", participant: "Participant", judge: "Judge" })[role as Role] || "";
 
 /** initials are the first letters of an event's first two words ("Mock · Voting" is MV). */

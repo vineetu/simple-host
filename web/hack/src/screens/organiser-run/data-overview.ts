@@ -263,15 +263,14 @@ export type Coverage = { target: number; min: number; max: number; fix_href?: st
 export function setupLines(slug: string, s: JudgingSettings, cov: Coverage): { lines: [string, string][]; short: boolean } {
   const root = "/e/" + encodeURIComponent(slug) + "/manage?s=";
   const setup = root + "settings&tab=judging#";
-  const grid = root + "assignments&grid=manual#jg-grid-rows";
   const judges = s.judges || [];
   const assigned = s.assignment_mode === "assigned";
   const range = cov.min === cov.max ? String(cov.min) : cov.min + "–" + cov.max;
-  const perTeam = assigned ? range + " per team" : "Every team can be scored by " + range + (cov.max === 1 ? " judge" : " judges");
+  const perTeam = assigned ? cov.target + " per team" : "Every team can be scored by " + range + (cov.max === 1 ? " judge" : " judges");
   const mode = ({ every: "Every judge sees every team", assigned: "Assigned" } as Record<string, string>)[s.assignment_mode || ""] || s.assignment_mode || "";
   const lines: [string, string][] = [
     ["Mode: " + mode, setup + "mode"],
-    [perTeam, assigned ? grid : setup + "organiser-judges"],
+    [perTeam, setup + (assigned ? "mode" : "organiser-judges")],
     ["Who judges: " + (judges.map((j) => j.name + (j.organiser ? " (organiser)" : "")).join(", ") || "No judges"), setup + "organiser-judges"],
     [
       cov.short.length ? "Short: " + cov.short.map((t) => t.name + " (" + t.have + " of " + cov.target + ")").join(", ") : "Every team has at least " + cov.min + (cov.min === 1 ? " judge" : " judges"),
