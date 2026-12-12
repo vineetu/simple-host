@@ -79,7 +79,7 @@ export function RadioCards<V extends string>({
                 {on && <span className="size-2.5 rounded-tag bg-accent" />}
               </span>
               <span className="min-w-0">
-                <span className="block font-semibold">{o.title}</span>
+                <span className="block">{o.title}</span>
                 <span id={label.replace(/\W+/g, "-") + "-" + o.value} className="mt-0.5 block text-sm text-ink-soft">
                   {o.hint}
                 </span>

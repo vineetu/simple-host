@@ -51,7 +51,7 @@ export default function Rubric({ match }: ScreenProps) {
             {criteria.map((c) => (
               <li key={c.id} className="border-b border-rule py-3 last:border-b-0">
                 <p className="flex flex-wrap items-baseline gap-2">
-                  <span className="font-semibold">{c.name}</span>
+                  <span>{c.name}</span>
                   <Badge>{Number(c.max_points) || 0} points</Badge>
                 </p>
                 {c.description && <p className="mt-0.5 text-sm text-ink-soft">{c.description}</p>}

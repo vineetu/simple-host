@@ -49,7 +49,7 @@ export function NeedsYou({ role, slug, items }: { role: Role; slug: string; item
           return (
             <li key={item.id || i} className="flex min-h-14 items-center gap-2 border-b border-rule last:border-b-0">
               <AppLink to={needHref(role, slug, item)} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center px-1 py-2 no-underline">
-                <span className="font-semibold text-ink">{title}</span>
+                <span className="text-ink">{title}</span>
                 {sub && <span className="text-sm text-ink-soft">{sub}</span>}
               </AppLink>
               {item.dismissable && item.id && (

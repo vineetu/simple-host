@@ -41,7 +41,7 @@ export function Toaster({ children }: { children: ReactNode }) {
                 <button
                   type="button"
                   onClick={n.undo.run}
-                  className="min-h-11 flex-none cursor-pointer rounded-field px-3 text-base font-medium text-accent underline underline-offset-2 hover:text-accent-hover"
+                  className="min-h-11 flex-none cursor-pointer rounded-field px-3 text-base text-accent underline underline-offset-2 hover:text-accent-hover"
                 >
                   {n.undo.label}
                 </button>

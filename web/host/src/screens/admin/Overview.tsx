@@ -128,7 +128,7 @@ function Disk({ disk, sites }: { disk: DiskUse; sites: number }) {
       >
         <div className={level === "ok" ? "h-full bg-accent" : "h-full bg-bad"} style={{ width: Math.min(100, p) + "%" }} />
       </div>
-      <p className={level === "ok" ? "mt-1.5 text-sm text-ink-soft" : "mt-1.5 flex items-start gap-2 text-sm font-medium text-bad"}>
+      <p className={level === "ok" ? "mt-1.5 text-sm text-ink-soft" : "mt-1.5 flex items-start gap-2 text-sm text-bad"}>
         {level !== "ok" && <span aria-hidden="true">⚠</span>}
         {says}
       </p>

@@ -29,7 +29,7 @@ function Steps({ items, list, start, filled }: { items: ChecklistItem[]; list: C
               {done ? "✓" : start + k + 1}
             </span>
             <span className="min-w-0 flex-1">
-              <span className={cn("block", now && "font-semibold")}>
+              <span className="block">
                 {item.label}
                 {done && <span className="sr-only"> (done)</span>}
               </span>

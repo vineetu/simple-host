@@ -237,7 +237,7 @@ export function DataTable<T>({
             <li key={row.id} className="border-b border-rule py-2.5">
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <div className="font-semibold">
+                  <div>
                     {look("title").map((c, i) => (
                       <Fragment key={c.id}>
                         {i > 0 && " "}

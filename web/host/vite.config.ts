@@ -79,9 +79,9 @@ export default defineConfig(({ mode }) => {
           assetsDir: "app",
           reportCompressedSize: true,
           rollupOptions: {
-            input: { index: at("index.html"), pages: at("src/styles/pages.css") },
+            input: { index: at("index.html"), pages: at("src/styles/pages.css"), tokens: at("src/styles/static.css") },
             output: {
-              assetFileNames: (a) => (a.names?.[0] === "pages.css" ? "pages.css" : "app/[name]-[hash][extname]"),
+              assetFileNames: (a) => a.names?.[0] === "pages.css" ? "pages.css" : a.names?.[0] === "tokens.css" ? "app/tokens.css" : "app/[name]-[hash][extname]",
             },
           },
         },

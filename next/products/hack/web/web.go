@@ -121,7 +121,7 @@ func mountPages(a *app.App, r *core.Router) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Del("X-Frame-Options")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; base-uri 'self'; frame-ancestors 'self' https://*."+a.Config.AppDomain)
-		io.WriteString(w, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Simple Hack account</title><base target="_top"><link rel="stylesheet" href="/hack/account.css"><script src="/hack/account.js" defer></script></head><body class="account-frame">`+string(accountLinks(signedIn(req)))+`</body></html>`)
+		io.WriteString(w, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Simple Hack account</title><base target="_top"><link rel="stylesheet" href="/hack-pages.css"><link rel="stylesheet" href="/hack/account.css"><script src="/hack/account.js" defer></script></head><body class="account-frame">`+string(accountLinks(signedIn(req)))+`</body></html>`)
 	}))
 	for _, p := range Pages {
 		r.Extra("web", "GET "+p.Path, page(render(a, p.File, strings.TrimSuffix(p.Path, ".html"))))

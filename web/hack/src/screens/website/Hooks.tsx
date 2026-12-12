@@ -58,7 +58,7 @@ export function Hooks({ slug, team }: { slug: string; team: string }) {
           <ul className="m-0 mt-3 list-none rounded-wobble border border-rule px-3 py-1" aria-label="Notifications">
             {items.map((n) => (
               <li key={n.id} className="border-b border-rule py-2 last:border-b-0">
-                <p className="font-medium break-words">{receiver(n)}</p>
+                <p className="break-words">{receiver(n)}</p>
                 <p className="text-sm break-words text-ink-soft">{hookLine(n)}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <WebhookSecret id={n.id} disabled={!canManage} hooks={h} onSecret={setSecret} />

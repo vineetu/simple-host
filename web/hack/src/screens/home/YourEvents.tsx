@@ -32,7 +32,7 @@ function Row({ e, onLeave }: { e: EventRow; onLeave: (e: EventRow) => void }) {
   const next = nextAction(e);
   const label = (
     <span className="min-w-0 flex-1">
-      <span className="block font-semibold text-ink">{e.title}</span>
+      <span className="block text-ink">{e.title}</span>
       <span className="block text-sm text-ink-soft">
         {roleLabel(e.role)} · {e.taken_down ? "Taken down" : eventStageLabel(e)}
       </span>
@@ -83,7 +83,7 @@ function NeedsYou({ events }: { events: EventRow[] }) {
         {rows.map(({ e, item, key }) => (
           <li key={key} className="border-b border-rule last:border-b-0">
             <AppLink to={needHref(e.role, e.slug, item)} className="flex min-h-14 flex-col justify-center px-1 py-2 no-underline">
-              <span className="font-semibold text-ink">{e.title}</span>
+              <span className="text-ink">{e.title}</span>
               <span className="text-sm text-ink-soft">{item.text}</span>
             </AppLink>
           </li>
@@ -124,7 +124,7 @@ function Invitations() {
         {rows.map((inv) => (
           <li key={inv.id} className={rowBox}>
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold text-ink">{inv.title || "An event"}</span>
+              <span className="block text-ink">{inv.title || "An event"}</span>
               <span className="block text-sm text-ink-soft">{inv.invited_by ? inv.invited_by + " invited you to co-organise it." : "You are invited to co-organise it."}</span>
             </span>
             <Button variant="primary" disabled={!!busy} onClick={() => void accept(inv)}>

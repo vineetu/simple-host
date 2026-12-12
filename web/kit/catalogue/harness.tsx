@@ -131,8 +131,8 @@ function Index({ entries }: { entries: Entry[] }) {
       <p className="mb-6 text-ink-soft">{entries.length} entries, each shown at 390 and 1280 px. Open one to see it full size.</p>
       {entries.map((e) => (
         <section key={e.id} className="mb-10">
-          <h2 className="mb-2 text-lg font-semibold">
-            <a href={"?id=" + e.id}>{e.title}</a> <span className="text-sm font-normal text-ink-soft">{e.id}</span>
+          <h2 className="mb-2 text-lg">
+            <a href={"?id=" + e.id}>{e.title}</a> <span className="text-sm text-ink-soft">{e.id}</span>
           </h2>
           <div className="flex items-start gap-4 overflow-x-auto">
             <iframe title={e.id + " at 390"} src={"?id=" + e.id} width={390} height={760} className="flex-none border border-rule bg-paper" />

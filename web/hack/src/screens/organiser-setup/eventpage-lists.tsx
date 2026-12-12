@@ -247,7 +247,7 @@ function ScheduleRow({ r, p, readOnly, onEdit, onRemove }: { r: Row; p: TabProps
   );
   const text = (
     <>
-      <span className="block font-semibold text-ink">{r.title}</span>
+      <span className="block text-ink">{r.title}</span>
       {r.fixed ? r.description && <span className="block text-sm text-ink-soft">{r.description}</span> : <span className={cn("block text-sm", r.description ? "text-ink-soft" : "text-ink-faint")}>{r.description || "No details"}</span>}
       {prompt}
     </>
@@ -255,7 +255,7 @@ function ScheduleRow({ r, p, readOnly, onEdit, onRemove }: { r: Row; p: TabProps
   return (
     <li className={rowBox}>
       <span className="w-24 flex-none self-start pt-0.5 text-sm md:w-32">
-        <span className="block font-semibold text-ink">{start}</span>
+        <span className="block text-ink">{start}</span>
         {end && <span className="block text-ink-soft">{end}</span>}
       </span>
       <span className="min-w-0 flex-1">
@@ -523,7 +523,7 @@ export function Sponsors(p: TabProps) {
             <>
               <Thumb src={s.logo_data} />
               <span className="min-w-0">
-                <span className="block font-semibold text-ink">{s.name}</span>
+                <span className="block text-ink">{s.name}</span>
                 <span className="block text-sm text-ink-soft">{sponsorLine(s)}</span>
               </span>
             </>
@@ -629,7 +629,7 @@ export function FaqTab(p: TabProps) {
           nameOf={(f) => f.question}
           render={(f) => (
             <span className="min-w-0">
-              <span className="block font-semibold text-ink">{f.question}</span>
+              <span className="block text-ink">{f.question}</span>
               <span className="line-clamp-2 block text-sm text-ink-soft">{f.answer}</span>
             </span>
           )}

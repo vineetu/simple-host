@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@kit/lib/utils";
 
 // A status word on a row: live, taken down, admin.
-const badgeVariants = cva("inline-block rounded-tag border px-2 text-xs leading-normal font-medium whitespace-nowrap", {
+const badgeVariants = cva("inline-block rounded-tag border px-2 text-xs leading-normal whitespace-nowrap", {
   variants: {
     tone: {
       neutral: "border-ink-soft text-ink-soft",
@@ -48,7 +48,7 @@ export function Chips<V extends string>({
           aria-pressed={v === value}
           onClick={() => onChange(v)}
           className={cn(
-            "min-h-11 flex-none cursor-pointer rounded-tag border-[1.5px] px-4 text-sm font-medium whitespace-nowrap",
+            "min-h-11 flex-none cursor-pointer rounded-tag border-[1.5px] px-4 text-sm whitespace-nowrap",
             v === value ? "border-accent bg-accent text-on-accent" : "border-rule bg-card text-ink-soft hover:text-ink",
           )}
         >

@@ -11,10 +11,10 @@ export function FilePick({ files, onChange, error }: { files: File[]; onChange: 
   const [over, setOver] = useState(false);
   const total = files.reduce((a, f) => a + f.size, 0);
   const pick =
-    "inline-flex min-h-11 cursor-pointer items-center rounded-wobble border-[1.5px] border-ink-soft bg-card px-4 font-medium shadow-paper hover:bg-paper-lo has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent";
+    "inline-flex min-h-11 cursor-pointer items-center rounded-wobble border-[1.5px] border-ink-soft bg-card px-4 shadow-paper hover:bg-paper-lo has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent";
   return (
     <div className="mb-5">
-      <p className="mb-1.5 text-sm font-medium text-ink-soft" id={id + "-label"}>
+      <p className="mb-1.5 text-sm text-ink-soft" id={id + "-label"}>
         Files
       </p>
       <div
@@ -31,8 +31,8 @@ export function FilePick({ files, onChange, error }: { files: File[]; onChange: 
         )}
       >
         {files.length ? (
-          <p className="font-semibold">
-            {plural(files.length, "file")} chosen <span className="font-normal text-ink-soft">· {bytes(total)}</span>
+          <p>
+            {plural(files.length, "file")} chosen <span className="text-ink-soft">· {bytes(total)}</span>
           </p>
         ) : (
           <p className="text-ink-soft">Drop files here, or choose them.</p>

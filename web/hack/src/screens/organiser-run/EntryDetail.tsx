@@ -116,7 +116,7 @@ function Status({ slug, d, team, entry, lock, onInclude }: { slug: string; d: Ev
       role="group"
     >
       <div className="min-w-0 flex-[1_1_16rem]">
-        <p className="font-semibold">{title}</p>
+        <p>{title}</p>
         {entry && <p className="mt-1 text-sm text-ink-soft">{submitStatus(entry, ev)}. Saved entries count even if the team never presses Submit.</p>}
         {line && <p className="mt-0.5 text-sm text-ink-soft">{line}</p>}
       </div>
@@ -312,7 +312,7 @@ function Loaded({ slug, d, team, entry, rules }: { slug: string; d: EventDetail;
 
       {site?.exists && !site.taken_down && (
         <Section title="Danger zone" className="rounded-field border border-bad px-4 py-3">
-          <p className="font-semibold">Take this site down</p>
+          <p>Take this site down</p>
           <p className="text-sm text-ink-soft">Visitors see a notice instead of the site. The team can see why if you add a reason. You can put it back.</p>
           <div className="mt-3 md:max-w-card">
             <Label htmlFor="takedown-reason">Reason shown to the team (optional)</Label>

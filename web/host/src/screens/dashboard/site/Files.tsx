@@ -120,7 +120,7 @@ function Versions({ site, kept }: { site: Site; kept: number }) {
                 )
               }
             >
-              <p className="font-semibold">Version {v.n}</p>
+              <p>Version {v.n}</p>
               <p className="text-sm text-ink-soft">
                 {dateOf(v.at)} · <Ago at={v.at} />
                 {v.author ? " · by " + v.author : ""}

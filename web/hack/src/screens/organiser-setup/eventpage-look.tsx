@@ -22,7 +22,7 @@ function SettingHead({ title, tick, children }: { title: string; tick?: boolean;
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 className="type-section text-base">{title}</h3>
+        <h3 className="text-base">{title}</h3>
         {tick !== undefined && <SavedTick on={tick} />}
       </div>
       <p className="mt-0.5 text-sm text-ink-soft">{children}</p>
@@ -187,7 +187,7 @@ export function Look(p: TabProps) {
               {hasIcon && <img src={String(ev.icon_url)} alt="" width={52} height={52} className="size-full object-cover" />}
             </span>
             <span className="min-w-0">
-              <span className="block text-lg font-semibold">{ev.title}</span>
+              <span className="block text-lg">{ev.title}</span>
               {ev.tagline ? <span className="block text-sm">{String(ev.tagline)}</span> : null}
             </span>
           </div>

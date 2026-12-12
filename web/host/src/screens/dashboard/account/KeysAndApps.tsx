@@ -38,7 +38,7 @@ export function KeysAndApps({ me }: { me: Me }) {
                   </Button>
                 }
               >
-                <p className="font-semibold">{a.name || "AI app"}</p>
+                <p>{a.name || "AI app"}</p>
                 <p className="text-sm text-ink-soft">
                   Connected <Ago at={a.connected_at} />
                   {a.last_used_at && (
@@ -70,8 +70,8 @@ export function KeysAndApps({ me }: { me: Me }) {
                   </Button>
                 }
               >
-                <p className="font-semibold">
-                  {k.name || "Key"} <span className="font-mono text-sm font-normal text-ink-soft">…{k.last4}</span>
+                <p>
+                  {k.name || "Key"} <span className="font-mono text-sm text-ink-soft">…{k.last4}</span>
                 </p>
                 <p className="text-sm text-ink-soft">{k.last_used_at ? <>Last used <Ago at={k.last_used_at} /></> : "Not used yet"}</p>
               </Row>
@@ -82,7 +82,7 @@ export function KeysAndApps({ me }: { me: Me }) {
         )}
         {made && (
           <div role="status" className="mb-4 rounded-field border-[1.5px] border-accent bg-accent-soft px-4 py-3">
-            <p className="font-semibold">Your new key. It is shown only this once.</p>
+            <p>Your new key. It is shown only this once.</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <code className="min-w-0 flex-[1_1_16rem] rounded-field border border-rule bg-card px-3 py-2.5 font-mono text-sm break-all">{made}</code>
               <CopyButton text={made} />

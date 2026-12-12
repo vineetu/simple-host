@@ -46,7 +46,7 @@ function DangerRow({ title, text, children }: { title: string; text: string; chi
   return (
     <div className="flex flex-wrap items-center gap-3 py-3">
       <div className="min-w-0 flex-[1_1_16rem]">
-        <p className="font-semibold">{title}</p>
+        <p>{title}</p>
         <p className="text-sm text-ink-soft">{text}</p>
       </div>
       {children}
@@ -263,7 +263,7 @@ function KeysPart({ me, ask }: { me: Me; ask: Ask }) {
           {keys.map((k) => (
             <li key={k.id} className="flex min-h-14 flex-wrap items-center gap-3 border-b border-rule px-1 py-2 last:border-b-0">
               <span className="min-w-0 flex-[1_1_14rem]">
-                <span className="block font-semibold">{k.name}</span>
+                <span className="block">{k.name}</span>
                 <span className="block text-sm text-ink-soft">{keyLine(k)}</span>
               </span>
               <Button

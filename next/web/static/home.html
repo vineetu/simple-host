@@ -47,6 +47,7 @@
 }
 </script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app/tokens.css">
 <link rel="stylesheet" href="/assets/landing/site.css?v=20261127">
 <link rel="stylesheet" href="/assets/landing/host-ink.css?v=20261207">
 <style>
@@ -54,30 +55,30 @@
    type come from host-ink.css; the film keeps its own paper look. The play
    button sits in the poster's empty corner, clear of its caption. The film
    draws no logo of its own: the page header shows the one logo. */
-.home{width:min(100% - 32px,1080px);margin:0 auto;padding:20px 0 56px}
+.home{width:min(100% - 32px,1080px);margin:0 auto;padding:var(--space-20) 0 56px}
 .player{position:relative;margin:0 auto;width:min(100%,calc((100svh - 150px) * 16 / 9));min-width:min(100%,560px)}
-.frame{container-type:inline-size;position:relative;aspect-ratio:16/9;overflow:hidden;background:#f6f4e9;border:1.5px solid var(--line-soft);border-radius:10px 4px 12px 5px;box-shadow:var(--shadow)}
+.frame{container-type:inline-size;position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--color-paper);border:1.5px solid var(--line-soft);border-radius:var(--radius-player);box-shadow:var(--shadow)}
 .frame video,.frame .poster,.frame .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;margin:0}
-.frame video{background:#f6f4e9}
+.frame video{background:var(--color-paper)}
 .player:not([data-state="poster"]) .poster{display:none}
-.bigplay{position:absolute;left:4.5%;bottom:9%;display:flex;align-items:center;gap:12px;padding:14px 26px 14px 18px;border:2px solid #103f49;border-radius:var(--wobble);background:#116b77;color:#fffdf5;font-weight:600;line-height:1.2;box-shadow:3px 4px 0 rgba(16,63,73,.35);cursor:pointer}
-.bigplay:hover{background:#0d525d}
+.bigplay{position:absolute;left:4.5%;bottom:9%;display:flex;align-items:center;gap:var(--space-12);padding:var(--space-14) 26px var(--space-14) var(--space-18);border:2px solid var(--color-ink);border-radius:var(--wobble);background:var(--color-accent);color:var(--color-card);line-height:1.2;box-shadow:3px 4px 0 color-mix(in srgb,var(--color-ink) 35%,transparent);cursor:pointer}
+.bigplay:hover{background:var(--color-accent-hover)}
 .bigplay svg{width:34px;height:34px;flex:none}
 .bigplay small{display:block;font:15px/1.2 var(--font);opacity:.9}
 .player:not([data-state="poster"]) .bigplay{display:none}
 .player[data-state="loading"] .bigplay{display:flex;cursor:progress}
-.end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:rgba(246,244,233,.97);color:#103f49;text-align:center}
-.end p{margin:0;font:600 clamp(24px,4vw,34px)/1.2 var(--hand)}
-.end .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-14);padding:var(--space-16);background:color-mix(in srgb,var(--color-paper) 97%,transparent);color:var(--color-ink);text-align:center}
+.end p{margin:0;font:clamp(24px,4vw,34px)/1.2 var(--hand)}
+.end .row{display:flex;flex-wrap:wrap;gap:var(--space-12);justify-content:center}
 .player:not([data-state="ended"]) .end{display:none}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 18px;background:var(--paper-hi);color:var(--line);text-decoration:none;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-8);padding:var(--space-8) var(--space-18);background:var(--paper-hi);color:var(--line);text-decoration:none;cursor:pointer}
 .btn.ink{background:var(--accent);color:var(--on-accent)}
 .btn.ink:hover{background:var(--accent-hover)}
-.end .btn{background:#fffdf5;color:#103f49;border-color:#103f49}
-.end .btn.ink{background:#116b77;color:#fffdf5}
-.bar{display:flex;align-items:center;gap:10px;margin-top:10px}
+.end .btn{background:var(--color-card);color:var(--color-ink);border-color:var(--color-ink)}
+.end .btn.ink{background:var(--color-accent);color:var(--color-card)}
+.bar{display:flex;align-items:center;gap:var(--space-10);margin-top:var(--space-10)}
 .player[data-state="poster"] .bar{visibility:hidden}
-.bar button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1.5px solid var(--line-soft);border-radius:12px 5px 14px 6px;background:var(--paper-hi);color:var(--line);cursor:pointer}
+.bar button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1.5px solid var(--line-soft);border-radius:var(--radius-control);background:var(--paper-hi);color:var(--line);cursor:pointer}
 .bar svg{width:20px;height:20px}
 .bar input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--accent);cursor:pointer}
 .bar .time{flex:none;font:14px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--line-soft)}
@@ -86,27 +87,27 @@
 .player[data-playing] [data-icon="pause"],.player:not([data-muted]) [data-icon="unmuted"]{display:block}
 .player[data-muted] [data-icon="muted"]{display:block}
 .player:not([data-muted]) [data-icon="muted"]{display:none}
-.hero{max-width:760px;margin:40px auto 0;text-align:center}
-.hero h1{margin:0 0 8px;color:var(--line)}
-.hero .lede{margin:0 0 20px;font:22px/1.4 var(--font);color:var(--line-soft)}
-.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:24px}
+.hero{max-width:760px;margin:var(--space-40) auto 0;text-align:center}
+.hero h1{margin:0 0 var(--space-8);color:var(--line)}
+.hero .lede{margin:0 0 var(--space-20);font:22px/1.4 var(--font);color:var(--line-soft)}
+.cta{display:flex;flex-wrap:wrap;gap:var(--space-12);justify-content:center;margin-bottom:var(--space-24)}
 .hero p{color:var(--line-soft)}
 .hero a:not(.btn){color:var(--accent-2);text-underline-offset:4px}
-.more{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:center;margin:0 0 12px}
+.more{display:flex;flex-wrap:wrap;gap:var(--space-8) var(--space-24);justify-content:center;margin:0 0 var(--space-12)}
 .audience-links a{display:inline-flex;align-items:center;min-height:44px}
 .small{font-size:15px;line-height:1.5}
 /* Narrow screens play the phone cut, laid out at 390 px and rendered at 2x. */
 @media (max-width:699px){
- .home{width:min(100% - 24px,1080px);padding-top:12px}
+ .home{width:min(100% - 24px,1080px);padding-top:var(--space-12)}
  .player{width:min(100%,calc((100svh - 150px) * 780 / 1688));min-width:min(100%,200px)}
  .frame{aspect-ratio:780/1688}
- .bigplay{left:0;right:0;bottom:6%;margin:0 auto;width:max-content;padding:12px 18px 12px 14px}
- .bar{gap:6px}
+ .bigplay{left:0;right:0;bottom:6%;margin:0 auto;width:max-content;padding:var(--space-12) var(--space-18) var(--space-12) var(--space-14)}
+ .bar{gap:var(--space-6)}
  .bar .time{display:none}
  .hero .lede{font-size:19px}
 }
 /* A frame narrower than the button: the button gets smaller. */
-@container (max-width:300px){.frame .bigplay{max-width:92%;padding:10px 14px 10px 10px;gap:8px}.bigplay svg{width:28px;height:28px}.bigplay small{font-size:13px}}
+@container (max-width:300px){.frame .bigplay{max-width:92%;padding:var(--space-10) var(--space-14) var(--space-10) var(--space-10);gap:var(--space-8)}.bigplay svg{width:28px;height:28px}.bigplay small{font-size:13px}}
 </style>
 </head>
 <body>

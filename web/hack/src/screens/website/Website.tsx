@@ -216,7 +216,7 @@ function StripCell({ k, c, extra }: { k: string; c: Cell; extra?: ReactNode }) {
   return (
     <div className={cn("min-w-0 rounded-wobble border-[1.5px] bg-card px-4 py-3", c.on === "on" ? "border-good" : c.on === "wait" ? "border-dashed border-ink-soft" : "border-rule")}>
       <p className="text-xs text-ink-soft">{k}</p>
-      <p className={cn("font-semibold", c.on === "on" && "text-good")}>{c.label}</p>
+      <p className={cn(c.on === "on" && "text-good")}>{c.label}</p>
       {(c.sub || link) && (
         <p className="text-sm break-words text-ink-soft">
           {c.sub}

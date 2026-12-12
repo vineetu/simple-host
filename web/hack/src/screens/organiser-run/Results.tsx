@@ -31,7 +31,7 @@ function StandingsTable({ rows }: { rows: Standing[] }) {
       <thead>
         <tr>
           {["Rank", "Team", scoreHeading(rows)].map((h) => (
-            <th key={h} className="border-b border-rule bg-paper-lo px-2 py-1 text-left type-label text-ink-soft last:font-normal first:pl-3">
+            <th key={h} className="border-b border-rule bg-paper-lo px-2 py-1 text-left type-label text-ink-soft first:pl-3">
               {h}
             </th>
           ))}

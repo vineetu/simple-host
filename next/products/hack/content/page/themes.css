@@ -10,8 +10,7 @@
    highlights.
 
    Light only. System font stacks only (no @font-face, no web fonts).
-   A Look's heavier heading and button weights apply from 700 px up: below
-   that every word is weight 400 (owner rule, HK1 2026-11-26). */
+   Text uses normal weight at every width. */
 
 /* ---------- shared scaffold: every theme sets these vars ---------- */
 .pub-event[data-theme]{background:var(--paper);color:var(--line)}
@@ -32,7 +31,7 @@
    instead of the kit's cream. */
 .pub-event[data-theme]:not(.preview-head){
   max-width:none;min-height:100vh;
-  padding-inline:max(16px,calc((100% - 848px)/2));
+  padding-inline:max(var(--space-16),calc((100% - 848px)/2));
 }
 /* Every theme drops the event-colour rule down the left of the hero --
    the whole page now carries the theme instead of one coloured edge.
@@ -51,7 +50,7 @@
    Boardroom) sets its own border/background below and wins by source
    order at equal specificity. */
 .pub-event[data-theme].preview-head{
-  padding:12px 14px;border-radius:var(--r);border:1px solid var(--rule);
+  padding:var(--space-12) var(--space-14);border-radius:var(--r);border:1px solid var(--rule);
 }
 /* Card-shaped things route their radius through --r, buttons and chips
    through --r-sm, so most of the kit's own components (which hardcode
@@ -94,55 +93,42 @@
 /* =======================================================================
    Poster -- bold, for student hacks
    ======================================================================= */
-.pub-event[data-theme=poster]{
-  --paper:#fff6df;--paper-hi:#fff0c7;--surface:#fff;--line:#1c1a17;--line-soft:#4a453c;--line-faint:#6b6355;
-  --rule:#1c1a17;--rule-hi:#1c1a17;--r:0;--r-sm:0;
-}
 .pub-event[data-theme=poster] h1,
 .pub-event[data-theme=poster] h2,
 .pub-event[data-theme=poster] .section-title,
 .pub-event[data-theme=poster].preview-head h3{
   text-transform:uppercase;letter-spacing:-.01em;
 }
-@media (min-width:700px){
-  .pub-event[data-theme=poster] h1,
-  .pub-event[data-theme=poster] h2,
-  .pub-event[data-theme=poster] .section-title,
-  .pub-event[data-theme=poster].preview-head h3{font-weight: 400}
-}
 .pub-event[data-theme=poster] .ev-header,
 .pub-event[data-theme=poster].preview-head{
-  background:var(--accent-soft);border:3px solid #1c1a17;box-shadow:6px 6px 0 #1c1a17;
-  padding:22px 18px;margin-top:16px;
+  background:var(--accent-soft);border:3px solid var(--line);box-shadow:6px 6px 0 var(--line);
+  padding:var(--space-22) var(--space-18);margin-top:var(--space-16);
 }
 .pub-event[data-theme=poster] .card,
 .pub-event[data-theme=poster] .next{
-  border:3px solid #1c1a17;box-shadow:4px 4px 0 #1c1a17;
+  border:3px solid var(--line);box-shadow:4px 4px 0 var(--line);
 }
 .pub-event[data-theme=poster] .btn:not(.quiet){
-  border:2px solid #1c1a17;box-shadow:3px 3px 0 #1c1a17;
+  border:2px solid var(--line);box-shadow:3px 3px 0 var(--line);
 }
-@media (min-width:700px){.pub-event[data-theme=poster] .btn:not(.quiet){font-weight: 400}}
 .pub-event[data-theme=poster] .chip{
-  background:#fff;border:2px solid #1c1a17;color:#1c1a17;
+  background:var(--color-white);border:2px solid var(--line);color:var(--line);
 }
-.pub-event[data-theme=poster] .ev-icon{border-radius:0;border:3px solid #1c1a17}
+.pub-event[data-theme=poster] .ev-icon{border-radius:0;border:3px solid var(--line)}
 /* Review fix: a bottom-only border read as a curved shadow once the shared
    border-radius:calc(var(--r)*.5) rule above went in (0 here, so no visual
    curve, but the frame now wants a full outline to match the square ink
    border the rest of Poster uses on cards/buttons/icon). */
-.pub-event[data-theme=poster] .site-frame{border:2px solid #1c1a17}
+.pub-event[data-theme=poster] .site-frame{border:2px solid var(--line)}
 /* Review fix: the tracks grid's cards touched the section/card below with
    no gap of their own (kit's .grid2 sets a column gap, not a bottom
    margin). */
-.pub-event[data-theme=poster] #tracks .grid2{margin-bottom:14px}
+.pub-event[data-theme=poster] #tracks .grid2{margin-bottom:var(--space-14)}
 
 /* =======================================================================
    Confetti -- bright and playful
    ======================================================================= */
 .pub-event[data-theme=confetti]{
-  --paper:#fffaf3;--paper-hi:#fff3e0;--surface:#fff;--line:#2a2622;--line-soft:#57504a;--line-faint:#6e665e;
-  --rule:#efe6da;--rule-hi:#e0d2bb;--r:22px;--r-sm:999px;
   background-color:var(--paper);
   background-image:radial-gradient(var(--accent-soft) 2px, transparent 2.5px);
   background-size:22px 22px;background-position:0 0;
@@ -150,12 +136,7 @@
 .pub-event[data-theme=confetti] h1,
 .pub-event[data-theme=confetti] h2,
 .pub-event[data-theme=confetti] h3{
-  font-family:ui-rounded,'SF Pro Rounded','Arial Rounded MT Bold',system-ui;
-}
-@media (min-width:700px){
-  .pub-event[data-theme=confetti] h1,
-  .pub-event[data-theme=confetti] h2,
-  .pub-event[data-theme=confetti] h3{font-weight: 400}
+  font-family:var(--font-rounded);
 }
 .pub-event[data-theme=confetti] .ev-header .ev-head-top{
   flex-direction:column;align-items:center;text-align:center;
@@ -166,13 +147,13 @@
 /* The schedule's current item ("Now") gets a soft fill in the theme's own
    highlight colour instead of just the pill. */
 .pub-event[data-theme=confetti] .sched li:has(.pill.stage){
-  background:var(--accent-soft);border-top:0;border-radius:var(--r-sm);padding:11px 12px;
+  background:var(--accent-soft);border-top:0;border-radius:var(--r-sm);padding:11px var(--space-12);
 }
 /* FAQ answers as separate rounded tiles instead of one bordered card with
    dividers between questions. */
 .pub-event[data-theme=confetti] #faq details{
   background:var(--paper);border:1px solid var(--rule);border-radius:var(--r);
-  margin:0 0 8px;padding:2px 14px;
+  margin:0 0 var(--space-8);padding:var(--space-2) var(--space-14);
 }
 .pub-event[data-theme=confetti] #faq details:last-child{margin-bottom:0}
 .pub-event[data-theme=confetti] .card details+details{border-top:0}
@@ -180,17 +161,6 @@
 /* =======================================================================
    Boardroom -- clean, for company events
    ======================================================================= */
-.pub-event[data-theme=boardroom]{
-  --paper:#f5f6f8;--paper-hi:#e9ecf0;--surface:#fff;--line:#18202b;--line-soft:#4a5463;--line-faint:#626c7a;
-  --rule:#dde1e6;--rule-hi:#c7ccd4;--r:4px;--r-sm:4px;
-}
-/* Review fix: kit.css hardcodes .chip/.tag/.pill/.av to warm cream tones
-   (#ece5d3 etc.), so a cool-toned theme like Boardroom still showed the
-   kit's warm chips. :not(.stage):not(.accent) keeps the "Now" teal pill
-   and the "Winner" accent pill untouched -- .chip/.tag/.av already read
-   their text colour from var(--line)/var(--line-soft), which this theme
-   already redefines above, so only the background needs resetting.
-   #e9ecf0 keeps >=4.5:1 against both ink shades. */
 .pub-event[data-theme=boardroom] .chip,
 .pub-event[data-theme=boardroom] .tag,
 .pub-event[data-theme=boardroom] .pill:not(.stage):not(.accent):not([class*="mat-"]),
@@ -200,24 +170,19 @@
 .pub-event[data-theme=boardroom] h3{
   letter-spacing:-.015em;
 }
-@media (min-width:700px){
-  .pub-event[data-theme=boardroom] h1,
-  .pub-event[data-theme=boardroom] h2,
-  .pub-event[data-theme=boardroom] h3{font-weight: 400}
-}
 .pub-event[data-theme=boardroom] .ev-header,
 .pub-event[data-theme=boardroom].preview-head{
-  background:#fff;border-bottom:4px solid var(--ev);
+  background:var(--color-white);border-bottom:4px solid var(--ev);
 }
-.pub-event[data-theme=boardroom] .ev-header{padding:20px 18px 18px}
+.pub-event[data-theme=boardroom] .ev-header{padding:var(--space-20) var(--space-18) var(--space-18)}
 .pub-event[data-theme=boardroom] .sched .when{font-variant-numeric:tabular-nums}
 /* Sponsors as a 2-column grid of bordered tiles instead of a stacked list. */
 .pub-event[data-theme=boardroom] #sponsors .stack{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-12);
 }
 .pub-event[data-theme=boardroom] #sponsors .stack>*+*{margin-top:0}
 .pub-event[data-theme=boardroom] #sponsors .row-flex{
-  border:1px solid var(--rule);border-radius:var(--r);padding:12px 14px;margin:0;
+  border:1px solid var(--rule);border-radius:var(--r);padding:var(--space-12) var(--space-14);margin:0;
 }
 @media (max-width:480px){
   .pub-event[data-theme=boardroom] #sponsors .stack{grid-template-columns:1fr}
@@ -226,13 +191,6 @@
 /* =======================================================================
    Garden -- calm and friendly
    ======================================================================= */
-.pub-event[data-theme=garden]{
-  --paper:#f2f5ee;--paper-hi:#e6ece0;--surface:#fbfcf8;--line:#22302a;--line-soft:#4b5a51;--line-faint:#5f6d64;
-  --rule:#dfe6d8;--rule-hi:#cddbc7;--r:18px;--r-sm:999px;
-}
-/* Review fix: same warm-neutral leak as Boardroom -- kit's #ece5d3 cream
-   chips/tags/pills/avatars clashed with Garden's cool green palette.
-   #e6ece0 keeps >=4.5:1 against both ink shades. */
 .pub-event[data-theme=garden] .chip,
 .pub-event[data-theme=garden] .tag,
 .pub-event[data-theme=garden] .pill:not(.stage):not(.accent):not([class*="mat-"]),
@@ -240,15 +198,10 @@
 .pub-event[data-theme=garden] h1,
 .pub-event[data-theme=garden] h2,
 .pub-event[data-theme=garden] h3{
-  font-family:ui-serif,Georgia,Cambria,'Times New Roman',serif;
-}
-@media (min-width:700px){
-  .pub-event[data-theme=garden] h1,
-  .pub-event[data-theme=garden] h2,
-  .pub-event[data-theme=garden] h3{font-weight: 400}
+  font-family:var(--font-serif);
 }
 .pub-event[data-theme=garden] #faq summary{
-  font-family:ui-serif,Georgia,Cambria,'Times New Roman',serif;
+  font-family:var(--font-serif);
 }
 .pub-event[data-theme=garden] .ev-header{text-align:center}
 .pub-event[data-theme=garden] .ev-header .ev-head-top{
@@ -260,17 +213,12 @@
    Terminal -- for developer crowds
    ======================================================================= */
 .pub-event[data-theme=terminal]{
-  --paper:#fafaf7;--paper-hi:#e4e4e0;--surface:#fff;--line:#1b1d1a;--line-soft:#4d514b;--line-faint:#666a63;
-  --rule:#dddbd0;--rule-hi:#c7c4b5;--r:0;--r-sm:0;
   background-color:var(--paper);
   background-image:
-    linear-gradient(#ecebe4 1px, transparent 1px),
-    linear-gradient(90deg, #ecebe4 1px, transparent 1px);
+    linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
   background-size:24px 24px;
 }
-/* Review fix: same warm-neutral leak as Boardroom/Garden -- a flat neutral
-   grey instead of kit's cream fits Terminal's monochrome palette.
-   #e4e4e0 keeps >=4.5:1 against both ink shades. */
 .pub-event[data-theme=terminal] .chip,
 .pub-event[data-theme=terminal] .tag,
 .pub-event[data-theme=terminal] .pill:not(.stage):not(.accent):not([class*="mat-"]),
@@ -280,7 +228,7 @@
 .pub-event[data-theme=terminal].preview-head h3,
 .pub-event[data-theme=terminal] .sched .when,
 .pub-event[data-theme=terminal] .chip{
-  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-family:var(--font-mono);
 }
 .pub-event[data-theme=terminal] .btn:not(.quiet){border-width:2px}
 .pub-event[data-theme=terminal] .btn.primary{

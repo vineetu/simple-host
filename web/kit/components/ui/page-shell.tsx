@@ -12,7 +12,7 @@ export function Wordmark({ className }: { className?: string }) {
   );
 }
 
-const navLink = "inline-flex min-h-11 min-w-11 justify-center items-center px-1 text-sm font-medium text-ink-soft no-underline hover:text-ink md:text-base";
+const navLink = "inline-flex min-h-11 min-w-11 justify-center items-center px-1 text-sm text-ink-soft no-underline hover:text-ink md:text-base";
 
 /**
  * PageShell is every owner-app page: the header (wordmark, Home, Get started,
@@ -54,7 +54,7 @@ export function PageShell({
           {right && (
             <a
               href={right.href}
-              className="inline-flex min-h-11 items-center rounded-wobble border-[1.5px] border-ink-soft px-3 text-sm font-medium text-ink no-underline hover:text-accent md:text-base"
+              className="inline-flex min-h-11 items-center rounded-wobble border-[1.5px] border-ink-soft px-3 text-sm text-ink no-underline hover:text-accent md:text-base"
             >
               {right.label}
             </a>
@@ -120,7 +120,7 @@ export function Section({
     <section className={cn("mt-7 first:mt-1", className)} aria-label={hideTitle ? title : undefined}>
       {!hideTitle && <h2 className="mb-1 flex flex-wrap items-baseline gap-2 type-section">
         {title}
-        {count != null && <span className="text-sm font-normal text-ink-soft">{count}</span>}
+        {count != null && <span className="text-sm text-ink-soft">{count}</span>}
       </h2>}
       {note && <p className="mt-1 mb-2.5 max-w-[80ch] text-sm text-ink-soft">{note}</p>}
       {children}

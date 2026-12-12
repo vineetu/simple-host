@@ -17,7 +17,7 @@ export function Meter({ label, value, max, text, warnAt = 0.9 }: { label: string
       >
         <div className={cn("h-full rounded-tag", warn ? "bg-bad" : "bg-accent")} style={{ width: Math.max(share * 100, value > 0 ? 1.5 : 0) + "%" }} />
       </div>
-      <p className={cn("mt-1.5 text-sm", warn ? "font-medium text-bad" : "text-ink-soft")}>{text}</p>
+      <p className={cn("mt-1.5 text-sm", warn ? "text-bad" : "text-ink-soft")}>{text}</p>
     </div>
   );
 }

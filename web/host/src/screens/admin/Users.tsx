@@ -29,8 +29,8 @@ const columns: ColumnDef<Person>[] = [
     cell: ({ row: { original: u } }) => (
       <>
         <Breakable text={u.email} />
-        {u.source && <div className="font-normal">Source: <Breakable text={u.source} /></div>}
-        {u.campaign && <div className="font-normal">Campaign: <Breakable text={u.campaign} /></div>}
+        {u.source && <div>Source: <Breakable text={u.source} /></div>}
+        {u.campaign && <div>Campaign: <Breakable text={u.campaign} /></div>}
       </>
     ),
   },

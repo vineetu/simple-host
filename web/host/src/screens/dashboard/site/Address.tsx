@@ -41,7 +41,7 @@ function Short({ site }: { site: Site }) {
       {site.short_name ? (
         <>
           <p className="flex flex-wrap items-center gap-2">
-            <a href={url} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center font-semibold break-all">
+            <a href={url} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center break-all">
               {host(url)}
             </a>
             <CopyButton text={url} variant="ghost" className="px-3" />

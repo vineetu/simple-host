@@ -72,11 +72,11 @@ function Hero({ top, slug, step }: { top: HomeTop; slug: string; step: ReturnTyp
         <Box tone="warn">
           {top.kind === "locked-done" ? (
             <p>
-              <span className="font-semibold">Scoring is locked.</span> You scored every team. Results are not out yet.
+              <span>Scoring is locked.</span> You scored every team. Results are not out yet.
             </p>
           ) : (
             <p>
-              <span className="font-semibold">Scoring was locked before you finished.</span> {top.left} {teamWord(top.left)} you were assigned {top.left === 1 ? "is" : "are"} now closed to
+              <span>Scoring was locked before you finished.</span> {top.left} {teamWord(top.left)} you were assigned {top.left === 1 ? "is" : "are"} now closed to
               scoring. The organiser finished judging, so this isn’t an error.
             </p>
           )}

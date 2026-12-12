@@ -108,7 +108,7 @@ function YourEntry({ s }: { s: EntrySection }) {
           <li key={r.id} className={cn("flex flex-wrap items-center gap-3 border-b border-rule py-3 last:border-b-0")} aria-current={r.current ? "step" : undefined}>
             <Tick row={r} n={i + 1} />
             <span className="min-w-0 flex-[1_1_14rem]">
-              <span className={cn("block", r.current ? "font-semibold text-ink" : r.done ? "text-ink-soft" : "text-ink")}>
+              <span className={cn("block", r.current ? "text-ink" : r.done ? "text-ink-soft" : "text-ink")}>
                 {r.label}
                 {r.done && <span className="sr-only"> (done)</span>}
               </span>
@@ -150,7 +150,7 @@ function Leave({ ev, preview }: { ev: HomeDetail["event"]; preview: LeavePreview
       <h2 id="leave-h" className="type-section">
         Leave this event
       </h2>
-      <p className="mt-1 font-semibold">Leave {ev.title}</p>
+      <p className="mt-1">Leave {ev.title}</p>
       <p className="text-sm text-ink-soft">{text}</p>
       <Button variant="danger" className="mt-3" disabled={!!b} onClick={() => openLeave(ev.slug, ev.title)}>
         Leave event

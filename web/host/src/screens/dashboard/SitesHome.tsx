@@ -99,7 +99,7 @@ const mcp = () => window.location.origin + "/mcp";
 function ConnectApp({ big }: { big?: boolean }) {
   return (
     <section aria-label="Connect your AI app" className={big ? "" : "my-5 rounded-field border-[1.5px] border-dashed border-ink-soft px-4 py-3"}>
-      <p className={big ? "type-section" : "font-semibold"}>Connect your AI app</p>
+      <p className={big ? "type-section" : undefined}>Connect your AI app</p>
       <p className="mt-0.5 text-sm text-ink-soft">
         Paste this address into Claude, ChatGPT or any AI app that takes a custom connector. Then ask it to make or change a site.
       </p>
@@ -117,7 +117,7 @@ function ConnectApp({ big }: { big?: boolean }) {
 function NoSites({ me }: { me: Me }) {
   return (
     <div className="mx-auto my-8 max-w-prose rounded-wobble border-[1.5px] border-dashed border-ink-soft px-5 py-6 md:px-8">
-      <p className="type-section text-xl">No sites yet</p>
+      <p className="text-xl">No sites yet</p>
       <p className="mt-1 text-ink-soft">
         The quickest way is to ask your AI app: “Make me a one-page site for my bakery on {brandName}.” Your sites appear here, at addresses
         under <strong className="text-ink">{me.handle}</strong>.
@@ -166,12 +166,12 @@ function SiteList({ me, all }: { me: Me; all: SiteItem[] }) {
       accessorKey: "name",
       cell: ({ row: { original: s } }) => (
         <div className="min-w-0">
-          <Link to={pagePath(s)} className="font-semibold no-underline hover:underline" aria-label={"Manage " + s.name}>
+          <Link to={pagePath(s)} className="max-md:no-underline hover:underline" aria-label={"Manage " + s.name}>
             {s.name}
           </Link>
-          {s.owner !== me.handle && <span className="ml-2 text-sm font-normal text-ink-soft">team {s.owner}</span>}
-          <div className="truncate text-sm font-normal text-ink-soft" title={host(s.url)}>{host(s.url)}</div>
-          <div className="text-sm font-normal text-ink-soft md:hidden">
+          {s.owner !== me.handle && <span className="ml-2 text-sm text-ink-soft">team {s.owner}</span>}
+          <div className="truncate text-sm text-ink-soft" title={host(s.url)}>{host(s.url)}</div>
+          <div className="text-sm text-ink-soft md:hidden">
             Changed <Ago at={s.changed_at} />
             {s.access !== "open" && " · " + ACCESS_WORDS[s.access].toLowerCase()}
           </div>
@@ -262,7 +262,7 @@ function Deleted({ me }: { me: Me }) {
         <ul className="m-0 list-none p-0">
           {list.map((s) => (
             <Row key={s.owner + "/" + s.name} end={<Button onClick={() => restore(s)} disabled={busy === s.name}>Restore</Button>}>
-              <p className="font-semibold">{s.name}</p>
+              <p>{s.name}</p>
               <p className="text-sm text-ink-soft">
                 Deleted {dateOf(s.deleted_at)} · removed for good on {dateOf(new Date(t(s.deleted_at || "") + 7 * 86400000).toISOString())}
               </p>

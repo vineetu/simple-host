@@ -82,7 +82,7 @@ function EventHead({ e, open, status }: { e: EventRow; open: boolean; status?: s
     <>
       <EventMark title={e.title} color={e.color} />
       <span className="min-w-0 flex-1">
-        <span className={open ? "block truncate font-semibold text-ink" : "block truncate"} title={e.title}>
+        <span className={open ? "block truncate text-ink" : "block truncate"} title={e.title}>
           {e.title}
         </span>
         <span className="block truncate text-sm text-ink-soft" title={rowLabel(e, status)}>

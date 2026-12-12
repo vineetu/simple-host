@@ -162,7 +162,7 @@ function Drop({
           <path d="M38 4v12M32 10h12" />
         </svg>
       )}
-      <span className="text-lg font-semibold text-ink">{title}</span>
+      <span className="text-lg text-ink">{title}</span>
       <span className="text-sm text-ink-soft">{hint}</span>
     </label>
   );
@@ -302,7 +302,7 @@ function FilesForm({ token, namespace }: { token: string; namespace: string }) {
           <div className="sticky bottom-0 -mx-4 mt-4 border-t border-rule bg-paper/95 px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] backdrop-blur-sm md:static md:mx-0 md:border-0 md:bg-transparent md:px-0 md:backdrop-blur-none">
             {sending ? (
               <div role="status">
-                <p className="mb-2 text-sm font-medium">
+                <p className="mb-2 text-sm">
                   {allSent ? "Saving on the site…" : `Sending ${plural(items.length, "file")}… ${Math.round((sending.reduce((a, s, i) => a + s * (items[i].blob?.size ?? 0), 0) / (total || 1)) * 100)}%`}
                 </p>
                 <Bar share={sending.reduce((a, s, i) => a + s * (items[i].blob?.size ?? 0), 0) / (total || 1)} label="Sent so far" />
@@ -521,7 +521,7 @@ function ArchiveForm({ token }: { token: string }) {
         <div className="mt-4 flex items-center gap-3 border-y border-rule py-3">
           <FileIcon />
           <div className="min-w-0 flex-1">
-            <p className="font-medium [overflow-wrap:anywhere]">{file.name}</p>
+            <p className="[overflow-wrap:anywhere]">{file.name}</p>
             <p className="text-sm text-ink-soft">{bytes(file.size)}</p>
           </div>
         </div>
@@ -529,7 +529,7 @@ function ArchiveForm({ token }: { token: string }) {
       <div className="mt-4">
         {share !== null ? (
           <div role="status">
-            <p className="mb-2 text-sm font-medium">{share >= 1 ? "Publishing on the site…" : `Sending… ${Math.round(share * 100)}%`}</p>
+            <p className="mb-2 text-sm">{share >= 1 ? "Publishing on the site…" : `Sending… ${Math.round(share * 100)}%`}</p>
             <Bar share={share} label="Sent so far" />
           </div>
         ) : (

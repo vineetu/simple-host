@@ -56,7 +56,7 @@ export default function Schedule({ match }: ScreenProps) {
         {rows.map((r, i) => (
           <li key={i} className="flex flex-col gap-x-4 gap-y-0.5 border-b border-rule py-3 last:border-b-0 md:flex-row md:items-baseline">
             <span className="min-w-0 flex-1">
-              <span className="flex flex-wrap items-center gap-2 font-semibold text-ink">
+              <span className="flex flex-wrap items-center gap-2 text-ink">
                 {r.title}
                 {r.now ? <Badge tone="accent">Now</Badge> : r.next ? <Badge>Next</Badge> : null}
               </span>

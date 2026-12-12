@@ -1,25 +1,21 @@
-/* Simple Hack's design tokens: the same names as the owner app's
-   (web/host/src/styles/tokens.css, checked by src/tokens.test.ts), with Simple
-   Hack's own values taken from its current look (products/hack/webassets/
-   static/hack/kit.css): warm paper, dark ink, the brick-red accent, straight
-   calm edges. Light only. Every default Tailwind colour, font, size and
+/* Simple Hack's design tokens: the same Tailwind theme names as the owner app's
+   (web/host/src/styles/tokens.css, checked by src/tokens.test.ts), with
+   warm paper, dark ink, a brick-red accent and straight edges.
+   Light only. Every default Tailwind colour, font, size and
    shadow is cleared first, so a screen can only use what is named here. */
 /* The wordmark's hand font (Caveat, cut down to Latin). It is the wordmark's
    only: every other word on every screen is the system font. */
 @font-face { font-family: HackCaveat; src: url("/hack/app/fonts/caveat-bold-latin.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 
-/* Weights are tokens, and every one is 400: the owner wants no bold anywhere
-   (the wordmark, in the hand font, is the one exception). Hierarchy comes from
-   size, colour and spacing. */
-:root { --w-medium: 400; --w-strong: 400; --page-size: var(--text-2xl); --page-leading: var(--text-2xl--line-height); }
+/* Only the wordmark has a weight of its own. */
 b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 400; }
+:root { --page-size: var(--text-2xl); --page-leading: var(--text-2xl--line-height); }
 @media (max-width: 699.98px) {
   :root { --page-size: var(--text-3xl); --page-leading: var(--text-3xl--line-height); }
 }
 
-@theme {
-  --font-weight-medium: var(--w-medium);
-  --font-weight-semibold: var(--w-strong);
+/* Static pages and in-chat styles also use these names outside Tailwind. */
+@theme static {
   --color-*: initial;
   --color-paper: #f4efdf;       /* page background */
   --color-card: #fffdf7;        /* cards, inputs, dialogs */
@@ -43,7 +39,7 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 400; }
   --font-wordmark: HackCaveat, "Segoe Print", "Bradley Hand", cursive; /* the simple·hack wordmark, nothing else */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* The type scale: the kit's (see the owner app's tokens.css for the roles). */
+  /* The type scale: the kit's. */
   --text-*: initial;
   --text-xs: 13px;
   --text-xs--line-height: 1.4;
@@ -100,4 +96,106 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 400; }
   --color-seq-3: #5598e7;
   --color-seq-4: #256abf;
   --color-seq-5: #104281;
+}
+
+/* Fixed spacing for the server pages and embedded screens. */
+:root {
+  --space-2: 2px; --space-3: 3px; --space-4: 4px; --space-5: 5px; --space-6: 6px;
+  --space-7: 7px; --space-8: 8px; --space-9: 9px; --space-10: 10px; --space-12: 12px;
+  --space-14: 14px; --space-16: 16px; --space-18: 18px; --space-20: 20px; --space-22: 22px;
+  --space-24: 24px; --space-28: 28px; --space-32: 32px; --space-36: 36px; --space-40: 40px; --space-48: 48px;
+
+  /* The dense event and in-chat kit also uses half steps. */
+  --kit-text-10: 10px; --kit-text-10-5: 10.5px; --kit-text-11: 11px; --kit-text-11-5: 11.5px;
+  --kit-text-12: 12px; --kit-text-12-5: 12.5px; --kit-text-13-5: 13.5px; --kit-text-14-5: 14.5px;
+  --kit-text-15: 15px; --kit-text-17: 17px; --kit-text-19: 19px; --kit-text-22: 22px;
+  --kit-text-26: 26px; --kit-text-27: 27px;
+
+  --color-paper-hi: #fcf8ed; --color-side: #efe8d6; --color-rule-hi: #cfc4ad;
+  --color-kit-faint: #857d70; --color-teal-soft: #dcece9; --color-good-soft: #e3f0e3;
+  --color-warn: #8a5a00; --color-warn-soft: #fbf1dc; --color-warn-rule: #ecd9ad;
+  --color-danger-soft: #fbe9e4; --color-danger-border: #e3b6aa; --color-error-rule: #ecc0b5;
+  --color-info-rule: #b9d8d3; --color-good-rule: #bcd9bd;
+  --color-concept: #5b3f7a; --color-concept-soft: #ebe4f2;
+  --color-quiet: #ece4d1; --color-chip: #ece5d3; --color-avatar: #e3dac5;
+  --color-hover: #e6dec9; --color-event: #d15d48; --color-account: #302d29;
+  --color-black: #000; --color-film-paper: #f6f4e9; --color-film-ink: #103f49;
+  --color-film-teal: #267b79; --color-yolk: #f2c94c; --color-indigo: #4a49a8;
+  --color-story-lo: #e8dfcd; --color-story-rule: #d9cfbb;
+  --color-grain: #2b2724; --color-grid: #ecebe4;
+  --font-rounded: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui;
+  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-watch: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --shadow-dialog: 0 18px 48px rgba(15,23,42,.28), 0 2px 6px rgba(15,23,42,.12);
+  --color-backdrop: rgba(2,6,23,.55);
+  --radius-player: 10px 4px 12px 5px;
+  --radius-playback: 12px 5px 14px 6px;
+  --radius-scrub: 7px 4px 8px 5px;
+  --radius-stage: 12px 5px 14px 5px;
+
+  /* Web defaults for the kit. Chat takes these roles from the embedding client. */
+  --kit-hover: var(--color-hover); --kit-quiet: var(--color-quiet);
+  --kit-count: #e0d7c3; --kit-chip: var(--color-chip); --kit-pill: var(--color-paper-lo);
+  --kit-done: #e3dcc8; --kit-video: #e9e2cf; --kit-avatar: var(--color-avatar);
+  --kit-toggle: #d8cfba; --kit-danger: #fffaf8; --kit-choice: #f7fbfa;
+  --kit-warning: #5f4100; --kit-input: var(--color-white); --on-accent: var(--color-white);
+  --chat-contrast: #171717; --chat-accent: #ee8f92; --chat-hover: #f3aaac; --chat-soft: #462729;
+  --chat-ok: #a1deb0; --chat-ok-soft: #193323; --chat-teal: #91dbd5; --chat-teal-soft: #203535;
+  --chat-danger: #ffa7a9; --chat-danger-soft: #4a2325; --chat-warn: #f4d28c; --chat-warn-soft: #392e18;
+}
+
+/* Event Looks override the classic palette on the event, including previews. */
+.pub-event[data-theme=poster]{
+  --paper:#fff6df;--paper-hi:#fff0c7;--surface:var(--color-white);--line:#1c1a17;--line-soft:#4a453c;--line-faint:#6b6355;
+  --rule:var(--line);--rule-hi:var(--line);--r:0;--r-sm:0;
+}
+.pub-event[data-theme=confetti]{
+  --paper:#fffaf3;--paper-hi:#fff3e0;--surface:var(--color-white);--line:#2a2622;--line-soft:#57504a;--line-faint:#6e665e;
+  --rule:#efe6da;--rule-hi:#e0d2bb;--r:22px;--r-sm:var(--radius-tag);
+}
+.pub-event[data-theme=boardroom]{
+  --paper:#f5f6f8;--paper-hi:#e9ecf0;--surface:var(--color-white);--line:#18202b;--line-soft:#4a5463;--line-faint:#626c7a;
+  --rule:#dde1e6;--rule-hi:#c7ccd4;--r:4px;--r-sm:4px;
+}
+.pub-event[data-theme=garden]{
+  --paper:#f2f5ee;--paper-hi:#e6ece0;--surface:#fbfcf8;--line:#22302a;--line-soft:#4b5a51;--line-faint:#5f6d64;
+  --rule:#dfe6d8;--rule-hi:#cddbc7;--r:18px;--r-sm:var(--radius-tag);
+}
+.pub-event[data-theme=terminal]{
+  --paper:#fafaf7;--paper-hi:#e4e4e0;--surface:var(--color-white);--line:#1b1d1a;--line-soft:#4d514b;--line-faint:#666a63;
+  --rule:#dddbd0;--rule-hi:#c7c4b5;--r:0;--r-sm:0;
+}
+
+/* Film paper, drawing inks, type and rhythm. */
+html.hack-story {
+  /* paper */
+  --paper:var(--color-paper); --paper-hi:var(--color-paper-hi); --paper-lo:var(--color-story-lo); --paper-ink:var(--color-story-rule);
+  /* pen */
+  --line:var(--color-ink); --line-soft:#6e675d; --line-faint:#a79f90;
+  /* Drawing inks and the film pages’ light-theme controls. */
+  --brand:var(--color-event); --brand-2:var(--color-film-teal);
+  --accent:#0e7490; --accent-hover:#155e75; --on-accent:var(--color-white);
+  --accent-2:color-mix(in oklab, var(--brand-2) 86%, var(--line));
+  --accent-soft:color-mix(in oklab, var(--accent) 22%, var(--paper)); --accent-2-soft:color-mix(in oklab, var(--accent-2) 22%, var(--paper));
+  /* crayon box */
+  --indigo:var(--color-indigo); --indigo-d:#2f2e7e; --orange:#e9a45f; --orange-d:#b2692b; --mush:#d9453a; --mush-d:#962921;
+  --skin:#f0c391; --crust:#d9a15a; --yolk:var(--color-yolk); --grass:#86ab74; --blush:#ee8f92; --eye:#1f1d2b; --tint:var(--grass);
+  /* material */
+  --grain:.28; --blend:multiply; --shadow:0 1px 0 color-mix(in srgb,var(--color-grain) 8%,transparent);
+  --font:var(--font-sans); --bg:var(--paper); --text:var(--line); --text-secondary:var(--line-soft);
+  --dim:var(--line-faint); --surface:var(--paper-hi); --border:var(--paper-ink);
+  /* type */
+  --fs-0:clamp(15px,.95rem + .2vw,17px); --fs-1:clamp(18px,1rem + .35vw,20px); --fs-2:clamp(22px,1.1rem + .9vw,30px);
+  --fs-3:clamp(30px,1.4rem + 2vw,46px); --fs-4:clamp(40px,2rem + 3.6vw,76px);
+  /* rhythm: one spacing scale, used everywhere */
+  --s-1:.5rem; --s0:1rem; --s1:1.5rem; --s2:2.5rem; --s3:4rem; --s4:6.5rem; --s5:10rem;
+  --measure:62ch; --page:1080px; --gutter:clamp(16px,4vw,48px);
+  --ease-draw:cubic-bezier(.33,1,.68,1); --ease-pop:cubic-bezier(.34,1.56,.64,1); --ease-soft:cubic-bezier(.4,0,.2,1);
+}
+
+html.hack-companies { --fs-4:clamp(36px,1.8rem + 3vw,60px); }
+html.hack-watch { --font:var(--font-watch); }
+html.hack-story.sh-hack[data-theme] :is(.sh-header,.sh-footer) {
+  --paper-hi:var(--color-paper-hi); --paper-lo:var(--color-story-lo); --paper-ink:var(--color-story-rule);
+  --line-faint:#71695c; --on-accent:var(--color-paper-hi); --success:var(--color-coral);
 }

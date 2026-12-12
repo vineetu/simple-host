@@ -164,7 +164,7 @@ function FillDialog({
                   ✓
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-medium">{p.new ? "New team: " + p.name : p.name + " gets"}</span>
+                  <span className="block">{p.new ? "New team: " + p.name : p.name + " gets"}</span>
                   <span className="block text-sm text-ink-soft">{p.members.map((m) => m.display_name || "Someone").join(", ")}</span>
                 </span>
               </li>

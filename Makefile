@@ -143,6 +143,7 @@ HACK_WEB := web
 HACK_NPM := cd $(HACK_WEB) && npm
 HACK_STALE := $(HACK_WEB)/hack/.stale-check
 HACK_DIST := next/products/hack/web/dist/files
+HACK_SCREEN_KIT := next/products/hack/tools/screens/kit.css
 
 .PHONY: hack-web hack-web-deps hack-web-pages hack-web-stale hack-web-check hack-web-accept hack-web-real
 
@@ -162,11 +163,13 @@ hack-web-deps:
 # Rebuild the app into next/products/hack/web/dist/files (commit the result).
 hack-web: hack-web-deps
 	$(HACK_NPM) run hack:build
+	cp $(HACK_DIST)/kit.css $(HACK_SCREEN_KIT)
 
 # Fails when next/products/hack/web/dist/files is not what the source builds to.
 hack-web-stale: hack-web-deps
 	cd $(HACK_WEB) && SH_WEB_OUT=.stale-check npx vite build -c hack/vite.config.ts --logLevel error
 	@diff -r $(HACK_STALE) $(HACK_DIST) >/dev/null || (echo "$(HACK_DIST) is stale: run make hack-web and commit it"; exit 1)
+	@cmp $(HACK_STALE)/kit.css $(HACK_SCREEN_KIT)
 	@echo "$(HACK_DIST) is up to date"
 
 # Everything: types, lint, unit tests (with the navigation map in step), the

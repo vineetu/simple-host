@@ -96,7 +96,7 @@ export function Coc({ text, extra, heading = "Code of conduct" }: { text?: strin
       {text && <p className="mt-1.5 whitespace-pre-line text-ink-soft">{text}</p>}
       {extra?.trim() && (
         <>
-          <h3 className="mt-4 text-base font-medium">From the organisers</h3>
+          <h3 className="mt-4 text-base">From the organisers</h3>
           <p className="mt-1 whitespace-pre-line text-ink-soft">{extra.trim()}</p>
         </>
       )}

@@ -340,7 +340,7 @@ export default function TeamDetail({ match }: ScreenProps) {
                 {members.map((m) => (
                   <li key={m.user_id} className="flex min-h-14 items-center gap-3 border-b border-rule py-2 last:border-b-0">
                     <span className="min-w-0 flex-1">
-                      <span className="block font-medium text-ink">{m.display_name || "Someone"}</span>
+                      <span className="block text-ink">{m.display_name || "Someone"}</span>
                       {m.email && <span className="block text-sm text-ink-soft">{m.email}</span>}
                     </span>
                     {!lock && (
@@ -409,7 +409,7 @@ export default function TeamDetail({ match }: ScreenProps) {
               Lock team
             </Check>
             <div className="mt-3 border-t border-rule pt-3">
-              <p className="font-medium">Team link</p>
+              <p>Team link</p>
               <p className="text-sm text-ink-soft">Anyone in this event who opens it joins straight away.</p>
               <p className="mt-1.5 font-mono text-sm break-all">{linkText(team, location.origin)}</p>
               <div className="mt-2 flex flex-wrap gap-2.5">
@@ -437,7 +437,7 @@ export default function TeamDetail({ match }: ScreenProps) {
           </Button>
         </Card>
         <Section title="Danger zone" className="mt-0 rounded-field border border-bad px-4 py-3">
-          <p className="font-medium">Delete this team</p>
+          <p>Delete this team</p>
           <p className="text-sm text-ink-soft">Removes {team.name}, its entry and its site for good. Members stay in the event without a team.</p>
           <Button variant="danger" className="mt-3" disabled={!!lock} onClick={() => setDeleting(true)}>
             Delete team

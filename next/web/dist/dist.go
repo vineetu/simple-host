@@ -14,6 +14,9 @@ var files embed.FS
 // Files is the build: index.html, sw.js, manifest.webmanifest, pages.css and app/.
 var Files, _ = fs.Sub(files, "files")
 
+// TokensCSS is shared by the static pages and in-chat screens.
+var TokensCSS = mustRead("app/tokens.css")
+
 // PagesCSS is the stylesheet of the gate, status and public text pages.
 var PagesCSS = mustRead("pages.css")
 

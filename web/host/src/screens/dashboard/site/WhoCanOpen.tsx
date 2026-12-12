@@ -226,7 +226,7 @@ function People({
           if (await onAdd(e)) setEmail("");
         }}
       >
-        <label htmlFor="viewer-email" className="mb-1.5 block text-sm font-medium text-ink-soft">
+        <label htmlFor="viewer-email" className="mb-1.5 block text-sm text-ink-soft">
           Add someone by email
         </label>
         <div className="flex flex-wrap gap-2">

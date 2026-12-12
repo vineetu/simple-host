@@ -15,7 +15,7 @@ export async function openCard(page: Page, name: string, initial: Payload, tools
   const prefix = "hack-" + name;
   const html = source(prefix + ".html").replaceAll("__NONCE__", "test-nonce")
     .replace("__ORIGIN__", "https://hack.test")
-    .replace("__STYLE__", () => source(prefix + "-kit.css") + source("host.css"))
+    .replace("__STYLE__", () => source("kit.css") + source("host.css"))
     .replace("__BRIDGE__", () => source("bridge.js"))
     .replace("__BUNDLE__", () => source(prefix + "-bundle.js"))
     .replace("__VIEW__", () => source(prefix + "-view.js"));

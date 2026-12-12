@@ -44,11 +44,11 @@ function Row({ row, mode, first, total, max, d }: { row: QueueRow; mode: Mode; f
     <li className="border-b border-rule py-3 last:border-b-0">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-0 flex-[1_1_16rem]">
-          <p className="font-semibold">{title}</p>
+          <p>{title}</p>
           {sub && <p className="text-sm text-ink-soft">{sub}</p>}
           {(track || mat || row.incomplete) && (
             <p className="mt-1 flex flex-wrap gap-1.5">
-              {track && <Badge className="font-normal">{track.name} track</Badge>}
+              {track && <Badge>{track.name} track</Badge>}
               {mat && <Badge tone={row.fields.maturity === "working" ? "ok" : "neutral"}>{mat.label}</Badge>}
               {row.incomplete && <Badge tone="down">Incomplete</Badge>}
             </p>
@@ -119,7 +119,7 @@ function Known({ d, list, locked }: { d: EventDetail; list: ReturnType<typeof kn
           {list.map((c) => (
             <li key={c.team_id} className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule py-2 last:border-b-0">
               <span className="min-w-0 flex-[1_1_12rem]">
-                <span className="block font-semibold">{c.team_name}</span>
+                <span className="block">{c.team_name}</span>
                 {c.mine && <span className="block text-sm text-ink-soft">You know someone on this team</span>}
               </span>
               {!locked &&

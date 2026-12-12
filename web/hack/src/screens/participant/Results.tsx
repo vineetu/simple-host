@@ -39,9 +39,9 @@ function Table({ rows, mine }: { rows: Standing[]; mine?: string }) {
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-rule text-sm text-ink-soft">
-              {hasRank && <th className="w-16 py-2 pr-3 font-medium">Rank</th>}
-              <th className="py-2 pr-3 font-medium">Team</th>
-              {hasScores && <th className="py-2 text-right font-medium">Score</th>}
+              {hasRank && <th className="w-16 py-2 pr-3">Rank</th>}
+              <th className="py-2 pr-3">Team</th>
+              {hasScores && <th className="py-2 text-right">Score</th>}
             </tr>
           </thead>
           <tbody>

@@ -98,7 +98,7 @@ function changeText(g: Growth, s: Series, noun: string): ReactNode {
   const p = s.change_pct;
   return (
     <>
-      <b className="font-semibold text-ink">
+      <b className="text-ink">
         {p > 0 ? "+" : p < 0 ? "−" : "±"}
         {num(Math.abs(p))}%
       </b>{" "}
@@ -202,8 +202,8 @@ function SeriesCard({
 
   return (
     <div className={cn("min-w-0 rounded-tab border border-rule bg-card px-3.5 pt-3.5 pb-2.5", wide && "md:col-span-2")}>
-      <h3 className="text-sm font-semibold text-ink-soft">{title}</h3>
-      <div className="mt-0.5 text-2xl font-semibold tabular-nums">{num(s.total)}</div>
+      <h3 className="text-sm text-ink-soft">{title}</h3>
+      <div className="mt-0.5 text-2xl tabular-nums">{num(s.total)}</div>
       <div className="mt-0.5 min-h-[18px] text-xs text-ink-soft">{changeText(g, s, noun === "calls" ? "calls" : noun)}</div>
       <div ref={ref} className="mt-2.5 w-full min-w-0 touch-pan-y">
         <svg
@@ -260,7 +260,7 @@ function SeriesCard({
           {groups.map((x, k) => (
             <span key={x.key} className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <i className="inline-block size-2.5 rounded-[3px]" style={{ background: color(k) }} />
-              {GROUP[x.key] || x.key} <b className="font-semibold text-ink">{num(x.vals.reduce((a, v) => a + v, 0))}</b>
+              {GROUP[x.key] || x.key} <b className="text-ink">{num(x.vals.reduce((a, v) => a + v, 0))}</b>
             </span>
           ))}
         </div>

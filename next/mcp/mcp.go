@@ -29,6 +29,7 @@ import (
 	"simplehost/app"
 	"simplehost/core/limits"
 	"simplehost/core/web"
+	"simplehost/web/dist"
 )
 
 type server struct {
@@ -222,7 +223,7 @@ func hostScreen(name, page, script string) func(a *app.App) string {
 	return func(a *app.App) string {
 		origin := "https://" + a.Config.AppDomain
 		config, _ := json.Marshal(map[string]any{"assetOrigin": origin, "maxBytes": 1000000, "maxDimension": 2048})
-		return strings.NewReplacer("__BRAND__", html.EscapeString(a.Config.Brand.Name), "__STYLE__", screenFile("shared.css"), "__BRIDGE__", screenFile("bridge.js"),
+		return strings.NewReplacer("__BRAND__", html.EscapeString(a.Config.Brand.Name), "__STYLE__", dist.TokensCSS+screenFile("shared.css"), "__BRIDGE__", screenFile("bridge.js"),
 			"__SCREEN__", screenFile(script), "__CONFIG__", string(config), "__VIEW__", name,
 			"__ASSET_ORIGIN__", origin, "__PASSCODE_MIN__", "6").Replace(screenFile(page))
 	}

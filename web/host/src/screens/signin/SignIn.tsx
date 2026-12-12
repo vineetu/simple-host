@@ -200,7 +200,7 @@ export function SignIn() {
           </Card>
         ) : step === "password" ? (
           <Card aria-labelledby="signin-title">
-            <CardTitle id="signin-title" className="font-normal">Sign in</CardTitle>
+            <CardTitle id="signin-title">Sign in</CardTitle>
             <ReviewerSignIn {...reviewer} email={email.trim()} changeEmail={() => {
               setStep("email");
               setSay({ text: "" });
@@ -276,7 +276,7 @@ export function SignIn() {
                     onChange={(e) => setCode(e.target.value)}
                     aria-invalid={say.bad || undefined}
                     aria-describedby={msgId}
-                    className="h-15 pl-[.42em] text-center font-mono text-[30px] font-semibold tracking-[.42em]"
+                    className="h-15 pl-[.42em] text-center font-mono text-[30px] tracking-[.42em]"
                   />
                 </>
               )}

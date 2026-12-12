@@ -33,7 +33,7 @@ export function ModerationTab({ d }: { d: AdminData }) {
             {r.url}
           </a>
           {r.s && (
-            <div className="text-xs font-normal text-ink-soft">
+            <div className="text-xs text-ink-soft">
               {r.s.name} of {r.s.owner}
             </div>
           )}
@@ -72,7 +72,7 @@ export function ModerationTab({ d }: { d: AdminData }) {
         x.user ? (
           <>
             <strong>{x.user.handle || x.user.email}</strong> <Badge tone="down">account suspended</Badge>
-            <div className="text-xs font-normal text-ink-soft">{plural(x.user.sites, "site")} down with it</div>
+            <div className="text-xs text-ink-soft">{plural(x.user.sites, "site")} down with it</div>
           </>
         ) : (
           <>

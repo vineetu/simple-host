@@ -52,7 +52,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
               reloadDocument={it.href === "/docs"}
               aria-current={it.on(pathname) ? "page" : undefined}
               className={cn(
-                "flex min-h-11 items-center gap-3 rounded-tab px-3 text-base font-medium text-ink-soft no-underline hover:bg-paper-lo hover:text-ink",
+                "flex min-h-11 items-center gap-3 rounded-tab px-3 text-base text-ink-soft no-underline hover:bg-paper-lo hover:text-ink",
                 it.on(pathname) && "bg-accent-soft text-ink",
               )}
             >
@@ -66,7 +66,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
           <button
             type="button"
             onClick={() => signOut()}
-            className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-tab px-3 text-base font-medium text-ink-soft hover:bg-paper-lo hover:text-ink"
+            className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-tab px-3 text-base text-ink-soft hover:bg-paper-lo hover:text-ink"
           >
             <SignOutIcon />
             Sign out

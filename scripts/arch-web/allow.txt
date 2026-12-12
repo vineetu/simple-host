@@ -26,8 +26,6 @@ tokens | web/hack/src/screens/organiser-run/Moves.tsx: font size | 1 | one size 
 tokens | web/hack/src/screens/organiser-run/Results.tsx: font size | 1 | one size outside the type roles; should be a role (type-label, type-section)
 tokens | web/hack/src/screens/organiser-setup/eventpage-data.ts: colour | 1 | organiser-chosen accent colours and contrast maths: data, not chrome
 tokens | web/hack/src/screens/organiser-setup/eventpage-look.tsx: colour | 2 | organiser-chosen accent colours and contrast maths: data, not chrome
-tokens | web/hack/src/styles/hack-event.css: colour | 17 | the built-in event page's own themes (organiser-chosen looks), not app chrome
-tokens | web/hack/src/styles/hack-event.css: font size | 36 | the built-in event page's own themes (organiser-chosen looks), not app chrome
 tokens | web/host/src/catalogue/main.tsx: colour | 2 | catalogue fixtures and harness, not shipped screens
 tokens | web/host/src/screens/admin/Users.tsx: font size | 1 | one size outside the type roles; should be a role (type-label, type-section)
 tokens | web/host/src/screens/signin/SignIn.tsx: colour | 4 | provider (Google) button colours are the provider's, plus one size; tokens for the rest

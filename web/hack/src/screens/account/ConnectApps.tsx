@@ -99,7 +99,7 @@ export function ConnectApps({ me, ask }: { me: Me; ask: Ask }) {
           {rows.map(({ app, name, line }) => (
             <li key={app.id} className="flex min-h-14 flex-wrap items-center gap-3 border-b border-rule px-1 py-2 last:border-b-0">
               <span className="min-w-0 flex-[1_1_14rem]">
-                <span className="block font-semibold">{name}</span>
+                <span className="block">{name}</span>
                 {line && <span className="block text-sm text-ink-soft">{line}</span>}
               </span>
               <Button
@@ -126,7 +126,7 @@ export function ConnectApps({ me, ask }: { me: Me; ask: Ask }) {
         <p className="text-ink-soft">None yet.</p>
       )}
       <details open={open} onToggle={(e) => setUserOpen((e.target as HTMLDetailsElement).open)} className="mt-4">
-        <summary className="flex min-h-11 cursor-pointer items-center font-medium text-accent">
+        <summary className="flex min-h-11 cursor-pointer items-center text-accent">
           {rows.length ? "Connect another app" : "Connect an AI app"}
         </summary>
         {open && <Steps />}

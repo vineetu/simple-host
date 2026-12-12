@@ -53,7 +53,7 @@ export function Nudge({ rows, ev, scheduleHref }: { rows: Row[]; ev: { time_zone
   if (!line) return null;
   return (
     <p role="status" className="mt-4 rounded-field border-[1.5px] border-accent bg-accent-soft px-4 py-3">
-      <span className="font-semibold">{line[0]}</span>
+      <span>{line[0]}</span>
       {line[1] && " " + line[1]}
       {scheduleHref && (
         <>

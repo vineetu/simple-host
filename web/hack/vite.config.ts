@@ -15,11 +15,10 @@ export default defineConfig(({ mode }) => {
   const catalogue = mode === "catalogue";
   const plugins: PluginOption[] = [react(), tailwindcss()];
   if (catalogue) plugins.push(serverPages());
-  // The two stylesheets of the pages the Go server writes (no React): the
-  // public event page and the chrome pages. Fixed names; the server adds ?v=.
-  const pageStyles = { "hack-event": at("src/styles/hack-event.css"), "hack-pages": at("src/styles/hack-pages.css") };
+  // Styles for the public event, chrome pages and embedded kit. Fixed names; the server adds ?v=.
+  const pageStyles = { kit: at("src/styles/kit.css"), "hack-event": at("src/styles/hack-event.css"), "hack-pages": at("src/styles/hack-pages.css") };
   const styleName = (a: { names?: string[] }, dflt: string) =>
-    a.names?.[0] === "hack-event.css" || a.names?.[0] === "hack-pages.css" ? a.names[0] : dflt;
+    a.names?.[0] && Object.hasOwn(pageStyles, a.names[0].replace(/\.css$/, "")) ? a.names[0] : dflt;
   return {
     root: here,
     plugins,
@@ -51,7 +50,7 @@ export default defineConfig(({ mode }) => {
  * serverPages puts the pages the Go server writes into the catalogue build:
  * `make hack-web-pages` renders them (with every file they load) into
  * .catalogue-pages; the pages go under /catalogue-pages/, their files at the
- * root where the pages ask for them. The two stylesheets are this build's.
+ * root where the pages ask for them. The stylesheets are this build's.
  */
 function serverPages(): PluginOption {
   return {

@@ -47,7 +47,7 @@ func screenPage(id string) func(a *app.App) string {
 		if _, err := rand.Read(buf); err != nil {
 			return ""
 		}
-		return strings.NewReplacer("__ORIGIN__", html.EscapeString("https://"+a.Config.AppDomain), "__NONCE__", base64.RawURLEncoding.EncodeToString(buf), "__STYLE__", screenFile(id+"-kit.css")+screenFile("host.css"),
+		return strings.NewReplacer("__ORIGIN__", html.EscapeString("https://"+a.Config.AppDomain), "__NONCE__", base64.RawURLEncoding.EncodeToString(buf), "__STYLE__", screenFile("kit.css")+screenFile("host.css"),
 			"__BRIDGE__", screenFile("bridge.js"), "__BUNDLE__", screenFile(id+"-bundle.js"), "__VIEW__", screenFile(id+"-view.js")).Replace(screenFile(id + ".html"))
 	}
 }

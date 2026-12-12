@@ -93,7 +93,7 @@ function GridBody({
           <tbody>
             {subjects.map((s) => (
               <tr key={s.id} className="border-t border-rule">
-                <th scope="row" className="px-3 py-1 font-medium text-ink">
+                <th scope="row" className="px-3 py-1 text-ink">
                   {s.name}
                 </th>
                 {judges.map((j) => {

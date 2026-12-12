@@ -320,7 +320,7 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
               )}
               {m("maturity") !== "off" && (
                 <fieldset className="mb-4 min-w-0" id="en-maturity" tabIndex={-1}>
-                  <legend className="mb-1.5 text-sm font-medium text-ink-soft">{LABEL.maturity}</legend>
+                  <legend className="mb-1.5 text-sm text-ink-soft">{LABEL.maturity}</legend>
                   <RadioCards
                     label={LABEL.maturity}
                     value={v.maturity}
@@ -349,7 +349,7 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
                 {text("video_url", "url")}
                 {m("site") !== "off" && (
                   <div className="mb-4">
-                    <p className="mb-1.5 text-sm font-medium text-ink-soft">{LABEL.site}</p>
+                    <p className="mb-1.5 text-sm text-ink-soft">{LABEL.site}</p>
                     <div className="flex flex-wrap items-center gap-3">
                       {published ? <Badge tone="ok">Published</Badge> : <Badge>Not published yet</Badge>}
                       {!published && (
@@ -406,11 +406,11 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
             <Button disabled={!!busy} onClick={onSave}>
               Save changes
             </Button>
-            <Button variant="primary" className="font-normal" disabled={!!busy} onClick={onSubmit}>
+            <Button variant="primary" disabled={!!busy} onClick={onSubmit}>
               {entry.submitted_at ? "Submit again" : "Submit entry"}
             </Button>
-            {entry.updated_at && <span className="text-sm font-normal text-ink-soft">Saved {dateTime(entry.updated_at, ev)}</span>}
-            <p role="status" className="w-full text-sm font-normal text-ink-soft">
+            {entry.updated_at && <span className="text-sm text-ink-soft">Saved {dateTime(entry.updated_at, ev)}</span>}
+            <p role="status" className="w-full text-sm text-ink-soft">
               {entry.submitted_at && `Submitted ${dateTime(entry.submitted_at, ev)}. `}You can keep editing and submit again until the deadline.
             </p>
           </div>
@@ -509,7 +509,7 @@ function Tools({ tools, text, setText, onChange, error }: { tools: string[]; tex
   const sugg = (list: string[]) => list.filter((s) => !tools.some((t) => t.toLowerCase() === s.toLowerCase()));
   return (
     <div className="mb-4" role="group" aria-labelledby="en-tools-l">
-      <p id="en-tools-l" className="mb-1.5 text-sm font-medium text-ink-soft">
+      <p id="en-tools-l" className="mb-1.5 text-sm text-ink-soft">
         {LABEL.tools}
       </p>
       <div className="flex flex-wrap items-center gap-2 rounded-field border-[1.5px] border-ink-soft bg-paper p-1.5">
@@ -588,7 +588,7 @@ function Rubric({ criteria }: { criteria: Criterion[] }) {
         {criteria.map((c) => (
           <li key={c.name} className="border-b border-rule py-2 last:border-b-0">
             <div className="flex items-start justify-between gap-2">
-              <p className="font-medium">{c.name}</p>
+              <p>{c.name}</p>
               <Badge>{Number(c.max_points) || 0} points</Badge>
             </div>
             {c.description && <p className="mt-0.5 text-sm text-ink-soft">{c.description}</p>}

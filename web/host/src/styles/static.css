@@ -1,0 +1,3 @@
+/* Tokens without page layout, linked by static pages and inlined in chat. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "./tokens.css";

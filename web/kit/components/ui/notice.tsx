@@ -16,7 +16,7 @@ export function Notice({ tone = "info", title, children, action }: { tone?: "inf
       )}
     >
       <div className="min-w-0 flex-[1_1_16rem]">
-        <p className={cn("font-semibold", tone === "bad" && "text-bad")}>
+        <p className={cn(tone === "bad" && "text-bad")}>
           {tone === "bad" && <span aria-hidden="true">⚠ </span>}
           {title}
         </p>

@@ -171,7 +171,7 @@ function Panel({ chatKey, slug, role, screen, status, stage, checklist }: { chat
         aria-expanded={v.open}
         aria-controls={"assistant-panel-" + slug}
         onClick={() => chat.setOpen(!v.open)}
-        className="font-normal fixed right-4 bottom-[calc(var(--sh-bottom-bar,0px)+env(safe-area-inset-bottom)+16px)] z-30 rounded-tag px-5 md:right-6 md:bottom-6"
+        className="fixed right-4 bottom-[calc(var(--sh-bottom-bar,0px)+env(safe-area-inset-bottom)+16px)] z-30 rounded-tag px-5 md:right-6 md:bottom-6"
       >
         Ask
       </Button>
@@ -200,7 +200,7 @@ function Panel({ chatKey, slug, role, screen, status, stage, checklist }: { chat
               (input.current && !input.current.disabled ? input.current : askBtn.current)?.focus();
             }}
             className={cn(
-              "[--w-medium:400] [--w-strong:400] [&_strong]:font-normal fixed z-50 flex flex-col border-[1.5px] border-ink-soft bg-card text-ink shadow-pop",
+              "fixed z-50 flex flex-col border-[1.5px] border-ink-soft bg-card text-ink shadow-pop",
               phone ? "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-[14px] pb-[env(safe-area-inset-bottom)]" : "top-4 right-4 bottom-4 w-[380px] rounded-wobble",
             )}
           >

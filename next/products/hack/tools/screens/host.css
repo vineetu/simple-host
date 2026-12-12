@@ -1,6 +1,9 @@
-
 :root {
-  --on-accent: white;
+  --kit-hover: var(--paper-hi); --kit-quiet: var(--paper-hi); --kit-avatar: var(--paper-hi);
+  --kit-count: var(--side); --kit-chip: var(--side); --kit-pill: var(--side);
+  --kit-done: var(--side); --kit-video: var(--side); --kit-toggle: var(--rule-hi);
+  --kit-danger: var(--danger-soft); --kit-choice: var(--teal-soft);
+  --kit-warning: var(--warn); --kit-input: var(--surface);
   color-scheme: light;
   --paper: var(--color-background-primary, Canvas);
   --surface: var(--color-background-primary, Canvas);
@@ -13,13 +16,13 @@
   --rule-hi: var(--color-border-primary, GrayText);
 }
 :root[data-theme="dark"] {
-  --on-accent: #171717;
+  --on-accent: var(--chat-contrast);
   color-scheme: dark;
-  --accent: #ee8f92;
-  --accent-hover: #f3aaac;
-  --accent-soft: #462729;
-  --ok: #a1deb0; --ok-soft: #193323;
-  --teal: #91dbd5; --teal-soft: #203535;
-  --danger: #ffa7a9; --danger-soft: #4a2325;
-  --warn: #f4d28c; --warn-soft: #392e18;
+  --accent: var(--chat-accent);
+  --accent-hover: var(--chat-hover);
+  --accent-soft: var(--chat-soft);
+  --ok: var(--chat-ok); --ok-soft: var(--chat-ok-soft);
+  --teal: var(--chat-teal); --teal-soft: var(--chat-teal-soft);
+  --danger: var(--chat-danger); --danger-soft: var(--chat-danger-soft);
+  --warn: var(--chat-warn); --warn-soft: var(--chat-warn-soft);
 }

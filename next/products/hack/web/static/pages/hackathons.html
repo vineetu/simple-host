@@ -19,55 +19,55 @@
   <!--sh:head-->
   <style>
     /* Tokens, base type and the header/footer live in /site.css. */
-    .wrap { max-width: 768px; margin: 0 auto; padding: 0 24px; }
+    .wrap { max-width: 768px; margin: 0 auto; padding: 0 var(--space-24); }
     a { color: var(--accent); text-underline-offset: 3px; }
     a:hover { color: var(--accent-hover); }
-    section { padding: 28px 0; border-bottom: 1px solid var(--border); }
-    section:first-child { padding-top: 48px; }
+    section { padding: var(--space-28) 0; border-bottom: 1px solid var(--border); }
+    section:first-child { padding-top: var(--space-48); }
     section:last-child { border-bottom: 0; }
     section > div { min-width: 0; }
-    h1.title { font-size: clamp(30px, 5vw, 44px); font-weight: 400; line-height: 1.1; letter-spacing: -.02em; color: var(--text); margin: 0 0 18px; }
-    h2 { font-size: 28px; font-weight: 400; line-height: 1.2; letter-spacing: -.015em; color: var(--text); margin: 0 0 12px; }
-    h3 { font-size: 17px; font-weight: 400; line-height: 1.35; color: var(--text); margin: 18px 0 6px; }
-    .lede { font-size: 17px; color: var(--text); margin: 0 0 14px; }
-    p { margin: 0 0 14px; color: var(--text-secondary); }
-    p strong, li strong { color: var(--text); font-weight: 400; }
-    .kicker { font-size: 13px; color: var(--text-secondary); margin: 0 0 10px; }
-    .fine { font-size: 13px; color: var(--text-secondary); margin-top: 18px; }
-    code { font-family: var(--mono); font-size: .9em; background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text); padding: 1px 5px; border-radius: 5px; }
+    h1.title { font-size: clamp(30px, 5vw, 44px); line-height: 1.1; letter-spacing: -.02em; color: var(--text); margin: 0 0 var(--space-18); }
+    h2 { font-size: 28px; line-height: 1.2; letter-spacing: -.015em; color: var(--text); margin: 0 0 var(--space-12); }
+    h3 { font-size: 17px; line-height: 1.35; color: var(--text); margin: var(--space-18) 0 var(--space-6); }
+    .lede { font-size: 17px; color: var(--text); margin: 0 0 var(--space-14); }
+    p { margin: 0 0 var(--space-14); color: var(--text-secondary); }
+    p strong, li strong { color: var(--text); }
+    .kicker { font-size: 13px; color: var(--text-secondary); margin: 0 0 var(--space-10); }
+    .fine { font-size: 13px; color: var(--text-secondary); margin-top: var(--space-18); }
+    code { font-family: var(--mono); font-size: .9em; background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text); padding: 1px var(--space-5); border-radius: var(--space-5); }
     /* Key / value rows separated by hairlines, no box. */
-    .facts { margin: 18px 0; border-top: 1px solid var(--border); }
-    .facts .row { display: grid; grid-template-columns: 180px 1fr; gap: 4px 20px; padding: 14px 0; border-bottom: 1px solid var(--border); align-items: start; }
+    .facts { margin: var(--space-18) 0; border-top: 1px solid var(--border); }
+    .facts .row { display: grid; grid-template-columns: 180px 1fr; gap: var(--space-4) var(--space-20); padding: var(--space-14) 0; border-bottom: 1px solid var(--border); align-items: start; }
     .facts .row:last-child { border-bottom: 0; }
-    .facts .k { font-size: 15px; font-weight: 400; line-height: 1.5; color: var(--text); }
+    .facts .k { font-size: 15px; line-height: 1.5; color: var(--text); }
     .facts .v { margin: 0; font-size: 15px; line-height: 1.6; color: var(--text-secondary); }
     .facts .v strong { color: var(--text); }
-    .cta { display: inline-block; font-family: var(--font); font-size: 15px; font-weight: 400; line-height: 1.2; text-decoration: none; padding: 11px 18px; border-radius: 8px; border: 1px solid var(--border-hi); background: transparent; color: var(--text); margin: 6px 8px 6px 0; }
+    .cta { display: inline-block; font-family: var(--font); font-size: 15px; line-height: 1.2; text-decoration: none; padding: 11px var(--space-18); border-radius: var(--radius-field); border: 1px solid var(--border-hi); background: transparent; color: var(--text); margin: var(--space-6) var(--space-8) var(--space-6) 0; }
     .cta:hover { border-color: var(--accent); color: var(--accent); }
     .cta.solid { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
     .cta.solid:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
     /* The organiser and participant prompts: the one boxed thing on the page,
        because it is the thing people copy. The prompt itself is real code. */
-    .prompt-card { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 18px 20px; margin: 18px 0; }
-    .prompt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .prompt-card { border: 1px solid var(--border); border-radius: var(--radius-wobble); background: var(--surface); padding: var(--space-18) var(--space-20); margin: var(--space-18) 0; }
+    .prompt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-10); margin-bottom: var(--space-10); }
     .prompt-head h3 { margin: 0; }
-    .copy-prompt { font-family: var(--font); font-size: 15px; font-weight: 400; line-height: 1.2; padding: 9px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+    .copy-prompt { font-family: var(--font); font-size: 15px; line-height: 1.2; padding: var(--space-9) var(--space-14); border: 1px solid var(--accent); border-radius: var(--radius-field); background: var(--accent); color: var(--on-accent); cursor: pointer; }
     .copy-prompt:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
     .copy-prompt:focus-visible, .prompt-text:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-    .peek { margin: 8px 0 0; }
-    .peek summary { font-size: 13px; color: var(--text-secondary); cursor: pointer; list-style: none; padding: 4px 0; }
+    .peek { margin: var(--space-8) 0 0; }
+    .peek summary { font-size: 13px; color: var(--text-secondary); cursor: pointer; list-style: none; padding: var(--space-4) 0; }
     .peek summary::-webkit-details-marker { display: none; }
     .peek summary::before { content: "+ "; color: var(--accent); }
     .peek[open] summary::before { content: "\2212  "; }
     .peek summary:hover { color: var(--text); }
-    .prompt-text { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 13px; line-height: 1.7; color: var(--text); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 12px 0 14px; padding: 12px 0; user-select: text; }
+    .prompt-text { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 13px; line-height: 1.7; color: var(--text); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: var(--space-12) 0 var(--space-14); padding: var(--space-12) 0; user-select: text; }
     .prompt-text mark { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
     .prompt-card p { font-size: 15px; }
     .prompt-card p:last-child { margin-bottom: 0; }
     @media (max-width: 640px) {
-      .wrap { padding: 0 20px; }
-      section:first-child { padding-top: 36px; }
-      .facts .row { grid-template-columns: 1fr; gap: 2px; }
+      .wrap { padding: 0 var(--space-20); }
+      section:first-child { padding-top: var(--space-36); }
+      .facts .row { grid-template-columns: 1fr; gap: var(--space-2); }
     }
   </style>
 </head>

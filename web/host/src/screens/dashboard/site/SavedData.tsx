@@ -58,7 +58,7 @@ function Store({ site, ns }: { site: Site; ns: Namespace }) {
   return (
     <>
       <h2 className="type-section mt-6">
-        {ns.name} <span className="text-sm font-normal text-ink-soft">· {bytes(ns.bytes)}</span>
+        {ns.name} <span className="text-sm text-ink-soft">· {bytes(ns.bytes)}</span>
       </h2>
       {tables.length > 0 && (
         <Part title="Tables" className="mt-4 first:mt-4">
@@ -92,7 +92,7 @@ function Table({ site, ns, table }: { site: Site; ns: string; table: string }) {
   return (
     <li className="border-b border-rule py-2 first:border-t">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold">{table}</span>
+        <span>{table}</span>
         <Button variant="ghost" className="px-3" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Hide rows" : "Show rows"}
         </Button>
@@ -191,7 +191,7 @@ function Items<T>({
                 </>
               }
             >
-              <p className="font-semibold break-all">{name(it)}</p>
+              <p className="break-all">{name(it)}</p>
               <div className="text-sm break-all text-ink-soft">{line(it)}</div>
             </Row>
           ))}

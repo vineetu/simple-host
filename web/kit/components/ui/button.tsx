@@ -11,15 +11,15 @@ const buttonVariants = cva(
       variant: {
         // The one filled button of a screen, card or dialog: teal.
         primary:
-          "rounded-wobble bg-accent text-base font-medium text-on-accent shadow-paper hover:bg-accent-hover hover:text-on-accent hover:shadow-paper-sm",
+          "rounded-wobble bg-accent text-base text-on-accent shadow-paper hover:bg-accent-hover hover:text-on-accent hover:shadow-paper-sm",
         secondary:
-          "rounded-wobble border-[1.5px] border-ink-soft bg-card text-base font-medium text-ink shadow-paper hover:bg-paper-lo hover:text-ink hover:shadow-paper-sm",
+          "rounded-wobble border-[1.5px] border-ink-soft bg-card text-base text-ink shadow-paper hover:bg-paper-lo hover:text-ink hover:shadow-paper-sm",
         danger:
-          "rounded-wobble border-[1.5px] border-bad bg-card text-base font-medium text-bad shadow-paper hover:bg-paper-lo hover:text-bad",
+          "rounded-wobble border-[1.5px] border-bad bg-card text-base text-bad shadow-paper hover:bg-paper-lo hover:text-bad",
         // A word inside a sentence ("Change").
         link: "inline rounded-sm bg-transparent p-0 text-accent underline underline-offset-2 hover:text-accent-hover",
         // Google's own sign-in button look (their brand rules: white, grey edge).
-        google: "rounded-[24px] border border-ink-soft bg-white font-sans font-medium text-ink hover:bg-white hover:text-ink",
+        google: "rounded-[24px] border border-ink-soft bg-white font-sans text-ink hover:bg-white hover:text-ink",
         // A bare control in a toolbar or row (the row menu).
         ghost: "rounded-field border-[1.5px] border-rule bg-card text-ink hover:border-accent",
       },

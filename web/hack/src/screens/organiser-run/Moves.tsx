@@ -248,7 +248,7 @@ function Publish({ d, text, onClose, onPublished }: { d: OrgView; text?: string;
         <thead>
           <tr>
             {["Rank", "Team", scoreHeading(rows)].map((h) => (
-              <th key={h} className="border-b border-rule bg-paper-lo px-2 py-1 text-left type-label text-ink-soft last:font-normal">
+              <th key={h} className="border-b border-rule bg-paper-lo px-2 py-1 text-left type-label text-ink-soft">
                 {h}
               </th>
             ))}

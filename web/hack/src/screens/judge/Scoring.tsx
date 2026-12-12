@@ -85,7 +85,7 @@ function CritHead({ c, all }: { c: Criterion; all: Criterion[] }) {
   return (
     <>
       <p className="flex items-baseline gap-2">
-        <span className="font-semibold">{c.name}</span>
+        <span>{c.name}</span>
         {pct && <span className="text-sm text-ink-soft">{pct}</span>}
       </p>
       {c.description && <p className="text-sm text-ink-soft">{c.description}</p>}
@@ -290,7 +290,7 @@ function Score({ d, queue, order, row, index, rubric, locked }: Props) {
             Team {index + 1} of {order.length}
           </span>
         </div>
-        <div data-tour="card" className="[--font-weight-medium:400]">
+        <div data-tour="card">
           <EntryCard
             entry={{
               title: row.title || row.team.name,
@@ -332,7 +332,7 @@ function Score({ d, queue, order, row, index, rubric, locked }: Props) {
         </h2>
         {locked && (
           <p className="mt-2 rounded-field border-[1.5px] border-ink-soft px-3 py-2">
-            <span className="font-semibold">Scoring is locked.</span> Your scores are read-only.
+            <span>Scoring is locked.</span> Your scores are read-only.
           </p>
         )}
         {!seeded ? (

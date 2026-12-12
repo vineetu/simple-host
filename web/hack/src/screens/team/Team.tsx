@@ -68,7 +68,7 @@ export function Row({ name, sub, children }: { name: ReactNode; sub?: ReactNode;
   return (
     <li className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-rule py-2 last:border-b-0">
       <div className="min-w-0 flex-[1_1_12rem]">
-        <p className="font-medium break-words">{name}</p>
+        <p className="break-words">{name}</p>
         {sub && <p className="text-sm break-words text-ink-soft">{sub}</p>}
       </div>
       {children && <div className="flex flex-none flex-wrap items-center gap-2">{children}</div>}
@@ -637,7 +637,7 @@ function Settings({ slug, team, r }: { slug: string; team: MyTeam; r: Rules }) {
           <Box title="Joining">
             <div className="mt-3 flex flex-wrap items-center gap-3 border-b border-rule pb-3">
               <div className="min-w-0 flex-[1_1_16rem]">
-                <p className="font-medium">Lock team</p>
+                <p>Lock team</p>
                 <p className="text-sm text-ink-soft">No more people can join. The team link, requests and invites stop working, and the organiser’s Fill teams skips {team.name}.</p>
               </div>
               <Button disabled={busy === "lock"} onClick={() => (team.locked ? lock(false) : pending ? setAsk("lock") : lock(true))}>
@@ -646,7 +646,7 @@ function Settings({ slug, team, r }: { slug: string; team: MyTeam; r: Rules }) {
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <div className="min-w-0 flex-[1_1_16rem]">
-                <p className="font-medium">New team link</p>
+                <p>New team link</p>
                 <p className="text-sm text-ink-soft">The old link and code stop working. People already on the team stay.</p>
               </div>
               <Button onClick={() => setAsk("link")}>New link</Button>

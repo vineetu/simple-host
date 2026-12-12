@@ -180,8 +180,8 @@ function Index() {
       </p>
       {[...entries, ...pageEntries].map((e) => (
         <section key={e.id} className="mb-10">
-          <h2 className="mb-2 text-lg font-semibold">
-            <a href={"page" in e ? e.page : "?id=" + e.id}>{e.title}</a> <span className="text-sm font-normal text-ink-soft">{e.id}</span>
+          <h2 className="mb-2 text-lg">
+            <a href={"page" in e ? e.page : "?id=" + e.id}>{e.title}</a> <span className="text-sm text-ink-soft">{e.id}</span>
           </h2>
           <div className="flex items-start gap-4 overflow-x-auto">
             <iframe title={e.id + " at 390"} src={"page" in e ? e.page : "?id=" + e.id} width={390} height={760} className="flex-none border border-rule bg-paper" />

@@ -214,7 +214,7 @@ export default function SignIn() {
     return (
       <Frame>
         <Card aria-labelledby="signin-title">
-          <CardTitle id="signin-title" className="font-normal">Sign in</CardTitle>
+          <CardTitle id="signin-title">Sign in</CardTitle>
           <ReviewerSignIn email={email.trim()} review={auth.review} busy={busy} setBusy={setBusy}
             changeEmail={() => {
               setStep("start");

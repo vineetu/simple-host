@@ -268,7 +268,7 @@ function Row({ a, tz, readOnly, onEdit, onPin, onDelete }: { a: Announcement; tz
   );
   const text = (
     <>
-      <span className="block font-semibold text-ink">{a.title}</span>
+      <span className="block text-ink">{a.title}</span>
       <span className="line-clamp-2 block text-sm text-ink-soft">{summary(a.body)}</span>
       {meta}
     </>

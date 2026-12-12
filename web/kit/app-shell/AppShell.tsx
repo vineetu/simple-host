@@ -44,7 +44,7 @@ export type ShellProps = {
 };
 
 const railLink =
-  "flex min-h-11 items-center gap-3 rounded-tab px-3 text-base font-medium text-ink-soft no-underline hover:bg-paper-lo hover:text-ink";
+  "flex min-h-11 items-center gap-3 rounded-tab px-3 text-base text-ink-soft no-underline hover:bg-paper-lo hover:text-ink";
 
 function Count({ n }: { n?: number }) {
   if (!n) return null;

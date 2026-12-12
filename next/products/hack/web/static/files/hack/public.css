@@ -30,11 +30,11 @@
 }
 
 /* Sponsor logos: the fixed size used to be an inline style (audit item 9). */
-.sponsor-logo{width:28px;height:28px;object-fit:contain;border-radius:6px}
+.sponsor-logo{width:28px;height:28px;object-fit:contain;border-radius:var(--radius-sm)}
 
 /* A visible break between announcements, so title/date/body groups don't
    run together (audit item 8). */
-.pub-event #announcements .stack>*+*{border-top:1px solid var(--rule);padding-top:10px}
+.pub-event #announcements .stack>*+*{border-top:1px solid var(--rule);padding-top:var(--space-10)}
 
 /* Directory event icons (review #15): kit.css's .ev-mark (a plain colour
    tile) gets an <img> appended for an event that has a real icon_url, same

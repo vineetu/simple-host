@@ -9,20 +9,15 @@
    gate page on a site address adds its own inline copy after this rule. */
 @font-face { font-family: ShCaveat; src: url("/app/fonts/caveat-bold-latin.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 
-/* Weights are tokens. Wide screens: 500 for controls and labels, 600 for titles
-   and names. Phone widths (below the 700 px breakpoint): 400 everywhere, owner
-   rule, so hierarchy there comes from size, colour and spacing only.
-   Without bold, a page title on a phone is one size step up (28, not 24) so
-   it still stands out from section headings and body text. */
-:root { --w-medium: 500; --w-strong: 600; --page-size: var(--text-2xl); --page-leading: var(--text-2xl--line-height); }
+/* Only the wordmark has a weight of its own. */
+b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 400; }
+:root { --page-size: var(--text-2xl); --page-leading: var(--text-2xl--line-height); }
 @media (max-width: 699.98px) {
-  :root { --w-medium: 400; --w-strong: 400; --page-size: var(--text-3xl); --page-leading: var(--text-3xl--line-height); }
-  b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 400; }
+  :root { --page-size: var(--text-3xl); --page-leading: var(--text-3xl--line-height); }
 }
 
-@theme {
-  --font-weight-medium: var(--w-medium);
-  --font-weight-semibold: var(--w-strong);
+/* Static pages and in-chat styles also use these names outside Tailwind. */
+@theme static {
   --color-*: initial;
   --color-paper: #f6f4e9;       /* page background */
   --color-card: #fffdf5;        /* cards, inputs on cards, dialogs */
@@ -46,16 +41,7 @@
   --font-wordmark: ShCaveat, "Segoe Print", "Bradley Hand", cursive; /* the simple-host wordmark, nothing else */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* The type scale (system font; weights below apply from 700 px, phones are 400). Roles, used the same way on every screen
-     (app.css names them as type-* utilities; pages.css uses the same sizes):
-       4xl 34  title of a text page (privacy, terms)        bold
-       3xl 28  title of a card (sign-in, a gate page)       bold
-       2xl 24  page title in the app (Your sites, Admin)    bold (28 on a phone: --page-size)
-       xl  20  a big number (stats)                         bold
-       lg  18  section heading                              semibold
-       base 16 body, buttons, inputs, tabs, table cells     regular / medium for controls
-       sm  14  labels, table heads, secondary lines         medium (labels) / regular
-       xs  13  badges, fine print                           medium (badges) / regular */
+  /* The type scale for pages and the kit's type roles. */
   --text-*: initial;
   --text-xs: 13px;
   --text-xs--line-height: 1.4;
@@ -113,3 +99,33 @@
   --color-seq-4: #256abf;
   --color-seq-5: #104281;
 }
+
+/* Fixed spacing for the server pages and embedded screens. */
+:root {
+  --space-2: 2px; --space-3: 3px; --space-4: 4px; --space-5: 5px; --space-6: 6px;
+  --space-7: 7px; --space-8: 8px; --space-9: 9px; --space-10: 10px; --space-12: 12px;
+  --space-14: 14px; --space-16: 16px; --space-18: 18px; --space-20: 20px; --space-22: 22px;
+  --space-24: 24px; --space-28: 28px; --space-32: 32px; --space-36: 36px; --space-40: 40px; --space-48: 48px;
+
+  --radius-chat: 7px; --radius-chat-pill: 20px;
+  --radius-setup: 8px;
+  --radius-player: 10px 4px 12px 5px;
+  --radius-control: 12px 5px 14px 6px;
+  --color-nav-mark: #157e8a;
+  --color-landing-header: rgb(255 255 255 / 82%);
+  --color-landing-ink: #0f172a;
+  --color-landing-muted: #475569;
+  --font-landing-footer: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-setup-ink: #1c1d21; --color-setup-muted: #5f6470;
+  --color-setup-line: #e3e5ea; --color-setup-border: #c6cad3;
+  --color-setup-soft: #f5f6f8;
+  --color-setup-bad: #b3261e; --color-setup-good: #1c7c3c;
+  --font-landing-mark: Caveat, "Segoe Print", "Bradley Hand", cursive;
+  --font-landing-note: Kalam, "Segoe Print", cursive;
+}
+
+/* Chat clients supply their own light and dark palettes. */
+:root { --chat-bg: var(--color-white); --chat-surface: #f7f7f7; --chat-text: #232527; --chat-sub: #6c7175; --chat-border: #dedfe0; --chat-accent: #24786d; --chat-soft: #e9f3f0; }
+:root[data-host=claude] { --chat-bg: #faf7f0; --chat-surface: #fffcf6; --chat-text: #39342f; --chat-sub: #746b62; --chat-border: #ded6ca; --chat-accent: #b25c3c; --chat-soft: #f6e9df; }
+:root[data-theme=dark] { --chat-bg: #191b1c; --chat-surface: #242627; --chat-text: #eee; --chat-sub: #a4aaad; --chat-border: #424648; --chat-accent: #77bfb0; --chat-soft: #263e38; }
+:root[data-host=claude][data-theme=dark] { --chat-bg: #292520; --chat-surface: #332e28; --chat-text: #f1e9df; --chat-sub: #b9ac9c; --chat-border: #50463b; --chat-accent: #dc9877; --chat-soft: #4b352a; }

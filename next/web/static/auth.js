@@ -214,7 +214,7 @@
     b.type = "button";
     b.textContent = label;
     b.style.cssText = FONT + "cursor:pointer;min-height:44px;padding:8px 16px;border-radius:var(--sh-radius,8px);" +
-      (primary ? "font-weight:600;color:#fff;background:var(--sh-accent,#5b5ef4);border:0" : "color:inherit;background:transparent;border:1px solid #c9c9d1");
+      (primary ? "color:#fff;background:var(--sh-accent,#5b5ef4);border:0" : "color:inherit;background:transparent;border:1px solid #c9c9d1");
     return b;
   }
   function text(tag, words, css) {
@@ -254,7 +254,7 @@
       no.style.cssText = "position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;background:transparent;color:#45646a;font:24px/1 system-ui,sans-serif;cursor:pointer";
       panel.appendChild(no);
       panel.appendChild(text("p", title, "font-size:13px;color:#45646a;margin:0 40px 4px 0;overflow-wrap:anywhere"));
-      panel.appendChild(text("h2", "Sign in to continue", "font:650 21px/1.25 system-ui,-apple-system,'Segoe UI',sans-serif;margin:0 0 6px;color:#103f49"));
+      panel.appendChild(text("h2", "Sign in to continue", "font:21px/1.25 system-ui,-apple-system,'Segoe UI',sans-serif;margin:0 0 6px;color:#103f49"));
       panel.appendChild(text("p", "No password and no account to make. The site owner sees the email you sign in with.", "margin:0 0 16px;font-size:15px;color:#45646a"));
       panel.appendChild(go);
       panel.appendChild(text("p", "Use Google or a 6-digit code we email you. Sign-in by " + BRAND + ".", "margin:14px 0 0;font-size:13px;color:#45646a"));

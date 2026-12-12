@@ -117,7 +117,7 @@ export function Website(p: TabProps) {
           </>
         )}
         <div className="mt-5 flex flex-wrap items-center gap-x-3">
-          <h3 className="type-section text-base">What shows there</h3>
+          <h3 className="text-base">What shows there</h3>
           {!readOnly && <SavedTick on={tick} />}
         </div>
         {website.isPending ? (

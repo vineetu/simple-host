@@ -14,23 +14,23 @@
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/pages.css?v=20261207-2">
   <style>
-    :root { --w-medium: 400; --w-strong: 400; --font-wordmark: var(--font-sans); }
+    :root { --font-wordmark: var(--font-sans); }
     .sh-logo, .sh-logo b { font-weight: 400; }
     .sh-bar a { white-space: nowrap; }
     @media (max-width: 699px) {
-      .sh-bar { gap: 8px; }
+      .sh-bar { gap: var(--space-8); }
       .sh-bar .sh-logo { font-size: clamp(18px, 5vw, 24px); }
     }
     main.container { padding-top: 0; }
     .landing-head {
       grid-template-columns: 1fr; align-content: center; justify-items: start;
-      min-height: min(740px, calc(100svh - 60px)); gap: 24px; padding-block: 32px 64px;
+      min-height: min(740px, calc(100svh - 60px)); gap: var(--space-24); padding-block: var(--space-32) 64px;
     }
     .landing-intro h1 { max-width: 34ch; font-size: clamp(1.75rem, 3.8vw, 3rem); text-wrap: balance; }
     .landing-head .landing-aside { width: min(100%, 30rem); }
     .landing-head .landing-aside h2 { margin-bottom: 0; }
-    .landing-aside button { min-height: 44px; padding-inline: 12px; font: inherit; cursor: pointer; }
-    .agency-start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+    .landing-aside button { min-height: 44px; padding-inline: var(--space-12); font: inherit; cursor: pointer; }
+    .agency-start { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8) var(--space-18); }
     .agency-start p { margin: 0; }
   </style>
 </head>

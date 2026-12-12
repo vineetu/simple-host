@@ -95,7 +95,7 @@ function ChecklistRow({ item, n, next }: { item: ChecklistItem; n: number; next?
         {done ? "✓" : n}
       </span>
       <span className="min-w-0 flex-[1_1_12rem] max-[360px]:basis-32">
-        <span className={cn("block", now && "font-semibold text-ink")}>
+        <span className={cn("block", now && "text-ink")}>
           {item.label}
           <span className="sr-only">{done ? " (done)" : now ? " (next)" : ""}</span>
         </span>
@@ -294,7 +294,7 @@ export default function Overview({ match }: ScreenProps) {
 
       {!archived && !c.isEnd && (
         <Section title="Danger zone" className="rounded-field border-[1.5px] border-bad px-4 py-3">
-          <p className="font-semibold">End the event</p>
+          <p>End the event</p>
           <p className="text-sm text-ink-soft">Ending locks sign-up and scoring for good. Team sites are removed after 30 days.</p>
           {(counts.participants ?? 0) > 0 ? (
             <Button variant="danger" className="mt-3" disabled={locked} onClick={moves.end}>
