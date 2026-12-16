@@ -1,3 +1,4 @@
 # Exact repository path | count of filename/identifier matches | reason
 # Reserved site-name literals simple-hack and simplehack in host/rules/sites/sites.go
 # prevent impersonation; literals are not identifiers and need no count exception.
+host/server/servertest/sitestest/flat_rules_test.go | 5 | retired server's test of one-level addresses names the Hack product it starts; the live program is next/
