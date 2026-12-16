@@ -320,8 +320,11 @@ with tempfile.TemporaryDirectory(prefix='d3s6a-init-') as tmp:
                                                 'organisation': 'Test', 'contact_email': 'compose@example.test',
                                                 'purpose': 'Compose rehearsal', 'expected_participants': 10,
                                                 'starts_at': '2027-06-01T10:00:00Z', 'ends_at': '2027-06-02T10:00:00Z', 'time_zone': 'UTC'}, key)
-                                            request('PUT', '/v1/hack/events/compose-event/website/files?create=1',
+                                            website_path = '/v1/hack/events/compose-event/website'
+                                            website = json.loads(request('GET', website_path, key=key))
+                                            request('PUT', f"/v1/sites/{website['site']}/files?create=1&owner={website['owner']}",
                                                     {'files': {'index.html': page}}, key)
+                                            request('PATCH', website_path, {'mode': 'custom'}, key)
                                             visitor_host, visitor_path = 'compose-event.hack.example.test', '/'
                                     assert request('GET', visitor_path, host=visitor_host) == page
                                 # Keep the installer's prior rerun coverage as
