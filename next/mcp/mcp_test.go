@@ -53,6 +53,38 @@ func tool(call func(string, any) map[string]any, name string, args map[string]an
 
 func text(res any) string { b, _ := json.Marshal(res); return string(b) }
 
+func TestProtocolVersions(t *testing.T) {
+	k := testkit.Start(t, hostMCP)
+	key := k.Person(t, "nina").Key
+	call := ai(t, k, key)
+	for requested, want := range map[string]string{
+		"2025-03-26": "2025-03-26",
+		"2025-06-18": "2025-06-18",
+		"2025-11-25": "2025-11-25",
+		"2026-07-28": "2025-11-25", // stateless clients use server/discover
+		"1999-01-01": "2025-11-25",
+	} {
+		if got := call("initialize", map[string]string{"protocolVersion": requested})["protocolVersion"]; got != want {
+			t.Errorf("initialize %s: got %v, want %s", requested, got, want)
+		}
+	}
+
+	meta := map[string]any{"io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": map[string]any{}}
+	r := testkit.Call(t, k.Browser(), "POST", "https://simple-host.app/mcp", map[string]any{
+		"jsonrpc": "2.0", "id": 1, "method": "server/discover", "params": map[string]any{"_meta": meta},
+	}, "X-API-Key", key, "MCP-Protocol-Version", "2026-07-28", "Mcp-Method", "server/discover")
+	var out struct {
+		Result struct {
+			SupportedVersions []string
+			ResultType        string
+		}
+	}
+	if json.Unmarshal([]byte(r.Body), &out); r.Status != 200 || out.Result.ResultType != "complete" ||
+		strings.Join(out.Result.SupportedVersions, ",") != "2026-07-28,2025-11-25,2025-06-18,2025-03-26" {
+		t.Errorf("server/discover: %d %s", r.Status, r.Body)
+	}
+}
+
 // SPEC test 27 (F19): the in-chat screen sets the passcode without it
 // appearing in the tool result (nor in what AgentCat receives).
 func TestPasscodeScreenKeepsTheCodeOutOfTheChat(t *testing.T) {
