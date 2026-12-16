@@ -65,15 +65,21 @@ func (h *server) post(w http.ResponseWriter, r *http.Request) error {
 		return web.Refuse(http.StatusUnauthorized, "sign_in", "Connect the app to "+h.brand.Name+" first.")
 	}
 	if r.Method == http.MethodDelete { // no session to end
-		w.Header().Set("Allow", "POST")
+		w.Header().Set("Allow", "GET, POST")
 		web.JSON(w, http.StatusMethodNotAllowed, map[string]any{"jsonrpc": "2.0", "id": nil, "error": rpcError{-32600, "Send MCP messages with POST /mcp.", nil}})
 		return nil
 	}
-	var req rpc
-	if err := json.NewDecoder(io.LimitReader(r.Body, limits.SiteBytes.N/3*4+1<<20)).Decode(&req); err != nil {
+	var env struct {
+		ID     json.RawMessage `json:"id"`
+		Method string          `json:"method"`
+		Params json.RawMessage `json:"params"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, limits.SiteBytes.N/3*4+1<<20)).Decode(&env); err != nil {
 		web.JSON(w, http.StatusOK, map[string]any{"jsonrpc": "2.0", "id": nil, "error": rpcError{-32700, "Send one JSON-RPC request.", nil}})
 		return nil
 	}
+	req := rpc{ID: env.ID, Method: env.Method}
+	_ = json.Unmarshal(env.Params, &req.Params) // a wrongly typed field is left empty, as before; the method answers for it
 	out := map[string]any{"jsonrpc": "2.0", "id": req.ID}
 	stateless, rerr := req.protocol(r.Header)
 	if rerr != nil {
