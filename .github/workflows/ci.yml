@@ -58,8 +58,15 @@ jobs:
           TEST_PG_URL: postgres://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}
         run: make check FULL=1
 
+      # The rendered manifests are compared byte for byte, so the Helm version is fixed
+      # (the same one the manifests were rendered with), not whatever the runner ships.
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.22.1
       - name: make check-release
-        run: make check-release
+        run: |
+          helm version --short
+          make check-release
 
   # The architecture guards alone (ARCHITECTURE.md): seconds, no database.
   arch:
