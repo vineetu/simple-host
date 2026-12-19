@@ -273,9 +273,14 @@ func (a *App) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if p.Redirect != "" && web.HTTPS(r) && pageView(r) {
-			// 302, as the live service: a browser keeps no 301, so the site's own
-			// address works again at once when its domain or short name goes.
-			http.Redirect(w, r, "https://"+p.Redirect+r.URL.RequestURI(), http.StatusFound)
+			// 302 from a site's platform address: its own address works again at
+			// once when its domain or short name goes. 301 between the www and bare
+			// names of one own domain (the answer is sent no-store either way).
+			status := http.StatusFound
+			if p.Permanent {
+				status = http.StatusMovedPermanently
+			}
+			http.Redirect(w, r, "https://"+p.Redirect+r.URL.RequestURI(), status)
 			return
 		}
 		r = sites.WithPlace(r, p)

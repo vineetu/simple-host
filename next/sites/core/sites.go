@@ -106,6 +106,7 @@ type Place struct {
 	Site       *Site
 	Owner      *access.Person
 	Redirect   string
+	Permanent  bool // the redirect is between the www and bare names of one own domain: 301
 	// Product: a page of the product itself (Places), answered by its routes
 	// on Routes.Page; Site, when set, is the site it belongs to.
 	Product bool
@@ -271,7 +272,7 @@ func (s *Sites) lookup(ctx context.Context, host string) (Place, error) {
 		x, err := s.ByID(ctx, siteID.String)
 		p := Place{Site: x}
 		if own != host {
-			p.Redirect = own
+			p.Redirect, p.Permanent = own, true
 		}
 		return p, err
 	}
