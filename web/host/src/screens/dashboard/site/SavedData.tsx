@@ -43,7 +43,7 @@ export function SavedData({ site }: { site: Site }) {
           {!site.taken_down && <Photos site={site} ns="photos" />}
         </>
       )}
-      {!site.taken_down && <Sql key={ns?.name} site={site} start={ns?.name || ""} />}
+      {!site.taken_down && <Sql site={site} start={ns?.name || ""} />}
     </>
   );
 }

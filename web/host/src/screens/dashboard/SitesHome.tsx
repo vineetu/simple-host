@@ -231,6 +231,7 @@ function SiteList({ me, all }: { me: Me; all: SiteItem[] }) {
         data={rows}
         columns={columns}
         getRowId={(s) => s.owner + "/" + s.name}
+        pageFor={filter + " " + q}
         sorting={sorting}
         onSortingChange={setSorting}
         empty={

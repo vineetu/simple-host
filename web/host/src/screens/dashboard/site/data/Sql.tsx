@@ -82,7 +82,8 @@ export function Sql({ site, start }: { site: Site; start: string }) {
               { sql },
             );
             setOut(reads ? r : (r.changes === 1 ? "1 row changed." : num(r.changes || 0) + " rows changed."));
-            if (!reads) await qc.invalidateQueries({ queryKey: ["site", site.owner, site.name] });
+            // The statement may have changed any list, table or store on the page.
+            if (!reads) await Promise.all(["site", "saved", "columns"].map((k) => qc.invalidateQueries({ queryKey: [k, site.owner, site.name] })));
           } catch (err) {
             setError((err as Error).message);
           } finally {

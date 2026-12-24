@@ -12,19 +12,20 @@ export class ApiError extends Error {
   }
 }
 
-/** Call is how screens talk to the /v1 routes. The catalogue swaps in fixtures. */
+/** Call is how screens talk to the /v1 routes; a File is sent as it is, anything else as JSON. The catalogue swaps in fixtures. */
 export type Call = <T>(method: string, path: string, body?: unknown) => Promise<T>;
 
 export const fetchCall: Call = async <T,>(method: string, path: string, body?: unknown): Promise<T> => {
   const headers: Record<string, string> = { "X-SH-CSRF": "1" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const file = body instanceof File;
+  if (body !== undefined) headers["Content-Type"] = file ? body.type || "application/octet-stream" : "application/json";
   let res: Response;
   try {
     res = await fetch(path, {
       method,
       credentials: "same-origin",
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: file ? body : body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, "offline", `Cannot reach ${brandName}. Check your connection and try again.`);

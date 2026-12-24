@@ -9,7 +9,6 @@ import { External, Row } from "../../bits";
 import { sitePath, useMe } from "../../data";
 import { Action, useList, type Items, type Store } from "./List";
 import { filePath } from "./saved";
-import { upload } from "./upload";
 
 export function Photos({ site, ns }: Store) {
   const me = useMe().data;
@@ -72,7 +71,7 @@ export function StoredFiles({ site, ns }: Store) {
       {adding && !site.taken_down && (
         <Upload ns={ns} cancel={() => setAdding(false)} exists={(name) => list.exists(name, "path")}
           save={async (file, path, replace) => {
-            await upload(list.url("/" + filePath(path)), file);
+            await list.call("PUT", list.url("/" + filePath(path)), file);
             list.done((replace ? "Replaced " + path + " in " : "Uploaded " + path + " to ") + ns + ".");
             setAdding(false);
           }} />

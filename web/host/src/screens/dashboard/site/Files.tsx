@@ -54,7 +54,7 @@ export function Files({ site, upload, setUpload, versions }: Props) {
     <section>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="type-section">Published files</h2>
-        {!site.taken_down && q.data && <Button variant="primary" className="px-3" disabled={!!removing} onClick={() => setUpload(true)}>Upload files</Button>}
+        {!site.taken_down && !q.isPending && <Button variant="primary" className="px-3" disabled={!!removing} onClick={() => setUpload(true)}>Upload files</Button>}
       </div>
       <div className="flex items-center justify-between gap-2 text-sm">
         {version > 0 && <p className="text-ink-soft">Version {version} · {site.offline || site.taken_down ? "current" : "live"}</p>}
@@ -76,7 +76,7 @@ export function Files({ site, upload, setUpload, versions }: Props) {
                 <div className="min-w-0 flex-1 lg:flex lg:items-center lg:justify-between lg:gap-3">
                   <p>{path}</p>
                   <p className="flex-none text-sm text-ink-soft">
-                    {path === "index.html" ? "Home page · " : path.endsWith("/index.html") ? "Folder home page · " : ""}{bytes(size)}
+                    {path === "index.html" ? "Home page · " : path.endsWith("/index.html") ? "Folder home page · " : ""}{removing === path ? "Removing…" : bytes(size)}
                   </p>
                 </div>
                 <Button asChild variant="ghost" className="px-2 text-sm">
@@ -99,7 +99,7 @@ export function Files({ site, upload, setUpload, versions }: Props) {
           )}
         </>
       )}
-      {upload && !site.taken_down && q.data && (
+      {upload && !site.taken_down && !q.isPending && (
         <Upload site={site} hasHome={files.some((f) => f.path === "index.html")} close={() => setUpload(false)}
           done={async (n) => { setUpload(false); find(""); await published(n, version); }} />
       )}
@@ -115,7 +115,7 @@ function Upload({ site, hasHome, close, done }: { site: Site; hasHome: boolean; 
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <Dialog open onOpenChange={close} title={"Upload files to " + siteLabel(site, me)}>
+    <Dialog open onOpenChange={() => !busy && close()} title={"Upload files to " + siteLabel(site, me)}>
       <form noValidate onSubmit={async (e) => {
         e.preventDefault();
         const problem = uploadError(files, keep && hasHome);
@@ -135,7 +135,7 @@ function Upload({ site, hasHome, close, done }: { site: Site; hasHome: boolean; 
           Keep my other files
         </Check>
         <DialogActions>
-          <Button onClick={close}>Cancel</Button>
+          <Button onClick={close} disabled={busy}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={busy}>{busy ? "Publishing…" : "Publish"}</Button>
         </DialogActions>
       </form>

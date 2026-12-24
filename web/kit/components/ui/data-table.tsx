@@ -1,4 +1,4 @@
-import { Fragment, useId, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useState, type ReactNode } from "react";
 import {
   flexRender,
   getCoreRowModel,
@@ -57,6 +57,7 @@ export function DataTable<T>({
   empty,
   detail,
   pageSize = PAGE,
+  pageFor,
   paged = true,
   sortable = true,
 }: {
@@ -69,6 +70,8 @@ export function DataTable<T>({
   empty: ReactNode;
   detail?: (row: T) => ReactNode;
   pageSize?: number;
+  /** What the list is showing (search, filter). Given, the page stays when only the rows change. */
+  pageFor?: string;
   /** false: a short list with no pager line. */
   paged?: boolean;
   /** false: a fixed list (the overview's top tens). */
@@ -95,8 +98,15 @@ export function DataTable<T>({
       pagination: { pageSize, pageIndex: 0 },
       columnVisibility: Object.fromEntries(columns.filter((c) => c.meta?.hidden).map((c) => [c.id, false])),
     },
-    autoResetPageIndex: true,
+    autoResetPageIndex: pageFor === undefined,
   });
+  const { pageIndex } = table.getState().pagination;
+  const lastPage = Math.max(table.getPageCount() - 1, 0);
+  const order = JSON.stringify(sort);
+  useEffect(() => table.setPageIndex(0), [table, pageFor, order]);
+  useEffect(() => {
+    if (pageIndex > lastPage) table.setPageIndex(lastPage);
+  }, [table, pageIndex, lastPage]);
   const rows = table.getRowModel().rows;
   const leaf = table.getVisibleLeafColumns();
   const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !o[id] }));
