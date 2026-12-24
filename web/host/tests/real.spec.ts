@@ -582,6 +582,25 @@ for (const width of [390, 1280]) {
     await page.getByRole("tab", { name: "Files", exact: true }).click();
     await expect(page.getByText("index.html", { exact: true })).toBeVisible();
     await check(page, "site-files", width);
+    // Add a file, remove it, put it back with Undo, then delete the version left over.
+    await page.getByRole("button", { name: "Upload files", exact: true }).click();
+    await page.locator("input[type=file]").first().setInputFiles({ name: "extra.html", mimeType: "text/html", buffer: Buffer.from("extra") });
+    await page.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click();
+    await toast("Version 2 is live.");
+    await page.getByRole("button", { name: "Actions for extra.html" }).click();
+    await page.getByRole("menuitem", { name: "Remove file" }).click();
+    await toast("Removed extra.html. Version 3 is live.");
+    await expect(page.getByText("extra.html", { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await toast("Version 2 is live.");
+    await expect(page.getByText("extra.html", { exact: true })).toBeVisible();
+    await page.getByRole("tab", { name: "Versions" }).click();
+    await page.getByRole("button", { name: "Actions for Version 3" }).click();
+    await page.getByRole("menuitem", { name: "Delete version" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete version" }).click();
+    await toast("Deleted Version 3.");
+    await page.getByRole("button", { name: "Make live, Version 1" }).click();
+    await toast("Version 1 is live.");
     await page.getByRole("tab", { name: "Saved data" }).click();
     await check(page, "site-data", width);
     await page.getByRole("tab", { name: "Address" }).click();
