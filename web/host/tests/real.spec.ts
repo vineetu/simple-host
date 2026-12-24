@@ -574,9 +574,10 @@ for (const width of [390, 1280]) {
     await page.getByRole("dialog").getByRole("button", { name: "Open to anyone" }).click();
     await toast("open to anyone");
 
-    // The version just published.
+    // Versions, newest first (both widths share the site, so the numbers go on).
     await page.getByRole("tab", { name: "Versions" }).click();
     await expect(page.getByText("Version 1", { exact: true })).toBeVisible();
+    const newest = Number((await page.getByText(/^Version \d+$/).first().innerText()).slice(8));
     await check(page, "site-versions", width);
     // Published files, saved data, address, alerts.
     await page.getByRole("tab", { name: "Files", exact: true }).click();
@@ -586,19 +587,19 @@ for (const width of [390, 1280]) {
     await page.getByRole("button", { name: "Upload files", exact: true }).click();
     await page.locator("input[type=file]").first().setInputFiles({ name: "extra.html", mimeType: "text/html", buffer: Buffer.from("extra") });
     await page.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click();
-    await toast("Version 2 is live.");
+    await toast("Version " + (newest + 1) + " is live.");
     await page.getByRole("button", { name: "Actions for extra.html" }).click();
     await page.getByRole("menuitem", { name: "Remove file" }).click();
-    await toast("Removed extra.html. Version 3 is live.");
+    await toast("Removed extra.html. Version " + (newest + 2) + " is live.");
     await expect(page.getByText("extra.html", { exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Undo", exact: true }).click();
-    await toast("Version 2 is live.");
+    await toast("Version " + (newest + 1) + " is live.");
     await expect(page.getByText("extra.html", { exact: true })).toBeVisible();
     await page.getByRole("tab", { name: "Versions" }).click();
-    await page.getByRole("button", { name: "Actions for Version 3" }).click();
+    await page.getByRole("button", { name: "Actions for Version " + (newest + 2) }).click();
     await page.getByRole("menuitem", { name: "Delete version" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete version" }).click();
-    await toast("Deleted Version 3.");
+    await toast("Deleted Version " + (newest + 2) + ".");
     await page.getByRole("button", { name: "Make live, Version 1" }).click();
     await toast("Version 1 is live.");
     await page.getByRole("tab", { name: "Saved data" }).click();
