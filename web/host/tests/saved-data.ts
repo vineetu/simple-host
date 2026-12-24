@@ -81,7 +81,7 @@ test.describe("site-data interactions", () => {
     await expect(d.getByLabel("File path")).toHaveValue("receipts/a #1.pdf");
     await d.getByText("Upload", { exact: true }).click();
     await d.getByText("Replace file", { exact: true }).click();
-    await expect(page.getByText("Replaced receipts/a #1.pdf in shop.")).toBeVisible();
+    await expect(page.getByText("Replaced receipts/a #1.pdf in shop.", { exact: true })).toBeVisible();
     await expect(d).toHaveCount(0);
   });
 });
