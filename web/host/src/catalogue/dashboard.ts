@@ -2,6 +2,7 @@
 // five sites and a team's, in every state the pages show.
 import { ApiError } from "@/lib/api";
 import type { Me, Site, SiteItem, Stats } from "@/screens/dashboard/data";
+import { savedEntries } from "./saved";
 import { NOW } from "./fixtures";
 import type { Answer, Entry, Route } from "./entries";
 
@@ -148,17 +149,6 @@ function dashApi(o: State = {}): Route {
       const name = decodeURIComponent(m[1]);
       const rest = m[2] || "";
       if (rest === "/stats") return stats(Number(q.get("days") || 30), !!o.emptyStats);
-      if (rest.endsWith("/query"))
-        return {
-          columns: ["id", "name", "when", "people", "note", "visitor_id"],
-          rows: [
-            [12, "Priya", "2026-11-28 19:00", 4, "One vegetarian", "p-91"],
-            [11, "Tom", "2026-11-27 12:30", 2, null, "p-88"],
-            [10, "Mei and family", "2026-11-26 18:00", 6, "A high chair, please", "p-73"],
-          ],
-        };
-      if (rest.includes("/kv/")) return { items: [{ key: "opening-hours", value: { mon: "closed", tue: "9-17" } }, { key: "visits", value: 1204 }], next_after: "" };
-      if (rest.includes("/files/")) return { items: [{ path: "photos/kitchen.jpg", bytes: 182_000, content_type: "image/jpeg" }, { path: "photos/menu-autumn.jpg", bytes: 240_500, content_type: "image/jpeg" }], next_after: "" };
       if (method === "PATCH") return { ...detail(name), ...(body as object) };
       if (o.site !== undefined) return o.site;
       return detail(name);
@@ -205,8 +195,7 @@ export const dashboardEntries: Entry[] = [
   { id: "site-files", title: "Site: files and versions", url: site("recipes", "files"), api: dashApi() },
   { id: "site-files-undo", title: "Site: an older version made live, with Undo", url: site("recipes", "files"), api: dashApi(), steps: [{ click: "text=Make live" }] },
   { id: "site-files-error", title: "Site: publish with no files", url: site("recipes", "files"), api: dashApi(), steps: [{ click: "text=Publish" }] },
-  { id: "site-data", title: "Site: saved data", url: site("recipes", "data"), api: dashApi() },
-  { id: "site-data-rows", title: "Site: a table's rows", url: site("recipes", "data"), api: dashApi(), steps: [{ click: "text=Show rows" }] },
+  ...savedEntries(dashApi(), detail("recipes")),
   { id: "site-data-empty", title: "Site: no saved data", url: site("bakery", "data"), api: dashApi() },
   { id: "site-address", title: "Site: short address and own domain waiting for DNS", url: site("recipes", "address"), api: dashApi() },
   { id: "site-address-empty", title: "Site: no extra addresses", url: site("bakery", "address"), api: dashApi() },
