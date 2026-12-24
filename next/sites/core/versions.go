@@ -97,11 +97,11 @@ func (s *Sites) Commit(ctx context.Context, site *Site, dir, authorID string) (i
 		return 0, err
 	}
 	final := s.VersionDir(site.ID, n)
+	os.RemoveAll(final) // left by an interrupted publish or delete; n has no version yet
 	if err := os.Rename(dir, final); err != nil {
 		return 0, err
 	}
 	if err := tx.Commit(); err != nil {
-		os.RemoveAll(final)
 		return 0, err
 	}
 	s.Forget(site.OwnerID, site.ID)

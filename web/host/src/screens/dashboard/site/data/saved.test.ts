@@ -26,5 +26,6 @@ test("plain text stays exact and JSON keeps its type through editing", () => {
 
 test("store links preserve folders and escape the full name as data", () => {
   expect(filePath("photos/a #1?.png")).toBe("photos/a%20%231%3F.png");
+  expect(filePath(" ")).toBe("%20");
   for (const bad of ["", "../x", "/x", "a//b", "a/.", "a\\b"]) expect(filePath(bad)).toBeNull();
 });

@@ -259,6 +259,9 @@ func (h *handler) put(r *http.Request, site *sites.Site, ownerID, name string, s
 		return 0, err
 	}
 	if b, ok := files["_redirects"]; ok {
+		if len(b) > sites.RedirectsBytes {
+			return 0, web.Refuse(http.StatusBadRequest, "bad_redirects", "Keep _redirects under 1 MB.")
+		}
 		if _, mistakes := sites.ParseRedirects(string(b)); len(mistakes) > 0 {
 			return 0, web.Refuse(http.StatusBadRequest, "bad_redirects", "Fix _redirects: "+strings.Join(mistakes, "; ")+".")
 		}

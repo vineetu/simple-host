@@ -202,12 +202,24 @@ func changeVersion(r *http.Request, a *app.App, site *sites.Site, n int, remove 
 		}
 		return web.Refuse(http.StatusNotFound, "no_version", fmt.Sprintf("Version %d is not kept. Pick one of the site's listed versions.", n))
 	}
-	if remove { // still under the lock: a publish may be given this number next
-		if err := os.RemoveAll(a.Sites.VersionDir(site.ID, n)); err != nil {
+	// Move the folder aside under the lock, since a publish may be given this
+	// number next, and empty it only once the version is gone for good.
+	dir, aside := a.Sites.VersionDir(site.ID, n), ""
+	if remove {
+		bin, err := a.Sites.Stage(site)
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(bin)
+		aside = filepath.Join(bin, "gone")
+		if err := os.Rename(dir, aside); err != nil && !os.IsNotExist(err) {
 			return err
 		}
 	}
 	if err := tx.Commit(); err != nil {
+		if remove {
+			os.Rename(aside, dir)
+		}
 		return err
 	}
 	a.Sites.Forget(site.OwnerID, site.ID)

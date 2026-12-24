@@ -24,6 +24,6 @@ export function summary(row: RecordRow) {
 
 export function filePath(name: string) {
   const parts = name.split("/");
-  if (!name.trim() || name.includes("\\") || parts.some((s) => !s || s === "." || s === "..")) return null;
+  if (name.includes("\\") || parts.some((s) => !s || s === "." || s === "..")) return null;
   return parts.map(encodeURIComponent).join("/");
 }

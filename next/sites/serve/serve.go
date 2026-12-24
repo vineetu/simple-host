@@ -184,6 +184,9 @@ func notFound(w http.ResponseWriter, r *http.Request, root *os.Root) {
 // Version numbers can be reused. Read redirects from the same open folder
 // as the page, even if the owner has since published another version.
 func redirect(root *os.Root, r *http.Request) (string, int, bool) {
+	if st, err := root.Stat("_redirects"); err != nil || st.Size() > sites.RedirectsBytes {
+		return "", 0, false
+	}
 	b, err := root.ReadFile("_redirects")
 	if err != nil {
 		return "", 0, false

@@ -11,6 +11,9 @@ type Redirect struct {
 	Status   int
 }
 
+// RedirectsBytes caps the file, which is read again for every missing page.
+const RedirectsBytes = 1 << 20
+
 // ParseRedirects reads a _redirects file. Each mistake is reported as
 // "line N: what is wrong"; good lines are returned either way.
 func ParseRedirects(text string) ([]Redirect, []string) {
