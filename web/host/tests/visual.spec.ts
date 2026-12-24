@@ -1,3 +1,4 @@
+import "./saved-data";
 // Every catalogue entry at phone and desktop width: no console errors, no
 // sideways scroll, no clipped text, 44 px tap targets, axe clean, and the
 // same picture as the committed baseline (tests/baseline; accept new ones with

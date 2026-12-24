@@ -574,9 +574,13 @@ for (const width of [390, 1280]) {
     await page.getByRole("dialog").getByRole("button", { name: "Open to anyone" }).click();
     await toast("open to anyone");
 
-    // Files and versions, saved data, address, alerts.
-    await page.getByRole("tab", { name: "Files and versions" }).click();
+    // The version just published.
+    await page.getByRole("tab", { name: "Versions" }).click();
     await expect(page.getByText("Version 1", { exact: true })).toBeVisible();
+    await check(page, "site-versions", width);
+    // Published files, saved data, address, alerts.
+    await page.getByRole("tab", { name: "Files", exact: true }).click();
+    await expect(page.getByText("index.html", { exact: true })).toBeVisible();
     await check(page, "site-files", width);
     await page.getByRole("tab", { name: "Saved data" }).click();
     await check(page, "site-data", width);

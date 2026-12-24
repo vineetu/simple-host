@@ -202,11 +202,13 @@ func changeVersion(r *http.Request, a *app.App, site *sites.Site, n int, remove 
 		}
 		return web.Refuse(http.StatusNotFound, "no_version", fmt.Sprintf("Version %d is not kept. Pick one of the site's listed versions.", n))
 	}
+	if remove { // still under the lock: a publish may be given this number next
+		if err := os.RemoveAll(a.Sites.VersionDir(site.ID, n)); err != nil {
+			return err
+		}
+	}
 	if err := tx.Commit(); err != nil {
 		return err
-	}
-	if remove {
-		return os.RemoveAll(a.Sites.VersionDir(site.ID, n))
 	}
 	a.Sites.Forget(site.OwnerID, site.ID)
 	return nil
