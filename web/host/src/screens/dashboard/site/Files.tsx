@@ -1,136 +1,144 @@
-// Files and versions: send new or changed files (the one filled button),
-// add photos through the photo page, and make an older kept version live
-// again (with Undo, so it never asks first).
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useApi } from "@/lib/api";
-import { dateOf } from "@kit/lib/format";
-import { Badge } from "@kit/components/ui/badge";
+import { bytes } from "@kit/lib/format";
 import { Button } from "@kit/components/ui/button";
 import { Check } from "@kit/components/ui/choice";
-import { FieldMessage } from "@kit/components/ui/input";
+import { Dialog, DialogActions } from "@kit/components/ui/dialog";
+import { EmptyState } from "@kit/components/ui/empty-state";
+import { Input } from "@kit/components/ui/input";
+import { Menu } from "@kit/components/ui/menu";
+import { Skeleton } from "@kit/components/ui/skeleton";
 import { useToast } from "@kit/components/ui/toast";
-import { publish, sitePath, useChange, useMe, type Site } from "../data";
-import { Ago, Part, Row } from "../bits";
+import { publish, siteLabel, sitePath, useMe, type Site } from "../data";
+import { External } from "../bits";
 import { FilePick } from "../FilePick";
+import { filePage, filePath, uploadError, type PublishedFile } from "./published";
+import { useVersions } from "./Versions";
 
-export function Files({ site }: { site: Site }) {
+type Inventory = { version: number; files: PublishedFile[] };
+type Props = { site: Site; upload: boolean; setUpload: (open: boolean) => void; versions: () => void };
+
+export function Files({ site, upload, setUpload, versions }: Props) {
   const me = useMe().data!;
+  const call = useApi();
+  const toast = useToast();
+  const { published, refresh } = useVersions(site);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [removing, setRemoving] = useState("");
+  const q = useQuery({
+    queryKey: ["site", site.owner, site.name, "files", site.live_version],
+    gcTime: 0, // a deleted version number can be reused
+    queryFn: () => call<Inventory>("GET", sitePath(site, me, "/files")),
+  });
+  const files = q.data?.files || [];
+  const { rows, index, pages, start, total } = filePage(files, search, page);
+  const find = (value: string) => { setSearch(value); setPage(0); };
+  const version = q.data?.version ?? site.live_version;
+
+  async function remove(path: string) {
+    setRemoving(path);
+    try {
+      const next = await call<{ version: number }>("DELETE", sitePath(site, me, filePath(path)));
+      await published(next.version, version, path);
+    } catch (e) {
+      toast((e as Error).message, { bad: true });
+      await refresh();
+    } finally {
+      setRemoving("");
+    }
+  }
+
   return (
-    <>
-      <Update site={site} />
-      <Photos site={site} />
-      <Versions site={site} kept={me.use.kept_versions} />
-    </>
+    <section>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="type-section">Published files</h2>
+        {!site.taken_down && q.data && <Button variant="primary" className="px-3" disabled={!!removing} onClick={() => setUpload(true)}>Upload files</Button>}
+      </div>
+      <div className="flex items-center justify-between gap-2 text-sm">
+        {version > 0 && <p className="text-ink-soft">Version {version} · {site.offline || site.taken_down ? "current" : "live"}</p>}
+        <Button variant="link" className="min-h-11" onClick={versions}>Versions</Button>
+      </div>
+      {q.isPending ? (
+        <div role="status" aria-label="Loading published files"><Skeleton className="h-32" /></div>
+      ) : q.isError ? (
+        <EmptyState title="Could not load published files" action={<Button onClick={() => q.refetch()}>Try again</Button>}>{q.error.message}</EmptyState>
+      ) : !files.length ? (
+        <p className="text-ink-soft">No published files yet.</p>
+      ) : (
+        <>
+          <Input type="search" placeholder="Find a file" aria-label="Find a file" value={search} onChange={(e) => find(e.target.value)} />
+          {!rows.length && <EmptyState title="No files match." action={<Button onClick={() => find("")}>Clear search</Button>} />}
+          <ul className="mt-3 list-none p-0">
+            {rows.map(({ path, bytes: size }) => (
+              <li key={path} className="flex items-center gap-2 border-b border-rule py-2 first:border-t">
+                <div className="min-w-0 flex-1 lg:flex lg:items-center lg:justify-between lg:gap-3">
+                  <p>{path}</p>
+                  <p className="flex-none text-sm text-ink-soft">
+                    {path === "index.html" ? "Home page · " : path.endsWith("/index.html") ? "Folder home page · " : ""}{bytes(size)}
+                  </p>
+                </div>
+                <Button asChild variant="ghost" className="px-2 text-sm">
+                  <a href={sitePath(site, me, filePath(path))} target="_blank" rel="noopener"
+                    aria-label={"Open " + path} aria-description="Opens in a new tab or downloads">Open <External /></a>
+                </Button>
+                {!site.taken_down && path !== "index.html" && files.length > 1 && (
+                  <Menu label={"Actions for " + path} disabled={!!removing}
+                    items={[{ label: "Remove file", onSelect: () => remove(path) }]} />
+                )}
+              </li>
+            ))}
+          </ul>
+          {pages > 1 && (
+            <div className="my-3 flex flex-wrap items-center justify-between gap-2 text-sm text-ink-soft">
+              <Button disabled={!index} onClick={() => setPage(index - 1)}>Previous</Button>
+              <span>{start + 1}–{start + rows.length} of {total}</span>
+              <Button disabled={index + 1 === pages} onClick={() => setPage(index + 1)}>Next</Button>
+            </div>
+          )}
+        </>
+      )}
+      {upload && !site.taken_down && q.data && (
+        <Upload site={site} hasHome={files.some((f) => f.path === "index.html")} close={() => setUpload(false)}
+          done={async (n) => { setUpload(false); find(""); await published(n, version); }} />
+      )}
+    </section>
   );
 }
 
-function Update({ site }: { site: Site }) {
+function Upload({ site, hasHome, close, done }: { site: Site; hasHome: boolean; close: () => void; done: (version: number) => void }) {
   const me = useMe().data!;
   const call = useApi();
-  const qc = useQueryClient();
-  const toast = useToast();
   const [files, setFiles] = useState<File[]>([]);
   const [keep, setKeep] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <Part title="Update the site" note="Most changes are easier to ask your AI app for. To do it yourself, choose the new or changed files here.">
-      <form
-        noValidate
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!files.length) return setError("Choose at least one file, or a folder.");
-          setError("");
-          setBusy(true);
-          try {
-            await publish(call, site, me, files, keep);
-            await qc.invalidateQueries({ queryKey: ["site", site.owner, site.name] });
-            setFiles([]);
-            toast("Published. The new version is live.");
-          } catch (err) {
-            setError((err as Error).message);
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <FilePick files={files} onChange={(f) => (setFiles(f), setError(""))} />
-        <Check checked={keep} onChange={setKeep} hint={keep ? "Files you do not send stay as they are." : "Files you do not send are removed from the new version."}>
+    <Dialog open onOpenChange={close} title={"Upload files to " + siteLabel(site, me)}>
+      <form noValidate onSubmit={async (e) => {
+        e.preventDefault();
+        const problem = uploadError(files, keep && hasHome);
+        if (problem) return setError(problem);
+        setBusy(true);
+        setError("");
+        try {
+          const result = await publish(call, site, me, files, keep);
+          done(result.version);
+        } catch (e) {
+          setError((e as Error).message);
+          setBusy(false);
+        }
+      }}>
+        <FilePick files={files} onChange={(f) => { setFiles(f); setError(""); }} error={error} />
+        <Check checked={keep} onChange={(v) => { setKeep(v); setError(""); }} hint={keep ? undefined : "Only the files you choose will stay."}>
           Keep my other files
         </Check>
-        <div className="mt-3">
-          <Button type="submit" variant="primary" className="px-6" disabled={busy || site.taken_down}>
-            {busy ? "Publishing…" : "Publish"}
-          </Button>
-        </div>
-        {error && <FieldMessage tone="bad">{error}</FieldMessage>}
+        <DialogActions>
+          <Button onClick={close}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={busy}>{busy ? "Publishing…" : "Publish"}</Button>
+        </DialogActions>
       </form>
-    </Part>
-  );
-}
-
-/** Photos opens the photo page for this site: photos are shrunk on the device and saved to its files. */
-function Photos({ site }: { site: Site }) {
-  const me = useMe().data!;
-  const call = useApi();
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const files = site.namespaces.find((n) => n.tables.includes("_files"))?.name || site.namespaces[0]?.name || "photos";
-  return (
-    <Part title="Add photos" note={"Photos are made smaller on your device, with camera and location details removed, then saved to the site's “" + files + "” files."}>
-      <Button
-        disabled={busy || site.taken_down}
-        onClick={async () => {
-          setBusy(true);
-          try {
-            const r = await call<{ url: string }>("POST", sitePath(site, me, "/upload-links"), { kind: "files", namespace: files });
-            window.location.assign(r.url);
-          } catch (e) {
-            toast((e as Error).message, { bad: true });
-            setBusy(false);
-          }
-        }}
-      >
-        Add photos
-      </Button>
-    </Part>
-  );
-}
-
-function Versions({ site, kept }: { site: Site; kept: number }) {
-  const change = useChange(site);
-  const list = [...site.versions].sort((a, b) => b.n - a.n);
-  const live = (n: number, back?: number) =>
-    change({ live_version: n }, "Version " + n + " is live.", back ? () => void live(back) : undefined);
-  return (
-    <Part title="Versions" note={"Each publish is a version. The newest " + kept + " are kept; making an older one live again is instant."}>
-      {list.length ? (
-        <ul className="m-0 list-none p-0">
-          {list.map((v) => (
-            <Row
-              key={v.n}
-              end={
-                v.n === site.live_version ? (
-                  <Badge tone="ok">live</Badge>
-                ) : (
-                  <Button onClick={() => live(v.n, site.live_version)} disabled={site.taken_down}>
-                    Make live
-                  </Button>
-                )
-              }
-            >
-              <p>Version {v.n}</p>
-              <p className="text-sm text-ink-soft">
-                {dateOf(v.at)} · <Ago at={v.at} />
-                {v.author ? " · by " + v.author : ""}
-              </p>
-            </Row>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-ink-soft">No versions yet.</p>
-      )}
-    </Part>
+    </Dialog>
   );
 }

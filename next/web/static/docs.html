@@ -105,7 +105,10 @@
         <tr><td>GET</td><td><code>/v1/sites/{site}</code></td><td>Address, versions, access, viewers, domain status, namespaces, rules, use.</td></tr>
         <tr><td>PATCH</td><td><code>/v1/sites/{site}</code></td><td>Offline, listed, live version, restore, access, viewers, passcode, own domain, short name, notifications. Operator only: taken down.</td></tr>
         <tr><td>DELETE</td><td><code>/v1/sites/{site}</code></td><td>Move the site to the bin.</td></tr>
+        <tr><td>GET</td><td><code>/v1/sites/{site}/files</code></td><td>List published files and their sizes.</td></tr>
         <tr><td>GET</td><td><code>/v1/sites/{site}/files/{path}</code></td><td>Read one published file.</td></tr>
+        <tr><td>DELETE</td><td><code>/v1/sites/{site}/files/{path}</code></td><td>Publish a new version without this file.</td></tr>
+        <tr><td>DELETE</td><td><code>/v1/sites/{site}/versions/{n}</code></td><td>Delete a version that is not live.</td></tr>
         <tr><td>POST</td><td><code>/v1/sites/{site}/upload-links</code></td><td>Make a one-time link for an archive or for photos and files.</td></tr>
         <tr><td>GET</td><td><code>/upload/{token}</code></td><td>The picker page behind that link.</td></tr>
         <tr><td>PUT</td><td><code>/v1/uploads/{token}</code></td><td>Send the archive or files to that link.</td></tr>

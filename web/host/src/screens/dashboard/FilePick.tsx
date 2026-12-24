@@ -10,6 +10,10 @@ export function FilePick({ files, onChange, error }: { files: File[]; onChange: 
   const id = useId();
   const [over, setOver] = useState(false);
   const total = files.reduce((a, f) => a + f.size, 0);
+  const choose = (input: HTMLInputElement) => {
+    if (input.files?.length) onChange(Array.from(input.files));
+    input.value = "";
+  };
   const pick =
     "inline-flex min-h-11 cursor-pointer items-center rounded-wobble border-[1.5px] border-ink-soft bg-card px-4 shadow-paper hover:bg-paper-lo has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent";
   return (
@@ -40,7 +44,7 @@ export function FilePick({ files, onChange, error }: { files: File[]; onChange: 
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           <label className={pick}>
             Choose files
-            <input type="file" multiple className="sr-only" onChange={(e) => e.target.files && onChange(Array.from(e.target.files))} />
+            <input type="file" multiple className="sr-only" onChange={(e) => choose(e.target)} />
           </label>
           <label className={pick}>
             Choose a folder
@@ -49,7 +53,7 @@ export function FilePick({ files, onChange, error }: { files: File[]; onChange: 
               className="sr-only"
               // @ts-expect-error webkitdirectory is not in React's types; every current browser has it.
               webkitdirectory=""
-              onChange={(e) => e.target.files && onChange(Array.from(e.target.files))}
+              onChange={(e) => choose(e.target)}
             />
           </label>
           {files.length > 0 && (

@@ -29,7 +29,10 @@ type handler struct{ a *app.App }
 
 // Mount adds route 22 (old scripts' POST is next/compat's).
 func Mount(a *app.App) {
-	a.Routes.Platform.Handle("PUT /v1/sites/{site}", web.Func((&handler{a}).publish))
+	h := &handler{a}
+	a.Routes.Platform.Handle("PUT /v1/sites/{site}", web.Func(h.publish))
+	a.Routes.Platform.Handle("GET /v1/sites/{site}/files", web.Func(h.listFiles))
+	a.Routes.Platform.Handle("DELETE /v1/sites/{site}/files/{path...}", web.Func(h.removeFile))
 }
 
 // publish reads the body (JSON files, or a .tar.gz or .zip archive), makes
@@ -49,7 +52,7 @@ func (h *handler) publish(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	n, err := h.put(r, site, ownerID, name, files, r.URL.Query().Get("keep_other_files") == "true")
+	n, err := h.put(r, site, ownerID, name, files, r.URL.Query().Get("keep_other_files") == "true", "")
 	if err != nil {
 		return err
 	}
@@ -202,10 +205,9 @@ func read(w http.ResponseWriter, r *http.Request) (map[string][]byte, error) {
 	return files, nil
 }
 
-// put writes files as the site's next version, with the live files not sent
-// when keep is set, and puts it live; a new site (nil) is made first. Nothing
-// changes unless all of it fits.
-func (h *handler) put(r *http.Request, site *sites.Site, ownerID, name string, sent map[string][]byte, keep bool) (int, error) {
+// put publishes the next version, creating the site if needed. With keep,
+// carry over all live files except replacements and the one named by omit.
+func (h *handler) put(r *http.Request, site *sites.Site, ownerID, name string, sent map[string][]byte, keep bool, omit string) (int, error) {
 	files := map[string][]byte{}
 	var total int64
 	for p, b := range sent {
@@ -223,26 +225,32 @@ func (h *handler) put(r *http.Request, site *sites.Site, ownerID, name string, s
 		total += int64(len(b))
 	}
 	kept := map[string]string{} // path in the site -> live file to link
-	if keep && site != nil && site.LiveVersion > 0 {
-		live := h.a.Sites.VersionDir(site.ID, site.LiveVersion)
-		err := filepath.WalkDir(live, func(p string, d os.DirEntry, err error) error {
-			if err != nil || !d.Type().IsRegular() {
-				return err
-			}
-			rel, _ := filepath.Rel(live, p)
-			if _, sent := files[filepath.ToSlash(rel)]; !sent {
-				info, err := d.Info()
-				if err != nil {
-					return err
-				}
-				kept[filepath.ToSlash(rel)] = p
-				total += info.Size()
-			}
-			return nil
-		})
+	if keep && site != nil {
+		existing, err := h.liveFiles(site)
 		if err != nil {
 			return 0, err
 		}
+		live := h.a.Sites.VersionDir(site.ID, site.LiveVersion)
+		for _, f := range existing {
+			if _, sent := files[f.Path]; !sent {
+				kept[f.Path] = filepath.Join(live, filepath.FromSlash(f.Path))
+				if f.Path != omit {
+					total += f.Bytes
+				}
+			}
+		}
+	}
+	if omit != "" {
+		if _, ok := kept[omit]; !ok {
+			return 0, web.Refuse(http.StatusNotFound, "no_file", "That file is no longer here.")
+		}
+		if omit == "index.html" {
+			return 0, web.Refuse(http.StatusBadRequest, "home_page", "Replace index.html to change the home page.")
+		}
+		if len(kept) == 1 {
+			return 0, web.Refuse(http.StatusBadRequest, "last_file", "Keep at least one file on the site.")
+		}
+		delete(kept, omit)
 	}
 	if len(files)+len(kept) == 0 {
 		return 0, web.Refuse(http.StatusBadRequest, "no_files", "Send at least one file, such as index.html.")

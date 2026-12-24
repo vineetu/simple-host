@@ -6,12 +6,10 @@
 package serve
 
 import (
-	"fmt"
 	"net/http"
 	"os"
 	"path"
 	"strings"
-	"sync"
 
 	"simplehost/app"
 	"simplehost/core/web"
@@ -47,7 +45,7 @@ func (h *handler) page(w http.ResponseWriter, r *http.Request) error {
 	kind, file := resolve(root, r.URL.Path)
 	switch kind {
 	case none:
-		if to, status, ok := redirect(root, site, r); ok {
+		if to, status, ok := redirect(root, r); ok {
 			http.Redirect(w, r, to, status)
 			return nil
 		}
@@ -183,30 +181,14 @@ func notFound(w http.ResponseWriter, r *http.Request, root *os.Root) {
 	}
 }
 
-// redirects remembers each published version's parsed _redirects: versions
-// never change, so a version is read once.
-var redirects = struct {
-	sync.Mutex
-	m map[string][]sites.Redirect
-}{m: map[string][]sites.Redirect{}}
-
-// redirect is the _redirects line for a path no page answers, if any.
-func redirect(root *os.Root, site *sites.Site, r *http.Request) (string, int, bool) {
-	key := fmt.Sprintf("%s/%d", site.ID, site.LiveVersion)
-	redirects.Lock()
-	lines, ok := redirects.m[key]
-	redirects.Unlock()
-	if !ok {
-		if b, err := root.ReadFile("_redirects"); err == nil {
-			lines, _ = sites.ParseRedirects(string(b))
-		}
-		redirects.Lock()
-		if len(redirects.m) > 4096 {
-			clear(redirects.m)
-		}
-		redirects.m[key] = lines
-		redirects.Unlock()
+// Version numbers can be reused. Read redirects from the same open folder
+// as the page, even if the owner has since published another version.
+func redirect(root *os.Root, r *http.Request) (string, int, bool) {
+	b, err := root.ReadFile("_redirects")
+	if err != nil {
+		return "", 0, false
 	}
+	lines, _ := sites.ParseRedirects(string(b))
 	trim := func(s string) string {
 		if s != "/" {
 			return strings.TrimSuffix(s, "/")

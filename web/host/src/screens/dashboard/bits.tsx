@@ -6,9 +6,10 @@ import { cn } from "@kit/lib/utils";
 import type { SiteItem } from "./data";
 
 /** SiteState is a site's one status word: taken down, offline or live. */
-export function SiteState({ s }: { s: Pick<SiteItem, "offline" | "taken_down"> }) {
+export function SiteState({ s }: { s: Pick<SiteItem, "offline" | "taken_down"> & { version?: number; live_version?: number } }) {
   if (s.taken_down) return <Badge tone="down">taken down</Badge>;
   if (s.offline) return <Badge>offline</Badge>;
+  if ((s.version ?? s.live_version) === 0) return <Badge>No versions yet</Badge>;
   return <Badge tone="ok">live</Badge>;
 }
 

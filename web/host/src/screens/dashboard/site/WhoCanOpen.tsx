@@ -24,6 +24,15 @@ export function WhoCanOpen({ site }: { site: Site }) {
   const [draft, setDraft] = useState<string[]>(site.viewers.map((v) => v.email));
   const switching = mode !== site.access;
 
+  if (site.taken_down) return (
+    <>
+      <h2 className="type-section">Who can open {site.name}</h2>
+      <p className="my-3">{ACCESS_WORDS[site.access]}</p>
+      {site.access === "passcode" && <Passcode site={site} />}
+      {site.access === "viewers" && <ul>{site.viewers.map((v) => <li key={v.email}>{v.email}</li>)}</ul>}
+    </>
+  );
+
   const save = async () => {
     if (mode === "passcode" && !site.passcode && !okCode(code)) return setCodeError("Use a passcode of 6 to 128 characters.");
     if (mode === "open") return setAsking(true);
@@ -123,6 +132,7 @@ function Passcode({ site }: { site: Site }) {
       <div className="mt-2">
         <CopyButton text={site.url + "\nPasscode: " + site.passcode} label="Copy link and passcode" variant="ghost" className="px-3" />
       </div>
+      {!site.taken_down && <>
       <form
         noValidate
         className="mt-5"
@@ -153,6 +163,7 @@ function Passcode({ site }: { site: Site }) {
         <Button onClick={() => change({ sign_everyone_out: true }, "Everyone must type the passcode again.")}>Sign everyone out</Button>
         <span className="text-sm text-ink-soft">The passcode stays the same.</span>
       </div>
+      </>}
     </>
   );
 }

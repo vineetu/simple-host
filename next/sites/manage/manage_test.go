@@ -118,3 +118,60 @@ func TestBinAndOffline(t *testing.T) {
 		t.Fatalf("back online: %d", res.Status)
 	}
 }
+
+func TestDeleteKeptVersion(t *testing.T) {
+	k := testkit.Start(t, manage.Mount, serve.Mount)
+	bob := k.Person(t, "bob")
+	k.Publish(t, bob, "blog", map[string]string{"index.html": "home"})
+	k.Publish(t, bob, "blog", map[string]string{"_redirects": "/go /old"})
+	site, _ := k.App.Sites.Get(t.Context(), bob.ID, "blog")
+	b := k.Browser()
+	redirect := func() string {
+		return testkit.Call(t, b, "GET", "https://blog--bob.simple-host.site/go", nil).Header.Get("Location")
+	}
+	if redirect() != "/old" {
+		t.Fatal("missing old redirect")
+	}
+	remove := func(key string, want int) {
+		t.Helper()
+		res := testkit.Call(t, b, "DELETE", "https://simple-host.app/v1/sites/blog/versions/2?owner=bob", nil, "X-API-Key", key)
+		if res.Status != want {
+			t.Fatalf("delete: %d %s", res.Status, res.Body)
+		}
+	}
+	remove(bob.Key, 409)
+	r := web.WithCaller(httptest.NewRequest("PATCH", "/", nil), web.Caller{ID: bob.ID})
+	if err := manage.Rollback(r, k.App, site, 1); err != nil {
+		t.Fatal(err)
+	}
+	remove(k.Person(t, "eve").Key, 403)
+	remove(bob.Key, 200)
+	remove(bob.Key, 404)
+	if _, err := os.Stat(k.App.Sites.VersionDir(site.ID, 2)); !os.IsNotExist(err) {
+		t.Fatalf("folder: %v", err)
+	}
+	if err := manage.Rollback(r, k.App, site, 2); err == nil {
+		t.Fatal("deleted version still available")
+	}
+	k.Publish(t, bob, "blog", map[string]string{"_redirects": "/go /new"})
+	if got := redirect(); got != "/new" {
+		t.Fatalf("reused number redirects to %q", got)
+	}
+}
+
+func TestPublishAfterRollbackKeepsUndo(t *testing.T) {
+	k := testkit.Start(t)
+	bob := k.Person(t, "bob")
+	for range 4 {
+		k.Publish(t, bob, "blog", map[string]string{"index.html": "home"})
+	}
+	site, _ := k.App.Sites.Get(t.Context(), bob.ID, "blog")
+	r := web.WithCaller(httptest.NewRequest("PATCH", "/", nil), web.Caller{ID: bob.ID})
+	if err := manage.Rollback(r, k.App, site, 1); err != nil {
+		t.Fatal(err)
+	}
+	k.Publish(t, bob, "blog", map[string]string{"index.html": "next"})
+	if err := manage.Rollback(r, k.App, site, 1); err != nil {
+		t.Fatal(err)
+	}
+}

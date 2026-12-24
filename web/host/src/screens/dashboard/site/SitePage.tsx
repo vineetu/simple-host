@@ -4,13 +4,16 @@ import { supportURL } from "@kit/lib/brand";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { ApiError } from "@/lib/api";
 import { Button } from "@kit/components/ui/button";
-import { CopyButton } from "@kit/components/ui/copy";
+import { Menu } from "@kit/components/ui/menu";
+import { useEffect, useRef, useState } from "react";
+import { useSiteActions } from "../SiteActions";
+import { Versions } from "./Versions";
 import { EmptyState } from "@kit/components/ui/empty-state";
 import { Notice } from "@kit/components/ui/notice";
 import { Skeleton } from "@kit/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kit/components/ui/tabs";
 import { Badge } from "@kit/components/ui/badge";
-import { ACCESS_WORDS, host, useChange, useMe, useSite, type Site } from "../data";
+import { ACCESS_WORDS, host, useMe, useSite, type Site } from "../data";
 import { External, SiteState } from "../bits";
 import { Visitors } from "./Visitors";
 import { WhoCanOpen } from "./WhoCanOpen";
@@ -22,9 +25,10 @@ import { Settings } from "./Settings";
 
 const TABS = [
   ["visitors", "Visitors"],
-  ["access", "Who can open"],
-  ["files", "Files and versions"],
+  ["versions", "Versions"],
+  ["files", "Files"],
   ["data", "Saved data"],
+  ["access", "Who can open"],
   ["address", "Address"],
   ["alerts", "Alerts"],
   ["settings", "Settings"],
@@ -77,58 +81,67 @@ function Loading() {
 
 function Loaded({ site }: { site: Site }) {
   const me = useMe().data!;
-  const { hash } = useLocation();
+  const { hash, state } = useLocation();
   const navigate = useNavigate();
-  const change = useChange(site);
+  const actions = useSiteActions(site, true);
+  const [upload, setUpload] = useState(false);
+  const sections = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!state?.focusSection) return;
+    const heading = sections.current?.querySelector<HTMLElement>('[role="tabpanel"][data-state="active"] h2');
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus();
+    }
+  }, [state]);
   const tab = TABS.some(([t]) => "#" + t === hash) ? hash.slice(1) : "visitors";
   const show = (t: string) => navigate({ hash: t === "visitors" ? "" : t }, { replace: true });
 
+  const action = tab === "files" || tab === "alerts" || (tab === "versions" && !site.live_version) ? "ghost" : "primary";
+
   return (
     <>
-      <header className="mt-2 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+      <header className="relative mt-2 flex flex-wrap items-start justify-between gap-x-6 gap-y-3 lg:pr-14">
         <div className="min-w-0 flex-[1_1_18rem]">
-          <h1 className="type-page break-all">{site.name}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-            <a href={site.url} target="_blank" rel="noopener" className="inline-flex min-h-11 min-w-0 max-w-full items-center" title={host(site.url)}>
-              <span className="truncate">{host(site.url)}</span>
-            </a>
-            <CopyButton text={site.url} label="Copy address" variant="ghost" className="min-h-11 px-3 text-sm" />
-          </p>
+          <h1 className="type-page flex min-h-11 items-center break-all max-lg:pr-14">{site.name}</h1>
+          <a href={site.url} target="_blank" rel="noopener" className="inline-flex min-h-11 min-w-0 max-w-full items-center" title={host(site.url)}>
+            <span className="truncate" title={host(site.url)}>{host(site.url)}</span>
+          </a>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
             <SiteState s={site} />
             <Badge>{ACCESS_WORDS[site.access] || site.access}</Badge>
             {site.owner !== me.handle && <span>Team {site.owner}</span>}
           </p>
         </div>
-        {!site.taken_down && (
-          <Button variant="primary" asChild className="gap-2 px-5">
-            <a href={site.url} target="_blank" rel="noopener">
-              Open site <External />
-            </a>
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {!site.taken_down && (site.offline ? (
+            <Button variant={action} disabled={actions.busy} onClick={actions.toggle}>{actions.toggleLabel}</Button>
+          ) : site.live_version > 0 && (
+            <Button variant={action} asChild className="gap-2 px-5">
+              <a href={site.url} target="_blank" rel="noopener" aria-label="Open site in a new tab">Open site <External /></a>
+            </Button>
+          ))}
+          <Button onClick={actions.copy} variant="ghost" className="px-3 text-sm" aria-live="polite">{actions.copyLabel}</Button>
+          {!site.taken_down && (
+            <div className="absolute top-0 right-0">
+              <Menu label={"Actions for " + actions.name} items={actions.items} disabled={actions.busy} />
+            </div>
+          )}
+        </div>
       </header>
-
-      {site.taken_down && (
+      {actions.dialogs}
+      {site.taken_down ? (
         <Notice tone="bad" title="The operator took this site down">
-          Every address shows “This site has been taken down” and changes are refused until it is restored. Nothing has been deleted. If you
-          think this is a mistake, write to <a href={supportURL}>support</a>.
+          You can’t make changes. <a href={supportURL}>Support</a>
         </Notice>
-      )}
-      {site.offline && !site.taken_down && (
-        <Notice
-          tone="bad"
-          title="This site is offline"
-          action={<Button onClick={() => change({ offline: false }, site.name + " is back online.", () => void change({ offline: true }, site.name + " is offline."))}>Put back online</Button>}
-        >
-          Visitors see “This site is offline” and cannot save anything. Its files, versions and saved data are kept.
-        </Notice>
+      ) : site.offline && (
+        <Notice tone="bad" title="This site is offline">Visitors can’t open it or save anything.</Notice>
       )}
 
-      <Tabs value={tab} onValueChange={show} className="mt-5">
-        <TabsList aria-label={"Parts of " + site.name}>
+      <Tabs ref={sections} value={tab} onValueChange={show} className="mt-5">
+        <TabsList aria-label={"Parts of " + site.name} className="mx-0 grid grid-cols-4 gap-x-1 overflow-visible px-0 lg:flex">
           {TABS.map(([t, label]) => (
-            <TabsTrigger key={t} value={t}>
+            <TabsTrigger key={t} value={t} className="px-1 text-sm leading-tight whitespace-normal data-[state=active]:after:bottom-0 md:px-1 lg:flex-auto lg:text-base lg:whitespace-nowrap">
               {label}
             </TabsTrigger>
           ))}
@@ -136,14 +149,17 @@ function Loaded({ site }: { site: Site }) {
         <TabsContent value="visitors">
           <Visitors site={site} />
         </TabsContent>
-        <TabsContent value="access">
-          <WhoCanOpen site={site} />
+        <TabsContent value="versions">
+          <Versions site={site} upload={() => { setUpload(true); show("files"); }} />
         </TabsContent>
         <TabsContent value="files">
-          <Files site={site} />
+          <Files site={site} upload={upload} setUpload={setUpload} versions={() => show("versions")} />
         </TabsContent>
         <TabsContent value="data">
           <SavedData site={site} />
+        </TabsContent>
+        <TabsContent value="access">
+          <WhoCanOpen site={site} />
         </TabsContent>
         <TabsContent value="address">
           <Address site={site} />
@@ -152,7 +168,7 @@ function Loaded({ site }: { site: Site }) {
           <Alerts site={site} />
         </TabsContent>
         <TabsContent value="settings">
-          <Settings site={site} />
+          <Settings site={site} actions={actions} />
         </TabsContent>
       </Tabs>
     </>

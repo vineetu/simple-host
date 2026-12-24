@@ -1,18 +1,18 @@
 // Package manage is a person's sites: list and search them (route 21), move
 // one to the 7-day bin (route 25) and restore it, take it offline and back,
-// and make an older kept version live. The site changes (route 24) call the
+// and switch or delete kept versions. The site changes (route 24) call the
 // exported functions; each checks the caller may manage the site.
 package manage
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"simplehost/app"
@@ -31,6 +31,7 @@ func Mount(a *app.App) {
 	h := &handler{a}
 	a.Routes.Platform.Handle("GET /v1/sites", web.Func(h.list))
 	a.Routes.Platform.Handle("DELETE /v1/sites/{site}", web.Func(h.remove))
+	a.Routes.Platform.Handle("DELETE /v1/sites/{site}/versions/{n}", web.Func(h.removeVersion))
 }
 
 // Listed is one site in the list.
@@ -40,6 +41,7 @@ type Listed struct {
 	URL       string     `json:"url"`
 	Version   int        `json:"version"`
 	ChangedAt time.Time  `json:"changed_at"`
+	TakenDown bool       `json:"taken_down,omitempty"`
 	Offline   bool       `json:"offline"`
 	Listed    bool       `json:"listed"`
 	Access    string     `json:"access"`
@@ -54,7 +56,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) error {
 		return web.Refuse(http.StatusUnauthorized, "sign_in", "Sign in, or send your key as X-API-Key: <key>.")
 	}
 	rows, err := h.a.DB.QueryContext(r.Context(), `SELECT s.name, COALESCE(n.name, ''), COALESCE(a.app_shape, false), s.live_version, s.changed_at,
-		s.offline, s.listed, s.access, s.deleted_at
+		s.taken_down_at IS NOT NULL, s.offline, s.listed, s.access, s.deleted_at
 		FROM sites s LEFT JOIN names n ON n.person_id = s.owner_id AND n.kind = 'handle' AND n.retired_at IS NULL
 		LEFT JOIN owner_addresses a ON a.owner_id = s.owner_id
 		WHERE (s.owner_id = $1 OR s.owner_id IN (SELECT team_id FROM team_members WHERE person_id = $1))
@@ -68,7 +70,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) error {
 	for rows.Next() {
 		var x Listed
 		var s sites.Site
-		if err := rows.Scan(&x.Name, &x.Owner, &s.AppShape, &x.Version, &x.ChangedAt, &x.Offline, &x.Listed, &x.Access, &x.DeletedAt); err != nil {
+		if err := rows.Scan(&x.Name, &x.Owner, &s.AppShape, &x.Version, &x.ChangedAt, &x.TakenDown, &x.Offline, &x.Listed, &x.Access, &x.DeletedAt); err != nil {
 			return err
 		}
 		s.Name, s.OwnerHandle = x.Name, x.Owner
@@ -149,28 +151,65 @@ func SetListed(r *http.Request, a *app.App, site *sites.Site, listed bool) error
 // Rollback makes kept version n live at once on every address, unless the
 // site's publishing has closed.
 func Rollback(r *http.Request, a *app.App, site *sites.Site, n int) error {
+	return changeVersion(r, a, site, n, false)
+}
+
+func (h *handler) removeVersion(w http.ResponseWriter, r *http.Request) error {
+	site, err := h.a.Sites.Of(r)
+	if err != nil {
+		return err
+	}
+	n, err := strconv.Atoi(r.PathValue("n"))
+	if err != nil || n < 1 || site.ID == "" {
+		return web.NotFound
+	}
+	if err := changeVersion(r, h.a, site, n, true); err != nil {
+		return err
+	}
+	web.JSON(w, http.StatusOK, map[string]int{"deleted": n})
+	return nil
+}
+
+// Lock the same site row as Commit before looking at versions. A switch
+// waiting for a deletion must see that the version has gone, and vice versa.
+func changeVersion(r *http.Request, a *app.App, site *sites.Site, n int, remove bool) error {
 	if err := a.Sites.Manage(r, site); err != nil {
 		return err
 	}
-	if err := sites.PublishOpen(site.PublishClosed); err != nil {
+	ctx := r.Context()
+	tx, err := a.DB.BeginTx(ctx, nil)
+	if err != nil {
 		return err
 	}
-	// The lock is checked again in the change itself, as Commit does: a
-	// close that lands after the read above still holds.
-	err := change(r, a, site, `UPDATE sites SET live_version = $2, changed_at = now() WHERE id = $1
-		AND (publish_closed_at IS NULL OR publish_closed_at > now())
-		AND EXISTS (SELECT 1 FROM versions WHERE site_id = $1 AND n = $2)`, n)
-	if errors.Is(err, errNoRow) {
-		var closed sql.NullTime
-		if err := a.DB.QueryRowContext(r.Context(), `SELECT publish_closed_at FROM sites WHERE id = $1`, site.ID).Scan(&closed); err != nil {
-			return err
-		}
-		if err := sites.PublishOpen(closed.Time); err != nil {
-			return err
+	defer tx.Rollback()
+	live, err := sites.LockVersion(ctx, tx, site)
+	if err != nil {
+		return err
+	}
+	query := `UPDATE sites SET live_version = $2, changed_at = now() WHERE id = $1
+		AND EXISTS (SELECT 1 FROM versions WHERE site_id = $1 AND n = $2)`
+	if remove {
+		query = `DELETE FROM versions v USING sites s
+			WHERE s.id = $1 AND v.site_id = s.id AND v.n = $2 AND s.live_version <> v.n`
+	}
+	res, err := tx.ExecContext(ctx, query, site.ID, n)
+	if err != nil {
+		return err
+	}
+	if count, _ := res.RowsAffected(); count == 0 {
+		if remove && live == n {
+			return web.Refuse(http.StatusConflict, "version_live", "Choose another version before deleting this one.")
 		}
 		return web.Refuse(http.StatusNotFound, "no_version", fmt.Sprintf("Version %d is not kept. Pick one of the site's listed versions.", n))
 	}
-	return err
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	if remove {
+		return os.RemoveAll(a.Sites.VersionDir(site.ID, n))
+	}
+	a.Sites.Forget(site.OwnerID, site.ID)
+	return nil
 }
 
 var errNoRow = errors.New("no row changed")

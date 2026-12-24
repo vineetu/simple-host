@@ -2,8 +2,8 @@ import { brandName } from "@kit/lib/brand";
 // Your sites: the dashboard's home. The list (search, filter, sort; a table
 // from 700 px, cards on a phone), invitations to teams, the first steps for a
 // new account, and the sites deleted in the last 7 days.
-import { useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef, SortingState } from "@tanstack/react-table";
 import { useApi } from "@/lib/api";
@@ -19,19 +19,23 @@ import { Notice } from "@kit/components/ui/notice";
 import { PageTitle } from "@kit/components/ui/page-shell";
 import { Skeleton } from "@kit/components/ui/skeleton";
 import { useToast } from "@kit/components/ui/toast";
-import { ACCESS_WORDS, host, pagePath, publicPage, sitePath, useMe, useSites, validName, type Me, type SiteItem } from "./data";
-import { Ago, External, Part, Row, SiteState } from "./bits";
+import { ACCESS_WORDS, host, pagePath, publicPage, useMe, useSites, validName, type Me, type SiteItem } from "./data";
+import { ListActions, useSiteActions } from "./SiteActions";
+import { Ago, Row, SiteState } from "./bits";
 
 type Filter = "all" | "live" | "offline" | "private" | "team";
 
 export function SitesHome() {
   const me = useMe().data!;
+  const { hash } = useLocation();
+  if (hash === "#deleted") return <Deleted />;
   if (!me.handle) return <FirstHandle me={me} />;
   return <Home me={me} />;
 }
 
 function Home({ me }: { me: Me }) {
   const sites = useSites();
+  const count = useSites(true).data?.length;
   const all = sites.data || [];
   const pub = all.find((s) => s.owner === me.handle);
   const page = pub ? publicPage(pub.url, pub.name, me.handle) : "";
@@ -59,6 +63,9 @@ function Home({ me }: { me: Me }) {
           <Link to="/dashboard/new">New site</Link>
         </Button>
       </div>
+      <Link to="/dashboard#deleted" className="inline-flex min-h-11 items-center">
+        Recently deleted{count ? " (" + count + ")" : ""}
+      </Link>
       <Invitations me={me} />
       {sites.isPending ? (
         <ListLoading />
@@ -74,7 +81,6 @@ function Home({ me }: { me: Me }) {
           <SiteList me={me} all={all} />
         </>
       )}
-      <Deleted me={me} />
     </>
   );
 }
@@ -150,10 +156,17 @@ function SiteList({ me, all }: { me: Me; all: SiteItem[] }) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sorting, setSorting] = useState<SortingState>([{ id: "changed", desc: true }]);
+  const [wide, setWide] = useState(() => matchMedia("(min-width: 980px)").matches);
+  useEffect(() => {
+    const media = matchMedia("(min-width: 980px)");
+    const resize = () => setWide(media.matches);
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
   const team = all.some((s) => s.owner !== me.handle);
   const keep = (s: SiteItem) =>
     filter === "all" ||
-    (filter === "live" && !s.offline && !s.taken_down) ||
+    (filter === "live" && s.version > 0 && !s.offline && !s.taken_down) ||
     (filter === "offline" && (s.offline || !!s.taken_down)) ||
     (filter === "private" && s.access !== "open") ||
     (filter === "team" && s.owner !== me.handle);
@@ -166,12 +179,15 @@ function SiteList({ me, all }: { me: Me; all: SiteItem[] }) {
       accessorKey: "name",
       cell: ({ row: { original: s } }) => (
         <div className="min-w-0">
-          <Link to={pagePath(s)} className="max-md:no-underline hover:underline" aria-label={"Manage " + s.name}>
-            {s.name}
+          <Link to={pagePath(s)} className="block min-h-11 max-md:no-underline hover:underline">
+            <span className="sr-only">Manage </span>
+            <span className="block truncate" title={s.name + " · " + s.owner}>
+              {s.name}{s.owner !== me.handle && <span className="ml-2 text-sm text-ink-soft"> team {s.owner}</span>}
+            </span>
+            <span className="block truncate text-sm text-ink-soft" title={host(s.url)}>{host(s.url)}</span>
+            {s.owner === me.handle && <span className="sr-only">Owner {s.owner}</span>}
           </Link>
-          {s.owner !== me.handle && <span className="ml-2 text-sm text-ink-soft">team {s.owner}</span>}
-          <div className="truncate text-sm text-ink-soft" title={host(s.url)}>{host(s.url)}</div>
-          <div className="text-sm text-ink-soft md:hidden">
+          <div className="truncate text-sm text-ink-soft md:hidden" title={dateOf(s.changed_at) + " · " + ACCESS_WORDS[s.access]}>
             Changed <Ago at={s.changed_at} />
             {s.access !== "open" && " · " + ACCESS_WORDS[s.access].toLowerCase()}
           </div>
@@ -193,13 +209,7 @@ function SiteList({ me, all }: { me: Me; all: SiteItem[] }) {
       id: "open",
       header: () => <span className="sr-only">Open</span>,
       enableSorting: false,
-      cell: ({ row: { original: s } }) => (
-        <Button asChild variant="ghost" className="gap-1.5 px-3 text-sm whitespace-nowrap">
-          <a href={s.url} target="_blank" rel="noopener" aria-label={"Open " + s.name + " in a new tab"}>
-            Open <External />
-          </a>
-        </Button>
-      ),
+      cell: ({ row }) => <ListActions site={row.original} wide={wide} />,
       meta: { phone: "end", align: "right" },
     },
   ];
@@ -236,41 +246,40 @@ function SiteList({ me, all }: { me: Me; all: SiteItem[] }) {
 }
 
 /** Deleted is the bin: sites deleted in the last 7 days, each with Restore. */
-function Deleted({ me }: { me: Me }) {
+function Deleted() {
   const bin = useSites(true);
-  const call = useApi();
-  const qc = useQueryClient();
-  const toast = useToast();
-  const [busy, setBusy] = useState("");
-  const list = bin.data || [];
-  if (!list.length) return null;
-  const restore = async (s: SiteItem) => {
-    setBusy(s.name);
-    try {
-      await call("PATCH", sitePath(s, me), { restore: true });
-      await qc.invalidateQueries({ queryKey: ["sites"] });
-      toast("Restored " + s.name + ", with its saved data.");
-    } catch (e) {
-      toast((e as Error).message, { bad: true });
-    } finally {
-      setBusy("");
-    }
-  };
   return (
-    <div id="deleted" className="mt-12">
-      <Part title="Recently deleted" note="Deleted sites are kept for 7 days with their saved data, then removed for good. Their names stay yours until then.">
-        <ul className="m-0 list-none p-0">
-          {list.map((s) => (
-            <Row key={s.owner + "/" + s.name} end={<Button onClick={() => restore(s)} disabled={busy === s.name}>Restore</Button>}>
-              <p>{s.name}</p>
-              <p className="text-sm text-ink-soft">
-                Deleted {dateOf(s.deleted_at)} · removed for good on {dateOf(new Date(t(s.deleted_at || "") + 7 * 86400000).toISOString())}
-              </p>
-            </Row>
-          ))}
+    <div className="pt-4">
+      <Link to="/dashboard" className="inline-flex min-h-11 items-center text-sm">← Your sites</Link>
+      <PageTitle sub="Kept for 7 days with saved data.">Recently deleted</PageTitle>
+      {bin.isPending ? (
+        <div role="status" aria-label="Loading recently deleted sites"><Skeleton className="mt-4 h-20" /></div>
+      ) : bin.isError ? (
+        <EmptyState title="Could not load recently deleted sites" action={<Button onClick={() => bin.refetch()}>Try again</Button>}>
+          {bin.error.message}
+        </EmptyState>
+      ) : bin.data.length ? (
+        <ul className="mt-4 list-none p-0">
+          {bin.data.map((s) => <DeletedSite key={s.owner + "/" + s.name + "/" + s.deleted_at} site={s} />)}
         </ul>
-      </Part>
+      ) : <p className="mt-6 text-ink-soft">No recently deleted sites.</p>}
     </div>
+  );
+}
+
+function DeletedSite({ site }: { site: SiteItem }) {
+  const actions = useSiteActions(site);
+  const expires = new Date(t(site.deleted_at!) + 7 * 86400000);
+  return (
+    <Row end={<Button onClick={actions.restore} disabled={actions.busy} aria-label={"Restore " + actions.name}>
+      {actions.busy ? "Restoring…" : "Restore"}
+    </Button>}>
+      <div className="lg:flex lg:items-center lg:gap-6">
+        <p className="flex-1">{actions.name}</p>
+        <p className="text-sm text-ink-soft">Deleted {dateOf(site.deleted_at)}</p>
+        <p className="text-sm text-ink-soft">Gone for good {dateOf(expires.toISOString())}</p>
+      </div>
+    </Row>
   );
 }
 

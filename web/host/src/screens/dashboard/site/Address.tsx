@@ -24,8 +24,17 @@ export function Address({ site }: { site: Site }) {
           <CopyButton text={site.url} variant="ghost" className="px-3" />
         </p>
       </Part>
-      <Short site={site} />
-      <Domain site={site} />
+      {site.taken_down ? (
+        <>
+          {site.short_name && <Part title="Short address">{site.short_name}.{shortDomain()}</Part>}
+          {site.domain?.host && <Part title="Your own domain"><DomainStatus d={site.domain} /></Part>}
+        </>
+      ) : (
+        <>
+          <Short site={site} />
+          <Domain site={site} />
+        </>
+      )}
     </>
   );
 }

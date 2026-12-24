@@ -1,11 +1,13 @@
-// The owner dashboard's data. Every read and change goes through the same /v1
-// routes the AI app uses:
+// The owner dashboard's data and site routes.
 //   GET   /v1/me                    the person, teams, invitations, keys, apps, devices, use
 //   PATCH /v1/owners/{owner}        handle, display name, home site, one domain for all sites
 //   GET   /v1/sites[?bin=true]      my sites and my teams' sites (or the bin)
 //   GET   /v1/sites/{site}?owner=   everything about one site; PATCH changes it and answers the same
 //   GET   /v1/sites/{site}/stats?days=
 //   PUT   /v1/sites/{site}          publish files; DELETE moves it to the bin
+//   GET   /v1/sites/{site}/files    live files; DELETE /files/{path} publishes without one
+//   DELETE /v1/sites/{site}/versions/{n}  remove a kept version
+import { uploadPath } from "./site/published";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi, type Call } from "@/lib/api";
 import { useToast } from "@kit/components/ui/toast";
@@ -89,6 +91,9 @@ export function sitePath(s: { name: string; owner: string }, me: { handle: strin
   const q = p.toString();
   return "/v1/sites/" + encodeURIComponent(s.name) + rest + (q ? "?" + q : "");
 }
+
+export const siteLabel = (site: Pick<SiteItem, "name" | "owner">, me: Me) =>
+  site.name + (site.owner === me.handle ? "" : " (team " + site.owner + ")");
 
 /** pagePath is the dashboard's page of a site. */
 export const pagePath = (s: { name: string; owner: string }, tab = "") =>
@@ -178,9 +183,7 @@ export async function readFiles(list: FileList | File[]): Promise<Record<string,
   );
   const out: Record<string, string> = {};
   for (const [f, b64] of pairs) {
-    const path = (f.webkitRelativePath || f.name).split("/");
-    if (path.length > 1) path.shift();
-    out[path.join("/")] = b64;
+    out[uploadPath(f)] = b64;
   }
   return out;
 }
@@ -189,7 +192,7 @@ export async function readFiles(list: FileList | File[]): Promise<Record<string,
 export async function publish(call: Call, site: { name: string; owner: string }, me: Me | undefined, files: FileList | File[], keep: boolean) {
   const b64 = await readFiles(files);
   if (!Object.keys(b64).length) throw new Error("Choose at least one file.");
-  return call<{ url?: string }>("PUT", sitePath(site, me, "", keep ? { keep_other_files: "true" } : undefined), { files_base64: b64 });
+  return call<{ url?: string; version: number }>("PUT", sitePath(site, me, "", keep ? { keep_other_files: "true" } : undefined), { files_base64: b64 });
 }
 
 /** validName is the rule for a site name: lower-case letters, digits and single hyphens. */

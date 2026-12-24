@@ -37,16 +37,16 @@ export function Alerts({ site }: { site: Site }) {
           </>
         }
       >
-        <Check checked={ask} onChange={setAsk} hint={site.access === "viewers" ? undefined : "Visitors can ask only while the site is for named people."}>
+        <Check disabled={site.taken_down} checked={ask} onChange={setAsk} hint={site.access === "viewers" ? undefined : "Visitors can ask only while the site is for named people."}>
           Someone asks to open the site
         </Check>
         {targets.map((t) => (
-          <Check key={t.ns + "/" + t.target} checked={!!on[t.ns + "/" + t.target]} onChange={(v) => setOn({ ...on, [t.ns + "/" + t.target]: v })}>
+          <Check disabled={site.taken_down} key={t.ns + "/" + t.target} checked={!!on[t.ns + "/" + t.target]} onChange={(v) => setOn({ ...on, [t.ns + "/" + t.target]: v })}>
             Something is added or changed: {words(t)}
           </Check>
         ))}
         {!targets.length && <p className="py-2 text-sm text-ink-soft">When the site saves data, you can be told about new entries here too.</p>}
-        <Button
+        {!site.taken_down && <Button
           variant="primary"
           className="mt-3 px-6"
           disabled={busy}
@@ -59,7 +59,7 @@ export function Alerts({ site }: { site: Site }) {
           }}
         >
           Save
-        </Button>
+        </Button>}
       </Part>
     </>
   );

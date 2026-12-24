@@ -171,7 +171,104 @@ function dashApi(o: State = {}): Route {
 
 const site = (name: string, tab = "") => "/dashboard/sites/ana/" + name + (tab ? "#" + tab : "");
 
+const published = ["images/menu/lunch.jpg", "index.html", "pages/menu/index.html", "recipes/lemon-and-ginger-biscuits-for-a-rainy-weekend.html"].map(
+  (path, i) => ({ path, bytes: [62400, 8300, 4100, 980][i] }),
+);
+const first = { ...detail("recipes"), live_version: 0, versions: [] };
+const failed = refuse(500, "server_error", "Something went wrong on our side. Try again in a minute.");
+const menu = (name: string) => ({ click: "[aria-label='Actions for " + name + "']" });
+const pick = (name: string): import("./entries").Step => ({ files: ["input[type=file]", [{ name, size: 18432, type: "text/html" }]] });
+const upload = { click: "text=Upload files" };
+const openFiles = site("recipes", "files");
+const history = site("recipes", "versions");
+
+function filesApi(start = detail("recipes"), files = published, answer?: Answer): Route {
+  let current = start;
+  let list = files;
+  const api = dashApi();
+  return (method, path, body) => {
+    const p = path.split("?")[0];
+    if (p.endsWith("/files")) return answer ?? { version: current.live_version, files: list };
+    if (p === "/v1/sites/recipes" && method === "GET") return current;
+    if (method === "PUT" || method === "DELETE") {
+      if (method === "PUT") list = [published[1]];
+      if (method === "DELETE") list = list.filter((f) => !p.endsWith("/files/" + f.path));
+      const version = current.live_version + 1;
+      current = { ...current, live_version: version };
+      return { version };
+    }
+    return api(method, path, body);
+  };
+}
+
+function binApi(answer: Answer): Route {
+  const api = dashApi();
+  return (method, path, body) => path.endsWith("?bin=true") ? answer : api(method, path, body);
+}
+
+function siteActionsApi(): Route {
+  let sites = SITES;
+  let bin = BIN;
+  const api = dashApi();
+  return (method, path, body) => {
+    if (path === "/v1/sites") return { sites };
+    if (path === "/v1/sites?bin=true") return { sites: bin };
+    if (method === "DELETE") {
+      sites = sites.slice(1);
+      bin = [item("recipes", 0, { deleted_at: daysAgo(0) }), ...bin];
+      return {};
+    }
+    if (method === "PATCH" && path.endsWith("/old-menu")) bin = [];
+    return api(method, path, body);
+  };
+}
+
 export const dashboardEntries: Entry[] = [
+  // ---- Site actions
+  { id: "dash-menu", title: "Site actions", url: "/dashboard", api: dashApi(), steps: [{ click: "[aria-label='Actions for recipes']" }] },
+  { id: "dash-deleted", title: "Recently deleted", url: "/dashboard", api: dashApi(), steps: [{ click: "text=Recently deleted (1)" }] },
+  { id: "site-menu", title: "Site menu", url: site("recipes"), api: dashApi(), steps: [{ click: "[aria-label='Actions for recipes']" }] },
+  { id: "site-versions-delete", title: "Delete a kept version", url: site("recipes", "versions"), api: dashApi(), steps: [{ click: "[aria-label='Actions for Version 4']" }, { click: "text=Delete version" }] },
+  { id: "site-files-upload", title: "Upload files", url: openFiles, api: filesApi(), steps: [{ click: "text=Upload files" }] },
+
+  { id: "dash-menu-offline", title: "Offline site actions", url: "/dashboard", api: dashApi(), steps: [menu("zine")] },
+  { id: "dash-menu-held", title: "Taken down site actions", url: "/dashboard", api: dashApi(), steps: [menu("gone")] },
+  { id: "dash-menu-delete", title: "Delete site from the list", url: "/dashboard", api: dashApi(), steps: [menu("recipes"), { click: "text=Delete site" }] },
+  { id: "dash-deleted-empty", title: "Nothing recently deleted", url: "/dashboard#bin", api: dashApi({ bin: [] }) },
+  { id: "dash-deleted-loading", title: "Loading recently deleted", url: "/dashboard#deleted", api: binApi("pending") },
+  { id: "dash-deleted-error", title: "Recently deleted unavailable", url: "/dashboard#deleted", api: binApi(failed) },
+  { id: "site-menu-offline", title: "Offline site menu", url: site("zine"), api: dashApi(), steps: [menu("zine")] },
+  { id: "site-settings-held", title: "Operator restore", url: site("gone", "settings"), api: dashApi({ me: { operator: true } }) },
+  { id: "site-settings-operator", title: "Operator take down", url: site("recipes", "settings"), api: dashApi({ me: { operator: true } }), steps: [{ click: "text=Take down (operator)" }] },
+  { id: "site-team", title: "Team site", url: "/dashboard/sites/ana-and-ben/menu#versions", api: dashApi() },
+  { id: "site-versions", title: "Kept versions", url: history, api: dashApi({ site: { ...detail("recipes"), live_version: 2 } }) },
+  { id: "site-versions-menu", title: "Version actions", url: history, api: dashApi(), steps: [menu("Version 4")] },
+  { id: "site-versions-empty", title: "No versions yet", url: history, api: dashApi({ site: first }) },
+  { id: "site-versions-one", title: "First version", url: history, api: dashApi({ site: { ...detail("recipes"), live_version: 1, versions: versions.slice(-1) } }) },
+  { id: "site-versions-undo", title: "Switch with Undo", url: "/dashboard", api: dashApi(), steps: [menu("recipes"), { click: "text=Versions" }, { click: "text=Make live" }] },
+  { id: "site-versions-offline", title: "Offline versions", url: site("zine", "versions"), api: dashApi() },
+  { id: "site-versions-held", title: "Read only versions", url: site("gone", "versions"), api: dashApi() },
+  { id: "site-files-loading", title: "Loading published files", url: openFiles, api: filesApi(undefined, undefined, "pending") },
+  { id: "site-files-failed", title: "Published files unavailable", url: openFiles, api: filesApi(undefined, undefined, failed) },
+  { id: "site-files-empty", title: "No published files", url: openFiles, api: filesApi(first, []) },
+  { id: "site-files-one", title: "Only file", url: openFiles, api: filesApi(undefined, published.slice(0, 1)) },
+  { id: "site-files-offline", title: "Offline files", url: site("zine", "files"), api: filesApi(detail("zine")) },
+  { id: "site-files-held", title: "Read only files", url: site("gone", "files"), api: filesApi(detail("gone")) },
+  { id: "site-files-menu", title: "Remove file", url: openFiles, api: filesApi(), steps: [menu("images/menu/lunch.jpg")] },
+  { id: "site-files-search", title: "Find a folder", url: openFiles, api: filesApi(), steps: [{ fill: ["input[type=search]", "MENU/"] }] },
+  { id: "site-files-no-match", title: "No matches", url: openFiles, api: filesApi(), steps: [{ fill: ["input[type=search]", "zzz"] }] },
+  { id: "site-files-page", title: "Second page", url: openFiles, api: filesApi(undefined, Array.from({ length: 53 }, (_, i) => ({ path: "images/photo-" + (100 + i) + ".jpg", bytes: 28500 }))), steps: [{ click: "text=Next" }] },
+  { id: "site-files-picked", title: "Publish chosen files", url: openFiles, api: filesApi(), steps: [upload, pick("index.html")] },
+  { id: "site-files-replace", title: "Replace all needs the home page", url: openFiles, api: filesApi(), steps: [upload, pick("menu.html"), { click: "input[type=checkbox]" }, { click: "text=Publish" }] },
+  { id: "site-files-first", title: "First upload from Versions", url: history, api: filesApi(first, []), steps: [upload, pick("index.html"), { click: "text=Publish" }] },
+
+  { id: "site-deleted-undo", title: "Undo deleting from the header", url: site("recipes"), api: siteActionsApi(), steps: [menu("recipes"), { click: "text=Delete site" }, { click: "text=Delete site" }] },
+  { id: "site-restore-undo", title: "Restore in Recently deleted", url: "/dashboard#deleted", api: siteActionsApi(), steps: [{ click: "text=Restore" }] },
+  { id: "site-offline-undo", title: "Take offline with Undo", url: site("recipes"), api: dashApi(), steps: [menu("recipes"), { click: "text=Take offline" }] },
+  { id: "site-access-held", title: "Access while taken down", url: site("club", "access"), api: dashApi({ site: { ...detail("club"), taken_down: true } }) },
+  { id: "site-address-held", title: "Addresses while taken down", url: site("recipes", "address"), api: dashApi({ site: { ...detail("recipes"), taken_down: true } }) },
+  { id: "site-alerts-held", title: "Alerts while taken down", url: site("gone", "alerts"), api: dashApi() },
+
   // ---- Your sites
   { id: "dash-loading", title: "Your sites: loading", url: "/dashboard", api: dashApi({ sites: "pending" }) },
   { id: "dash-error", title: "Your sites: could not load", url: "/dashboard", api: dashApi({ sites: refuse(500, "server_error", "Something went wrong on our side. Try again in a minute.") }) },
@@ -202,9 +299,9 @@ export const dashboardEntries: Entry[] = [
     api: dashApi(),
     steps: [{ click: "[role=radio]@0" }, { click: "text=Save" }],
   },
-  { id: "site-files", title: "Site: files and versions", url: site("recipes", "files"), api: dashApi() },
-  { id: "site-files-undo", title: "Site: an older version made live, with Undo", url: site("recipes", "files"), api: dashApi(), steps: [{ click: "text=Make live" }] },
-  { id: "site-files-error", title: "Site: publish with no files", url: site("recipes", "files"), api: dashApi(), steps: [{ click: "text=Publish" }] },
+  { id: "site-files", title: "Published files", url: openFiles, api: filesApi() },
+  { id: "site-files-undo", title: "Removed file with Undo", url: openFiles, api: filesApi(), steps: [menu("images/menu/lunch.jpg"), { click: "text=Remove file" }] },
+  { id: "site-files-error", title: "Publish with no files", url: openFiles, api: filesApi(), steps: [upload, { click: "text=Publish" }] },
   { id: "site-data", title: "Site: saved data", url: site("recipes", "data"), api: dashApi() },
   { id: "site-data-rows", title: "Site: a table's rows", url: site("recipes", "data"), api: dashApi(), steps: [{ click: "text=Show rows" }] },
   { id: "site-data-empty", title: "Site: no saved data", url: site("bakery", "data"), api: dashApi() },
