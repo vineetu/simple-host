@@ -47,7 +47,7 @@ export function DialogActions({ children }: { children: ReactNode }) {
 
 /**
  * AskDialog asks to confirm one action, optionally with a one-line answer
- * (a reason). onConfirm gets the answer; it may return a promise while it works.
+ * (a reason). With keepOnFailure, returning false keeps the answer for another try.
  */
 export function AskDialog({
   open,
@@ -57,6 +57,7 @@ export function AskDialog({
   label,
   confirmLabel,
   danger,
+  keepOnFailure,
   onConfirm,
 }: {
   open: boolean;
@@ -66,6 +67,7 @@ export function AskDialog({
   label?: string;
   confirmLabel: string;
   danger?: boolean;
+  keepOnFailure?: boolean;
   onConfirm: (answer: string) => void | Promise<unknown>;
 }) {
   const [answer, setAnswer] = useState("");
@@ -82,8 +84,8 @@ export function AskDialog({
           if (label && !answer.trim()) return;
           setBusy(true);
           try {
-            await onConfirm(answer.trim());
-            close(false);
+            const result = await onConfirm(answer.trim());
+            if (!keepOnFailure || result !== false) close(false);
           } finally {
             setBusy(false);
           }

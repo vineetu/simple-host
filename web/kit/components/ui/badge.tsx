@@ -20,16 +20,18 @@ export function Badge({ className, tone, ...props }: ComponentProps<"span"> & Va
 }
 
 /**
- * Chips is a row of filter chips; exactly one is pressed. It never wraps: on a
- * narrow screen the row scrolls sideways, running to the screen edges.
+ * Chips is a row of filter chips; exactly one is pressed. On a narrow screen
+ * it scrolls to the screen edges unless the whole list should wrap.
  */
 export function Chips<V extends string>({
   label,
   options,
+  wrap,
   value,
   onChange,
 }: {
   label: string;
+  wrap?: boolean;
   options: readonly (readonly [V, string])[];
   value: V;
   onChange: (v: V) => void;
@@ -38,8 +40,8 @@ export function Chips<V extends string>({
     <div
       role="group"
       aria-label={label}
-      data-scroll-x
-      className="-mx-4 my-2 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
+      data-scroll-x={wrap ? undefined : true}
+      className={wrap ? "my-2 flex flex-wrap gap-2" : "-mx-4 my-2 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"}
     >
       {options.map(([v, text]) => (
         <button

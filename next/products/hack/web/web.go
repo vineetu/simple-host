@@ -72,6 +72,13 @@ func mountApp(a *app.App, r *core.Router) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(shells[signin.OfferReviewer(a.Config, req)])
 	})
+	r.Extra("web", "GET /admin", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if !web.CallerOf(req).Operator {
+			notFound(w, req)
+			return
+		}
+		page.ServeHTTP(w, req)
+	}))
 	for _, p := range Screens {
 		r.Extra("web", "GET "+p, page)
 	}
@@ -135,8 +142,12 @@ func mountPages(a *app.App, r *core.Router) {
 			web.JSON(w, http.StatusNotFound, web.NotFound)
 			return
 		}
-		messagePage(w, req, http.StatusNotFound, "Page not found", "The page you’re looking for doesn’t exist.", "/", "Go to Simple Hack")
+		notFound(w, req)
 	}))
+}
+
+func notFound(w http.ResponseWriter, req *http.Request) {
+	messagePage(w, req, http.StatusNotFound, "Page not found", "The page you’re looking for doesn’t exist.", "/", "Go to Simple Hack")
 }
 
 // render is a page with the chrome put in: the shared head (with the

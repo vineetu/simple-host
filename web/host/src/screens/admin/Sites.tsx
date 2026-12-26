@@ -1,18 +1,15 @@
-import type { ColumnDef, SortingState } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Chips } from "@kit/components/ui/badge";
-import { DataTable } from "@kit/components/ui/data-table";
 import { EmptyState } from "@kit/components/ui/empty-state";
-import { Input } from "@kit/components/ui/input";
 import { Menu, type MenuItem } from "@kit/components/ui/menu";
-import { Section } from "@kit/components/ui/page-shell";
-import { bytes, num, searchMatches } from "@kit/lib/format";
-import { ACCESS, SITE_FILTERS, dashLink, ownerName, siteFilter, type AdminData, type Site, type SiteFilter } from "./data";
+import { bytes, num } from "@kit/lib/format";
+import { SitesTable, siteMetrics, type SitesState } from "@kit/admin/Sites";
+import { ACCESS, SITE_FILTERS, ownerName, siteFilter, type AdminData, type Site, type SiteFilter } from "@kit/admin/data";
+import { dashLink } from "./data";
 import { useActions } from "./actions";
-import { Breakable, SiteName, SiteStatus, When } from "./bits";
+import { Breakable, SiteName, SiteStatus } from "@kit/admin/bits";
 
-export type SitesState = { q: string; filter: SiteFilter; sorting: SortingState };
-export const sitesStart: SitesState = { q: "", filter: "all", sorting: [{ id: "updated", desc: true }] };
-
+export { sitesStart } from "@kit/admin/Sites";
 
 function Address({ s }: { s: Site }) {
   if (!s.domain && !s.short_name) return <span className="text-ink-soft">-</span>;
@@ -61,16 +58,7 @@ const columns: ColumnDef<Site>[] = [
   { id: "name", header: "Site", accessorKey: "name", cell: ({ row }) => <SiteName s={row.original} />, meta: { phone: "title", wrap: true } },
   { id: "owner", header: "Owner", accessorFn: (s) => (s.owner || "").toLowerCase(), cell: ({ row }) => <Breakable text={ownerName(row.original)} />, meta: { wrap: true } },
   { id: "live", header: "Live", accessorKey: "live_bytes", cell: ({ getValue }) => bytes(getValue()), ...most, meta: { align: "right", phone: "hide", sortNames: ["Largest first", "Smallest first"] } },
-  { id: "size", header: "Size", accessorKey: "bytes", cell: ({ getValue }) => bytes(getValue()), ...most, meta: { align: "right", sortNames: ["Largest first", "Smallest first"] } },
-  {
-    id: "updated",
-    header: "Updated",
-    accessorFn: (s) => t(s.changed_at),
-    cell: ({ row }) => <When at={row.original.changed_at} />,
-    ...most,
-    meta: { phone: "hide", sortNames: ["Newest first", "Oldest first"] },
-  },
-  { id: "views", header: "Views", accessorKey: "views_30d", cell: ({ getValue }) => num(getValue()), ...most, meta: { align: "right", sortNames: ["Most first", "Fewest first"] } },
+  ...siteMetrics<Site>((s) => s),
   { id: "people", header: "People", accessorKey: "people_30d", cell: ({ getValue }) => num(getValue()), ...most, meta: { align: "right", phone: "hide", sortNames: ["Most first", "Fewest first"] } },
   {
     id: "created",
@@ -104,36 +92,21 @@ const columns: ColumnDef<Site>[] = [
   { id: "menu", header: () => <span className="sr-only">Actions</span>, enableSorting: false, cell: ({ row }) => <SiteMenu s={row.original} />, meta: { phone: "end" } },
 ];
 
-export function SitesTab({ d, st, set }: { d: AdminData; st: SitesState; set: (s: SitesState) => void }) {
-  const rows = d.sites.filter(
-    (s) => siteFilter(st.filter, s) && searchMatches(st.q, s.name + " " + (s.owner || "") + " " + (s.domain || "") + " " + (s.short_name || "")),
-  );
+
+export function SitesTab({ d, st, set }: { d: AdminData; st: SitesState<SiteFilter>; set: (s: SitesState<SiteFilter>) => void }) {
   return (
-    <Section
-      title="Sites"
-      count={"(" + (rows.length !== d.sites.length ? rows.length + " of " : "") + d.sites.length + ")"}
+    <SitesTable
+      data={d.sites}
+      st={st}
+      set={set}
+      columns={columns}
+      match={(s) => siteFilter(st.filter, s)}
+      search={(s) => [s.name, s.owner, s.domain, s.short_name].join(" ")}
+      filters={<Chips label="Filter sites" options={SITE_FILTERS} value={st.filter} onChange={(filter) => set({ ...st, filter })} />}
+      empty={<EmptyState title="No site matches">Try fewer words, or the All filter.</EmptyState>}
+      placeholder="Site, owner or domain (-word hides)"
+      searchLabel="Search sites; start a word with a minus sign to hide matches"
       note="Views and people are for the last 30 days."
-    >
-      <Input
-        type="search"
-        className="mt-2"
-        value={st.q}
-        onChange={(e) => set({ ...st, q: e.target.value })}
-        placeholder="Site, owner or domain (-word hides)"
-        aria-label="Search sites; start a word with a minus sign to hide matches"
-        autoComplete="off"
-        spellCheck={false}
-      />
-      <Chips label="Filter sites" options={SITE_FILTERS} value={st.filter} onChange={(filter) => set({ ...st, filter })} />
-      <DataTable
-        label="Sites"
-        data={rows}
-        columns={columns}
-        getRowId={(s) => s.id}
-        sorting={st.sorting}
-        onSortingChange={(sorting) => set({ ...st, sorting })}
-        empty={<EmptyState title="No site matches">Try fewer words, or the All filter.</EmptyState>}
-      />
-    </Section>
+    />
   );
 }

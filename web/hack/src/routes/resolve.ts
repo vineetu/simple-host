@@ -31,6 +31,7 @@ export function resolveScreen(pathname: string, search = ""): Match {
   if (vote) return { id: "public-vote", slug: decodeURIComponent(vote[1]) };
   if (path === "/events/new") return { id: "organiser-create-event" };
   if (path === "/account") return { id: "account" };
+  if (path === "/admin") return { id: "admin" };
   const invite = path.match(/^\/(join|judge|team)\/([^/]+)$/);
   if (invite) return { id: INVITE[invite[1]], code: decodeURIComponent(invite[2]) };
   const apply = path.match(/^\/e\/([^/]+)\/apply$/);

@@ -42,6 +42,11 @@ export function hackCall(onMembership: () => void = () => {}): Call {
       throw new ApiError(0, "offline", OFFLINE);
     }
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    // Admin is a server-gated document. Losing access goes back through that same gate.
+    if ((res.status === 401 || (res.status === 403 && data.code === "operator_only")) && location.pathname === "/admin") {
+      location.reload();
+      throw refusal(res.status, data);
+    }
     if (res.status === 401) {
       signedOut();
       throw new ApiError(401, "signed_out", "You are signed out.", data);

@@ -10,12 +10,13 @@ import { PageTitle } from "@kit/components/ui/page-shell";
 import { Skeleton } from "@kit/components/ui/skeleton";
 import { AppShell } from "@/app-shell/AppShell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kit/components/ui/tabs";
-import { useAdmin } from "./data";
-import { ActionsProvider } from "./actions";
-import { OverviewTab } from "./Overview";
-import { UsersTab, usersStart } from "./Users";
+import { ApiProvider } from "@kit/api/call";
+import { useAdmin } from "@kit/admin/data";
+import { ActionsProvider } from "@kit/admin/actions";
+import { OverviewTab } from "@kit/admin/Overview";
+import { UsersTab, usersStart } from "@kit/admin/Users";
 import { SitesTab, sitesStart } from "./Sites";
-import { GrowthTab } from "./Growth";
+import { GrowthTab } from "@kit/admin/Growth";
 import { ModerationTab } from "./Moderation";
 import { ToolsTab } from "./Tools";
 
@@ -29,6 +30,10 @@ const TABS = [
 ] as const;
 
 export function Admin() {
+  return <ApiProvider value={useApi()}><AdminPage /></ApiProvider>;
+}
+
+function AdminPage() {
   const q = useAdmin();
   return (
     <AppShell title="Admin">

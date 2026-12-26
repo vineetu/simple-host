@@ -1,11 +1,12 @@
 // Admin > API: API calls, new accounts and new sites per day against the
 // period before, and a world map of where API calls come from. Reads the
 // growth part of GET /v1/admin/overview?range=. Everything is drawn here as
-// inline SVG; the map's shapes are /app/world-map.svg (Natural Earth, public
+// inline SVG; the map's shapes are world-map.svg (Natural Earth, public
 // domain). Nothing is fetched from anywhere else, so no visitor data leaves.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Chips } from "@kit/components/ui/badge";
+import { Button } from "@kit/components/ui/button";
 import { EmptyState } from "@kit/components/ui/empty-state";
 import { Section } from "@kit/components/ui/page-shell";
 import { dayLabel, num, short } from "@kit/lib/format";
@@ -36,7 +37,7 @@ function savedRange(): Range {
 
 type Tip = { x: number; y: number; body: ReactNode } | null;
 
-export function GrowthTab() {
+export function GrowthTab({ wrap }: { wrap?: boolean }) {
   const [range, setRange] = useState<Range>(savedRange);
   const q = useGrowth(range);
   const [tip, setTip] = useState<Tip>(null);
@@ -52,8 +53,8 @@ export function GrowthTab() {
   return (
     <div onPointerLeave={() => setTip(null)}>
       <Section title="Growth">
-        <Chips label="Time range" options={RANGES} value={range} onChange={choose} />
-        {q.isError && !g && <EmptyState title="Could not load growth">{(q.error as Error).message}</EmptyState>}
+        <Chips wrap={wrap} label="Time range" options={RANGES} value={range} onChange={choose} />
+        {q.isError && !g && <EmptyState title="Could not load growth" action={<Button onClick={() => q.refetch()}>Try again</Button>}>{(q.error as Error).message}</EmptyState>}
         {g && (
           <>
             <p className="mt-1 mb-2.5 text-sm text-ink-soft">
@@ -285,11 +286,7 @@ function bin(v: number, max: number) {
 function WorldMap({ g, setTip }: { g: Growth; setTip: (t: Tip) => void }) {
   const map = useQuery({
     queryKey: ["world-map"],
-    queryFn: async () => {
-      const r = await fetch("/app/world-map.svg");
-      if (!r.ok) throw new Error("The map could not be loaded.");
-      return r.text();
-    },
+    queryFn: async () => (await import("./world-map.svg?raw")).default,
     staleTime: Infinity,
   });
   const box = useRef<HTMLDivElement>(null);

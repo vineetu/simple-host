@@ -138,15 +138,7 @@ func (h *handler) organiserView(ctx context.Context, x core.Access, out map[stri
 	if err != nil {
 		return err
 	}
-	in, alone := 0, 0
-	for _, p := range ps {
-		if p.In() {
-			in++
-			if !onTeam[p.PersonID] {
-				alone++
-			}
-		}
-	}
+	in, alone := admitted(ps, onTeam)
 	emailable, err := core.AnnouncementEmailCount.Get(ctx, a, a.DB, ev.ID)
 	if err != nil {
 		return err
@@ -265,3 +257,16 @@ func summaryStep(st map[string]any, id string, e core.Entry) {
 // summaryFields are the summary card's lines (the rest of an entry is its
 // evidence: video, site, code, screenshot).
 var summaryFields = []string{"title", "tagline", "problem", "audience", "tools", "maturity", "track", "description"}
+
+// admitted counts only people let in. Overview also needs the number still looking for a team.
+func admitted(members []core.Member, onTeam map[string]bool) (in, alone int) {
+	for _, m := range members {
+		if m.In() {
+			in++
+			if !onTeam[m.PersonID] {
+				alone++
+			}
+		}
+	}
+	return in, alone
+}

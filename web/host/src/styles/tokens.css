@@ -129,3 +129,5 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 400; }
 :root[data-host=claude] { --chat-bg: #faf7f0; --chat-surface: #fffcf6; --chat-text: #39342f; --chat-sub: #746b62; --chat-border: #ded6ca; --chat-accent: #b25c3c; --chat-soft: #f6e9df; }
 :root[data-theme=dark] { --chat-bg: #191b1c; --chat-surface: #242627; --chat-text: #eee; --chat-sub: #a4aaad; --chat-border: #424648; --chat-accent: #77bfb0; --chat-soft: #263e38; }
 :root[data-host=claude][data-theme=dark] { --chat-bg: #292520; --chat-surface: #332e28; --chat-text: #f1e9df; --chat-sub: #b9ac9c; --chat-border: #50463b; --chat-accent: #dc9877; --chat-soft: #4b352a; }
+
+:root { --kit-text-15: 15px; }
