@@ -5,44 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Report a page · Simple Hack</title>
   <!--sh:head-->
-  <style>
-    /* Tokens, base type and the header/footer live in /site.css. */
-    .container { max-width: 640px; margin: 0 auto; padding: 0 var(--space-24); }
-    main.container { padding-top: var(--space-48); padding-bottom: var(--space-32); }
-    .eyebrow { font-size: 13px; color: var(--text-secondary); margin: 0 0 var(--space-10); }
-    h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.1; letter-spacing: -.02em; color: var(--text); margin: 0 0 var(--space-16); }
-    p { color: var(--text-secondary); font-size: 16px; line-height: 1.6; margin: 0 0 var(--space-14); }
-    strong { color: var(--text); }
-    a { color: var(--accent); text-underline-offset: 3px; overflow-wrap: anywhere; }
-    a:hover { color: var(--accent-hover); }
-    .note { border: 1px solid var(--border-hi); border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--surface); padding: var(--space-12) var(--space-16); margin: 0 0 var(--space-24); color: var(--text); font-size: 15px; line-height: 1.5; }
-    .note p { color: var(--text); font-size: 15px; line-height: 1.5; margin: 0; }
-    form { display: grid; gap: var(--space-20); margin-top: var(--space-8); }
-    label { display: block; font-size: 15px; color: var(--text); margin: 0 0 var(--space-6); }
-    .opt { color: var(--text-secondary); }
-    .hint { font-size: 14px; color: var(--text-secondary); line-height: 1.5; margin: var(--space-6) 0 0; }
-    input, select, textarea { box-sizing: border-box; width: 100%; font: inherit; font-size: 16px; padding: var(--space-10) var(--space-12); border: 1px solid var(--border-hi); border-radius: var(--radius-field); background: var(--surface); color: var(--text); }
-    textarea { min-height: 140px; resize: vertical; line-height: 1.5; }
-    input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
-    .warn { border: 1px solid var(--error); border-radius: var(--radius-field); padding: var(--space-10) var(--space-12); margin: var(--space-8) 0 0; color: var(--text); font-size: 14px; line-height: 1.5; }
-    .warn[hidden] { display: none; }
-    button[type=submit] { justify-self: start; font: inherit; font-size: 15px; border: none; border-radius: var(--radius-field); padding: 11px var(--space-20); cursor: pointer; background: var(--accent); color: var(--on-accent); }
-    button[type=submit]:hover { background: var(--accent-hover); }
-    button[type=submit]:disabled { opacity: .6; cursor: not-allowed; }
-    .error { color: var(--error); font-size: 15px; margin: 0; }
-    .error:empty { display: none; }
-    .done h2 { font-size: 22px; color: var(--text); margin: var(--space-8) 0 var(--space-10); }
-    @media (max-width: 640px) {
-      .container { padding: 0 var(--space-20); }
-      main.container { padding-top: var(--space-36); }
-      button[type=submit] { width: 100%; }
-    }
-  </style>
+
 </head>
-<body data-support-contact="{contact}">
+<body class="public-frame" data-support-contact="{contact}">
   <!--sh:header-->
-  <main class="container">
-    <div class="eyebrow">Report</div>
+  <main class="measure">
     <h1>Report a page</h1>
     <p>Tell us about a page on Simple Hack that is illegal, abusive, a scam, or breaks the <a href="/terms#rules">Terms</a>. A person reads every report.</p>
     <div class="note"><p>If someone is in immediate danger, contact your local emergency services first.</p></div>
@@ -51,7 +18,8 @@
       <form id="report-form" novalidate>
         <div>
           <label for="r-url">The page's address</label>
-          <input type="url" id="r-url" name="url" required maxlength="2048" placeholder="https://my-team--spring.simple-hack.app/" autocomplete="off" spellcheck="false" inputmode="url">
+          <input type="url" id="r-url" aria-describedby="url-size" name="url" required placeholder="https://example.org/" autocomplete="off" spellcheck="false" inputmode="url">
+          <p id="url-size" class="error" role="alert"></p>
         </div>
         <div>
           <label for="r-reason">What is wrong</label>
@@ -72,23 +40,24 @@
         </div>
         <div>
           <label for="r-details">Details <span class="opt">(optional)</span></label>
-          <textarea id="r-details" name="details" maxlength="4000" placeholder="What is wrong with the page, and why"></textarea>
+          <textarea id="r-details" aria-describedby="reason-size" name="details" placeholder="What is wrong with the page, and why"></textarea>
+          <p id="reason-size" class="error" role="alert"></p>
         </div>
         <div>
           <label for="r-email">Your email <span class="opt">(optional)</span></label>
-          <input type="email" id="r-email" name="email" maxlength="254" autocomplete="email" placeholder="you@example.com">
+          <input type="email" id="r-email" aria-describedby="reason-size" name="email" autocomplete="email" placeholder="you@example.com">
           <p class="hint">Only if you want an answer. We use it for this report and nothing else.</p>
         </div>
         <p class="error" id="r-error" role="alert"></p>
-        <button type="submit" id="r-submit">Send report</button>
+        <button class="btn primary" type="submit" id="r-submit">Send report</button>
       </form>
-      <p class="hint" style="margin-top:20px">You can also email <a href="mailto:{contact}">{contact}</a>. See <a href="/terms#report">how reports are handled</a>.</p>
+      <p class="hint">You can also email <a href="mailto:{contact}">{contact}</a>. See <a href="/terms#report">how reports are handled</a>.</p>
     </div>
 
     <div class="done" id="done" hidden>
       <h2>Thanks. Your report was sent.</h2>
       <p>A person will look at it. If you left your email, we may write to you about it.</p>
-      <p><a href="/report">Report another page</a></p>
+      <p><a class="guide" href="/report">Report another page</a></p>
     </div>
   </main>
   <!--sh:footer-->
@@ -100,7 +69,7 @@
       var btn = document.getElementById('r-submit');
       // The server never substitutes anything inside a <script> element (it
       // reaches this install's own contact through the data attribute on
-      // <body> instead, which it can safely rewrite as plain HTML text),
+      // <body class="public-frame"> instead, which it can safely rewrite as plain HTML text),
       // so the fallback messages below are built at runtime rather than
       // carrying a literal address.
       var supportContact = (document.body.getAttribute('data-support-contact') || '').trim();
@@ -115,23 +84,38 @@
       };
       reason.addEventListener('change', showWarn);
       showWarn();
+      // The service limits each complete field to 2,000 UTF-8 bytes.
+      const encoder = new TextEncoder();
+      function report() {
+        let url = form.url.value.trim();
+        if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+        const details = form.details.value.trim();
+        const email = form.email.value.trim();
+        const why = reason.value + (details ? ': ' + details : '') + (email ? ' (reply to ' + email + ')' : '');
+        const addressOver = encoder.encode(url).length - 2000;
+        const reasonOver = encoder.encode(why).length - 2000;
+        document.getElementById('url-size').textContent = addressOver > 0 ? `Shorten the page address by ${addressOver} bytes.` : '';
+        document.getElementById('reason-size').textContent = reasonOver > 0 ? `Shorten the details or reply address by ${reasonOver} bytes.` : '';
+        return { url, why, addressOver, reasonOver };
+      }
+      form.addEventListener('input', report);
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         err.textContent = '';
-        var url = form.url.value.trim();
+        const { url, why, addressOver, reasonOver } = report();
         var email = form.email.value.trim();
         if (!url) { err.textContent = "Enter the page's full address."; form.url.focus(); return; }
-        if (!/^https?:\/\//i.test(url)) { url = 'https://' + url; }
+        if (addressOver > 0) { form.url.focus(); return; }
         if (!reason.value) { err.textContent = 'Choose a reason.'; reason.focus(); return; }
         if (email && !form.email.checkValidity()) { err.textContent = 'That email address does not look right.'; form.email.focus(); return; }
+        if (reasonOver > 0) { (form.details.value ? form.details : form.email).focus(); return; }
         btn.disabled = true;
         btn.textContent = 'Sending…';
-        var why = reason.value + (form.details.value.trim() ? ': ' + form.details.value.trim() : '') + (email ? ' (reply to ' + email + ')' : '');
         fetch('/v1/reports', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-SH-CSRF': '1' },
           credentials: 'same-origin',
-          body: JSON.stringify({ url: url, reason: why.slice(0, 2000) })
+          body: JSON.stringify({ url: url, reason: why })
         }).then(function (r) {
           return r.json().catch(function () { return {}; }).then(function (b) { return { ok: r.ok, body: b }; });
         }).then(function (res) {

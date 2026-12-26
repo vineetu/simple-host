@@ -1,1 +1,79 @@
-<script>{arrival.js}</script><link rel="stylesheet" href="/hack-pages.css?v={hack-pages.css}"><script>document.documentElement.classList.add('sh-hack');</script><link rel="stylesheet" href="/hack/account.css"><script src="/hack/account.js" defer></script>
+<script>{arrival.js}</script>
+<link rel="stylesheet" href="/hack-pages.css?v={hack-pages.css}">
+<link rel="stylesheet" href="/hack/account.css">
+<script src="/hack/account.js" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('[data-mcp-address]').forEach(el => el.textContent = location.origin + '/mcp');
+  document.querySelectorAll('[data-copy-target]').forEach(button => {
+    button.addEventListener('click', async () => {
+      const target = document.getElementById(button.dataset.copyTarget);
+      try {
+        await navigator.clipboard.writeText(target.textContent.trim());
+        button.textContent = 'Copied';
+        setTimeout(() => button.textContent = 'Copy', 1800);
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(target);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        button.textContent = 'Select and copy';
+      }
+    });
+  });
+
+  var player = document.getElementById('player'), video = document.getElementById('film');
+  if (!player) return;
+  var seek = document.getElementById('seek'), time = document.getElementById('time');
+  var playBtn = document.getElementById('playBtn'), muteBtn = document.getElementById('muteBtn');
+  var fmt = function (s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  var state = function (s) { player.dataset.state = s; };
+  var duration = function () { return isFinite(video.duration) && video.duration > 0 ? video.duration : seek.max / 10; };
+  var show = function () {
+    var d = duration();
+    seek.value = Math.round(video.currentTime / d * seek.max);
+    seek.setAttribute('aria-valuetext', fmt(video.currentTime) + ' of ' + fmt(d));
+    time.textContent = fmt(video.currentTime) + ' / ' + fmt(d);
+  };
+  var start = function () {
+    // The file is chosen on the first click, so nothing downloads before it:
+    // the phone cut below 700 px, else the 1280 cut; VP9 WebM where the
+    // browser has no H.264.
+    if (!video.getAttribute('src')) {
+      var mp4 = video.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.2"');
+      video.src = player.dataset.film + (innerWidth >= 700 ? '1280' : '390') + (mp4 ? '.mp4' : '.webm');
+    }
+    if (player.dataset.state === 'poster') state('loading');
+    if (player.dataset.state === 'ended') { video.currentTime = 0; state('loading'); }
+    var p = video.play();
+    if (player.dataset.state === 'loading') {
+      player.scrollIntoView({ block: 'center' });
+      playBtn.focus({ preventScroll: true });
+    }
+    if (p && p.catch) p.catch(function () { if (player.dataset.state === 'loading') state('poster'); });
+  };
+  document.getElementById('bigPlay').addEventListener('click', start);
+  document.getElementById('againBtn').addEventListener('click', start);
+  playBtn.addEventListener('click', function () { if (video.paused || video.ended) start(); else video.pause(); });
+  video.addEventListener('click', function () { if (video.paused) start(); else video.pause(); });
+  muteBtn.addEventListener('click', function () { video.muted = !video.muted; });
+  seek.addEventListener('input', function () {
+    var t = seek.value / seek.max * duration();
+    video.currentTime = Math.min(t, duration() - 0.05);
+    if (player.dataset.state === 'ended') state('playing');
+    show();
+  });
+  video.addEventListener('playing', function () { state('playing'); });
+  video.addEventListener('play', function () { player.dataset.playing = ''; playBtn.setAttribute('aria-label', 'Pause'); });
+  video.addEventListener('pause', function () { delete player.dataset.playing; playBtn.setAttribute('aria-label', 'Play'); });
+  video.addEventListener('ended', function () { state('ended'); show(); document.getElementById('againBtn').focus({ preventScroll: true }); });
+  video.addEventListener('volumechange', function () {
+    if (video.muted) player.dataset.muted = ''; else delete player.dataset.muted;
+    muteBtn.setAttribute('aria-label', video.muted ? 'Turn sound on' : 'Turn sound off');
+  });
+  window.addEventListener('pagehide', () => video.pause());
+  video.addEventListener('timeupdate', show);
+  video.addEventListener('loadedmetadata', show);
+});
+</script>

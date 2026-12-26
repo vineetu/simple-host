@@ -18,7 +18,6 @@ import { possessive, safeHref } from "@/lib/labels";
 import { zonedDate } from "@/lib/time";
 import type { ScreenProps } from "@/routes/registry";
 import { ineligible, intro } from "./vote";
-import { PublicFoot } from "./PublicFoot";
 import { useMe } from "@/app/data";
 
 export default function Vote({ match }: ScreenProps) {
@@ -38,7 +37,7 @@ export default function Vote({ match }: ScreenProps) {
   const back = (
     <p className="mt-4">
       <a href={"/e/" + encodeURIComponent(slug)} className="inline-flex min-h-11 items-center">
-        ← Back to event
+        Back to event
       </a>
     </p>
   );
@@ -62,7 +61,6 @@ export default function Vote({ match }: ScreenProps) {
         <EmptyState title="Voting page unavailable" action={<Button onClick={() => ballot.refetch()}>Try again</Button>}>
           {(ballot.error as ApiError).message}
         </EmptyState>
-        <PublicFoot find />
       </>
     );
 
@@ -101,11 +99,6 @@ export default function Vote({ match }: ScreenProps) {
           Open {zonedDate(d.opens_at, zone)} to {zonedDate(d.closes_at, zone)}
         </p>
       )}
-      {status === "open" && !signedIn && (
-        <p className="mt-2 text-sm text-ink-soft">
-          <a href={signInHref}>Sign in to vote</a>. You can change your vote until voting closes.
-        </p>
-      )}
       {status === "open" && signedIn && eligible === false && <Notice title={ineligible(d.eligibility)} />}
       {status === "open" && checkFailed && (
         <Notice tone="bad" title="Couldn't check whether you can vote." action={<Button onClick={() => mine.refetch()}>Retry</Button>} />
@@ -118,9 +111,9 @@ export default function Vote({ match }: ScreenProps) {
       {options.length > 0 && (
         <ul className="m-0 mt-6 grid list-none gap-4 p-0 md:grid-cols-2" aria-label="Teams">
           {options.map((o) => (
-            <li key={o.team} className="min-w-0 rounded-wobble border-[1.5px] border-ink-soft bg-card px-5 py-4">
+            <li key={o.team} className="min-w-0 rounded-wobble border-[1.5px] border-ink-soft bg-card p-4">
               <h2 className="type-section">{o.title}</h2>
-              <p className="mt-0.5 text-sm text-ink-soft">{o.team_name}</p>
+              {o.team_name !== o.title && <p className="mt-0.5 text-sm text-ink-soft">{o.team_name}</p>}
               {o.tagline && <p className="mt-1 text-ink-soft">{o.tagline}</p>}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {safeHref(o.url) && (
@@ -168,7 +161,6 @@ export default function Vote({ match }: ScreenProps) {
           )}
         </Section>
       )}
-      <PublicFoot find />
     </>
   );
 }

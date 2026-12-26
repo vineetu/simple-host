@@ -30,7 +30,11 @@ func TestWriteEventPages(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		b = bytes.ReplaceAll(b, []byte(`src="/account-corner"`), []byte(`src="/catalogue-pages/account-corner.html"`))
+		corner := "account-corner"
+		if name == "event-classic-invitation" {
+			corner = "account-signed-in"
+		}
+		b = bytes.ReplaceAll(b, []byte(`src="/account-corner"`), []byte(`src="/catalogue-pages/`+corner+`.html"`))
 		if err := os.WriteFile(filepath.Join(dir, name+".html"), b, 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -58,6 +62,10 @@ func TestWriteEventPages(t *testing.T) {
 	write("event-classic-winners", winners)
 	plain := pageData{Slug: "quiet-night", Title: "Quiet Night", Stage: "open", TimeZone: "UTC", Color: "#267b79"}
 	write("event-classic-bare", plain)
+	plain.AcceptNewPeople = true
+	write("event-classic-invitation", plain)
+	plain.Stage, plain.SignUpURL = "building", "/e/quiet-night/apply"
+	write("event-classic-building-apply", plain)
 	gone := cataloguePage(now, "open")
 	gone.TakenDown, gone.TakenDownReason, gone.Theme = true, "It broke the rules for public pages.", "poster"
 	write("event-takendown", gone)

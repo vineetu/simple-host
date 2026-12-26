@@ -75,3 +75,23 @@ func TestEventPage(t *testing.T) {
 	r = testkit.Call(t, k.Browser(), "GET", host, nil)
 	want(t, "the built-in page again", r.Status, r.Body, 200, "Build lamps for the village.")
 }
+
+// The same public address follows the organiser's admission settings.
+func TestEventAdmission(t *testing.T) {
+	k := hacktest.Start(t)
+	f := k.Event(t, "makers", core.Open)
+	host := "https://makers." + hacktest.Domain + "/"
+	path := "/v1/hack/events/makers"
+	check := func(instruction string, apply bool) {
+		t.Helper()
+		r := testkit.Call(t, k.Browser(), "GET", host, nil)
+		if !strings.Contains(r.Body, instruction) || strings.Contains(r.Body, `href="`+hacktest.App+`/e/makers/apply"`) != apply {
+			t.Errorf("expected %q, application link %v", instruction, apply)
+		}
+	}
+	check("Join with your invitation", false)
+	k.Call(t, f.Organiser, "PATCH", path+"/directory", map[string]bool{"listed": true})
+	check("Apply to join", true)
+	k.Call(t, f.Organiser, "PUT", path+"/registration", map[string]bool{"applications_open": false})
+	check("Sign-up closed", false)
+}

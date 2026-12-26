@@ -1,6 +1,5 @@
 // Apply (/e/{slug}/apply), signed in or out: the event's header, then what
-// applying asks (signed out: nothing the organisers wrote is shown before
-// sign-in), the form (name when the account has none, the organisers'
+// applying asks, the form (name when the account has none, the organisers'
 // questions, the code of conduct), or the
 // person's own state (waiting, in, not accepted, another role), or why the
 // event takes no applications. Sending reloads the page, which then shows
@@ -15,14 +14,13 @@ import { Notice } from "@kit/components/ui/notice";
 import type { ApiError } from "@kit/api/call";
 import { clearUnsaved, confirmLeave, useUnsaved } from "@kit/guard/unsaved";
 import { useHack } from "@/lib/client";
-import { zoneAbbr } from "@/lib/time";
 import { forget } from "@/lib/session";
 import type { ScreenProps } from "@/routes/registry";
 import {
   APPLY_ERRORS,
   OFFLINE_LOAD,
   accountName,
-  applyDates,
+  eventDates,
   applyField,
   article,
   errText,
@@ -168,12 +166,9 @@ export default function Apply({ match }: ScreenProps) {
   const title = info.title || "this event";
   const bits: string[] = [];
   if (info.organiser_name) bits.push("Organised by " + info.organiser_name + (info.organisation ? " (" + info.organisation + ")" : ""));
-  const range = applyDates(info.starts_at, info.ends_at, info.time_zone);
-  if (range) bits.push(range);
-  const zone = zoneAbbr(info.time_zone);
-  if (zone) bits.push("times in " + zone);
+  bits.push(eventDates(info));
   const page = (body: React.ReactNode) => (
-    <Page title={"Apply to " + title} lines={[bits.join(" · "), <a key="p" href={open}>See the event page</a>]}>
+    <Page title={"Apply to " + title} lines={[bits.filter(Boolean).join(" · ")]}>
       {body}
     </Page>
   );
@@ -230,7 +225,7 @@ export default function Apply({ match }: ScreenProps) {
   }
 
   if (!info.applications_open) {
-    if (info.closed_reason === "applications_off" || info.closed_reason === "not_listed")
+    if (info.closed_reason === "not_listed")
       return page(
         <>
           <Notice title="This event isn't taking applications.">The organisers only take people with their join link. If you have one, open it to join.</Notice>
@@ -253,30 +248,21 @@ export default function Apply({ match }: ScreenProps) {
   // A stale key: GET apply never refuses one, it just leaves "me" out; that is signed out.
   if (!acct.signedIn || !("me" in info))
     return page(
-      <SignInStep
-        title="Apply to join"
-        label="Sign in to apply"
-        after={<p className="mt-3 text-sm text-ink-soft">Have a join link from the organisers? Open that instead.</p>}
-      >
-        <p>Sign in with your email, then fill in one short form:</p>
-        <ul className="my-3 list-disc pl-5">
-          <li>
-            Your name, if your account has none yet
-            <span className="block text-sm text-ink-soft">Saved to your account. Shown to the organisers, and to your teammates once you're in.</span>
-          </li>
-          <li>
-            Where you're based, age range and gender
-            <span className="block text-sm text-ink-soft">All three are optional.</span>
-          </li>
-          <li>
-            A few questions from the organisers
-            <span className="block text-sm text-ink-soft">And their code of conduct to agree to.</span>
-          </li>
-        </ul>
-        <p>The organisers decide who joins. You'll see their answer here and on your Simple Hack Home.</p>
+      <SignInStep label="Sign in to apply" href={open}>
+        <p>Add your name if needed, answer any event questions and review the code of conduct. The organisers decide who joins.</p>
+        {!!info.signup_questions?.length && (
+          <ul className="mt-3 list-disc pl-5">
+            {info.signup_questions.map((q) => <li key={q.id}>{q.prompt}</li>)}
+          </ul>
+        )}
       </SignInStep>,
     );
 
   const email = acct.me?.login || acct.me?.email || acct.me?.username || "";
-  return page(<Form slug={slug} info={info} name={accountName(info.account_name, acct.me)} email={email} />);
+  return page(
+    <>
+      <LinkButton href={open}>See the event page</LinkButton>
+      <Form slug={slug} info={info} name={accountName(info.account_name, acct.me)} email={email} />
+    </>,
+  );
 }

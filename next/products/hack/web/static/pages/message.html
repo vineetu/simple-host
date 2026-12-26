@@ -7,44 +7,41 @@
 <title>{message} · Simple Hack</title>
 <link rel="icon" href="/favicon.svg?v=c" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico?v=c" sizes="any">
-<link rel="stylesheet" href="/hack-event.css">
-<style>
-  /* Simple Hack's message page: no theme menu, no link to another service. The frame
-     is the public event page's (hack-event.css). */
-  .nf{padding:56px 0 var(--space-40);text-align:center}
-  .nf-code{font-size:40px;color:var(--line-faint);margin:0 0 var(--space-10);font-variant-numeric:tabular-nums}
-  .nf h1{font-size:26px;margin:0 0 var(--space-8);}
-  .nf p{font-size:16px;color:var(--line-soft);margin:0 0 var(--space-24)}
-  .btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--accent);background:var(--accent);color:var(--color-white);border-radius:var(--r-sm);padding:var(--space-9) var(--space-16);font:inherit;text-decoration:none;cursor:pointer}
-  .btn-primary:hover{background:var(--accent-hover);color:var(--color-white)}
-  .nf form{display:inline-flex;gap:var(--space-8);flex-wrap:wrap;justify-content:center}
-</style>
+<link rel="stylesheet" href="/hack-pages.css">
 <link rel="stylesheet" href="/hack/account.css"><script src="/hack/account.js" defer></script>
 </head>
-<body>
-<div class="pub">
-
-<header class="pub-top">
-  <a class="wordmark" href="/">simple<b>·</b>hack</a>
-  <span class="grow"></span>
-  {account}
+<body class="public-frame">
+<header class="sh-header sh-hack">
+  <div class="sh-bar">
+    <a class="sh-logo" href="/">simple<span>·hack</span></a>
+    {account}
+  </div>
 </header>
-
-<main class="nf">
-  <div class="nf-code">{status}</div>
+<main class="measure">
+  <p>{status}</p>
   <h1>{message}</h1>
   <p>{subtext}</p>
-  <a class="btn-primary" href="{back}">{label}</a>
+  <a class="btn primary" href="{back}">{label}</a>
 </main>
-
-<footer class="pub-foot">
-  <span>Made with Simple Hack</span>
-  <a href="/features">Features</a>
-  <a href="/privacy.html">Privacy</a>
-  <a href="/terms">Terms</a>
-  <a href="/report">Report a page</a>
+<footer class="sh-footer">
+  <div class="sh-foot">
+    <a href="/">Made with Simple Hack</a>
+    <nav aria-label="Explore">
+      <a href="/directory">Find a hackathon</a>
+      <a href="/features">Features</a>
+      <a href="/get-started">Get started</a>
+      <a href="/watch">Watch how it works</a>
+      <a href="/companies">For companies</a>
+      <a href="/hackathons">Self-host Simple Hack</a>
+    </nav>
+    <nav aria-label="Help">
+      <a href="/support">Support</a>
+      <a href="/report">Report a page</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+    </nav>
+    <p>Simple Hack is made and run by Vineet Sriram.</p>
+  </div>
 </footer>
-
-</div>
 </body>
 </html>

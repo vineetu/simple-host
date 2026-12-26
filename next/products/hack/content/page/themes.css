@@ -30,7 +30,7 @@
    same width as Classic; only the margins outside it now carry the theme
    instead of the kit's cream. */
 .pub-event[data-theme]:not(.preview-head){
-  max-width:none;min-height:100vh;
+  max-width:none;
   padding-inline:max(var(--space-16),calc((100% - 848px)/2));
 }
 /* Every theme drops the event-colour rule down the left of the hero --

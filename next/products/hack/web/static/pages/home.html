@@ -4,138 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Simple Hack: hackathons, now for everyone.</title>
-<meta name="description" content="Want fresh ideas from your people? Run a hackathon. Free.">
+<meta name="description" content="Run a hackathon for free. Use the website or your AI app.">
 <link rel="canonical" href="https://simple-hack.app/">
 <!--sh:head-->
-<style>
-
-/* ── base ── */
-*,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--paper);color:var(--line);font-family:var(--body);font-size:var(--fs-1);line-height:1.8;letter-spacing:.015em;word-spacing:.05em;overflow-x:hidden;min-height:100dvh;-webkit-font-smoothing:antialiased}
-/* paper grain. fixed, so the page feels like one sheet. */
-body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:var(--grain);mix-blend-mode:var(--blend);
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .36  0 0 0 0 .33  0 0 0 0 .27  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
-/* soft vignette like a desk lamp. keep it faint. */
-body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 30%,transparent 55%,color-mix(in srgb,var(--color-grain) 7%,transparent) 100%)}
-main,header,footer,section,article{position:relative;z-index:1}
-img,svg,video{max-width:100%;height:auto}
-a{color:var(--accent-2);text-decoration:none;background-image:linear-gradient(var(--accent-2),var(--accent-2));background-size:100% 1.5px;background-repeat:no-repeat;background-position:0 92%;transition:background-size .18s var(--ease-soft)}
-a:hover{background-size:100% 3px}
-::selection{background:var(--accent-soft)}
-:focus-visible{outline:2.5px dashed var(--accent);outline-offset:4px;border-radius:var(--radius-sm)}
-
-/* ── typography ── */
-h1,h2,h3,h4,.hand{font-family:var(--hand);line-height:1.05;letter-spacing:0;margin:0 0 var(--s0);text-wrap:balance}
-h1{font-size:var(--fs-4);}
-h2{font-size:var(--fs-3);}
-h3{font-size:var(--fs-2)}
-p,li{max-width:var(--measure)}
-p{margin:0 0 var(--s0)}
-.hw{font-family:var(--note);}
-.note{font-family:var(--note);font-size:1.1em;line-height:1.3;color:var(--line-soft)}
-.rough-text{filter:url(#roughText)}            /* visible fibre on display text. headings only, never body. */
-.ink-red,.hw-a{color:var(--accent)} .ink-blue,.hw-b{color:var(--accent-2)}
-.lede{font-size:var(--fs-2);font-family:var(--hand);line-height:1.3;color:var(--line-soft);max-width:30ch}
-.small{font-size:var(--fs-0);color:var(--line-soft)}
-.caps{font-family:var(--note);text-transform:lowercase;letter-spacing:.08em;font-size:.95em;color:var(--line-soft)}
-.measure{max-width:var(--measure)}
-
-
-/* The landing: a click-to-play film, then the home actions. Colours and
-   type keep Simple Hack’s paper look; the film keeps its own paper look. The play
-   button sits in the poster's empty corner, clear of its caption. The film
-   draws no logo of its own: the page header shows the one logo. */
-.home{width:min(100% - 32px,1080px);margin:0 auto;padding:var(--space-20) 0 56px}
-.player{position:relative;margin:0 auto;width:min(100%,calc((100svh - 150px) * 16 / 9));min-width:min(100%,560px)}
-.frame{container-type:inline-size;position:relative;aspect-ratio:16/9;overflow:hidden;border:1.5px solid var(--line-soft);border-radius:var(--radius-player);box-shadow:var(--shadow)}
-.frame video,.frame .poster,.frame .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;margin:0}
-.player:not([data-state="poster"]) .poster{display:none}
-.bigplay{position:absolute;left:4.5%;bottom:9%;display:flex;align-items:center;gap:var(--space-12);padding:var(--space-14) 26px var(--space-14) var(--space-18);border:2px solid var(--accent);border-radius:var(--wobble);line-height:1.2;box-shadow:3px 4px 0 color-mix(in srgb,var(--color-film-ink) 35%,transparent);cursor:pointer}
-.bigplay svg{width:34px;height:34px;flex:none}
-.bigplay small{display:block;font:15px/1.2 var(--font);opacity:.9}
-.player:not([data-state="poster"]) .bigplay{display:none}
-.player[data-state="loading"] .bigplay{display:flex;cursor:progress}
-.end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-14);padding:var(--space-16);text-align:center}
-.end p{margin:0;font:clamp(24px,4vw,34px)/1.2 var(--hand)}
-.end .row{display:flex;flex-wrap:wrap;gap:var(--space-12);justify-content:center}
-.player:not([data-state="ended"]) .end{display:none}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-8);padding:var(--space-8) var(--space-18);background:var(--paper-hi);color:var(--line);text-decoration:none;cursor:pointer}
-.btn.ink{background:var(--accent);color:var(--on-accent)}
-.btn.ink:hover{background:var(--accent-hover)}
-.bar{display:flex;align-items:center;gap:var(--space-10);margin-top:var(--space-10)}
-.player[data-state="poster"] .bar{visibility:hidden}
-.bar button{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1.5px solid var(--line-soft);border-radius:var(--radius-playback);background:var(--paper-hi);color:var(--line);cursor:pointer}
-.bar svg{width:20px;height:20px}
-.bar input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--accent);cursor:pointer}
-.bar .time{flex:none;font:14px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--line-soft)}
-[data-icon="pause"],[data-icon="unmuted"]{display:none}
-.player[data-playing] [data-icon="play"],.player[data-muted] [data-icon="unmuted"]{display:none}
-.player[data-playing] [data-icon="pause"],.player:not([data-muted]) [data-icon="unmuted"]{display:block}
-.player[data-muted] [data-icon="muted"]{display:block}
-.player:not([data-muted]) [data-icon="muted"]{display:none}
-.hero{max-width:760px;margin:var(--space-40) auto 0;text-align:center}
-.hero h1{margin:0 0 var(--space-8);color:var(--line)}
-.hero .lede{margin:0 0 var(--space-20);font:22px/1.4 var(--font);color:var(--line-soft)}
-.cta{display:flex;flex-wrap:wrap;gap:var(--space-12);justify-content:center;margin-bottom:var(--space-24)}
-.hero p{color:var(--line-soft)}
-.hero a:not(.btn){color:var(--accent-2);text-underline-offset:4px}
-.more{display:flex;flex-wrap:wrap;gap:var(--space-8) var(--space-24);justify-content:center;margin:0 0 var(--space-12)}
-.small{font-size:15px;line-height:1.5}
-/* Narrow screens play the phone cut, laid out at 390 px and rendered at 2x. */
-@media (max-width:699px){
- .home{width:min(100% - 24px,1080px);padding-top:var(--space-12)}
- .player{width:min(100%,calc((100svh - 150px) * 780 / 1688));min-width:min(100%,200px)}
- .frame{aspect-ratio:780/1688;overflow:visible;border-radius:var(--space-4)}
- .frame video,.frame .poster,.frame .poster img,.end{border-radius:inherit}
- /* The phone poster's own drawing already shows a "Create event" button and
-    "Already running one?" line near its bottom edge; bottom:6% (the 16:9
-    poster's empty corner) sits right on top of that at this aspect ratio.
-    Stack the play button below the poster instead of over it. */
- .bigplay{left:50%;right:auto;bottom:auto;top:100%;transform:translateX(-50%);margin:var(--space-14) auto 0;width:max-content;padding:var(--space-12) var(--space-18) var(--space-12) var(--space-14)}
- .bar{gap:var(--space-6)}
- .bar .time{display:none}
- .hero .lede{font-size:19px}
-}
-/* A frame narrower than the button: the button gets smaller. */
-@container (max-width:300px){.frame .bigplay{max-width:92%;padding:var(--space-10) var(--space-14) var(--space-10) var(--space-10);gap:var(--space-8)}.bigplay svg{width:28px;height:28px}.bigplay small{font-size:13px}}
-
-html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-.btn{font:22px/1.3 var(--note);border:1.8px solid var(--line);border-radius:var(--wobble);min-height:44px;background-image:none}
-.bigplay{font:22px/1.2 var(--note);background:var(--accent);border-color:var(--accent);color:var(--paper-hi)}
-.bigplay:hover{background:var(--accent-hover)}
-.frame,.frame video{background:var(--paper)}
-.end{background:var(--paper);color:var(--line)}
-.end .btn{background:var(--paper-hi);color:var(--line);border-color:var(--line)}
-.end .btn.ink{background:var(--accent);color:var(--paper-hi);border-color:var(--accent)}
-.hero .lede{max-width:38ch;margin:0 auto var(--space-20);font-family:var(--hand);font-size:28px}
-.hero h1{font-size:clamp(40px,2rem + 3.6vw,76px)}
-.split{display:grid;gap:var(--space-40);align-items:center;padding-bottom:var(--space-40)}
-.stack>*+*{margin-top:var(--space-24)}
-.stack h3{font-size:30px}
-.ink-rule{border-top:1.5px dashed var(--line-soft)}
-#footFig{display:block;width:320px;max-width:100%;margin-top:var(--space-24)}
-#after .note{margin-top:var(--space-12)}
-@media(min-width:860px){.split{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
-
-</style>
 </head>
-<body>
+<body class="public-frame">
 <!--sh:header-->
-<main class="home">
-
-<section aria-label="Simple Hack in 33 seconds">
- <div class="player" id="player" data-state="poster">
-  <div class="frame">
-   <video id="film" playsinline preload="none" disablepictureinpicture></video>
-   <picture class="poster"><source srcset="/film/hack-film-390-poster.jpg?v=20261013" media="(max-width: 699px)"><img src="/film/hack-film-1280-poster.jpg?v=20261013" alt="Fresh ideas from your people: run a hackathon with Simple Hack." width="1280" height="720"></picture>
-   <button class="bigplay" id="bigPlay" type="button"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 10.5 24.5 17 13 23.5z" fill="currentColor"/></svg><span>Play the film<small>33 seconds, with sound</small></span></button>
-   <div class="end" id="endCard">
-    <p>Your hackathon, one link away.</p>
-    <div class="row"><a class="btn ink" href="/events/new">Create event</a><button class="btn" id="againBtn" type="button">Watch again</button></div>
-   </div>
+<main>
+ <section class="intro">
+  <div>
+    <h1>Hackathons, now for everyone.</h1>
+    <p>Run a hackathon for free. Use the website or your AI app.</p>
+    <a class="btn primary" href="/events/new">Create event</a>
+    <div class="actions">
+      <a href="/directory">Find a hackathon</a>
+      <a class="events" href="/events">Your events</a>
+    </div>
   </div>
+ <div class="player" id="player" data-film="/film/hack-film-" data-state="poster">
+   <video id="film" playsinline preload="none" disablepictureinpicture></video>
+   <button class="poster" id="bigPlay" type="button">
+    <span class="drawing"><img src="/film/hack-film-1280-poster.jpg" alt="" width="1280" height="720"></span>
+    <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.5 16 10 5 16.5z" fill="currentColor"/></svg> Play the film · 33 seconds</span>
+   </button>
+   <div class="actions end">
+    <a class="btn primary" href="/events/new">Create event</a>
+    <button class="btn" id="againBtn" type="button">Watch again</button>
+   </div>
   <div class="bar">
    <button id="playBtn" type="button" aria-label="Play"><svg viewBox="0 0 20 20" aria-hidden="true"><path data-icon="play" d="M5 3.5 16 10 5 16.5z" fill="currentColor"/><path data-icon="pause" d="M4.5 3.5h4v13h-4zM11.5 3.5h4v13h-4z" fill="currentColor"/></svg></button>
    <input id="seek" type="range" min="0" max="330" step="1" value="0" aria-label="Position in the film">
@@ -143,18 +38,52 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
    <button id="muteBtn" type="button" aria-label="Turn sound off"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3.5L11 4v12l-4.5-3.5H3z" fill="currentColor"/><path data-icon="unmuted" d="M13.5 7a4 4 0 0 1 0 6M15.5 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path data-icon="muted" d="m13.5 7.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
   </div>
  </div>
-</section>
-<section class="hero" id="homepage-content" aria-label="Simple Hack">
- <h1><span class="ink-red">Hackathons,</span> now for <span class="ink-blue">everyone.</span></h1>
- <p class="lede">Want fresh ideas from your people? Run a hackathon. Free.</p>
- <div class="cta"><a class="btn ink" href="/events/new">Create event</a><a class="btn" href="/directory">Find a hackathon</a><a class="btn" href="/events">Your events</a><a class="btn" href="/watch">Watch how it works</a></div>
- <p class="more"><a class="guide" href="/features">Explore the features</a></p>
- <p class="more">Running this inside a company? <a href="/companies">For companies</a></p>
-</section>
-<div id="after">
- 
- <section class="split" aria-label="Self-host Simple Hack">
-  <svg id="hostFig" viewBox="0 0 360 260" role="img" aria-label="a server rack and a cloud creature with glasses next to a custom web address">
+ </section>
+  <section>
+    <h2>How it works</h2>
+    <div class="columns steps">
+      <article>
+        <svg viewBox="0 0 100 72" aria-hidden="true">
+          <path fill="var(--paper-hi)" d="M11 23 78 19 80 60 13 62z"/>
+          <path fill="var(--accent-2-soft)" d="m12 24 34 22 32-26M13 62l22-22m45 20L57 39"/>
+          <path stroke="var(--brand)" d="m70 11 3-6m6 9 7-6m-1 12 9-1"/>
+        </svg>
+        <h3>Invite people</h3>
+        <p>Set the dates and share one link. People sign up and form teams.</p>
+      </article>
+      <article>
+        <svg viewBox="0 0 100 72" aria-hidden="true">
+          <path fill="var(--paper-hi)" d="M18 15 78 12 80 54 17 55zM17 55l-9 7 82-1-10-7z"/>
+          <path stroke="var(--accent-2)" d="m39 28-9 7 10 5m18-13 9 6-9 6m-5-17-8 22"/>
+          <path fill="var(--brand)" d="M72 12c-8-9-17 1 0 11 16-12 6-20 0-11Z"/>
+        </svg>
+        <h3>Build together</h3>
+        <p>Each team can ask its AI app to build and publish a live site, then submit its entry.</p>
+      </article>
+      <article>
+        <svg viewBox="0 0 100 72" aria-hidden="true">
+          <path d="M28 19C6 11 12 36 34 37m36-19c20-10 17 16-6 18"/>
+          <path fill="var(--yolk)" d="M27 10 71 9Q68 44 51 44l1 11 9 1 1 6-28 1 1-7 11-1 1-11Q30 44 27 10z"/>
+          <path d="M42 23v3m13-3v3m-11 5q5 6 10-1M19 43l-5 5m61-7 7 4"/>
+        </svg>
+        <h3>Pick the winners</h3>
+        <p>Judges score the entries. You publish the results on the event page.</p>
+      </article>
+    </div>
+    <div class="actions">
+      <a href="/features">Explore the features</a>
+      <a href="/watch">Watch how it works</a>
+      <a href="/get-started">Get started</a>
+    </div>
+  </section>
+ <div class="options">
+  <section>
+    <h2>Running a company event?</h2>
+    <p>See how to run it on your own network.</p>
+    <a class="guide" href="/companies">For companies</a>
+  </section>
+  <section>
+  <svg class="server" viewBox="0 0 360 260" role="img" aria-label="a server rack and a cloud creature with glasses next to a custom web address">
    <g fill="none" stroke="var(--line)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M10 232 350 229"/><path fill="var(--paper-hi)" d="m52 109 91-2 2 117-92 2z"/>
     <path d="m54 147 89-2m-89 40 90-2m-75-58 44-1m-43 40 44-1m-43 38 44-1"/>
@@ -164,18 +93,15 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
     <path d="m188 96 33 33m-13-2 13 2-1-14"/>
    </g>
    <g fill="var(--accent)"><circle cx="127" cy="126" r="3"/><circle cx="127" cy="165" r="3"/><circle cx="128" cy="204" r="3"/></g>
-   <text x="95" y="53" fill="var(--accent-2)" font-family="var(--note)" font-size="17">try: hack.yourteam.dev</text>
-   <text x="270" y="124" fill="var(--accent)" font-family="var(--note)" font-size="20">your server</text>
+   <text x="95" y="53" fill="var(--accent-2)" font-family="var(--font-wordmark)" font-size="17">try: hack.yourteam.dev</text>
+   <text x="270" y="124" fill="var(--accent)" font-family="var(--font-wordmark)" font-size="20">your server</text>
   </svg>
-  <div class="stack">
-   <h3>Prefer your own server?</h3>
-   <p>Run it yourself, under your own address.</p>
-   <p><a class="btn" href="https://simple-hack.app/hackathons">Self-host Simple Hack</a></p>
-  </div>
- </section>
- 
- <div class="ink-rule" aria-hidden="true"></div>
- <svg id="footFig" viewBox="0 0 320 120" role="img" aria-label="a sleepy creature next to a pizza slice, a bug and a note that says gg">
+    <h2>Prefer your own server?</h2>
+    <p>Run Simple Hack at your own address.</p>
+    <a class="guide" href="/hackathons">Self-host Simple Hack</a>
+  </section>
+ </div>
+ <svg class="pizza" viewBox="0 0 320 120" role="img" aria-label="a sleepy creature next to a pizza slice, a bug and a note that says gg">
   <g stroke="var(--line)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
    <path d="M10 100 310 97" fill="none"/>
    <path d="M45 97c-20-49 10-65 30-55 35-19 55 18 33 54z" fill="var(--brand)"/>
@@ -187,65 +113,9 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
    <path d="m252 20 54 3-2 34-54-3z" fill="var(--paper-hi)"/>
   </g>
   <g fill="var(--brand)"><circle cx="163" cy="71" r="4"/><circle cx="173" cy="84" r="4"/></g>
-  <text x="267" y="44" fill="var(--accent-2)" font-family="var(--note)" font-size="22">gg</text>
+  <text x="267" y="44" fill="var(--accent-2)" font-family="var(--font-wordmark)" font-size="22">gg</text>
  </svg>
- <p class="note">one link, one weekend.</p>
-</div>
 </main>
 <!--sh:footer-->
-<script>
-(function () {
-  // Nothing loads or plays until the visitor asks. The click that starts the
-  // film is the user gesture, so it plays with sound straight away.
-  var player = document.getElementById('player'), video = document.getElementById('film');
-  if (!player) return; // a self-hosted copy has no film
-  var seek = document.getElementById('seek'), time = document.getElementById('time');
-  var playBtn = document.getElementById('playBtn'), muteBtn = document.getElementById('muteBtn');
-  var fmt = function (s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-  var state = function (s) { player.dataset.state = s; };
-  var duration = function () { return isFinite(video.duration) && video.duration > 0 ? video.duration : 33; };
-  var show = function () {
-    var d = duration();
-    seek.value = Math.round(video.currentTime / d * seek.max);
-    seek.setAttribute('aria-valuetext', fmt(video.currentTime) + ' of ' + fmt(d));
-    time.textContent = fmt(video.currentTime) + ' / ' + fmt(d);
-  };
-  var start = function () {
-    // The file is chosen on the first click, so nothing downloads before it:
-    // the phone cut below 700 px, else the 1280 cut; VP9 WebM where the
-    // browser has no H.264.
-    if (!video.getAttribute('src')) {
-      var mp4 = video.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.2"');
-      video.src = '/film/hack-film-' + (innerWidth >= 700 ? '1280' : '390') + (mp4 ? '.mp4' : '.webm') + '?v=20261013';
-    }
-    if (player.dataset.state === 'poster') state('loading');
-    if (player.dataset.state === 'ended') { video.currentTime = 0; state('playing'); }
-    video.muted = false;
-    var p = video.play();
-    if (p && p.catch) p.catch(function () { if (player.dataset.state === 'loading') state('poster'); });
-  };
-  document.getElementById('bigPlay').addEventListener('click', start);
-  document.getElementById('againBtn').addEventListener('click', start);
-  playBtn.addEventListener('click', function () { if (video.paused || video.ended) start(); else video.pause(); });
-  video.addEventListener('click', function () { if (video.paused) start(); else video.pause(); });
-  muteBtn.addEventListener('click', function () { video.muted = !video.muted; });
-  seek.addEventListener('input', function () {
-    var t = seek.value / seek.max * duration();
-    video.currentTime = Math.min(t, duration() - 0.05);
-    if (player.dataset.state === 'ended') state('playing');
-    show();
-  });
-  video.addEventListener('playing', function () { state('playing'); });
-  video.addEventListener('play', function () { player.dataset.playing = ''; playBtn.setAttribute('aria-label', 'Pause'); });
-  video.addEventListener('pause', function () { delete player.dataset.playing; playBtn.setAttribute('aria-label', 'Play'); });
-  video.addEventListener('ended', function () { state('ended'); show(); document.getElementById('againBtn').focus({ preventScroll: true }); });
-  video.addEventListener('volumechange', function () {
-    if (video.muted) player.dataset.muted = ''; else delete player.dataset.muted;
-    muteBtn.setAttribute('aria-label', video.muted ? 'Turn sound on' : 'Turn sound off');
-  });
-  video.addEventListener('timeupdate', show);
-  video.addEventListener('loadedmetadata', show);
-})();
-</script>
 </body>
 </html>

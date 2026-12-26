@@ -12,94 +12,35 @@
   <meta property="og:description" content="Run the full Simple Hack event platform on your own server: registration, teams, team sites, judging and results.">
   <meta property="og:image" content="https://simple-hack.app/og-hack.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="/favicon.svg?v=c" type="image/svg+xml">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=c">
-  <link rel="icon" href="/favicon.ico?v=c" sizes="any">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=c">
   <!--sh:head-->
-  <style>
-    /* Tokens, base type and the header/footer live in /site.css. */
-    .wrap { max-width: 768px; margin: 0 auto; padding: 0 var(--space-24); }
-    a { color: var(--accent); text-underline-offset: 3px; }
-    a:hover { color: var(--accent-hover); }
-    section { padding: var(--space-28) 0; border-bottom: 1px solid var(--border); }
-    section:first-child { padding-top: var(--space-48); }
-    section:last-child { border-bottom: 0; }
-    section > div { min-width: 0; }
-    h1.title { font-size: clamp(30px, 5vw, 44px); line-height: 1.1; letter-spacing: -.02em; color: var(--text); margin: 0 0 var(--space-18); }
-    h2 { font-size: 28px; line-height: 1.2; letter-spacing: -.015em; color: var(--text); margin: 0 0 var(--space-12); }
-    h3 { font-size: 17px; line-height: 1.35; color: var(--text); margin: var(--space-18) 0 var(--space-6); }
-    .lede { font-size: 17px; color: var(--text); margin: 0 0 var(--space-14); }
-    p { margin: 0 0 var(--space-14); color: var(--text-secondary); }
-    p strong, li strong { color: var(--text); }
-    .kicker { font-size: 13px; color: var(--text-secondary); margin: 0 0 var(--space-10); }
-    .fine { font-size: 13px; color: var(--text-secondary); margin-top: var(--space-18); }
-    code { font-family: var(--mono); font-size: .9em; background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text); padding: 1px var(--space-5); border-radius: var(--space-5); }
-    /* Key / value rows separated by hairlines, no box. */
-    .facts { margin: var(--space-18) 0; border-top: 1px solid var(--border); }
-    .facts .row { display: grid; grid-template-columns: 180px 1fr; gap: var(--space-4) var(--space-20); padding: var(--space-14) 0; border-bottom: 1px solid var(--border); align-items: start; }
-    .facts .row:last-child { border-bottom: 0; }
-    .facts .k { font-size: 15px; line-height: 1.5; color: var(--text); }
-    .facts .v { margin: 0; font-size: 15px; line-height: 1.6; color: var(--text-secondary); }
-    .facts .v strong { color: var(--text); }
-    .cta { display: inline-block; font-family: var(--font); font-size: 15px; line-height: 1.2; text-decoration: none; padding: 11px var(--space-18); border-radius: var(--radius-field); border: 1px solid var(--border-hi); background: transparent; color: var(--text); margin: var(--space-6) var(--space-8) var(--space-6) 0; }
-    .cta:hover { border-color: var(--accent); color: var(--accent); }
-    .cta.solid { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-    .cta.solid:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
-    /* The organiser and participant prompts: the one boxed thing on the page,
-       because it is the thing people copy. The prompt itself is real code. */
-    .prompt-card { border: 1px solid var(--border); border-radius: var(--radius-wobble); background: var(--surface); padding: var(--space-18) var(--space-20); margin: var(--space-18) 0; }
-    .prompt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-10); margin-bottom: var(--space-10); }
-    .prompt-head h3 { margin: 0; }
-    .copy-prompt { font-family: var(--font); font-size: 15px; line-height: 1.2; padding: var(--space-9) var(--space-14); border: 1px solid var(--accent); border-radius: var(--radius-field); background: var(--accent); color: var(--on-accent); cursor: pointer; }
-    .copy-prompt:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-    .copy-prompt:focus-visible, .prompt-text:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-    .peek { margin: var(--space-8) 0 0; }
-    .peek summary { font-size: 13px; color: var(--text-secondary); cursor: pointer; list-style: none; padding: var(--space-4) 0; }
-    .peek summary::-webkit-details-marker { display: none; }
-    .peek summary::before { content: "+ "; color: var(--accent); }
-    .peek[open] summary::before { content: "\2212  "; }
-    .peek summary:hover { color: var(--text); }
-    .prompt-text { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 13px; line-height: 1.7; color: var(--text); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: var(--space-12) 0 var(--space-14); padding: var(--space-12) 0; user-select: text; }
-    .prompt-text mark { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-    .prompt-card p { font-size: 15px; }
-    .prompt-card p:last-child { margin-bottom: 0; }
-    @media (max-width: 640px) {
-      .wrap { padding: 0 var(--space-20); }
-      section:first-child { padding-top: var(--space-36); }
-      .facts .row { grid-template-columns: 1fr; gap: var(--space-2); }
-    }
-  </style>
+
 </head>
-<body>
+<body class="public-frame">
   <!--sh:header-->
 
-  <div class="wrap">
+  <main class="measure">
     <section>
-      <div class="kicker">Simple Hack on your own server</div>
-      <h1 class="title">Hackathons, now for everyone.</h1>
-      <p class="lede">No coding needed. Participants describe their ideas and their AI builds their team sites. Run the same Simple Hack platform on your own domain: event pages, registration, teams, team sites, judging and results.</p>
-      <p>The best idea wins, not the best coder. The landing page opens with the hand-drawn story film. Every event uses the ink theme and its own crayon colour. Organisers, participants and judges can work from a phone or connect the AI they already use.</p>
-      <p><a class="cta solid" href="https://simple-hack.app/">Use the hosted version</a><a class="cta" href="https://github.com/vineetu/simple-host/releases?q=hack-v">Download Simple Hack</a></p>
+      <h1>Self-host Simple Hack</h1>
+      <p>Run an event under your own domain.</p>
+      <p class="actions"><a class="btn primary" href="https://simple-hack.app/">Use the hosted version</a><a class="btn" href="https://github.com/vineetu/simple-host/releases?q=hack-v">Download Simple Hack</a></p>
     </section>
     <section id="get-started">
       <h2>Choose your installation</h2>
       <p>Download the standalone ZIP or tar.gz package for Docker Compose or install on DigitalOcean. These run the event platform.</p>
-      <p><a class="cta" href="https://github.com/vineetu/simple-host/blob/main/docs/platforms/simple-hack-standalone.md">Standalone guide</a><a class="cta" href="https://github.com/vineetu/simple-host/blob/main/docs/platforms/simple-hack-digitalocean.md">DigitalOcean guide</a></p>
+      <p class="actions"><a class="btn" href="https://github.com/vineetu/simple-host/blob/main/docs/platforms/simple-hack-standalone.md">Standalone guide</a><a class="btn" href="https://github.com/vineetu/simple-host/blob/main/docs/platforms/simple-hack-digitalocean.md">DigitalOcean guide</a></p>
       <p>You need a server, your own domain with apex and wildcard DNS, and a verified email sender for sign-in. Google sign-in is optional. The guides explain certificate capacity and backups.</p>
     </section>
     <section id="participants">
       <h2>One join link, one judge link</h2>
       <p>Sign in and create an event. Share its join link with participants and its judge link privately with judges. Participants accept the code of conduct, form teams, publish a team site and complete their entry. Judges open team sites and score against your rubric; you publish the results when ready.</p>
-      <p>Your instance’s <code>/get-started</code> begins with “Pick your AI”, then “Try one of these” and the FAQ. Skill downloads are under “Other ways to install”. Its connector and downloaded skills point at your domain’s <code>/mcp</code>, so event work stays on your instance.</p>
-      <p><img src="/hack-get-started-preview.png" alt="Simple Hack Get started in the ink theme, with Pick your AI and connector setup" width="720" style="max-width:100%;height:auto" loading="lazy"></p>
+      <a class="guide" href="/get-started#connect">Connect your AI app</a>
     </section>
     <section id="yours">
       <h2>Your accounts and your data</h2>
-      <p>Event pages use <code>event.your-domain</code>; team sites use <code>team.event.your-domain</code>. Fonts and artwork are bundled locally. Team sites allow 25 MB of deployed assets with two versions kept by default. KV, SQLite and files share a separate 1,000,000-byte allowance per website.</p>
+      <p>Event pages use <code>event.your-domain</code>; team sites use <code>team--event.your-domain</code>. Fonts and artwork are bundled locally. Team sites allow 25 MB of deployed assets with two versions kept by default. KV, SQLite and files share a separate 1,000,000-byte allowance per website.</p>
       <p>Back up both the database and site files before upgrades. The installation guides describe retention, downloads and the upgrade script. Hosting costs are your provider’s bill; the hosted Simple Hack service is free.</p>
     </section>
-  </div>
+  </main>
 
   <!--sh:footer-->
 

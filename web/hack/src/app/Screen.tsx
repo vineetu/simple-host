@@ -14,14 +14,13 @@ import { EmptyState } from "@kit/components/ui/empty-state";
 import { Section } from "@kit/components/ui/page-shell";
 import type { ApiError } from "@kit/api/call";
 import { useHack, type EventDetail, type Role } from "@/lib/client";
-import { joinPath } from "@/lib/session";
+import { goSignIn, joinPath } from "@/lib/session";
 import { arrived, hop } from "@/routes/pages";
 import { registry } from "@/routes/registry";
 import { eventHome, href, resolveScreen, type Match } from "@/routes/resolve";
 import { useEventDetail, useMe } from "./data";
 import { HackShell } from "./HackShell";
 import { useLeave } from "./Leave";
-import { Wordmark } from "./marks";
 import { inApp } from "./nav";
 import { Failed, Loading } from "./states";
 
@@ -149,22 +148,48 @@ function EventScreen({ match }: { match: Match }) {
 function PublicFrame({ title, children }: { title: string; children: ReactNode }) {
   const me = useMe();
   const api = useHack();
+  const { pathname, search } = useLocation();
+  const signIn = "/signin?next=" + encodeURIComponent(pathname + search);
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="public-frame">
       <title>{title + " · Simple Hack"}</title>
-      <header className="flex items-center gap-2 border-b border-rule px-4 py-1.5 md:px-6">
-        <a href="/" className="mr-auto inline-flex min-h-11 items-center no-underline">
-          <Wordmark />
-        </a>
-        <nav aria-label="Account" className="flex flex-wrap items-center justify-end gap-x-2 text-sm text-ink-soft">
-          {me.isSuccess ? <>
-            <a className="inline-flex min-h-11 items-center" href="/events">Your events</a>
-            <a className="inline-flex min-h-11 items-center" href="/account">Account</a>
-            <button className="min-h-11" onClick={async () => { await api.auth.signOut(); location.assign("/"); }}>Sign out</button>
-          </> : me.isError && <a className="inline-flex min-h-11 items-center" href="/signin">Sign in</a>}
-        </nav>
+      <header className="sh-header sh-hack">
+        <div className="sh-bar">
+          <a className="sh-logo" href="/">simple<span>·hack</span></a>
+          {me.isSuccess ? (
+            <nav className="hack-account" aria-label="Account">
+              <a href="/events">Your events</a>
+              <a href="/account">Account</a>
+              <button type="button" data-sign-out onClick={async () => { await api.auth.signOut(); location.assign("/"); }}>Sign out</button>
+            </nav>
+          ) : me.isError && pathname !== "/signin" && (
+            <nav className="hack-account" aria-label="Account">
+              <a href={signIn} onClick={(e) => { e.preventDefault(); goSignIn(); }}>Sign in</a>
+            </nav>
+          )}
+        </div>
       </header>
-      <main className="mx-auto w-full max-w-page flex-1 px-4 pb-8 md:px-6">{children}</main>
+      <main className="pb-8">{children}</main>
+      <footer className="sh-footer">
+        <div className="sh-foot">
+          <a href="/">Made with Simple Hack</a>
+          <nav aria-label="Explore">
+            <a href="/directory">Find a hackathon</a>
+            <a href="/features">Features</a>
+            <a href="/get-started">Get started</a>
+            <a href="/watch">Watch how it works</a>
+            <a href="/companies">For companies</a>
+            <a href="/hackathons">Self-host Simple Hack</a>
+          </nav>
+          <nav aria-label="Help">
+            <a href="/support">Support</a>
+            <a href="/report">Report a page</a>
+            <a href="/privacy">Privacy</a>
+            <a href="/terms">Terms</a>
+          </nav>
+          <p>Simple Hack is made and run by Vineet Sriram.</p>
+        </div>
+      </footer>
     </div>
   );
 }

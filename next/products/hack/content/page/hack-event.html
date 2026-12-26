@@ -18,11 +18,15 @@
 <link rel="stylesheet" href="{{.AppURL}}/hack-event.css">{{if and .Theme (not .TakenDown)}}
 <link rel="stylesheet" href="{{.AppURL}}/hack/themes.css?v={{themesVersion}}">{{end}}
 </head>
-<body>
+<body class="public-frame">
+<header class="sh-header sh-hack">
+  <div class="sh-bar">
+    <a class="sh-logo" href="{{.AppURL}}/">simple<span>·hack</span></a>
+    <iframe title="Account" src="{{.AppURL}}/account-corner" width="232" height="44"></iframe>
+  </div>
+</header>
 {{if or .NotFound .PrivateDraft .TakenDown}}
 <div class="pub">
-
-{{template "event-top" .}}
 
 <main>
 
@@ -45,19 +49,9 @@
 
 </main>
 
-<footer class="pub-foot">
-  <span>Made with Simple Hack</span>
-  <a href="{{.AppURL}}/features">Features</a>
-  <a href="{{.AppURL}}/privacy.html">Privacy</a>
-  <a href="{{.AppURL}}/terms">Terms</a>
-  <a href="{{.AppURL}}/report">Report a page</a>
-</footer>
-
 </div>
 {{else}}
 <div class="pub pub-event" style="--ev:{{.Color}};--ev-ink:{{.Ink}}"{{if .Theme}} data-theme="{{.Theme}}"{{end}}>
-
-{{template "event-top" .}}
 
 <main>
 
@@ -77,12 +71,6 @@
   {{if .StagePill}}<div class="ev-stage"><span class="pill stage"><span class="d"></span>{{.StagePill}}</span></div>{{end}}
   {{if .CountLine}}<div class="ev-counts muted small">{{.CountLine}}</div>{{end}}
 </header>
-
-{{if .Chips}}
-<nav class="chips" aria-label="On this page">
-  {{range .Chips}}<a class="chip" href="#{{.ID}}">{{.Label}}</a>{{end}}
-</nav>
-{{end}}
 
 {{if .Results}}
 <section id="results">
@@ -106,6 +94,7 @@
   {{if or .Overall .TrackWinner .OverallPrize}}<article class="result-entry{{if .Overall}} winner{{end}}" id="result-{{.TeamID}}">
     <div class="re-head">
       {{if .Rank}}<span class="rank">{{if not $full}}#{{end}}{{.Rank}}</span>{{end}}
+      {{if not .Shot}}<span class="initial" aria-hidden="true">{{.Avatar}}</span>{{end}}
       <span class="main"><b>{{if .Card.Title}}{{.Card.Title}}{{else}}{{.TeamName}}{{end}}</b><span class="sub">{{.TeamName}}{{if .TrackName}} · {{.TrackName}} track{{end}}</span></span>
       {{if .Tied}}<span class="pill">Tied</span>{{end}}
       {{if .OverallPrize}}<span class="pill accent">{{.OverallPrize}}</span>{{else if .WinnerPill}}<span class="pill accent">Winner</span>{{end}}
@@ -113,7 +102,7 @@
       {{if .Score}}<span class="meta">{{.Score}}</span>{{end}}
     </div>
     <div class="re-body">
-      {{if .Shot}}<span class="site-frame"><img src="{{.Shot}}" alt="" width="240" height="150" loading="lazy"></span>{{else}}<span class="site-frame letter">{{.ShotLetter}}</span>{{end}}
+      {{if .Shot}}<span class="site-frame"><img src="{{.Shot}}" alt="" width="240" height="150" loading="lazy"></span>{{end}}
       <dl class="ec-rows">
         {{if .Card.Problem}}<dt>Problem</dt><dd>{{.Card.Problem}}</dd>{{end}}
         {{if .Card.Tagline}}<dt>Solution</dt><dd>{{.Card.Tagline}}</dd>{{end}}
@@ -130,6 +119,7 @@
   </article>{{else}}<details class="result-entry" id="result-{{.TeamID}}">
     <summary class="re-head">
       {{if .Rank}}<span class="rank">{{if not $full}}#{{end}}{{.Rank}}</span>{{end}}
+      {{if not .Shot}}<span class="initial" aria-hidden="true">{{.Avatar}}</span>{{end}}
       <span class="main"><b>{{if .Card.Title}}{{.Card.Title}}{{else}}{{.TeamName}}{{end}}</b><span class="sub">{{.TeamName}}{{if .TrackName}} · {{.TrackName}} track{{end}}</span></span>
       {{if .Tied}}<span class="pill">Tied</span>{{end}}
       {{if .Score}}<span class="meta">{{.Score}}</span>{{end}}
@@ -137,7 +127,7 @@
       <span class="chev" aria-hidden="true"></span>
     </summary>
     <div class="re-body">
-      {{if .Shot}}<span class="site-frame"><img src="{{.Shot}}" alt="" width="240" height="150" loading="lazy"></span>{{else}}<span class="site-frame letter">{{.ShotLetter}}</span>{{end}}
+      {{if .Shot}}<span class="site-frame"><img src="{{.Shot}}" alt="" width="240" height="150" loading="lazy"></span>{{end}}
       <dl class="ec-rows">
         {{if .Card.Problem}}<dt>Problem</dt><dd>{{.Card.Problem}}</dd>{{end}}
         {{if .Card.Tagline}}<dt>Solution</dt><dd>{{.Card.Tagline}}</dd>{{end}}
@@ -159,14 +149,14 @@
     {{range .Results.Rows}}
     {{/* Same row twice so every branch opens and closes its own tag (scripts/check-html.sh). */}}
     {{if .URL}}<a class="r" href="{{.URL}}">
-      {{if .Rank}}<span class="rank">{{if not $full}}#{{end}}{{.Rank}}</span>{{end}}{{if not $full}}{{if .Shot}}<span class="site-frame winner-thumb"><img src="{{.Shot}}" alt="" width="240" height="150" loading="lazy"></span>{{else}}<span class="site-frame letter winner-thumb">{{.Avatar}}</span>{{end}}{{end}}
+      {{if .Rank}}<span class="rank">{{if not $full}}#{{end}}{{.Rank}}</span>{{end}}{{if not $full}}{{if .Shot}}<span class="site-frame winner-thumb"><img src="{{.Shot}}" alt="" width="240" height="150" loading="lazy"></span>{{else}}<span class="initial" aria-hidden="true">{{.Avatar}}</span>{{end}}{{end}}
       <span class="main"><b>{{.TeamName}}</b></span>
       {{if .Tied}}<span class="pill">Tied</span>{{end}}
       {{if .OverallPrize}}<span class="pill accent">{{.OverallPrize}}</span>{{else if .WinnerPill}}<span class="pill accent">Winner</span>{{end}}
       {{if .TrackPill}}<span class="pill">{{.TrackPill}}</span>{{end}}
       {{if .Score}}<span class="meta">{{.Score}}</span>{{end}}
     </a>{{else}}<div class="r">
-      {{if .Rank}}<span class="rank">{{if not $full}}#{{end}}{{.Rank}}</span>{{end}}{{if not $full}}{{if .Shot}}<span class="site-frame winner-thumb"><img src="{{.Shot}}" alt="" width="240" height="150" loading="lazy"></span>{{else}}<span class="site-frame letter winner-thumb">{{.Avatar}}</span>{{end}}{{end}}
+      {{if .Rank}}<span class="rank">{{if not $full}}#{{end}}{{.Rank}}</span>{{end}}{{if not $full}}{{if .Shot}}<span class="site-frame winner-thumb"><img src="{{.Shot}}" alt="" width="240" height="150" loading="lazy"></span>{{else}}<span class="initial" aria-hidden="true">{{.Avatar}}</span>{{end}}{{end}}
       <span class="main"><b>{{.TeamName}}</b></span>
       {{if .Tied}}<span class="pill">Tied</span>{{end}}
       {{if .OverallPrize}}<span class="pill accent">{{.OverallPrize}}</span>{{else if .WinnerPill}}<span class="pill accent">Winner</span>{{end}}
@@ -181,36 +171,50 @@
 <div class="next" id="stage-card" data-slug="{{.Slug}}">
   <div class="t">
     <h2>{{.StageCard.Heading}}</h2>
-    {{if .StageCard.Body}}<p>{{if .StageCard.CountdownInBody}}<span id="countdown" class="clock" data-deadline="{{.Deadline}}">{{.CountdownText}}</span> · {{end}}{{.StageCard.Body}}</p>{{end}}
-    {{if .StageCard.Note}}<p class="muted small" style="margin-top:8px">{{.StageCard.Note}}{{if .StageCard.CountdownInNote}} · <span id="countdown" class="clock" data-deadline="{{.Deadline}}">{{.CountdownText}}</span>{{end}}</p>{{end}}
+    {{if .StageCard.Body}}<p>{{.StageCard.Body}}</p>{{end}}
+    {{if .StageCard.Note}}<p class="muted small">{{.StageCard.Note}}{{if .StageCard.CountdownInNote}} · <span id="countdown" class="clock" data-deadline="{{.Deadline}}">{{.CountdownText}}</span>{{end}}</p>{{end}}
   </div>
   {{if or .StageCard.Primary .StageCard.Secondary}}
   <div class="stack">
     {{if .StageCard.Primary}}<a class="btn{{if .StageCard.Primary.Strong}} primary{{end}}" href="{{.StageCard.Primary.URL}}">{{.StageCard.Primary.Label}}</a>{{end}}
-    {{if .StageCard.Extra}}<a class="btn{{if .StageCard.Extra.Strong}} primary{{end}}" href="{{.StageCard.Extra.URL}}">{{.StageCard.Extra.Label}}</a>{{end}}
     {{if .StageCard.Secondary}}<a class="btn quiet" href="{{.StageCard.Secondary.URL}}">{{.StageCard.Secondary.Label}}</a>{{end}}
   </div>
   {{end}}
 </div>
 {{end}}
 
-
+{{if .Chips}}
+<nav class="chips" aria-label="On this page">
+  {{range .Chips}}<a class="chip" href="#{{.ID}}">{{.Label}}</a>{{end}}
+</nav>
+{{end}}
 
 {{range .Sections}}{{.}}{{end}}
 
 </main>
 
-<footer class="pub-foot">
-  <span>Made with Simple Hack</span>
-  <a href="{{.AppURL}}/features">Features</a>
-  <a href="{{.AppURL}}/privacy.html">Privacy</a>
-  <a href="{{.AppURL}}/terms">Terms</a>
-  <a href="{{.AppURL}}/report">Report a page</a>
-  <a class="find-link" href="{{.AppURL}}/directory">Find a hackathon</a>
-</footer>
-
 </div>
 {{end}}
+<footer class="sh-footer">
+  <div class="sh-foot">
+    <a href="{{.AppURL}}/">Made with Simple Hack</a>
+    <nav aria-label="Explore">
+      <a href="{{.AppURL}}/directory">Find a hackathon</a>
+      <a href="{{.AppURL}}/features">Features</a>
+      <a href="{{.AppURL}}/get-started">Get started</a>
+      <a href="{{.AppURL}}/watch">Watch how it works</a>
+      <a href="{{.AppURL}}/companies">For companies</a>
+      <a href="{{.AppURL}}/hackathons">Self-host Simple Hack</a>
+    </nav>
+    <nav aria-label="Help">
+      <a href="{{.AppURL}}/support">Support</a>
+      <a href="{{.AppURL}}/report">Report a page</a>
+      <a href="{{.AppURL}}/privacy">Privacy</a>
+      <a href="{{.AppURL}}/terms">Terms</a>
+    </nav>
+    <p>Simple Hack is made and run by Vineet Sriram.</p>
+  </div>
+</footer>
 <script>
   (function () {
     var el = document.getElementById('countdown');
@@ -346,12 +350,3 @@
       {{if .CodeURL}}<a class="btn quiet" href="{{.CodeURL}}" target="_blank" rel="noopener noreferrer nofollow ugc">View code{{if .CodeHost}} · {{.CodeHost}}{{end}} ↗</a>{{end}}
     </div>{{end}}
   </article>{{end}}</section>{{end}}
-
-{{define "event-top"}}
-<header class="pub-top">
-  <a class="wordmark" href="{{.AppURL}}/">simple<b>·</b>hack</a>
-  <span class="grow"></span>
-  <a class="find-link" href="{{.AppURL}}/directory">Find a hackathon</a>
-  <iframe title="Account" src="{{.AppURL}}/account-corner" width="232" height="44"></iframe>
-</header>
-{{end}}

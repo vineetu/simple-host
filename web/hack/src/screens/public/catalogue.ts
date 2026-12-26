@@ -120,6 +120,7 @@ const all: Entry[] = [
   // Apply
   { id: "public-apply.loading", title: "Apply: loading", url: "/e/kopi-fest/apply", api: api({ [APPLY]: "pending" }) },
   { id: "public-apply.signed-out", title: "Apply: signed out", url: "/e/kopi-fest/apply", api: applyOut(), before: signedOut },
+  { id: "public-apply.no-dates", title: "Apply: no dates or questions", url: "/e/kopi-fest/apply", api: apply({ starts_at: null, ends_at: null, time_zone: "UTC", signup_questions: [] }), before: signedOut },
   { id: "public-apply.form", title: "Apply: the form", url: "/e/kopi-fest/apply", api: apply() },
   { id: "public-apply.form-no-name", title: "Apply: the account has no name yet", url: "/e/kopi-fest/apply", api: apply({ account_name: "" }, noName) },
   { id: "public-apply.form-errors", title: "Apply: sent with nothing filled in", url: "/e/kopi-fest/apply", api: apply({ account_name: "" }, noName), steps: [{ click: "text=Send application" }] },
@@ -148,6 +149,7 @@ const all: Entry[] = [
     api: apply({ applications_open: false, closed_reason: "applications_off" }),
     before: signedOut,
   },
+  { id: "public-apply.invitation", title: "Apply: invitation only", url: "/e/kopi-fest/apply", api: apply({ applications_open: false, closed_reason: "not_listed" }), before: signedOut },
   { id: "public-apply.sign-up-over", title: "Apply: sign-up has closed", url: "/e/kopi-fest/apply", api: apply({ applications_open: false, closed_reason: "stage" }) },
   { id: "public-apply.not-found", title: "Apply: not open yet, or no such event", url: "/e/nope/apply", api: api({ "/v1/hack/events/nope/apply": refuse(404, "event_not_found", "not found") }), before: signedOut },
   { id: "public-apply.offline", title: "Apply: the server cannot be reached", url: "/e/kopi-fest/apply", api: api({ [APPLY]: offline }) },

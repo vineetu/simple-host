@@ -21,7 +21,7 @@ import { ReviewerSignIn } from "@kit/signin/ReviewerSignIn";
 import { BAD_EMAIL, consumeNext, digits, gmailURL, isGmail, landing, message, readNext, validEmail, ways } from "./signin";
 
 function Frame({ children }: { children: ReactNode }) {
-  return <div className="mx-auto mt-8 w-full max-w-card md:mt-14">{children}</div>;
+  return <div className="mx-auto mt-6 w-full max-w-card md:mt-10">{children}</div>;
 }
 
 function Divider() {

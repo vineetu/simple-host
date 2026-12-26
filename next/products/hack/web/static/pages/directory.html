@@ -9,55 +9,61 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=c">
 <link rel="icon" href="/favicon.ico?v=c" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=c">
-<link rel="stylesheet" href="/hack-event.css">
+<link rel="stylesheet" href="/hack-pages.css">
 <link rel="stylesheet" href="/hack/account.css"><script src="/hack/account.js" defer></script>
 </head>
-<body>
-<div class="pub">
-
-<header class="pub-top">
-  <a class="wordmark" href="/">simple<b>·</b>hack</a>
-  <span class="grow"></span>
-  {{.Account}}
-</header>
-
-<main>
-
-<header class="hero">
-  <h1>Find a hackathon</h1>
-  <p>Public events on Simple Hack, from those happening now to past entry showcases. Listed events take applications; an organiser decides on each one.</p>
-</header>
-
-<p><a class="btn" href="/events/new">Create an event</a></p>
-{{range .Groups}}
-<section id="{{.ID}}">
-  <h2 class="section-title">{{.Title}}</h2>
-  <div class="list">
-  {{- range .Rows}}
-    <div class="r">
-      <span class="ev-mark" aria-hidden="true" style="--ev: {{.Color}}; color: {{.Ink}}">{{.Initials}}</span>
-      <a class="main" href="{{.URL}}"><b>{{.Name}}</b>{{if .Sub}}<span>{{.Sub}}</span>{{end}}</a>
-      {{- if .Apply}}
-      <a class="btn sm" href="{{.Apply}}" aria-label="Apply to {{.Name}}">Apply</a>
-      {{- end}}
-    </div>
-  {{- else}}
-    <div class="r muted">Nothing here yet.</div>
-  {{- end}}
+<body class="public-frame">
+<header class="sh-header sh-hack">
+  <div class="sh-bar">
+    <a class="sh-logo" href="/">simple<span>·hack</span></a>
+    {{.Account}}
   </div>
-</section>
-{{end}}
-
+</header>
+<main>
+  <h1>Find a hackathon</h1>
+  <p>Have an invitation? Open the link the organisers sent you.</p>
+  <div class="actions"><a class="btn primary" href="/events/new">Create event</a></div>
+  {{range .Groups}}
+  <section id="{{.ID}}">
+    <h2>{{.Title}}</h2>
+    {{range .Rows}}
+    <article class="listing">
+      <span aria-hidden="true" style="background: {{.Color}}; color: {{.Ink}}">{{.Initials}}</span>
+      <div>
+        <h3>{{.Name}}</h3>
+        <p>{{.Sub}}</p>
+        <div class="actions">
+          <a href="{{.URL}}" aria-label="View event: {{.Name}}">View event</a>
+          {{if .Apply}}<a class="btn" href="{{.Apply}}" aria-label="Apply to {{.Name}}">Apply</a>{{end}}
+        </div>
+      </div>
+    </article>
+    {{end}}
+  </section>
+  {{else}}
+  <p>No public events are listed yet.</p>
+  <a class="guide" href="/events">Your events</a>
+  {{end}}
 </main>
-
-<footer class="pub-foot">
-  <span>Made with Simple Hack</span>
-  <a href="/features">Features</a>
-  <a href="/privacy.html">Privacy</a>
-  <a href="/terms">Terms</a>
-  <a href="/report">Report a page</a>
+<footer class="sh-footer">
+  <div class="sh-foot">
+    <a href="/">Made with Simple Hack</a>
+    <nav aria-label="Explore">
+      <a href="/directory">Find a hackathon</a>
+      <a href="/features">Features</a>
+      <a href="/get-started">Get started</a>
+      <a href="/watch">Watch how it works</a>
+      <a href="/companies">For companies</a>
+      <a href="/hackathons">Self-host Simple Hack</a>
+    </nav>
+    <nav aria-label="Help">
+      <a href="/support">Support</a>
+      <a href="/report">Report a page</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+    </nav>
+    <p>Simple Hack is made and run by Vineet Sriram.</p>
+  </div>
 </footer>
-
-</div>
 </body>
 </html>

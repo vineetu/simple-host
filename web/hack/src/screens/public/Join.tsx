@@ -13,7 +13,7 @@ import { Notice } from "@kit/components/ui/notice";
 import type { ApiError } from "@kit/api/call";
 import { useHack } from "@/lib/client";
 import type { ScreenProps } from "@/routes/registry";
-import { JOIN_ERRORS, OFFLINE_LOAD, accountName, checkJoin, errText, isGone, isOffline, joinBody, memberLine, organiserLine, unanswered, closedLine, type JoinInfo } from "./data";
+import { JOIN_ERRORS, OFFLINE_LOAD, accountName, checkJoin, errText, isGone, isOffline, joinBody, memberLine, organiserLine, eventDates, unanswered, closedLine, type JoinInfo } from "./data";
 import { Actions, Coc, LinkButton, LinkLoading, NameLine, Page, Problem, SignInStep, eventPage, useAccount, useLink } from "./parts";
 
 const team = (slug: string) => eventPage(slug) + "/team";
@@ -58,7 +58,7 @@ function Form({ code, info, title, name }: { code: string; info: JoinInfo; title
   };
 
   return (
-    <Page title={"Join " + title} lines={[organiserLine(info), <a key="p" href={eventPage(info.slug)}>See the event page</a>]}>
+    <Page title={"Join " + title} lines={[organiserLine(info), eventDates(info), <LinkButton key="p" href={eventPage(info.slug)}>See the event page</LinkButton>]}>
       <Card>
         <form noValidate onSubmit={send}>
           <h2 className="mb-4 type-section">{info.approval_required ? "Apply" : "Your details"}</h2>
@@ -96,7 +96,13 @@ export default function Join({ match }: ScreenProps) {
 
   if (q.isPending || !acct.ready || (member && mine.isPending)) return <LinkLoading label="Loading the invitation" />;
   if (q.isError) {
-    if (isGone(q.error, "invalid_code")) return <Problem text={JOIN_ERRORS.invalid_code} />;
+    if (isGone(q.error, "invalid_code"))
+      return (
+        <Page title="This join link doesn’t work">
+          <p>Ask the organiser to send you a new link.</p>
+          <Actions><LinkButton href="/directory">Find a hackathon</LinkButton></Actions>
+        </Page>
+      );
     return <Problem text={isOffline(q.error) ? OFFLINE_LOAD : errText(q.error, JOIN_ERRORS)} />;
   }
   const info = q.data;
@@ -114,8 +120,9 @@ export default function Join({ match }: ScreenProps) {
   if (!acct.signedIn) {
     const questions = info.signup_questions || [];
     return (
-      <Page title={"Join " + title} lines={[organiserLine(info), <a key="p" href={eventPage(info.slug)}>See the event page</a>]}>
-        <SignInStep title="What you'll be asked" label="Sign in to join">
+      <Page title={"Join " + title} lines={[organiserLine(info), eventDates(info)]}>
+        <SignInStep href={eventPage(info.slug)} label="Sign in to join">
+          <h2 className="mb-2 type-section">What you'll be asked</h2>
           <ul className="m-0 list-disc pl-5">
             {questions.length ? (
               questions.map((x) => <li key={x.id}>{x.prompt + (x.required ? "" : " (optional)")}</li>)
