@@ -25,9 +25,9 @@ export function useHolds() {
     });
   }
 
-  function siteAction({ event, team, site, address }: SiteRow) {
+  function siteAction({ event, team, site, address, inactive }: SiteRow) {
     if (!team && !site) return { label: event.taken_down ? "Restore event" : "Take down event", onSelect: () => eventHold(event) };
-    if (event.stage === "archived" || (team && !site && !team.taken_down)) return;
+    if ((event.stage === "archived" && !team) || (team && !site && !team.taken_down)) return;
     const held = team ? team.taken_down : site!.taken_down;
     const label = (held ? "Restore " : "Take down ") + (team ? "team site" : "site");
     const change = (reason: string) => team
@@ -36,7 +36,7 @@ export function useHolds() {
     const onSelect = () => {
       if (held) return void run(change(""), "Site hold removed.");
       ask({
-        title: "Take down " + address + "?",
+        title: inactive ? "Take down the unused custom site for " + event.title + "?" : "Take down " + address + "?",
         label: "Reason",
         confirmLabel: label,
         onConfirm: reason => run(change(reason), "Site taken down."),

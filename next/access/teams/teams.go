@@ -290,7 +290,7 @@ func (h *handler) delete(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	h.a.Sites.Forget(t.ID) // its public page
-	web.JSON(w, http.StatusOK, map[string]bool{"deleted": true})
+	web.JSON(w, http.StatusOK, map[string]string{"deleted": r.PathValue("team")})
 	return nil
 }
 
