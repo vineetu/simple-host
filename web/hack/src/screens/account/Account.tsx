@@ -419,7 +419,12 @@ function Body({ me }: { me: Me }) {
 
 export default function Account() {
   const q = useMe();
-  const title = <PageTitle>Account</PageTitle>;
+  const title = q.data?.operator ? (
+    <div className="flex items-end justify-between gap-3">
+      <PageTitle>Account</PageTitle>
+      <Button asChild><a href="/admin">Admin</a></Button>
+    </div>
+  ) : <PageTitle>Account</PageTitle>;
   if (q.isPending)
     return (
       <>

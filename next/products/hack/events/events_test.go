@@ -284,3 +284,44 @@ func TestDemoReset(t *testing.T) {
 	want(t, "last week's scores are gone", r.Status, r.Body, 200, `"done":0`)
 	try("newcomer", join2, judge2)
 }
+
+func TestOperatorEventList(t *testing.T) {
+	k := hacktest.Start(t)
+	f := k.Event(t, "market", core.Building)
+	op := k.Person(t, "operator")
+	if _, ok, err := k.App.People.FirstOperator(t.Context(), op.Email); err != nil || !ok {
+		t.Fatal("operator", err)
+	}
+	waiting := k.Person(t, "waiting")
+	k.Tx(t, func(tx *sql.Tx) error {
+		return core.AddMember(t.Context(), tx, f.Event, waiting.ID, core.Participant, core.StatusWaiting)
+	})
+	const list = "/v1/hack/events"
+	r := k.Call(t, f.Organiser, "GET", list+"?all=1", nil)
+	want(t, "organiser asks for all", r.Status, r.Body, 403, "operator_only")
+	r = k.Call(t, f.Organiser, "GET", list, nil)
+	if r.Status != 200 || strings.Contains(r.Body, "organiser_ids") || strings.Contains(r.Body, f.Team.ID) {
+		t.Fatal("ordinary list", r.Body)
+	}
+	k.Call(t, op, "PUT", list+"/market/takedown", map[string]any{"on": true, "reason": "Spam"})
+	r = k.Call(t, op, "GET", list+"?all=1", nil)
+	var body struct {
+		Events []struct {
+			ID                   string
+			Organisers           []string `json:"organiser_ids"`
+			Participants, Judges int
+			Reason               string `json:"taken_down_reason"`
+			Mode                 string `json:"website_mode"`
+			Teams                []struct{ ID, Slug, URL string }
+		}
+	}
+	if err := json.Unmarshal([]byte(r.Body), &body); err != nil || len(body.Events) != 1 {
+		t.Fatal(r.Body, err)
+	}
+	e := body.Events[0]
+	if e.ID != f.Event.ID || e.Participants != 1 || e.Judges != 1 || e.Reason != "Spam" || e.Mode != "builtin" ||
+		len(e.Organisers) != 1 || e.Organisers[0] != f.Organiser.ID || strings.Contains(r.Body, f.Organiser.Email) ||
+		len(e.Teams) != 1 || e.Teams[0].ID != f.Team.ID || e.Teams[0].Slug != f.Team.Slug || e.Teams[0].URL != core.TeamSiteURL(k.App, f.Event.Slug, f.Team.Slug) {
+		t.Fatal("operator summary", r.Body)
+	}
+}

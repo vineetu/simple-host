@@ -1,21 +1,32 @@
+import type { ReactNode } from "react";
+import { Network } from "./Network";
 import type { ColumnDef } from "@tanstack/react-table";
 import { DataTable } from "@kit/components/ui/data-table";
 import { EmptyState } from "@kit/components/ui/empty-state";
 import { Section } from "@kit/components/ui/page-shell";
 import { Stat, Stats } from "@kit/components/ui/stat";
-import { bytes, dateOf, num } from "@kit/lib/format";
+import { bytes, num } from "@kit/lib/format";
 import { ownerName, siteLive, type AdminData, type Person, type Site } from "./data";
 import { Breakable, SiteName, When } from "./bits";
 
 const rank = (_: unknown, i: number) => i + 1;
 
-export function OverviewTab({ d, go }: { d: AdminData; go: (tab: "users" | "sites-by-views") => void }) {
+type Destination = "users" | "sites-by-views" | "sites-by-size" | "sites" | "restrictions";
+
+export function OverviewTab({ d, go, people = "Users", liveSite = siteLive, siteOwner = ownerName, extra, network = true }: {
+  d: AdminData;
+  go: (tab: Destination) => void;
+  people?: string;
+  liveSite?: (s: Site) => boolean;
+  siteOwner?: (s: Site) => string;
+  extra?: ReactNode;
+  network?: boolean;
+}) {
   const p = d.overview.people;
-  const live = d.sites.filter(siteLive).length;
+  const live = d.sites.filter(liveSite).length;
   const down = d.sites.filter((s) => s.taken_down).length;
   const susp = d.people.filter((u) => u.suspended).length;
   const disk = d.sites.reduce((a, s) => a + (s.bytes || 0), 0);
-  const net = d.overview.network || [];
   const latest = [...d.people].sort((a, b) => a.n - b.n).slice(0, 10);
   const top = d.sites.filter((s) => s.views_30d > 0).sort((a, b) => b.views_30d - a.views_30d).slice(0, 10);
   const big = [...d.sites].sort((a, b) => b.bytes - a.bytes).slice(0, 10);
@@ -28,61 +39,43 @@ export function OverviewTab({ d, go }: { d: AdminData; go: (tab: "users" | "site
   const viewCols: ColumnDef<Site>[] = [
     { id: "rank", header: "#", accessorFn: rank, meta: { align: "right", phone: "hide" } },
     { id: "site", header: "Website", cell: ({ row }) => <SiteName s={row.original} />, meta: { phone: "title" } },
-    { id: "owner", header: "Owner", cell: ({ row }) => <Breakable text={ownerName(row.original)} /> },
+    { id: "owner", header: "Owner", cell: ({ row }) => <Breakable text={siteOwner(row.original)} /> },
     { id: "views", header: "Views", cell: ({ row }) => num(row.original.views_30d), meta: { align: "right" } },
   ];
   const bigCols: ColumnDef<Site>[] = [
     { id: "rank", header: "#", accessorFn: rank, meta: { align: "right", phone: "hide" } },
     { id: "site", header: "Website", cell: ({ row }) => <SiteName s={row.original} />, meta: { phone: "title" } },
-    { id: "owner", header: "Owner", cell: ({ row }) => <Breakable text={ownerName(row.original)} /> },
+    { id: "owner", header: "Owner", cell: ({ row }) => <Breakable text={siteOwner(row.original)} /> },
     { id: "live", header: "Live", cell: ({ row }) => bytes(row.original.live_bytes), meta: { align: "right" } },
     { id: "disk", header: "On disk", cell: ({ row }) => bytes(row.original.bytes), meta: { align: "right" } },
   ];
 
-  const month = d.overview.network_month;
-  let netBlock = null;
-  if (net.length || (month && (month.bytes_in || month.bytes_out))) {
-    const today = net[net.length - 1];
-    const out30 = net.reduce((a, x) => a + (x.bytes_out || 0), 0);
-    const in30 = net.reduce((a, x) => a + (x.bytes_in || 0), 0);
-    const since = month?.since || net[0]?.day;
-    netBlock = (
-      <Section
-        title="Network"
-        count={month ? monthName(month.month) + ", UTC" : "UTC"}
-        note={"Everything the service sent and received, counted as requests pass" + (since ? ", since " + dateOf(since + "T12:00:00Z") : "") + "."}
-      >
-        <Stats>
-          {month && <Stat value={bytes(month.bytes_out)} label="Out this month" />}
-          {month && <Stat value={bytes(month.bytes_in)} label="In this month" />}
-          <Stat value={bytes(out30)} label="Out, last 30 days" />
-          <Stat value={bytes(in30)} label="In, last 30 days" />
-          {today && <Stat value={bytes(today.bytes_out)} label={"Out on " + dateOf(today.day + "T12:00:00Z")} />}
-        </Stats>
-      </Section>
-    );
+  function figure(value: string, label: string, to: Destination) {
+    const stat = <Stat value={value} label={label} />;
+    return extra ? <button className="min-w-0 cursor-pointer text-left hover:underline" onClick={() => go(to)}>{stat}</button> : stat;
   }
 
   return (
     <>
       <Section title="Key numbers" hideTitle>
         <Stats>
-          <Stat value={num(p.total)} label="Users" />
-          <Stat value={num(p.new_7d)} label="New in 7 days" />
-          <Stat value={num(p.new_30d)} label="New in 30 days" />
-          <Stat value={num(live)} label={"Live sites of " + num(d.sites.length)} />
-          <Stat value={bytes(disk)} label="Site storage" />
-          <Stat value={susp + " · " + down} label="Suspended · taken down" />
+          {figure(num(p.total), people, "users")}
+          {figure(num(p.new_7d), "New in 7 days", "users")}
+          {figure(num(p.new_30d), "New in 30 days", "users")}
+          {figure(num(live), "Live sites of " + num(d.sites.length), "sites")}
+          {figure(bytes(disk), "Site storage", "sites-by-size")}
+          {figure(susp + " · " + down, "Suspended · taken down", "restrictions")}
+          {extra}
           {d.overview.disk && <Stat value={pct(d.overview.disk) + "%"} label={"Disk used · " + bytes(d.overview.disk.free_bytes) + " free"} />}
         </Stats>
         {d.overview.disk && <Disk disk={d.overview.disk} sites={disk} />}
       </Section>
-      {netBlock}
+      {network && <Network d={d} hideEmpty />}
       <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
         <Section title="Latest sign-ups" className="mt-7 first:mt-7">
           <DataTable label="Latest sign-ups" data={latest} columns={latestCols} getRowId={(u) => u.id} empty={<EmptyState title="Nobody yet" />} paged={false} sortable={false} />
-          <a href="#users" onClick={(e) => (e.preventDefault(), go("users"))} className="inline-flex min-h-11 items-center text-sm">
-            All users
+          <a href={"#" + people.toLowerCase()} onClick={(e) => (e.preventDefault(), go("users"))} className="inline-flex min-h-11 items-center text-sm">
+            All {people.toLowerCase()}
           </a>
         </Section>
         <Section title="Most views" count="last 30 days" className="mt-7 first:mt-7">
@@ -94,13 +87,11 @@ export function OverviewTab({ d, go }: { d: AdminData; go: (tab: "users" | "site
       </div>
       <Section title="Biggest websites" note="Ranked by size on disk: the live copy plus every kept version.">
         <DataTable label="Biggest websites" data={big} columns={bigCols} getRowId={(s) => s.id} empty={<EmptyState title="No websites yet" />} paged={false} sortable={false} />
+        {extra && <a href="#sites" onClick={(e) => (e.preventDefault(), go("sites-by-size"))} className="inline-flex min-h-11 items-center text-sm">All sites by size</a>}
       </Section>
     </>
   );
 }
-
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const monthName = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1] + " " + ym.slice(0, 4);
 
 type DiskUse = { bytes: number; free_bytes: number; used_bytes: number };
 const pct = (d: DiskUse) => (d.bytes ? Math.round((d.used_bytes / d.bytes) * 100) : 0);

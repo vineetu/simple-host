@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -320,5 +321,24 @@ func TestGetStartedEntrySteps(t *testing.T) {
 	r := testkit.Call(t, k.Browser(), "GET", hacktest.App+"/get-started", nil)
 	if r.Status != 200 || !strings.Contains(r.Body, "Save changes") || strings.Contains(r.Body, "Save draft") || !strings.Contains(r.Body, "Press Submit") {
 		t.Fatal("get-started should describe saving and submitting the entry card before the deadline")
+	}
+}
+
+func TestAdminPage(t *testing.T) {
+	k := hacktest.Start(t)
+	person := k.Person(t, "reader")
+	for _, b := range []*http.Client{k.Browser(), person.Browser} {
+		got := testkit.Call(t, b, "GET", hacktest.App+"/admin", nil)
+		missing := testkit.Call(t, b, "GET", hacktest.App+"/no-such-page", nil)
+		if got.Status != 404 || got.Body != missing.Body {
+			t.Errorf("admin without access: %d, want the ordinary missing page", got.Status)
+		}
+	}
+	if _, ok, err := k.App.People.FirstOperator(t.Context(), person.Email); err != nil || !ok {
+		t.Fatal("operator", err)
+	}
+	got := k.Call(t, person, "GET", "/admin", nil)
+	if got.Status != 200 || got.Header.Get("Cache-Control") != "no-store" || got.Body != k.Call(t, person, "GET", "/account", nil).Body {
+		t.Errorf("admin as operator: %d, want the uncached app shell", got.Status)
 	}
 }

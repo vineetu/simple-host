@@ -3,6 +3,7 @@
   { "url": "/events/", "id": "landing-your-events" },
   { "url": "/events/new", "id": "organiser-create-event" },
   { "url": "/account", "id": "account" },
+  { "url": "/admin", "id": "admin" },
   { "url": "/signin", "id": "signin" },
   { "url": "/directory", "id": "public-directory" },
   { "url": "/e/hack-night/vote", "id": "public-vote" },

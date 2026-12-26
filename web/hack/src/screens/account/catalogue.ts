@@ -49,6 +49,7 @@ const base = {
 const acct = (o: Record<string, unknown> = {}) => api({ ...base, ...o });
 
 export const entries: Entry[] = [
+  { id: "account.operator", title: "Account: operator", url: "/account", api: acct({ "/v1/me": { ...ME, operator: true } }) },
   { id: "account.loading", title: "Account: loading", url: "/account", api: acct({ "/v1/me": "pending" }) },
   { id: "account.error", title: "Account: did not load", url: "/account", api: acct({ "/v1/me": refuse(500, "error", "Something went wrong. Try again.") }) },
   { id: "account.leave-unsaved", title: "Account: leaving with an unsaved name asks first", url: "/account", api: acct(), steps: [{ fill: ["#acct-name", "Siti R."] }, { click: "text=Your events" }] },

@@ -108,7 +108,7 @@ func (h *handler) overview(w http.ResponseWriter, r *http.Request) error {
 			LEFT JOIN ` + liveBytes + ` ON live.owner_id = p.id WHERE NOT p.is_team GROUP BY p.id, n.name ORDER BY p.created_at DESC LIMIT 200`},
 		{"largest_sites", `SELECT COALESCE(n.name, '') AS owner, live.name, live.bytes FROM ` + liveBytes + `
 			LEFT JOIN names n ON n.person_id = live.owner_id AND n.kind = 'handle' AND n.retired_at IS NULL ORDER BY live.bytes DESC LIMIT 20`},
-		{"reports", `SELECT r.id, r.url, r.reason, r.created_at, COALESCE(n.name, '') AS owner, COALESCE(s.name, '') AS site FROM reports r
+		{"reports", `SELECT r.id, r.site_id, r.url, r.reason, r.created_at, COALESCE(n.name, '') AS owner, COALESCE(s.name, '') AS site FROM reports r
 			LEFT JOIN sites s ON s.id = r.site_id LEFT JOIN names n ON n.person_id = s.owner_id AND n.kind = 'handle' AND n.retired_at IS NULL
 			WHERE r.handled_at IS NULL ORDER BY r.id DESC LIMIT 100`},
 		{"network", `SELECT to_char(day, 'YYYY-MM-DD') AS day, bytes_in, bytes_out FROM net_usage_daily WHERE day > current_date - 30 ORDER BY day`},

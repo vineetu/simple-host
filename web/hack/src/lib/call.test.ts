@@ -66,3 +66,19 @@ describe("the browser", () => {
     expect(localStorage.getItem("apiKey")).toBeNull();
   });
 });
+
+it("returns to the server gate when the admin session or operator role is lost", async () => {
+  const previous = g.location;
+  let reloads = 0;
+  g.location = { pathname: "/admin", reload: () => reloads++ };
+  try {
+    for (const status of [401, 403]) {
+      answer(status, { code: status === 403 ? "operator_only" : "sign_in" });
+      await expect(hackCall()("GET", "/v1/admin/overview")).rejects.toMatchObject({ status });
+    }
+    expect(reloads).toBe(2);
+    expect(went).toEqual([]);
+  } finally {
+    g.location = previous;
+  }
+});

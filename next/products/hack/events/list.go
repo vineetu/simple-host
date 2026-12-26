@@ -46,7 +46,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) error {
 		if ev.Stage == core.Draft && x.Role != core.Organiser {
 			continue
 		}
-		row, err := h.row(ctx, x)
+		row, err := h.row(ctx, x, all)
 		if err != nil {
 			return err
 		}
@@ -89,7 +89,7 @@ func (h *handler) role(ctx context.Context, ev core.Event, c web.Caller) (string
 }
 
 // row is one event of the list.
-func (h *handler) row(ctx context.Context, x core.Access) (map[string]any, error) {
+func (h *handler) row(ctx context.Context, x core.Access, all bool) (map[string]any, error) {
 	ev := x.Event
 	l, err := core.EventLook.Get(ctx, h.a, h.a.DB, ev.ID)
 	if err != nil {
@@ -115,6 +115,11 @@ func (h *handler) row(ctx context.Context, x core.Access) (map[string]any, error
 			} else if !errors.Is(err, core.ErrTeamNotFound) {
 				return nil, err
 			}
+		}
+	}
+	if all {
+		if err := h.operatorFields(ctx, ev, out); err != nil {
+			return nil, err
 		}
 	}
 	if x.Organiser() && !ev.TakenDown() && !ev.Ended() {
@@ -215,4 +220,36 @@ func (h *handler) needs(ctx context.Context, x core.Access) ([]map[string]any, e
 		}
 	}
 	return out, nil
+}
+
+// operatorFields adds the associations and restrictions only the operator's all=1 list needs.
+func (h *handler) operatorFields(ctx context.Context, ev core.Event, row map[string]any) error {
+	q := h.a.DB
+	org, err := core.Organisers(ctx, q, ev.ID)
+	if err != nil {
+		return err
+	}
+	mode, err := core.WebsiteMode.Get(ctx, h.a, q, ev.ID)
+	if err != nil {
+		return err
+	}
+	row["id"], row["organiser_ids"], row["website_mode"], row["taken_down_reason"] = ev.ID, org, mode, ev.TakenDownReason
+	for role, field := range map[string]string{core.Participant: "participants", core.Judge: "judges"} {
+		members, err := core.Members(ctx, q, ev.ID, role)
+		if err != nil {
+			return err
+		}
+		row[field], _ = admitted(members, nil)
+	}
+	ts, err := core.Teams(ctx, q, ev.ID)
+	if err != nil {
+		return err
+	}
+	sites := make([]map[string]any, 0, len(ts))
+	for _, t := range ts {
+		sites = append(sites, map[string]any{"id": t.ID, "slug": t.Slug, "name": t.Name,
+			"url": core.TeamSiteURL(h.a, ev.Slug, t.Slug), "taken_down": t.SiteTakenDownAt.Valid, "taken_down_reason": t.SiteTakenDownReason})
+	}
+	row["teams"] = sites
+	return nil
 }
