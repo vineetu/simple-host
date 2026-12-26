@@ -36,3 +36,45 @@ html[data-shell="app"] {
     --sh-rail: 248px;
   }
 }
+
+/* Native details keep their whole summary as the toggle. */
+html[data-shell="app"] main summary {
+  @apply flex min-h-11 cursor-pointer list-none items-center gap-3;
+}
+html[data-shell="app"] main summary::-webkit-details-marker {
+  display: none;
+}
+html[data-shell="app"] main summary::after {
+  content: "";
+  @apply mr-1 ml-auto size-2.5 flex-none -rotate-45 border-r-2 border-b-2;
+}
+html[data-shell="app"] main details[open] > summary::after {
+  @apply rotate-45;
+}
+
+@media (width < 700px) {
+  html[data-shell="app"] {
+    --bar-clearance: calc(var(--sh-bottom-bar) + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(var(--bar-clearance) + var(--space-12));
+  }
+  html[data-shell="app"]:has(.form-actions) {
+    scroll-padding-bottom: calc(var(--bar-clearance) + 7rem);
+  }
+  html[data-shell="app"] main [role="tablist"] {
+    flex-wrap: wrap;
+  }
+  html[data-shell="app"] input[readonly] {
+    font-size: var(--text-base);
+  }
+  .form-actions {
+    bottom: var(--bar-clearance);
+  }
+  @media (max-height: 560px) {
+    html[data-shell="app"]:has(.form-actions) {
+      scroll-padding-bottom: calc(var(--bar-clearance) + var(--space-12));
+    }
+    .form-actions {
+      position: static;
+    }
+  }
+}

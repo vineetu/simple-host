@@ -106,7 +106,7 @@ function Loaded({ slug, d, list, teams }: { slug: string; d: EventDetail; list: 
       id: "team",
       header: "Team",
       accessorFn: (e) => e.team.name,
-      cell: ({ row }) => <AppLink to={detailHref(slug, row.original.team.slug)}>{row.original.team.name}</AppLink>,
+      cell: ({ row }) => <AppLink to={detailHref(slug, row.original.team.slug)} className="max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center">{row.original.team.name}</AppLink>,
       meta: { phone: "title" },
     },
     {

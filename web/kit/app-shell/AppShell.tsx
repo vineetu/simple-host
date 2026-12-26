@@ -6,10 +6,22 @@
 // "More" sheet, so every link is reachable at every width.
 // (Simple Host's owner app still uses its own web/host/src/app-shell/AppShell.tsx,
 // which keeps its built output byte-identical; it moves onto this one when it next changes.)
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { Dialog as D } from "radix-ui";
 import { cn } from "@kit/lib/utils";
+
+const phoneQuery = "(max-width: 699.98px)";
+export function usePhone() {
+  return useSyncExternalStore(
+    (fn) => {
+      const m = window.matchMedia(phoneQuery);
+      m.addEventListener("change", fn);
+      return () => m.removeEventListener("change", fn);
+    },
+    () => window.matchMedia(phoneQuery).matches,
+  );
+}
 
 export type ShellLink = {
   href: string;
@@ -23,8 +35,8 @@ export type ShellLink = {
   closed?: string;
   /** A full page load (a page another app serves). */
   reload?: boolean;
-  /** On the phone's bottom bar (the rest go in More). */
-  bar?: boolean;
+  /** On the bottom bar, in rail order or at a one-based position. */
+  bar?: boolean | number;
   /** A button, not a link (Sign out). */
   onSelect?: () => void;
 };
@@ -37,6 +49,8 @@ export type ShellProps = {
   brand: { href: string; label: string; wordmark: ReactNode; under?: ReactNode };
   groups: ShellGroup[];
   foot: ShellLink[];
+  /** When the phone sheet has a different order from the rail. */
+  sheet?: { groups: ShellGroup[]; foot: ShellLink[] };
   /** Beside the wordmark on a phone (an event switcher). */
   phoneTop?: ReactNode;
   footerLinks?: [string, string][];
@@ -108,12 +122,20 @@ function Groups({ groups, onDone }: { groups: ShellGroup[]; onDone?: () => void 
 }
 
 const MoreIcon = () => (
-  <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-    <path d="M5 10h.01M10 10h.01M15 10h.01" />
+  <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
+    <circle cx="4" cy="10" r="2" />
+    <circle cx="10" cy="10" r="2" />
+    <circle cx="16" cy="10" r="2" />
   </svg>
 );
 
-export function AppShell({ title, brand, groups, foot, phoneTop, footerLinks = [], children }: ShellProps) {
+export function phoneBar(links: ShellLink[]) {
+  return links.filter((it) => it.bar).sort((a, b) => Number(a.bar) - Number(b.bar)).slice(0, 4);
+}
+
+const barItem = "relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-center text-xs leading-tight text-ink-soft no-underline aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent";
+
+export function AppShell({ title, brand, groups, foot, sheet = { groups, foot }, phoneTop, footerLinks = [], children }: ShellProps) {
   const { pathname, search } = useLocation();
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [pathname, search]);
@@ -123,7 +145,8 @@ export function AppShell({ title, brand, groups, foot, phoneTop, footerLinks = [
     return () => void delete document.documentElement.dataset.shell;
   }, []);
   const all = groups.flatMap((g) => g.links);
-  const bar = all.filter((it) => it.bar).slice(0, 4);
+  const bar = phoneBar(all);
+  const moreCurrent = [...sheet.groups.flatMap((g) => g.links), ...sheet.foot].some((it) => it.current && !bar.includes(it));
   const rest = all.some((it) => !bar.includes(it)) || foot.length > 0;
 
   return (
@@ -177,7 +200,7 @@ export function AppShell({ title, brand, groups, foot, phoneTop, footerLinks = [
       >
         {bar.map((it) =>
           it.closed ? (
-            <span key={it.href} aria-disabled="true" title={it.closed} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs text-ink-faint">
+            <span key={it.href} aria-disabled="true" aria-current={it.current ? "page" : undefined} title={it.closed} className={cn(barItem, "text-ink-faint")}>
               {it.icon}
               {it.label}
               <span className="sr-only">: {it.closed}</span>
@@ -188,12 +211,12 @@ export function AppShell({ title, brand, groups, foot, phoneTop, footerLinks = [
               to={it.href}
               reloadDocument={it.reload}
               aria-current={it.current ? "page" : undefined}
-              className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs text-ink-soft no-underline", it.current && "text-accent")}
+              className={barItem}
             >
               {it.icon}
               {it.label}
               {!!it.badge && (
-                <span className="absolute top-1 right-[calc(50%-22px)] min-w-5 rounded-tag bg-accent px-1 text-center text-xs leading-5 text-on-accent">
+                <span className="absolute top-0.5 left-[calc(50%+10px)] min-w-5 rounded-tag bg-accent px-0.5 text-center text-xs leading-5 text-on-accent">
                   {it.badge}
                   <span className="sr-only"> waiting</span>
                 </span>
@@ -203,7 +226,7 @@ export function AppShell({ title, brand, groups, foot, phoneTop, footerLinks = [
         )}
         {rest && (
           <D.Root open={more} onOpenChange={setMore}>
-            <D.Trigger className="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 text-xs text-ink-soft">
+            <D.Trigger className={cn(barItem, "cursor-pointer")} aria-current={moreCurrent ? "page" : undefined}>
               <MoreIcon />
               More
             </D.Trigger>
@@ -212,9 +235,9 @@ export function AppShell({ title, brand, groups, foot, phoneTop, footerLinks = [
               <D.Content className="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-[14px] border-t border-rule bg-card px-3 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] shadow-pop">
                 <D.Title className="px-3 pb-2 type-section">More</D.Title>
                 <D.Description className="sr-only">Every page of this app</D.Description>
-                <Groups groups={groups} onDone={() => setMore(false)} />
+                <Groups groups={sheet.groups} onDone={() => setMore(false)} />
                 <nav aria-label="You" className="mt-3 flex flex-col gap-1 border-t border-rule pt-3">
-                  {foot.map((it) => (
+                  {sheet.foot.map((it) => (
                     <RailItem key={it.href + it.label} it={it} onDone={() => setMore(false)} />
                   ))}
                 </nav>

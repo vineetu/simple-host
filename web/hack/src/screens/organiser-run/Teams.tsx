@@ -358,7 +358,7 @@ export default function Teams({ match }: ScreenProps) {
       header: "Team",
       meta: { phone: "title", wrap: true },
       cell: ({ row }) => (
-        <AppLink to={href("organiser", slug, "team") + "&team=" + encodeURIComponent(row.original.slug)} className="inline-flex min-h-11 items-center">
+        <AppLink to={href("organiser", slug, "team") + "&team=" + encodeURIComponent(row.original.slug)} className="inline-flex min-h-11 items-center max-md:min-w-11">
           {row.original.name}
         </AppLink>
       ),

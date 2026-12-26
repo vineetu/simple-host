@@ -1,9 +1,37 @@
 import type { ComponentProps } from "react";
 import { Tabs as T } from "radix-ui";
+import { NativeSelect } from "./input";
 import { cn } from "@kit/lib/utils";
 
 // Tabs, in one row that scrolls sideways on a narrow screen: labels on a dashed rule; the open one is underlined in teal.
 export const Tabs = T.Root;
+
+/** Long lists use the same choices and controlled value at both widths.
+ * Keep the wide triggers as the panels' labels, out of the phone tab order. */
+export function SectionTabs({ label, phoneLabel, options, value, onValueChange, children, ...props }: ComponentProps<typeof Tabs> & {
+  label: string;
+  phoneLabel: string;
+  options: { id: string; label: string; count?: number }[];
+  value: string;
+  onValueChange: (value: string) => void;
+}) {
+  return (
+    <Tabs {...props} value={value} onValueChange={onValueChange}>
+      <NativeSelect data-section-picker aria-label={phoneLabel} className="w-full md:hidden" value={value} onChange={(e) => onValueChange(e.target.value)}>
+        {options.map((o) => <option key={o.id} value={o.id}>{o.label}{o.count ? ` (${o.count})` : ""}</option>)}
+      </NativeSelect>
+      <TabsList aria-label={label} className="max-md:hidden">
+        {options.map((o) => (
+          <TabsTrigger key={o.id} value={o.id}>
+            {o.label}
+            {o.count ? <span className="ml-1.5 rounded-tag bg-paper-lo px-1.5 text-sm text-ink-soft">{o.count}</span> : null}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {children}
+    </Tabs>
+  );
+}
 
 export function TabsList({ className, ...props }: ComponentProps<typeof T.List>) {
   return <T.List

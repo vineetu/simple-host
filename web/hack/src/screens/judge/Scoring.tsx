@@ -399,7 +399,7 @@ function Score({ d, queue, order, row, index, rubric, locked }: Props) {
           </>
         )}
         <div role="status">{guard.text && <p className="mt-4 rounded-field border-[1.5px] border-ink-soft bg-card px-3 py-2">{guard.text}</p>}</div>
-        <div className="sticky bottom-[var(--sh-bottom-bar,0px)] z-20 -mx-4 mt-4 md:-mx-8 md:px-8 flex flex-wrap items-center gap-2 border-t border-rule bg-paper px-4 py-2 lg:static lg:mx-0 lg:border-t-0 lg:px-0">
+        <div className="form-actions sticky bottom-0 z-20 -mx-4 mt-4 md:-mx-8 md:px-8 flex flex-wrap items-center gap-2 border-t border-rule bg-paper px-4 py-2 lg:static lg:mx-0 lg:border-t-0 lg:px-0">
           <Button data-tour="prev" disabled={index <= 0} onClick={prev}>
             Previous
           </Button>

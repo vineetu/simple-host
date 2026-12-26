@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@kit/components/ui/button";
 import { Section } from "@kit/components/ui/page-shell";
 import { Skeleton } from "@kit/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kit/components/ui/tabs";
+import { SectionTabs, TabsContent } from "@kit/components/ui/tabs";
 import { useHack } from "@/lib/client";
 import type { ConnectApp, ConnectStep } from "@/lib/client/hack";
 import type { Me } from "@/lib/client/me";
@@ -49,15 +49,11 @@ function Steps() {
   const tabs = all.filter((a) => a.tab);
   const open = tab || tabs[0]?.id || "other";
   return (
-    <Tabs value={open} onValueChange={setTab} className="mt-2">
-      <TabsList aria-label="How you connect">
-        {tabs.map((a) => (
-          <TabsTrigger key={a.id} value={a.id}>
-            {a.label}
-          </TabsTrigger>
-        ))}
-        <TabsTrigger value="other">Other AI apps</TabsTrigger>
-      </TabsList>
+    <SectionTabs
+      value={open} onValueChange={setTab} className="mt-2"
+      label="How you connect" phoneLabel="AI app"
+      options={[...tabs, { id: "other", label: "Other AI apps" }]}
+    >
       {tabs.map((a) => (
         <TabsContent key={a.id} value={a.id} className="pb-2">
           <ol className="m-0 list-decimal pl-6">
@@ -81,7 +77,7 @@ function Steps() {
             ))}
         </div>
       </TabsContent>
-    </Tabs>
+    </SectionTabs>
   );
 }
 

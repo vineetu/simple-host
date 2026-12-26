@@ -4,7 +4,7 @@ import { initials, markColours } from "@/lib/labels";
 /** Wordmark is "simple·hack": teal simple, red ·hack, in the hand font (the only place it is used). */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn("font-wordmark text-[26px] leading-tight font-[700] text-coral", className)}>
+    <span className={cn("font-wordmark text-[length:var(--space-22)] leading-tight font-normal whitespace-nowrap text-coral", className)}>
       simple<span className="text-wordmark">·hack</span>
     </span>
   );

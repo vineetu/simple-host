@@ -8,8 +8,8 @@ import { draftEventPreview } from "@/shared/event-preview";
 import { useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@kit/components/ui/button";
-import { CopyButton } from "@kit/components/ui/copy";
-import { Input } from "@kit/components/ui/input";
+import { canScoreAsJudge } from "@/shared/locks";
+import { CopyRow } from "@/shared/CopyRow";
 import { Notice } from "@kit/components/ui/notice";
 import { PageTitle, Section } from "@kit/components/ui/page-shell";
 import { Stat, Stats } from "@kit/components/ui/stat";
@@ -38,9 +38,6 @@ import {
 } from "./data-overview";
 import { SetupSummary, useMoves } from "./Moves";
 import { OrganiserWalkthrough } from "./Walkthrough";
-
-/** canScoreAsJudge: an organiser who also judges, once judging has started. */
-const canScoreAsJudge = (d: OrgView) => !!d.can?.judge && ["judging", "results", "archived"].includes(d.event.stage);
 
 /** The reads Home makes beside GET E, only those the step needs (organiser-overview.js). */
 function useExtras(d: OrgView, stage: string | undefined) {
@@ -147,10 +144,7 @@ function LinkRow({ id, label, value }: { id: string; label: string; value: strin
       <label htmlFor={id} className="mb-1.5 block text-sm text-ink-soft">
         {label}
       </label>
-      <div className="flex gap-2">
-        <Input id={id} readOnly value={value} className="font-mono text-sm" onFocus={(e) => e.currentTarget.select()} />
-        <CopyButton text={value} />
-      </div>
+      <CopyRow id={id} value={value} label={label} />
     </div>
   );
 }

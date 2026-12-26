@@ -67,9 +67,9 @@ function find(sel: string): HTMLElement | undefined {
   let all: Element[];
   if (what.startsWith("text=")) {
     const text = what.slice(5);
-    all = [...document.querySelectorAll("button, a, [role=tab], [role=menuitem], [role=radio], label")].filter((el) => el.textContent?.trim() === text);
+    all = [...document.querySelectorAll("button, a, [role=tab], [role=menuitem], [role=radio], label, [data-section-picker] option")].filter((el) => el.textContent?.trim() === text);
   } else all = [...document.querySelectorAll(what)];
-  return all.filter(visible)[Number(nth || 0)] as HTMLElement | undefined;
+  return all.filter((el) => visible(el instanceof HTMLOptionElement ? el.parentElement! : el))[Number(nth || 0)] as HTMLElement | undefined;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -93,9 +93,15 @@ async function run(steps: Step[]) {
   for (const s of steps) {
     if ("click" in s) {
       const el = await waitFor(s.click);
-      // Radix menus open on pointerdown; a plain click covers everything else.
-      el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
-      el.click();
+      // A section shown as tabs on a wide screen is a native choice on a phone.
+      if (el instanceof HTMLOptionElement) {
+        el.selected = true;
+        el.parentElement!.dispatchEvent(new Event("change", { bubbles: true }));
+      } else {
+        // Radix menus open on pointerdown; a plain click covers everything else.
+        el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, pointerType: "mouse" }));
+        el.click();
+      }
     } else {
       const [sel, value] = "fill" in s ? s.fill : s.select;
       // An input, a textarea or a select: through its own value setter, so React sees the change.

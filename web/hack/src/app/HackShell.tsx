@@ -3,8 +3,8 @@
 // event's sections under it (from navigation.json, per role, with badges and
 // stage rules), and Account, Sign out and Help at the foot. On a phone the
 // bottom bar carries the role's phone tabs and More carries the rest.
-import { useState, type ReactNode } from "react";
-import { AppShell, type ShellGroup, type ShellLink } from "@kit/app-shell/AppShell";
+import { useEffect, useState, type ReactNode } from "react";
+import { AppShell, usePhone, type ShellGroup, type ShellLink } from "@kit/app-shell/AppShell";
 import { Dialog, DialogActions } from "@kit/components/ui/dialog";
 import { Button } from "@kit/components/ui/button";
 import { Badge } from "@kit/components/ui/badge";
@@ -13,6 +13,7 @@ import { navigation } from "@/navigation.gen";
 import { useHack, type EventDetail, type EventRow, type Need, type Role } from "@/lib/client";
 import { eventGroups } from "@/lib/events";
 import { closedEntryStatus, eventStageLabel, roleLabel, stageLabel } from "@/lib/labels";
+import { canScoreAsJudge } from "@/shared/locks";
 import { forget } from "@/lib/session";
 import { eventHome, href } from "@/routes/resolve";
 import { useEvents, useMe } from "./data";
@@ -33,24 +34,33 @@ function badgeFor(role: Role, id: string, d: EventDetail): number {
   return 0;
 }
 
+const parents: Partial<Record<Role, Record<string, string>>> = {
+  organiser: { team: "teams", entry: "entries", assignments: "judging" },
+  judge: { scoring: "queue" },
+};
+
+const waiting = (d: EventDetail) => d.role === "participant" && !!d.me?.approval_status && d.me.approval_status !== "approved";
+
 /** eventSections are the role's links for this event at its stage (shell.js mount). */
-export function eventSections(role: Role, d: EventDetail, section?: string): ShellLink[] {
+export function eventSections(role: Role, d: EventDetail, section: string | undefined, phone: boolean): ShellLink[] {
   const ev = d.event;
-  const nav = navigation.roles.find((r) => r.id === role)?.nav || [];
+  const area = navigation.roles.find((r) => r.id === role)!;
   const stage = ev.stage === "archived" ? "ended" : ev.stage;
-  const links: ShellLink[] = nav
+  const order: readonly string[] | undefined = "phone_tabs" in area ? area.phone_tabs[stage] : undefined;
+  const active = (phone && section && parents[role]?.[section]) || section;
+  const pending = waiting(d);
+  const links: ShellLink[] = area.nav
     .filter((it) => {
       const stages = "stages" in it ? (it.stages as readonly string[]) : undefined;
       return !stages || ((it.id !== "results" || ev.results_published) && stages.includes(stage));
     })
     .map((it) => {
       const to = href(role, ev.slug, it.id);
-      const pending = d.me?.approval_status && d.me.approval_status !== "approved" && role === "participant";
       return {
         href: to,
         label: it.label,
         icon: <Icon name={it.icon} />,
-        current: section === it.id,
+        current: active === it.id,
         badge: badgeFor(role, it.id, d),
         closed:
           role === "participant" && ["entry", "website"].includes(it.id) && !d.me?.team
@@ -59,7 +69,7 @@ export function eventSections(role: Role, d: EventDetail, section?: string): She
               ? "Waiting for the organisers"
               : undefined,
         reload: !inApp(to),
-        bar: !!it.phone_tab,
+        bar: order ? order.indexOf(it.id) + 1 : !pending && "phone_tab" in it && it.phone_tab,
       };
     });
   if (role === "judge" && d.can?.manage) {
@@ -77,12 +87,12 @@ function rowLabel(e: EventRow, status = eventStageLabel(e)) {
   );
 }
 
-function EventHead({ e, open, status }: { e: EventRow; open: boolean; status?: string }) {
+function EventHead({ e, open, status, sheet }: { e: EventRow; open: boolean; status?: string; sheet?: boolean }) {
   const content = (
     <>
       <EventMark title={e.title} color={e.color} />
       <span className="min-w-0 flex-1">
-        <span className={open ? "block truncate text-ink" : "block truncate"} title={e.title}>
+        <span className={sheet ? "block text-ink" : open ? "block truncate text-ink" : "block truncate"} title={e.title}>
           {e.title}
         </span>
         <span className="block truncate text-sm text-ink-soft" title={rowLabel(e, status)}>
@@ -92,7 +102,7 @@ function EventHead({ e, open, status }: { e: EventRow; open: boolean; status?: s
     </>
   );
   const cls = "flex min-h-11 items-center gap-3 rounded-tab px-3 py-1 text-base text-ink-soft no-underline hover:bg-paper-lo hover:text-ink";
-  if (e.taken_down && e.role !== "organiser") return <div className={cls}>{content}</div>;
+  if (sheet || (e.taken_down && e.role !== "organiser")) return <div className={cls}>{content}</div>;
   const to = eventHome(e.role, e.slug);
   return (
     <a href={to} className={cls}>
@@ -103,14 +113,37 @@ function EventHead({ e, open, status }: { e: EventRow; open: boolean; status?: s
 
 /** Help's walkthrough link: back into the screen that owns the role's tour (shell.js). */
 function walkthroughHref(role: Role, d: EventDetail, section?: string, params?: URLSearchParams): string {
-  if (role === "participant" && d.me?.approval_status && d.me.approval_status !== "approved") return "";
+  if (waiting(d)) return "";
   const scoringOpen = !!(d.event.scoring_open && !d.event.judging_locked_at);
   const s = role === "organiser" ? "overview" : role === "judge" ? (section === "scoring" && scoringOpen ? "scoring" : "home") : section === "team" && !d.me?.team ? "team" : "home";
   const team = s === "scoring" && params?.get("team") ? "&team=" + encodeURIComponent(params.get("team")!) : "";
   return href(role, d.event.slug, s) + "&walkthrough=1" + team;
 }
 
+// A software keyboard can shrink only the visual viewport. Keep a focused
+// page field above it without disturbing dialogs or an already visible field.
+function useKeyboardClearance(phone: boolean) {
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!phone || !view) return;
+    const reveal = () => {
+      const field = document.activeElement;
+      if (!field?.matches("main input, main textarea, main select")) return;
+      const { top, bottom } = field.getBoundingClientRect();
+      const clearance = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom);
+      const edge = Math.min(view.offsetTop + view.height - 12, innerHeight - clearance);
+      if (bottom > edge || top < view.offsetTop) {
+        window.scrollBy(0, Math.min(top - view.offsetTop - 12, bottom - edge));
+      }
+    };
+    view.addEventListener("resize", reveal);
+    return () => view.removeEventListener("resize", reveal);
+  }, [phone]);
+}
+
 export function HackShell({ title, where, children }: { title: string; where: Where; children: ReactNode }) {
+  const phone = usePhone();
+  useKeyboardClearance(phone);
   const me = useMe().data;
   const events = useEvents().data || [];
   const api = useHack();
@@ -120,30 +153,46 @@ export function HackShell({ title, where, children }: { title: string; where: Wh
   const slug = d?.event.slug;
   const { current, past, pastCount } = eventGroups(events, slug);
 
+  const globalBar = !d || waiting(d);
   const home: ShellGroup = {
     label: "Home",
     links: [
-      { href: "/events", label: "Your events", icon: <Icon name="home" />, current: where.screen === "landing-your-events", reload: !inApp("/events"), bar: !d },
-      { href: "/directory", label: "Find a hackathon", icon: <Icon name="globe" />, reload: true, bar: !d },
+      { href: "/events", label: "Your events", icon: <Icon name="home" />, current: where.screen === "landing-your-events", reload: !inApp("/events"), bar: globalBar },
+      { href: "/directory", label: "Find a hackathon", icon: <Icon name="globe" />, reload: true, bar: globalBar },
     ],
   };
   const groups: ShellGroup[] = [home];
+  const sheet: ShellGroup[] = [home];
   if (d && role) {
     const mine = events.find((e) => e.slug === slug) || ({ slug: slug!, title: d.event.title, stage: d.event.stage, role, color: d.event.color } as EventRow);
+    const links = eventSections(role, d, where.section, phone);
+    const status = closedEntryStatus(d.event, d.me?.team) || stageLabel(d.event.stage);
+    const inspection = d.admin_view && <p className="px-3 text-sm text-ink-soft">Read-only inspection</p>;
     groups.push({
       label: d.event.title,
       head: (
         <div className="mb-1">
           <EventHead e={{ ...mine, role: d.admin_view ? "organiser" : mine.role }} status={closedEntryStatus(d.event, d.me?.team) || stageLabel(mine.stage)} open />
-          {d.admin_view && <p className="px-3 text-sm text-ink-soft">Read-only inspection</p>}
+          {inspection}
         </div>
       ),
-      links: eventSections(role, d, where.section),
+      links,
     });
+    if (!globalBar) {
+      const remaining = links.filter((it) => !it.bar);
+      if (role === "organiser" && canScoreAsJudge(d)) {
+        remaining.push({ href: eventHome("judge", slug!), label: "Score as a judge", icon: <Icon name="star" /> });
+      }
+      sheet.unshift({
+        label: d.event.title,
+        head: <><EventHead e={{ ...mine, ...d.event, role }} status={status} open sheet />{inspection}</>,
+        links: remaining,
+      });
+    }
   }
   const others = current.filter((e) => e.slug !== slug).slice(0, d ? 4 : 5);
-  if (others.length || pastCount)
-    groups.push({
+  if (others.length || pastCount) {
+    const otherEvents: ShellGroup = {
       label: "Your events",
       head: (
         <div className="flex flex-col gap-1">
@@ -156,7 +205,10 @@ export function HackShell({ title, where, children }: { title: string; where: Wh
         { href: "/events", label: `All events (${events.length})`, icon: <Icon name="events" />, reload: !inApp("/events") },
         ...(past.length ? [{ href: "/events?past=1", label: `Past events (${pastCount})`, icon: <Icon name="calendar" />, reload: !inApp("/events") }] : []),
       ],
-    });
+    };
+    groups.push(otherEvents);
+    sheet.push({ ...otherEvents, links: otherEvents.links.slice(1) });
+  }
 
   const signOut = async () => {
     let failed = false;
@@ -171,9 +223,12 @@ export function HackShell({ title, where, children }: { title: string; where: Wh
   };
   const support = (document.body.getAttribute("data-support-contact") || "").trim();
   const replay = d && role ? walkthroughHref(role, d, where.section, where.params) : "";
-  const foot: ShellLink[] = [
+  const account: ShellLink[] = [
     { href: "/account", label: "Account", icon: <Icon name="user" />, current: where.screen === "account", reload: !inApp("/account") },
-    { href: "#sign-out", label: "Sign out", icon: <Icon name="signout" />, onSelect: signOut },
+  ];
+  if (me?.operator) account.push({ href: "/admin", label: "Admin", icon: <Icon name="settings" />, current: where.screen === "admin", reload: true });
+  const exit = { href: "#sign-out", label: "Sign out", icon: <Icon name="signout" />, onSelect: signOut };
+  const help: ShellLink[] = [
     { href: "/get-started", label: "Get started", icon: <Icon name="help" />, reload: true },
     ...(replay ? [{ href: replay, label: "Replay walkthrough", icon: <Icon name="help" />, reload: true }] : []),
     ...(support.includes("@") ? [{ href: "mailto:" + support, label: "Contact support", icon: <Icon name="help" />, reload: true }] : []),
@@ -186,8 +241,9 @@ export function HackShell({ title, where, children }: { title: string; where: Wh
         title={title + " · Simple Hack"}
         brand={{ href: "/events", label: "Your events", wordmark: <Wordmark />, under: personName }}
         groups={groups}
-        foot={foot}
-        phoneTop={d ? <span className="block truncate text-right text-sm text-ink-soft">{d.event.title}</span> : undefined}
+        foot={[...account, exit, ...help]}
+        sheet={{ groups: sheet, foot: [...account, ...help, exit] }}
+        phoneTop={d ? <span className="line-clamp-2 text-ellipsis text-right text-sm text-ink-soft" title={d.event.title}>{d.event.title}</span> : undefined}
         footerLinks={[
           ["/privacy.html", "Privacy"],
           ["/terms", "Terms"],

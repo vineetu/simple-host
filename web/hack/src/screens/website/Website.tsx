@@ -16,7 +16,7 @@ import { FieldMessage } from "@kit/components/ui/input";
 import { Notice } from "@kit/components/ui/notice";
 import { PageTitle } from "@kit/components/ui/page-shell";
 import { Skeleton } from "@kit/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kit/components/ui/tabs";
+import { SectionTabs, TabsContent } from "@kit/components/ui/tabs";
 import { useToast } from "@kit/components/ui/toast";
 import { cn } from "@kit/lib/utils";
 import { paths, useHack } from "@/lib/client";
@@ -223,7 +223,7 @@ function StripCell({ k, c, extra }: { k: string; c: Cell; extra?: ReactNode }) {
           {link && (
             <>
               {c.sub ? " · " : ""}
-              <a href={link} target="_blank" rel="noopener">
+              <a href={link} target="_blank" rel="noopener" className="max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:gap-1">
                 Open {hostOnly(c.link)} <span aria-hidden="true">↗</span>
               </a>
             </>
@@ -247,21 +247,15 @@ function Guide({ published, mcp, promptText }: { published: boolean; mcp: string
   const hosted = location.origin === "https://simple-hack.app";
 
   const tabs = (body: ReactNode) => (
-    <Tabs value={tab} onValueChange={setTab} className="mt-3">
-      <TabsList aria-label="How you publish">
-        {list.map((a) => (
-          <TabsTrigger key={a.id} value={a.id} onClick={() => setTab(a.id)}>
-            {a.label}
-          </TabsTrigger>
-        ))}
-        <TabsTrigger value="other" onClick={() => setTab("other")}>
-          Other AI apps
-        </TabsTrigger>
-      </TabsList>
+    <SectionTabs
+      value={tab} onValueChange={setTab} className="mt-3"
+      label="How you publish" phoneLabel="AI app"
+      options={[...list, { id: "other", label: "Other AI apps" }]}
+    >
       <TabsContent value={tab} className="pt-0 pb-0">
         {body}
       </TabsContent>
-    </Tabs>
+    </SectionTabs>
   );
 
   let body: ReactNode;

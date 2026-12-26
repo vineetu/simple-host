@@ -4,6 +4,7 @@
 // walkthrough have their own files.)
 import { refuse, type Answer, type Entry } from "@kit/catalogue/harness";
 import type { Checklist, Step } from "../data-overview";
+import { me } from "@/catalogue/fixtures";
 import { E, org, orgApi, url, type Org } from "./fx";
 
 const u = url("overview");
@@ -58,6 +59,16 @@ export const entries: Entry[] = [
     api: home(at("draft", { kind: "entry_rules", label: "Choose what teams hand in" })),
   },
   { id: "organiser-overview.not-open-yet", title: "Home: not open yet", url: u, api: home(at("draft", { kind: "stage", stage: "open", label: "Open sign-up" }, { organiser: { join_url: "https://simple-hack.app/join/GRN-4821", judge_url: "https://simple-hack.app/judge/JDG-7713", counts: nobody } })) },
+  {
+    id: "organiser-overview.more",
+    title: "Event navigation for an operator who organises and judges",
+    url: u,
+    api: home(at("judging", { kind: "stage", stage: "results", label: "Finish judging" },
+      { can: { manage: true, judge: true } },
+      { title: "Green Campus Hack for students and community organisers across Jakarta" }),
+      { "/v1/me": { ...me, operator: true } }),
+    steps: typeof matchMedia === "function" && matchMedia("(width < 700px)").matches ? [{ click: "text=More" }] : [],
+  },
   { id: "organiser-overview.building", title: "Home: building, with this stage's checklist", url: u, api: home(building) },
   {
     id: "organiser-overview.close-entries",

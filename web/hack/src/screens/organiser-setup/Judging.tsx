@@ -25,7 +25,7 @@ import { Failed } from "@/app/states";
 import { errorText } from "./common";
 import { formerMeta, teamProgress, type TeamRow } from "./judging-data";
 import { TypedConfirm } from "./settings-ui";
-import { LockNote, writeLock } from "@/shared/locks";
+import { canScoreAsJudge, LockNote, writeLock } from "@/shared/locks";
 
 type Former = NonNullable<Dashboard["former_judges"]>[number];
 type JudgeProgress = NonNullable<Dashboard["judges"]>[number];
@@ -279,11 +279,10 @@ export default function Judging({ match }: ScreenProps) {
   const lock = writeLock(d);
   const frozen = !!ev.judging_locked_at;
   const ended = ev.stage === "archived";
-  const canJudge = !!d.can?.judge && ["judging", "results", "archived"].includes(ev.stage);
   const head = (
-    <div className="flex flex-wrap items-end justify-between gap-x-3">
+    <div className="flex flex-wrap items-end justify-between gap-x-3 max-md:gap-y-3">
       <PageTitle sub="Rubric, assignments and scoring progress.">Judging</PageTitle>
-      {canJudge && (
+      {canScoreAsJudge(d) && (
         <Button asChild>
           <a href={href("judge", slug, "home")}>Score as a judge</a>
         </Button>
