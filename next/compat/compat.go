@@ -21,9 +21,9 @@ import (
 	"simplehost/core/web"
 )
 
-// until is the sunset: 30 days after the build (2026-11-25). SH_COMPAT_UNTIL
+// until is the last day the old names work. SH_COMPAT_UNTIL
 // (YYYY-MM-DD) moves it.
-const until = "2026-12-25"
+const until = "2027-01-31"
 
 // Until is the first moment past the sunset day.
 func Until() time.Time {
