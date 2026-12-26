@@ -275,6 +275,16 @@ test("reviewer signs in during connector approval without email", async ({ brows
   await p.ctx.close();
 });
 
+/** Long section lists are tabs on a desktop and one picker on a phone. */
+async function openSection(page: Page, width: number, picker: string, name: string) {
+  if (width < 768) await page.getByRole("combobox", { name: picker }).selectOption({ label: name });
+  else await page.getByRole("tab", { name, exact: true }).click();
+}
+async function onSection(page: Page, width: number, picker: string, name: string) {
+  if (width < 768) await expect(page.getByRole("combobox", { name: picker }).locator("option:checked")).toHaveText(name);
+  else await expect(page.getByRole("tab", { name, exact: true })).toHaveAttribute("aria-selected", "true");
+}
+
 for (const width of [390, 1280]) {
   test(`main email signs the reviewer into connector approval @${width}`, async ({ browser }) => {
     const p = await person(browser, "reviewer", width);
@@ -313,7 +323,7 @@ for (const width of [390, 1280]) {
     const rubric = orga.page.locator('[data-tour="next-move"]');
     await expect(rubric).toHaveAccessibleName("Set");
     await rubric.click();
-    await expect(orga.page.getByRole("tab", { name: "Judging", exact: true })).toHaveAttribute("aria-selected", "true");
+    await onSection(orga.page, width, "Settings section", "Judging");
     await orga.page.goBack();
     if (width === 390) {
       const clearance = await orga.page.locator("main section").last().evaluate((section) => {
@@ -374,9 +384,8 @@ for (const width of [390, 1280]) {
     await orga.page.getByRole("button", { name: "Add question" }).click();
     const prompt = orga.page.getByRole("textbox", { name: "Question 1" });
     const saveQuestions = orga.page.getByRole("button", { name: "Save questions" });
-    const teamsTab = orga.page.getByRole("tab", { name: "Teams", exact: true });
     await prompt.fill("Which workshop?");
-    await teamsTab.click();
+    await openSection(orga.page, width, "Settings section", "Teams");
     await orga.page.getByRole("dialog", { name: "Leave without saving?" }).getByRole("button", { name: "Stay" }).click();
     await saveQuestions.click();
     await expect(saveQuestions).toBeDisabled();
@@ -384,8 +393,8 @@ for (const width of [390, 1280]) {
     await prompt.fill("  Which workshop?  ");
     await saveQuestions.click();
     await expect(prompt).toHaveValue("Which workshop?");
-    await teamsTab.click();
-    await expect(teamsTab).toHaveAttribute("aria-selected", "true");
+    await openSection(orga.page, width, "Settings section", "Teams");
+    await onSection(orga.page, width, "Settings section", "Teams");
     await expect(orga.page.getByRole("dialog", { name: "Leave without saving?" })).toHaveCount(0);
 
     await orga.page.goto(APP + `/e/${slug}/manage?s=settings&tab=judging`);
@@ -430,7 +439,7 @@ for (const width of [390, 1280]) {
     const budi = await person(browser, "budi", width);
     await budi.page.goto(APP + new URL(teamLink).pathname);
     await expect(budi.page.getByText(/If you haven’t joined the event yet, use the organisers’ join link/)).toBeVisible();
-    await budi.page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await budi.page.getByRole("button", { name: /^Sign in to join / }).click();
     await signIn(budi);
     await expect(budi.page.getByText("Join the event first with the organisers' join link, then open this team link again.")).toBeVisible();
     expect((await api(orga, "PATCH", E + "/directory", { listed: true })).status).toBe(200);
@@ -506,7 +515,6 @@ for (const width of [390, 1280]) {
     await ayu.page.locator("#en-track").selectOption("learning");
     await ayu.page.getByLabel("Problem, in one line").fill("Co-ops lose track of who owes what.");
     await ayu.page.getByRole("button", { name: /^Save/ }).first().click();
-    await expect(ayu.page.getByText("Saved").first()).toBeVisible();
     await expect(ayu.page.getByText(/^Saved .+,/)).toBeVisible();
     await check(ayu.page, "entry", width);
     const card = { title: "Rice Ledger", tagline: "A ledger farmers keep by voice.", problem: "Co-ops lose track of who owes what.", audience: "Rice co-ops", tools: ["Claude"], maturity: "working" };
@@ -759,5 +767,39 @@ for (const width of [390, 1280]) {
     } finally {
       await Promise.all(contexts.map(context => context.close()));
     }
+  });
+}
+
+for (const width of [390, 1280]) {
+  test(`the operator's admin page takes an event down and restores it @${width}`, async ({ browser }) => {
+    const enter = async (name: string) => {
+      const p = await person(browser, name + width, width);
+      await p.page.goto(APP + "/robots.txt");
+      await api(p, "POST", "/v1/auth/code", { email: p.email });
+      const code = /\b(\d{6})\b/.exec(mails.filter((m) => m.to === p.email).at(-1)!.text)![1];
+      expect((await api(p, "POST", "/v1/auth/verify", { email: p.email, code })).status).toBe(200);
+      return p;
+    };
+    const owner = await enter("adminorga");
+    const boss = await enter("adminboss");
+    const slug = "adminnight" + width;
+    expect((await api(owner, "POST", "/v1/hack/events", { slug, title: "Admin night " + width, time_zone: "UTC" })).status).toBeLessThan(300);
+    // Anyone else, an organiser included, sees the ordinary not-found page.
+    expect((await owner.page.goto(APP + "/admin"))!.status()).toBe(404);
+    psql(`UPDATE people SET operator=true WHERE email='${boss.email}'`, DB);
+    expect((await boss.page.goto(APP + "/admin#events"))!.status()).toBe(200);
+    await boss.page.getByRole("searchbox", { name: "Search events" }).fill(slug);
+    await boss.page.getByRole("button", { name: "Actions for Admin night " + width }).filter({ visible: true }).click();
+    await boss.page.getByRole("menuitem", { name: "Take down event" }).click();
+    const ask = boss.page.getByRole("dialog");
+    await ask.getByLabel("Reason").fill("Test hold");
+    await ask.getByRole("button", { name: "Take down event" }).click();
+    await expect(boss.page.getByText("Event taken down.", { exact: true })).toBeVisible();
+    await check(boss.page, "admin-events", width);
+    await boss.page.getByRole("button", { name: "Actions for Admin night " + width }).filter({ visible: true }).click();
+    await boss.page.getByRole("menuitem", { name: "Restore event" }).click();
+    await expect(boss.page.getByText("Event restored.", { exact: true })).toBeVisible();
+    await owner.ctx.close();
+    await boss.ctx.close();
   });
 }

@@ -1,6 +1,7 @@
 /* Simple Hack's stylesheet: Tailwind on its tokens, with the kit's type roles. */
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./public-frame.css";
 @import "../../../kit/styles/roles.css";
 /* The shared kit lives outside this app's folder. */
 @source "../../../kit";
