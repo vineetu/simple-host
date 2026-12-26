@@ -4,7 +4,6 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@kit/components/ui/button";
-import { Card } from "@kit/components/ui/card";
 import { Field, Input } from "@kit/components/ui/input";
 import { Notice } from "@kit/components/ui/notice";
 import { Skeleton } from "@kit/components/ui/skeleton";
@@ -52,8 +51,8 @@ export function LinkLoading({ label }: { label: string }) {
 /** Page is a link page's column: its heading, the lines under it, then the rest. */
 export function Page({ title, lines, children }: { title: string; lines?: ReactNode[]; children?: ReactNode }) {
   return (
-    <div className="mx-auto max-w-prose">
-      <div className="mt-8 mb-6">
+    <div className="mx-auto max-w-[var(--public-measure)]">
+      <div className="mt-6 mb-6 md:mt-10">
         <h1 className="type-page">{title}</h1>
         {lines?.filter(Boolean).map((l, i) => (
           <p key={i} className="mt-1 text-ink-soft">
@@ -127,16 +126,15 @@ export function NameLine({ name, id, value, onChange, error }: { name: string; i
   );
 }
 
-/** SignInStep is the signed-out card: what happens, then Sign in (which comes back to this link). */
-export function SignInStep({ title, children, label = "Sign in", after }: { title?: string; children?: ReactNode; label?: string; after?: ReactNode }) {
+/** Sign-in returns to the invitation. Consent stays on the signed-in form. */
+export function SignInStep({ label, href, children }: { label: string; href: string; children?: ReactNode }) {
   return (
-    <Card className="mt-6">
-      {title && <h2 className="mb-2 type-section">{title}</h2>}
+    <>
+      <div className="mb-6 flex flex-wrap gap-2">
+        <Button variant="primary" size="lg" className="md:w-auto" onClick={goSignIn}>{label}</Button>
+        <LinkButton href={href}>See the event page</LinkButton>
+      </div>
       {children}
-      <Button variant="primary" size="lg" className="mt-5 md:w-auto md:px-8" onClick={() => goSignIn()}>
-        {label}
-      </Button>
-      {after}
-    </Card>
+    </>
   );
 }

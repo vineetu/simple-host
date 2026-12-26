@@ -178,7 +178,7 @@ func (h *handler) load(ctx context.Context, ev core.Event) (pageData, error) {
 // signUpURL is the event's public sign-up, while a listed event takes new
 // people (R1); "" otherwise.
 func signUpURL(app string, ev core.Event, su core.Signup) string {
-	if !su.Listed || !su.AcceptNewPeople || ev.TakenDown() || (ev.Stage != core.Open && ev.Stage != core.Building) {
+	if !hackevents.ApplicationsOpenNow(su.AcceptNewPeople, su.Listed, ev.Stage, ev.TakenDown()) {
 		return ""
 	}
 	return app + "/e/" + url.PathEscape(ev.Slug) + "/apply"

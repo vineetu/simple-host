@@ -1,3 +1,4 @@
-.hack-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 .5rem; margin-inline-start: auto; font: .9375rem/1.25 var(--font-sans); }
-.hack-account :is(a, button) { display: inline-flex; align-items: center; white-space: nowrap; min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
-body.account-frame { margin: 0; color: var(--color-account); }
+/* The account frame on event hosts has exactly one row. */
+body.account-frame { margin: 0; background: var(--color-paper); }
+.account-frame .hack-account { column-gap: var(--space-8); }
+.account-frame :focus-visible { outline-offset: -2px; }

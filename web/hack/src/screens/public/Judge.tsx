@@ -1,5 +1,5 @@
-// Judge invite (/judge/{code}), signed in or out: the event and its code of
-// conduct, then sign in, then accept. A dead link says why and offers a way
+// Judge invite (/judge/{code}): sign in, then review and accept the code of
+// conduct. A dead link says why and offers a way
 // on; a closed one names its stage; someone already in is sent to the event.
 // Accepting is a full page load into the judge area, whose page has its own
 // CSP (public-judge.js, platform.js judgeJoined).
@@ -13,7 +13,7 @@ import type { ApiError } from "@kit/api/call";
 import { useHack } from "@/lib/client";
 import { roleLabel } from "@/lib/labels";
 import type { ScreenProps } from "@/routes/registry";
-import { OFFLINE_LOAD, accountName, checkJoin, closedLine, errText, isGone, isOffline, joinBody, judgeDates, organiserLine, type JudgeInfo } from "./data";
+import { OFFLINE_LOAD, accountName, checkJoin, closedLine, errText, isGone, isOffline, joinBody, eventDates, organiserLine, type JudgeInfo } from "./data";
 import { Actions, Coc, LinkButton, LinkLoading, NameLine, Page, Problem, SignInStep, eventPage, useAccount, useLink } from "./parts";
 
 const judgeArea = (slug: string) => eventPage(slug) + "/judge";
@@ -118,9 +118,15 @@ export default function Judge({ match }: ScreenProps) {
     );
   if (member && mine.data) return <Already info={info} role={mine.data.role} />;
   return (
-    <Page title="You’re invited to judge" lines={[info.title, organiserLine(info), judgeDates(info), info.tagline, <a key="p" href={eventPage(info.slug)}>See the event page</a>]}>
+    <Page title={"Judge " + (info.title || "this event")} lines={[organiserLine(info), eventDates(info)]}>
+      {acct.signedIn ? (
+        <LinkButton href={eventPage(info.slug)}>See the event page</LinkButton>
+      ) : (
+        <SignInStep href={eventPage(info.slug)} label="Sign in to judge" />
+      )}
+      {info.tagline && <p className="mt-4">{info.tagline}</p>}
       <Coc text={info.coc_default} extra={info.coc_text} />
-      {acct.signedIn ? <Accept code={code} info={info} name={accountName(info.account_name, acct.me)} /> : <SignInStep><p>Read the invitation, then sign in to accept.</p></SignInStep>}
+      {acct.signedIn && <Accept code={code} info={info} name={accountName(info.account_name, acct.me)} />}
     </Page>
   );
 }

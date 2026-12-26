@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -89,10 +90,14 @@ func mountDirectory(a *app.App, r *core.Router) {
 			if 1.05/(luminance(row.Color)+0.05) < 4.5 {
 				row.Ink = "#000"
 			}
-			row.Sub = strings.Join(nonEmpty(tagline, dates(ev)), " · ")
+			stage := map[string]string{core.Open: "Sign-up closed", core.Building: "Building", core.Judging: "Judging", core.Results: "Results"}[ev.Stage]
 			if hackevents.ApplicationsOpenNow(l.Signup.AcceptNewPeople, l.Signup.Listed, ev.Stage, ev.TakenDown()) {
 				row.Apply = "/e/" + url.PathEscape(ev.Slug) + "/apply"
+				if ev.Stage == core.Open {
+					stage = "Sign-up open"
+				}
 			}
+			row.Sub = strings.Join(nonEmpty(tagline, dates(ev), stage), " · ")
 			for i, g := range groups {
 				if g.ID == hackevents.DirectoryGroup(ev.Stage, ev.EndsAt, ev.TimeZone, ev.StartsAt, now) {
 					groups[i].Rows = append(groups[i].Rows, row)
@@ -104,6 +109,7 @@ func mountDirectory(a *app.App, r *core.Router) {
 			messagePage(w, req, http.StatusInternalServerError, "Something broke on our side", "Try again in a minute.", "/", "Go to Simple Hack")
 			return
 		}
+		groups = slices.DeleteFunc(groups, func(g dirGroup) bool { return len(g.Rows) == 0 })
 		policy(w)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")

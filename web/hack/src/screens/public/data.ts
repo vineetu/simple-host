@@ -3,7 +3,7 @@
 // their forms send. Ported from the old screens/public-*.js and the ui.js
 // helpers they used (ERROR_MESSAGES, errText; zone labels are lib/time's).
 import type { ApiError } from "@kit/api/call";
-import { dateTime, isLocalMidnight, zonedDate, zonedParts } from "@/lib/time";
+import { dateTime, isLocalMidnight, zoneAbbr, zonedParts } from "@/lib/time";
 
 /** The shared refusal words (ui.js ERROR_MESSAGES) the link pages can meet. */
 export const ERRORS: Record<string, string> = {
@@ -94,13 +94,11 @@ export function memberLine(approval: string | undefined, title: string): { text:
   return { text: `You're already in ${title}.`, tone: "info", open: "team" };
 }
 
-
-/** judgeDates is the judge invite's "start – end" (public-judge.js dateRange). */
-export function judgeDates(info: { starts_at?: string | null; ends_at?: string | null; time_zone?: string }): string {
-  if (!info.starts_at) return "";
-  const at = (v: string) => zonedDate(v, info.time_zone, { dateOnly: isLocalMidnight(v, info.time_zone) });
-  const start = at(info.starts_at);
-  return info.ends_at ? `${start} – ${at(info.ends_at)}` : start;
+/** Show time-zone context only when the event has dates. */
+export function eventDates(info: ApplyInfo): string {
+  const range = applyDates(info.starts_at, info.ends_at, info.time_zone);
+  const zone = range && zoneAbbr(info.time_zone);
+  return zone ? range + " · times in " + zone : range;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -145,6 +143,9 @@ export const organiserLine = (info: JoinInfo) => info.organiser_name ? "Organise
 // The payloads (typed here; the client's invites/people functions return them untyped).
 export type Question = { id: string; prompt: string; required?: boolean };
 export type JoinInfo = {
+  starts_at?: string | null;
+  ends_at?: string | null;
+  time_zone?: string;
   slug: string;
   title?: string;
   organiser_name?: string;
@@ -156,7 +157,7 @@ export type JoinInfo = {
   coc_text?: string;
   account_name?: string;
 };
-export type JudgeInfo = JoinInfo & { tagline?: string; starts_at?: string | null; ends_at?: string | null; time_zone?: string };
+export type JudgeInfo = JoinInfo & { tagline?: string };
 export type ApplyInfo = {
   title?: string;
   organiser_name?: string;

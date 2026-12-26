@@ -5,9 +5,9 @@
    shadow is cleared first, so a screen can only use what is named here. */
 /* The wordmark's hand font (Caveat, cut down to Latin). It is the wordmark's
    only: every other word on every screen is the system font. */
-@font-face { font-family: HackCaveat; src: url("/hack/app/fonts/caveat-bold-latin.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: HackCaveat; src: url("/hack/app/fonts/caveat-bold-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 
-/* Only the wordmark has a weight of its own. */
+/* Regular type throughout, including the wordmark. */
 b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 400; }
 :root { --page-size: var(--text-2xl); --page-leading: var(--text-2xl--line-height); }
 @media (max-width: 699.98px) {
@@ -174,7 +174,7 @@ html.hack-story {
   --line:var(--color-ink); --line-soft:#6e675d; --line-faint:#a79f90;
   /* Drawing inks and the film pages’ light-theme controls. */
   --brand:var(--color-event); --brand-2:var(--color-film-teal);
-  --accent:#0e7490; --accent-hover:#155e75; --on-accent:var(--color-white);
+  --accent:var(--color-accent); --accent-hover:var(--color-accent-hover); --on-accent:var(--color-on-accent);
   --accent-2:color-mix(in oklab, var(--brand-2) 86%, var(--line));
   --accent-soft:color-mix(in oklab, var(--accent) 22%, var(--paper)); --accent-2-soft:color-mix(in oklab, var(--accent-2) 22%, var(--paper));
   /* crayon box */
@@ -193,9 +193,16 @@ html.hack-story {
   --ease-draw:cubic-bezier(.33,1,.68,1); --ease-pop:cubic-bezier(.34,1.56,.64,1); --ease-soft:cubic-bezier(.4,0,.2,1);
 }
 
-html.hack-companies { --fs-4:clamp(36px,1.8rem + 3vw,60px); }
-html.hack-watch { --font:var(--font-watch); }
-html.hack-story.sh-hack[data-theme] :is(.sh-header,.sh-footer) {
-  --paper-hi:var(--color-paper-hi); --paper-lo:var(--color-story-lo); --paper-ink:var(--color-story-rule);
-  --line-faint:#71695c; --on-accent:var(--color-paper-hi); --success:var(--color-coral);
+:root {
+  --public-width: 1080px;
+  --public-measure: 65ch;
+  --public-inset: var(--space-16);
+  --public-gap: var(--space-24);
+  --public-target: 44px;
+}
+@media (min-width: 700px) {
+  :root {
+    --public-inset: var(--space-32);
+    --public-gap: var(--space-40);
+  }
 }

@@ -129,6 +129,8 @@ What follows from that, and is not negotiable without changing the line above:
 
 ## Decisions already made
 
+- **2026-12-26 (owner).** Lead with the purpose and Create event so organisers can start without scrolling. Keep the film beside them on desktop and as a compact illustrated play button on phones.
+
 - **2026-12-04 (owner). A product that supplies site addresses fixes them.** Its sites cannot take a custom domain or short name. The platform applies this through the product’s site address hook. Simple Host keeps its existing address settings.
 
 - **2026-11-26. Simple Hack's front-end is rebuilt on the shared kit (`web/kit`, `web/hack`) and the old static app is gone.** Light only. System fonts, with the script face only in the wordmark. No bold below 700 px wide. Hack keeps its own palette and accent. This supersedes the 2026-10-04 lines allowing handwriting fonts and dark mode for Hack (the owner's later font and colour rules win). Deploy Hack only with `refactor-board/hack-deploy.sh`. Reason: the owner asked to standardise and clean up Hack's front-end on the same stack and rules as Simple Host.

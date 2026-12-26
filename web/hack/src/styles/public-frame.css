@@ -1,0 +1,76 @@
+/* Shared by the server pages, event hosts and PublicFrame. */
+.public-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.public-frame > :is(main, .pub) { flex: 1; }
+.public-frame :is(.sh-bar, .sh-foot), .public-frame > main {
+  width: min(var(--public-width), 100% - 2 * var(--public-inset));
+  margin-inline: auto;
+}
+.public-frame .sh-header { border-bottom: 1px solid var(--color-rule); }
+.public-frame .sh-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-12);
+  min-height: 56px;
+  padding-block: var(--space-6);
+}
+.public-frame .sh-logo {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--public-target);
+  font: 400 var(--kit-text-22)/1 var(--font-wordmark);
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--color-coral);
+}
+.public-frame .sh-logo span { color: var(--color-wordmark); }
+.public-frame .sh-bar iframe { border: 0; max-width: 100%; justify-self: end; }
+.public-frame .sh-footer {
+  border-top: 1px solid var(--color-rule);
+  padding-block: var(--space-16) calc(var(--space-24) + env(safe-area-inset-bottom));
+  color: var(--color-ink-soft);
+  font: var(--text-sm)/var(--text-sm--line-height) var(--font-sans);
+}
+.public-frame .sh-foot nav, .hack-account {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--space-16);
+}
+.hack-account {
+  margin-inline-start: auto;
+  justify-content: flex-end;
+  font: var(--text-sm)/1.25 var(--font-sans);
+  color: var(--color-ink);
+}
+.hack-account :is(a, button), .public-frame .sh-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--public-target);
+  min-height: var(--public-target);
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.public-frame .sh-foot > a { font-size: var(--text-base); color: var(--color-ink); }
+.public-frame .sh-foot p { margin: var(--space-12) 0 0; }
+.public-frame .sh-foot a:is(:hover, [aria-current]), .hack-account :is(a,button):hover {
+  color: var(--color-accent);
+  text-decoration-thickness: 2px;
+}
+@media (max-width: 699.98px) {
+  .public-frame .sh-bar:has(iframe, [data-sign-out]) { display: grid; grid-template-columns: 1fr; }
+  .public-frame [data-slot="card"] { padding: var(--space-16); }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@kit/api/call";
-import { APPLY_ERRORS, accountName, applyDates, applyField, checkJoin, closedLine, errText, joinBody, memberLine, teamLinkCase, unanswered } from "./data";
+import { APPLY_ERRORS, accountName, eventDates, applyDates, applyField, checkJoin, closedLine, errText, joinBody, memberLine, teamLinkCase, unanswered } from "./data";
 import { zoneAbbr } from "@/lib/time";
 
 describe("link pages", () => {
@@ -40,4 +40,9 @@ describe("link pages", () => {
     expect(teamLinkCase({ you: { status: "no_team" }, reason: "full" })).toBe("full");
     expect(teamLinkCase({ you: { status: "no_team" } })).toBe("ready");
   });
+});
+
+it("shows the event time zone only when there is an application date", () => {
+  expect(eventDates({ time_zone: "UTC" })).toBe("");
+  expect(eventDates({ ends_at: "2026-12-06T00:00:00Z", time_zone: "UTC" })).toContain("UTC");
 });

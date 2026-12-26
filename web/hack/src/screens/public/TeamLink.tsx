@@ -124,7 +124,7 @@ export default function TeamLink({ match }: ScreenProps) {
   switch (teamLinkCase(info)) {
     case "signed-out":
       return page(
-        <SignInStep title={"Sign in to join " + team}>
+        <SignInStep href={open} label={"Sign in to join " + team}>
           <p className="text-ink-soft">Use the account you joined {evTitle} with. You’ll come straight back here. {ev.applications_open ? "If you haven’t joined the event yet, apply first, then open this team link again." : "If you haven’t joined the event yet, use the organisers’ join link first, then open this team link again."}</p>
         </SignInStep>,
       );

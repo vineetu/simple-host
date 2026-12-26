@@ -113,9 +113,9 @@ type cta struct {
 type chip struct{ ID, Label string }
 
 type stageCard struct {
-	Kicker, Heading, Body, Note      string
-	Primary, Secondary, Extra        *cta
-	CountdownInNote, CountdownInBody bool
+	Heading, Body, Note string
+	Primary, Secondary  *cta
+	CountdownInNote     bool
 }
 
 type resultsBlock struct {
@@ -127,9 +127,9 @@ type resultsBlock struct {
 
 type resultRowView struct {
 	resultRow
-	Avatar, TrackPill, ShotLetter, MaturityLabel string
-	WinnerPill                                   bool
-	Shot                                         string
+	Avatar, TrackPill, MaturityLabel string
+	WinnerPill                       bool
+	Shot                             string
 }
 
 // eventView is the template's data.
@@ -288,7 +288,7 @@ func write(w http.ResponseWriter, r *http.Request, app string, status int, noind
 func view(d pageData, now time.Time) eventView {
 	loc, zone := eventLocation(d.TimeZone)
 	color := d.Color
-	v := eventView{Slug: d.Slug, Title: d.Title, Tagline: d.Tagline, OrganiserNames: d.OrganiserNames, StagePill: stagePills[d.Stage], IconURL: d.IconURL,
+	v := eventView{Slug: d.Slug, Title: d.Title, Tagline: d.Tagline, OrganiserNames: d.OrganiserNames, IconURL: d.IconURL,
 		Initial: initials(d.Title), Color: color, Ink: ink(color), Theme: d.Theme, AppURL: d.AppURL,
 		TakenDown: d.TakenDown, TakenDownReason: d.TakenDownReason, DateRange: dateRange(d.StartsAt, d.EndsAt, loc), MetaDescription: d.Tagline}
 	if v.DateRange != "" {
@@ -300,9 +300,6 @@ func view(d pageData, now time.Time) eventView {
 	}
 	if d.Teams > 0 && d.Stage != "draft" {
 		v.CountLine = plural(d.Teams, "team") + " · " + plural(d.Participants, "participant")
-	}
-	if v.MetaDescription == "" {
-		v.MetaDescription = strings.TrimSpace(d.Title + " · " + v.StagePill)
 	}
 	if !d.TakenDown {
 		v.OGImage = d.IconURL
@@ -325,7 +322,6 @@ func view(d pageData, now time.Time) eventView {
 		dl := d.Deadline.In(loc)
 		abbr := zoneAbbr(dl, zone)
 		in.DeadlineNote = dl.Format("Mon 2 Jan 2006, 3:04 pm") + " " + abbr
-		in.DeadlineHeading = dl.Format("Mon 2 Jan, 3:04 pm") + " " + abbr
 		v.Deadline = d.Deadline.UTC().Format(time.RFC3339)
 		if d.Stage == "open" || d.Stage == "building" {
 			in.Countdown, in.DeadlinePassed = now.Before(d.Deadline), !now.Before(d.Deadline)
@@ -334,81 +330,73 @@ func view(d pageData, now time.Time) eventView {
 			v.CountdownText = countdown(now, d.Deadline)
 		}
 	}
-	v.StageCard = buildStageCard(in)
+	v.StagePill, v.StageCard = buildStageCard(in)
+	if v.MetaDescription == "" {
+		v.MetaDescription = strings.TrimSpace(d.Title + " · " + v.StagePill)
+	}
 	if d.Results != nil {
 		v.Results = buildResults(d.Results)
 	}
 	return v
 }
 
-// stagePills are the header's stage words (the app's own).
-var stagePills = map[string]string{"draft": "Not open yet", "open": "Sign-up open", "building": "Building",
-	"judging": "Judging", "results": "Results", "archived": "Ended"}
-
 type stageInput struct {
-	Stage, AppURL, SignUpURL      string
-	VoteURL                       string
-	DeadlineNote, DeadlineHeading string
-	AcceptNewPeople, Voting       bool
-	Countdown, DeadlinePassed     bool
-	ResultsPublished              bool
+	Stage, AppURL, SignUpURL  string
+	VoteURL                   string
+	DeadlineNote              string
+	AcceptNewPeople, Voting   bool
+	Countdown, DeadlinePassed bool
+	ResultsPublished          bool
 }
 
-// buildStageCard is the one stage card under the header. A listed event
-// shows "Sign up" while sign-up is on (R1); any other event asks for the
-// organisers' join link.
-func buildStageCard(in stageInput) *stageCard {
-	signIn := &cta{Label: "Already joined? Sign in", URL: in.AppURL + "/events"}
+// The pill and the action describe the same admission decision.
+func buildStageCard(in stageInput) (string, *stageCard) {
 	switch in.Stage {
 	case "draft":
-		return &stageCard{Kicker: "Not open yet", Heading: "The organisers are still setting this up",
+		return "Not open yet", &stageCard{Heading: "The organisers are still setting this up",
 			Body: "Details may change before sign-up opens. Check back here later."}
 	case "open", "building":
-		c := &stageCard{Kicker: "Sign-up is open", Heading: "Join with the link from the organisers",
-			Body:      "The organisers share a join link, for example in a WhatsApp group or by email. Open it and sign in with your email.",
-			Secondary: signIn}
-		if in.Stage == "building" {
-			c.Kicker, c.Heading, c.CountdownInBody = "Teams are building", "Building is under way", in.Countdown
-			c.Body = "Sign-up is still open. Join with the link from the organisers."
-			if in.DeadlinePassed {
-				c.Heading = "Entries are closed"
-			} else if in.DeadlineHeading != "" {
-				c.Heading = "Entries close " + in.DeadlineHeading
-			}
-		} else {
-			if in.DeadlinePassed {
-				c.Note = "Entries are closed"
-			} else if in.DeadlineNote != "" {
-				c.Note, c.CountdownInNote = "Entries close "+in.DeadlineNote, in.Countdown
-			}
-		}
+		pill := "Sign-up open"
+		c := &stageCard{Secondary: &cta{Label: "Already joined? Sign in", URL: in.AppURL + "/events"}}
 		switch {
 		case !in.AcceptNewPeople:
-			c.Body = "Sign-up is closed. People who already joined can sign in."
+			pill, c.Heading = "Sign-up closed", "Sign-up is closed."
 		case in.SignUpURL != "":
-			c.Body = "Sign in with your email and fill in a short form. The organisers decide who joins. Have a join link from the organisers? Open that instead."
-			c.Primary = &cta{Label: "Sign up", URL: in.SignUpURL, Strong: true}
+			c.Heading = "Apply to join"
+			c.Body = "The organisers review each application. Already have a join link? Open it instead."
+			c.Primary = &cta{Label: "Apply", URL: in.SignUpURL, Strong: true}
+		default:
+			c.Heading = "Join with your invitation"
+			c.Body = "Open the link the organisers sent you."
 		}
-		return c
+		if in.Stage == "building" {
+			pill = "Building"
+		}
+		if in.DeadlinePassed {
+			c.Note = "Entries are closed"
+		} else if in.DeadlineNote != "" {
+			c.Note, c.CountdownInNote = "Entries close "+in.DeadlineNote, in.Countdown
+		}
+		return pill, c
 	case "judging":
-		c := &stageCard{Kicker: "Judging is under way", Heading: "The judges are scoring every entry", Body: "Winners will be posted on this page."}
+		c := &stageCard{Heading: "The judges are scoring every entry", Body: "Winners will be posted on this page."}
 		if in.Voting { // card 12: people's choice is open during Judging, for anyone signed in
 			c.Body = "Winners will be posted on this page. Pick the team you like best meanwhile: one vote each, and you can change it until judging ends."
 			c.Primary = &cta{Label: "Vote for your favourite", URL: in.VoteURL, Strong: true}
 		}
-		return c
+		return "Judging", c
 	case "results":
 		if in.ResultsPublished {
-			return nil
+			return "Results", nil
 		}
-		return &stageCard{Kicker: "Results coming soon", Heading: "Winners will be posted here", Body: "The organisers publish the results on this page."}
+		return "Results", &stageCard{Heading: "Winners will be posted here", Body: "The organisers publish the results on this page."}
 	case "archived":
 		if in.ResultsPublished {
-			return nil
+			return "Ended", nil
 		}
-		return &stageCard{Kicker: "This event has ended", Heading: "Thanks to everyone who took part"}
+		return "Ended", &stageCard{Heading: "Thanks to everyone who took part"}
 	}
-	return nil
+	return "", nil
 }
 
 func buildResults(res *resultsView) *resultsBlock {
@@ -423,7 +411,7 @@ func buildResults(res *resultsView) *resultsBlock {
 			out.ShowScoreHeader = out.ShowScoreHeader || res.FullRanking
 			out.ScoreNote = "Scores are the judges' totals."
 		}
-		rv := resultRowView{resultRow: row, Avatar: initials(row.TeamName), ShotLetter: initials(row.TeamName), WinnerPill: !res.FullRanking && row.Overall}
+		rv := resultRowView{resultRow: row, Avatar: initials(row.TeamName), WinnerPill: !res.FullRanking && row.Overall}
 		if row.TrackWinner {
 			rv.TrackPill = "Track winner"
 			if row.TrackName != "" {
