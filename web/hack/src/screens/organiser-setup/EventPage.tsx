@@ -10,7 +10,7 @@ import { useEffect, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Button } from "@kit/components/ui/button";
 import { PageTitle } from "@kit/components/ui/page-shell";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kit/components/ui/tabs";
+import { SectionTabs, TabsContent } from "@kit/components/ui/tabs";
 import { useEventDetail } from "@/app/data";
 import { inApp } from "@/app/nav";
 import { Failed, Loading } from "@/app/states";
@@ -86,20 +86,16 @@ export default function EventPage({ match }: ScreenProps) {
         )}
       </div>
       {p.admin && <LockNote reason="Viewing as platform admin. Everything here is read only." />}
-      <Tabs value={tab} onValueChange={go} className="mt-4">
-        <TabsList aria-label="Event page sections">
-          {TABS.map((t) => (
-            <TabsTrigger key={t} value={t}>
-              {TAB_LABEL[t]}
-              {counts[t] ? <span className="ml-1.5 rounded-tag bg-paper-lo px-1.5 text-sm text-ink-soft">{counts[t]}</span> : null}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      <SectionTabs
+        value={tab} onValueChange={go} className="mt-4"
+        label="Event page sections" phoneLabel="Event page section"
+        options={TABS.map((id) => ({ id, label: TAB_LABEL[id], count: counts[id] }))}
+      >
         <TabsContent value={tab}>
           {/* A fresh form per tab: leaving a tab drops what it had not saved. */}
           <Body key={tab} {...p} />
         </TabsContent>
-      </Tabs>
+      </SectionTabs>
     </>
   );
 }

@@ -18,7 +18,6 @@ screens | web/host/src/screens/dashboard | 1 | Host areas were built before the 
 screens | web/host/src/screens/signin | 1 | Host areas were built before the catalogue-per-area rule; their states are in src/catalogue/*.ts
 screens | web/host/src/screens/upload | 1 | Host areas were built before the catalogue-per-area rule; their states are in src/catalogue/*.ts
 tokens | web/hack/src/app/marks.tsx: colour | 1 | the Simple Hack mark (logo) is a drawing with its own colours and size
-tokens | web/hack/src/app/marks.tsx: font size | 1 | the Simple Hack mark (logo) is a drawing with its own colours and size
 tokens | web/hack/src/catalogue/fixtures.ts: colour | 5 | catalogue fixtures and harness, not shipped screens
 tokens | web/hack/src/catalogue/main.tsx: colour | 2 | catalogue fixtures and harness, not shipped screens
 tokens | web/hack/src/lib/labels.ts: colour | 4 | organiser-chosen accent colours and contrast maths: data, not chrome

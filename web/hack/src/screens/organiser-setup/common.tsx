@@ -93,7 +93,7 @@ export function SaveFoot({
   disabled?: boolean;
 }) {
   return (
-    <div className={cn("mt-4 border-t border-rule pt-3", sticky && "sticky bottom-[calc(var(--sh-bottom-bar,0px)+env(safe-area-inset-bottom))] z-10 bg-card pb-3 md:bottom-0")}>
+    <div className={cn("mt-4 border-t border-rule pt-3", sticky && "form-actions sticky bottom-0 z-10 bg-card pb-3")}>
       {error && <FieldMessage tone="bad">{error}</FieldMessage>}
       <div className="flex flex-wrap items-center justify-end gap-2.5">
         <span className={cn("mr-auto text-sm", dirty ? "text-ink" : "text-ink-soft")} role="status">

@@ -1675,7 +1675,6 @@ export const navigation = {
           "id": "overview",
           "label": "Home",
           "icon": "overview",
-          "phone_tab": false,
           "badge": null,
           "stage_rule": "Always shown. This is the organiser's Home: answers what to do next at every stage, Draft to Ended.",
           "order": 10,
@@ -1686,7 +1685,6 @@ export const navigation = {
           "id": "event-page",
           "label": "Event page",
           "icon": "page",
-          "phone_tab": false,
           "badge": null,
           "stage_rule": "Always editable, even after the event ends (the public page stays up as a record).",
           "order": 20,
@@ -1697,7 +1695,6 @@ export const navigation = {
           "id": "settings",
           "label": "Settings",
           "icon": "settings",
-          "phone_tab": false,
           "badge": null,
           "stage_rule": "Always shown, including Delete this event, at every stage.",
           "order": 30,
@@ -1708,7 +1705,6 @@ export const navigation = {
           "id": "people",
           "label": "People",
           "icon": "users",
-          "phone_tab": false,
           "badge": "4",
           "stage_rule": "Always shown. Badge: applications waiting for a decision, the same count as Overview's Needs you line; reads 'Sign-up isn't open yet' before Open.",
           "order": 40,
@@ -1719,7 +1715,6 @@ export const navigation = {
           "id": "teams",
           "label": "Teams",
           "icon": "team",
-          "phone_tab": false,
           "badge": null,
           "stage_rule": "Always shown. Fill teams and team-finding controls disable once the event passes Building, with a note why.",
           "order": 50,
@@ -1730,7 +1725,6 @@ export const navigation = {
           "id": "entries",
           "label": "Entries",
           "icon": "entries",
-          "phone_tab": false,
           "badge": null,
           "stage_rule": "Always shown. The list is empty until teams start saving entries.",
           "order": 60,
@@ -1741,7 +1735,6 @@ export const navigation = {
           "id": "announcements",
           "label": "Announcements",
           "icon": "megaphone",
-          "phone_tab": false,
           "badge": null,
           "stage_rule": "Always shown. Post, edit and delete from Draft until the event ends; after End the list stays readable but nothing can be posted or changed.",
           "order": 70,
@@ -1752,7 +1745,6 @@ export const navigation = {
           "id": "judging",
           "label": "Judging",
           "icon": "rubric",
-          "phone_tab": false,
           "badge": null,
           "stage_rule": "Always shown. Progress, assignments and conflicts; configuration links to Settings → Judging.",
           "order": 80,
@@ -1763,14 +1755,51 @@ export const navigation = {
           "id": "results",
           "label": "Results",
           "icon": "chart",
-          "phone_tab": false,
           "badge": null,
           "stage_rule": "Always shown. Preview standings, choose what the public page shows and download exports. Publishing happens from Home.",
           "order": 90,
           "group": "Wrap up",
           "target_id": "o.results"
         }
-      ]
+      ],
+      "phone_tabs": {
+        "draft": [
+          "overview",
+          "event-page",
+          "settings",
+          "people"
+        ],
+        "open": [
+          "overview",
+          "people",
+          "teams",
+          "settings"
+        ],
+        "building": [
+          "overview",
+          "people",
+          "teams",
+          "entries"
+        ],
+        "judging": [
+          "overview",
+          "entries",
+          "judging",
+          "results"
+        ],
+        "results": [
+          "overview",
+          "entries",
+          "judging",
+          "results"
+        ],
+        "ended": [
+          "overview",
+          "entries",
+          "judging",
+          "results"
+        ]
+      }
     },
     {
       "id": "participant",

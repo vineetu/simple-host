@@ -8,6 +8,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore } 
 import { useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog as D } from "radix-ui";
+import { usePhone } from "@kit/app-shell/AppShell";
 import { Button } from "@kit/components/ui/button";
 import { CopyButton } from "@kit/components/ui/copy";
 import { Textarea } from "@kit/components/ui/input";
@@ -24,18 +25,6 @@ type Checklist = Parameters<typeof starterChips>[2];
 export function useAssistantStatus(slug: string) {
   const api = useHack();
   return useQuery({ queryKey: ["assistant", slug], queryFn: () => api.assistant.status(slug) as Promise<Status>, retry: false, staleTime: 60_000 });
-}
-
-const phoneQuery = "(max-width: 699.98px)";
-function usePhone() {
-  return useSyncExternalStore(
-    (fn) => {
-      const m = window.matchMedia(phoneQuery);
-      m.addEventListener("change", fn);
-      return () => m.removeEventListener("change", fn);
-    },
-    () => window.matchMedia(phoneQuery).matches,
-  );
 }
 
 function Inlines({ parts, onLink }: { parts: Inline[]; onLink: () => void }) {

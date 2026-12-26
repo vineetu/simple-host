@@ -17,3 +17,6 @@ export function LockNote({ reason }: { reason: string }) {
   if (!reason) return null;
   return <Notice title={reason} />;
 }
+
+/** An organiser who also judges can enter the judge area once judging starts. */
+export const canScoreAsJudge = (d: EventDetail) => !!d.can?.judge && ["judging", "results", "archived"].includes(d.event.stage);

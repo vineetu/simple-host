@@ -65,6 +65,16 @@ export const entries: Entry[] = [
   { id: "participant-entry.loading", title: "Entry: loading", url, api: page("pending") },
   { id: "participant-entry.no-team", title: "Entry: no team yet", url, api: page(refuse(409, "no_team", "Join or start a team first."), { ["GET " + E]: on(null) }) },
   { id: "participant-entry.error", title: "Entry: did not load", url, api: page(refuse(500, "error", "Something went wrong. Try again.")) },
+  {
+    id: "participant-entry.long-summary",
+    title: "Entry: reviewing long summary lines",
+    url,
+    api: page(draft),
+    steps: [
+      { fill: ["#en-problem", "Village co-ops lose track of who lent what when several farmers share the same tools."] },
+      { fill: ["#en-tagline", "Farmers record tools on loan by leaving a voice message in a shared ledger."] },
+    ],
+  },
   { id: "participant-entry.draft-missing", title: "Entry: lines missing", url, api: page(draft) },
   { id: "participant-entry.draft-ready", title: "Entry: ready (no rubric)", url, api: page(ready, { [RUBRIC]: { criteria: [] } }) },
   {

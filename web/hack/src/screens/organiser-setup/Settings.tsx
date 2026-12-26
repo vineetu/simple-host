@@ -1,10 +1,10 @@
 // Settings (/e/{slug}/manage?s=settings&tab=…): the event's rules and
-// administration, one section at a time in ten tabs (navigation.json's
+// administration, one section at a time in nine tabs (navigation.json's
 // settings_tabs). Public page content is on Event page. Each tab loads what
 // it needs; an old #anchor link opens the tab that holds that section.
 import type { ComponentType } from "react";
 import { PageTitle } from "@kit/components/ui/page-shell";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kit/components/ui/tabs";
+import { SectionTabs, TabsContent } from "@kit/components/ui/tabs";
 import { useEventDetail } from "@/app/data";
 import { Loading } from "@/app/states";
 import type { EventDetail } from "@/lib/client";
@@ -40,14 +40,11 @@ export default function Settings({ match }: ScreenProps) {
   return (
     <>
       <PageTitle>Settings</PageTitle>
-      <Tabs value={tab} onValueChange={(t) => setTab(t as SettingsTab)} className="mt-4">
-        <TabsList aria-label="Settings sections">
-          {SETTINGS_TABS.map((t) => (
-            <TabsTrigger key={t} value={t}>
-              {TAB_LABEL[t]}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      <SectionTabs
+        value={tab} onValueChange={(t) => setTab(t as SettingsTab)} className="mt-4"
+        label="Settings sections" phoneLabel="Settings section"
+        options={SETTINGS_TABS.map((id) => ({ id, label: TAB_LABEL[id] }))}
+      >
         {SETTINGS_TABS.map((t) => {
           const Body = BODY[t];
           return (
@@ -56,7 +53,7 @@ export default function Settings({ match }: ScreenProps) {
             </TabsContent>
           );
         })}
-      </Tabs>
+      </SectionTabs>
     </>
   );
 }

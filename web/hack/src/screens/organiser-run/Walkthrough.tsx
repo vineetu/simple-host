@@ -12,8 +12,9 @@ import { useMe } from "@/app/data";
 import { useAssistantStatus } from "@/shared/assistant/Assistant";
 
 const rail = (section: string) => `aside a[href*="s=${section}"]`;
-/** The phone's More button (every rail link is in its sheet). */
 const MORE = 'nav[aria-label="Main"] > button';
+
+const bar = (section: string) => `nav.fixed a[href*="s=${section}"], ${MORE}`;
 
 export const ORGANISER_STEPS: WalkStep[] = [
   { title: "Welcome to your event", body: "This is Home, your event’s home. It always says the next thing to do. Here is a one-minute look around." },
@@ -22,14 +23,14 @@ export const ORGANISER_STEPS: WalkStep[] = [
   { target: '[data-tour="assistant"]', title: "Ask about your event", body: "Want to know more about a setting? Ask here, from any screen. It answers in a line or two and links to the place to change it." },
   { target: '[data-tour="change-stage"]', title: "Move the event on", body: "To move to any other stage, or back, use Change stage. Each change says what will happen before you confirm." },
   { target: '[data-tour="share"]', title: "Invite people", body: "Send the join link to participants and the judge link to judges. Make a new link in Settings → Links if a link leaked." },
-  { target: rail("event-page"), phone: MORE, title: "Event page", body: "What visitors see before they sign up, one piece at a time: basics, about, schedule, sponsors, FAQ, look, and your own website if you have one." },
-  { target: rail("announcements"), phone: MORE, title: "Announcements", body: "Post updates for everyone in the event. Tick the box to email every participant too." },
-  { target: rail("settings"), phone: MORE, title: "Settings", body: "Set sign-up, team and entry rules, judging, voting, result visibility and directory listing here. Organisers and notifications live here too." },
-  { target: rail("people"), phone: MORE, title: "People", body: "Review applications and manage the people who signed up." },
-  { target: rail("teams"), phone: MORE, title: "Teams", body: "Watch teams form and place people who are not on a team yet." },
-  { target: rail("entries"), phone: MORE, title: "Entries", body: "Review entries and give one team more time." },
-  { target: rail("judging"), phone: MORE, title: "Judging", body: "Assign judges, watch progress, and finish judging from Home when every score is in." },
-  { target: rail("results"), phone: MORE, title: "Results", body: "Preview the standings, choose what the public page shows and download exports. Publish results from Home." },
+  { target: rail("event-page"), phone: bar("event-page"), title: "Event page", body: "What visitors see before they sign up, one piece at a time: basics, about, schedule, sponsors, FAQ, look, and your own website if you have one." },
+  { target: rail("announcements"), phone: bar("announcements"), title: "Announcements", body: "Post updates for everyone in the event. Tick the box to email every participant too." },
+  { target: rail("settings"), phone: bar("settings"), title: "Settings", body: "Set sign-up, team and entry rules, judging, voting, result visibility and directory listing here. Organisers and notifications live here too." },
+  { target: rail("people"), phone: bar("people"), title: "People", body: "Review applications and manage the people who signed up." },
+  { target: rail("teams"), phone: bar("teams"), title: "Teams", body: "Watch teams form and place people who are not on a team yet." },
+  { target: rail("entries"), phone: bar("entries"), title: "Entries", body: "Review entries and give one team more time." },
+  { target: rail("judging"), phone: bar("judging"), title: "Judging", body: "Assign judges, watch progress, and finish judging from Home when every score is in." },
+  { target: rail("results"), phone: bar("results"), title: "Results", body: "Preview the standings, choose what the public page shows and download exports. Publish results from Home." },
   { target: 'aside a[href*="walkthrough=1"]', phone: MORE, title: "Any time", body: "Choose Replay walkthrough to open it again." },
 ];
 

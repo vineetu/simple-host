@@ -6,6 +6,7 @@
 // read-only.
 import { useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePhone } from "@kit/app-shell/AppShell";
 import { Badge } from "@kit/components/ui/badge";
 import { Button } from "@kit/components/ui/button";
 import { RadioCards } from "@kit/components/ui/choice";
@@ -129,6 +130,7 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
   const api = useHack();
   const qc = useQueryClient();
   const toast = useToast();
+  const phone = usePhone();
   const d = useEventDetail(slug).data!;
   const ev = evOf(d);
   const team = teamOf(d);
@@ -182,14 +184,10 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
   };
 
   const onSave = async () => {
-    toast("Saving changes…");
     setBusy("save");
     const r = await save();
     setBusy("");
-    if (r) {
-      toast("Saved");
-      put(r);
-    }
+    if (r) put(r);
   };
 
   const onSubmit = async () => {
@@ -263,8 +261,16 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
     </StatusBox>
   );
 
-  const text = (f: "title" | "problem" | "tagline" | "audience" | "video_url" | "code_url", type?: string) =>
-    m(f) === "off" ? null : (
+  const text = (f: "title" | "problem" | "tagline" | "audience" | "video_url" | "code_url", type?: string) => {
+    if (m(f) === "off") return null;
+    const field = {
+      id: "en-" + f,
+      maxLength: MAXLEN[f],
+      value: v[f],
+      "aria-invalid": !!shown[f] || undefined,
+      "aria-describedby": "en-" + f + "-msg",
+    };
+    return (
       <Line
         id={"en-" + f}
         label={LABEL[f]}
@@ -273,18 +279,23 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
         hint={HELP[f]}
         error={shown[f]}
       >
-        <Input
-          id={"en-" + f}
-          type={type}
-          maxLength={MAXLEN[f]}
-          value={v[f]}
-          aria-invalid={!!shown[f] || undefined}
-          aria-describedby={"en-" + f + "-msg"}
-          onChange={(e) => set(f, e.target.value)}
-        />
+        {phone && (f === "problem" || f === "tagline") ? (
+          <Textarea {...field} rows={2} className="min-h-[4.5rem] [field-sizing:content]" onChange={(e) => set(f, e.target.value.replace(/\r?\n/g, " "))} />
+        ) : (
+          <Input {...field} type={type} onChange={(e) => set(f, e.target.value)} />
+        )}
       </Line>
     );
+  };
 
+  const saveStatus = (
+    <div role="status" className="mt-4 text-sm text-ink-soft md:contents">
+      {entry.updated_at && <span>Saved {dateTime(entry.updated_at, ev)}</span>}
+      <p className="w-full">
+        {entry.submitted_at && `Submitted ${dateTime(entry.submitted_at, ev)}. `}You can keep editing and submit again until the deadline.
+      </p>
+    </div>
+  );
   const site = data.site || {};
   const published = !!(site.exists && site.live_version);
   const oneOfCount = SHOW.filter((f) => m(f) === "one_of").length;
@@ -402,17 +413,15 @@ function Editor({ slug, data, criteria }: { slug: string; data: EntryData; crite
             </details>
           )}
           <p className="mt-4 text-sm text-ink-soft">After results, your summary card, video and website can appear on the event’s public page if the organisers show your entry.</p>
-          <div className="sticky bottom-[var(--sh-bottom-bar,0px)] z-10 -mx-4 mt-4 flex flex-wrap items-center gap-2 border-t border-rule bg-paper px-4 py-3 md:mx-0 md:px-0">
-            <Button disabled={!!busy} onClick={onSave}>
-              Save changes
+          {phone && saveStatus}
+          <div className="form-actions sticky bottom-0 z-10 -mx-4 mt-4 flex flex-wrap items-center gap-2 border-t border-rule bg-paper px-4 py-3 md:mx-0 md:px-0">
+            <Button className="max-md:px-3" disabled={!!busy} onClick={onSave}>
+              {busy === "save" ? "Saving changes…" : "Save changes"}
             </Button>
-            <Button variant="primary" disabled={!!busy} onClick={onSubmit}>
+            <Button variant="primary" className="max-md:px-3" disabled={!!busy} onClick={onSubmit}>
               {entry.submitted_at ? "Submit again" : "Submit entry"}
             </Button>
-            {entry.updated_at && <span className="text-sm text-ink-soft">Saved {dateTime(entry.updated_at, ev)}</span>}
-            <p role="status" className="w-full text-sm text-ink-soft">
-              {entry.submitted_at && `Submitted ${dateTime(entry.submitted_at, ev)}. `}You can keep editing and submit again until the deadline.
-            </p>
+            {!phone && saveStatus}
           </div>
         </div>
         <aside className="min-w-0">
