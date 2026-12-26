@@ -158,7 +158,7 @@ checkers use `mcp.<app domain>/mcp`. Keep them when the configuration is regener
 ## Old callers (next/compat, temporary)
 
 Old tool names, old routes and the old skill are translated by `next/compat` until the cut-off
-(`SH_COMPAT_UNTIL`, default 2026-12-25). Every use is counted: `GET /v1/admin/compat` (operator).
+(`SH_COMPAT_UNTIL`, default 2027-01-31). Every use is counted: `GET /v1/admin/compat` (operator).
 1. **Quiet** (`SH_COMPAT_NOTICE=off`, the default): translated silently; REST answers still carry
    the machine-readable `Deprecation`/`Sunset`/`Link` headers.
 2. **Notice on** (`SH_COMPAT_NOTICE=on`, restart): an old tool list is told once per MCP session

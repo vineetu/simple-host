@@ -773,15 +773,15 @@ for (const width of [390, 1280]) {
 for (const width of [390, 1280]) {
   test(`the operator's admin page takes an event down and restores it @${width}`, async ({ browser }) => {
     const enter = async (name: string) => {
-      const p = await person(browser, name + width, width);
+      const p = await person(browser, name, width);
       await p.page.goto(APP + "/robots.txt");
       await api(p, "POST", "/v1/auth/code", { email: p.email });
       const code = /\b(\d{6})\b/.exec(mails.filter((m) => m.to === p.email).at(-1)!.text)![1];
       expect((await api(p, "POST", "/v1/auth/verify", { email: p.email, code })).status).toBe(200);
       return p;
     };
-    const owner = await enter("adminorga");
-    const boss = await enter("adminboss");
+    const owner = await enter("orga");
+    const boss = await enter("boss");
     const slug = "adminnight" + width;
     expect((await api(owner, "POST", "/v1/hack/events", { slug, title: "Admin night " + width, time_zone: "UTC" })).status).toBeLessThan(300);
     // Anyone else, an organiser included, sees the ordinary not-found page.
