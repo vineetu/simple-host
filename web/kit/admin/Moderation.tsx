@@ -48,7 +48,12 @@ export function ModerationTab({ d, report, restrictions, title, note, owner, res
     },
     { id: "reason", header: "Reason", accessorKey: "reason", meta: { wrap: true } },
     { id: "when", header: "Reported", cell: ({ row }) => <When at={row.original.created_at} /> },
-    { id: "act", header: () => <span className="sr-only">Actions</span>, cell: ({ row }) => row.original.actions, meta: { phone: "foot" } },
+    { id: "act", header: () => <span className="sr-only">Actions</span>, cell: ({ row: { original: r } }) => (
+      <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+        {r.actions}
+        <Button onClick={() => act.handleReports([r.id])}>Clear</Button>
+      </div>
+    ), meta: { phone: "foot" } },
   ];
   const downCols: ColumnDef<Restriction>[] = [
     { id: "what", header: owner ? "Site or account" : "Restriction", cell: ({ row }) => row.original.what, meta: { phone: "title", wrap: !owner } },
@@ -59,6 +64,7 @@ export function ModerationTab({ d, report, restrictions, title, note, owner, res
   return (
     <>
       <Section title="Reports" count={"(" + reports.length + ")"} note={note}>
+        {!!reports.length && <Button className="mb-2" onClick={() => act.handleReports(reports.map(r => r.id))}>Clear all</Button>}
         <DataTable label="Reports" data={reports} columns={reportCols} pageFor="" getRowId={(r) => String(r.id)} empty={<EmptyState title="No open reports" />} sortable={false} />
       </Section>
       <Section title={title} count={"(" + down.length + ")"} note={restrictionNote}>

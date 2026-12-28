@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useApi } from "@kit/api/call";
 import { AskDialog } from "@kit/components/ui/dialog";
 import { useToast } from "@kit/components/ui/toast";
+import { plural } from "@kit/lib/format";
 import type { Person } from "./data";
 
 type Question = {
@@ -15,6 +16,7 @@ type Question = {
 type Actions = {
   ask: (question: Question) => void;
   run: (change: Promise<unknown>, done: string, undo?: () => void) => Promise<boolean>;
+  handleReports: (ids: number[]) => void;
   suspend: (u: Person) => void;
   enable: (u: Person) => void;
   suspendLabel: string;
@@ -49,9 +51,14 @@ export function ActionsProvider({ children, accountLabels }: {
     run(call("PATCH", "/v1/admin/people/" + encodeURIComponent(u.id), suspended ? { suspended, reason } : { suspended }),
       suspended ? accountLabels?.suspended ?? "Suspended " + who(u) + "." : accountLabels?.restored ?? "Re-enabled " + who(u) + ".",
       () => void setSuspended(u, !suspended, reason));
+  const setHandled = (ids: number[], handled: boolean) =>
+    run(call("PATCH", "/v1/admin/reports", { ids, handled }),
+      plural(ids.length, "report") + (handled ? " cleared." : " put back."),
+      handled ? () => void setHandled(ids, false) : undefined);
 
   const actions: Actions = {
     ask, run, suspendLabel, restoreLabel,
+    handleReports: (ids) => void setHandled(ids, true),
     suspend: (u) => ask({
       title: "Suspend " + who(u) + "?",
       body: accountLabels ? undefined : "Their keys, connected apps and sign-in stop working and all their sites are taken down. Re-enable reverses it. The owner sees your reason.",

@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/lib/pq"
 	"golang.org/x/net/publicsuffix"
 
 	access "simplehost/access/core"
@@ -135,6 +136,12 @@ func (s *Sites) Get(ctx context.Context, ownerID, name string) (*Site, error) {
 func (s *Sites) Count(ctx context.Context, ownerID string) (n int, err error) {
 	err = s.DB.QueryRowContext(ctx, `SELECT count(*) FROM sites WHERE owner_id = $1 AND deleted_at IS NULL`, ownerID).Scan(&n)
 	return n, err
+}
+
+// HandleReports takes visitors' reports off the operator's list, or puts them back.
+func (s *Sites) HandleReports(ctx context.Context, ids []int64, handled bool) error {
+	_, err := s.DB.ExecContext(ctx, `UPDATE reports SET handled_at = CASE WHEN $2 THEN now() END WHERE id = ANY($1)`, pq.Array(ids), handled)
+	return err
 }
 
 // ByID reads a live site by id.

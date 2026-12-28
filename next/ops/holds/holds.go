@@ -17,11 +17,12 @@ import (
 
 type handler struct{ a *app.App }
 
-// Mount adds route 64 (report a page) and route 66 (suspend or restore an
-// account).
+// Mount adds route 64 (report a page), its answer (mark reports handled) and
+// route 66 (suspend or restore an account).
 func Mount(a *app.App) {
 	h := &handler{a}
 	a.Routes.Platform.Handle("POST /v1/reports", web.Func(h.report))
+	a.Routes.Platform.Handle("PATCH /v1/admin/reports", web.Func(h.handled))
 	a.Routes.Platform.Handle("PATCH /v1/admin/people/{id}", web.Func(h.suspend))
 }
 
@@ -45,6 +46,26 @@ func TakeDown(r *http.Request, a *app.App, site *sites.Site, on bool, reason str
 		a.DB.ExecContext(r.Context(), `UPDATE reports SET handled_at = now() WHERE site_id = $1 AND handled_at IS NULL`, site.ID)
 	}
 	a.Sites.Forget(site.OwnerID, site.ID)
+	return nil
+}
+
+// handled takes reports off the operator's list, or puts them back:
+// {"ids": [1, 2], "handled": true}.
+func (h *handler) handled(w http.ResponseWriter, r *http.Request) error {
+	if !web.CallerOf(r).Operator {
+		return errOperator
+	}
+	var in struct {
+		IDs     []int64 `json:"ids"`
+		Handled bool    `json:"handled"`
+	}
+	if err := web.Read(r, &in); err != nil {
+		return err
+	}
+	if err := h.a.Sites.HandleReports(r.Context(), in.IDs, in.Handled); err != nil {
+		return err
+	}
+	web.JSON(w, http.StatusOK, map[string]bool{"handled": in.Handled})
 	return nil
 }
 

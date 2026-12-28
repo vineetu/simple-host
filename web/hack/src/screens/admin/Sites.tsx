@@ -86,10 +86,7 @@ export function Reports({ d, rows, events }: { d: AdminData; rows: SiteRow[]; ev
         const match = reportSite(report, rows);
         return {
           description: match ? <div className="text-sm text-ink-soft">{match.team?.name || match.event.title}</div> : <div>No matching site</div>,
-          actions: <div className="flex flex-wrap items-center gap-2">
-            {/^https?:\/\//i.test(report.url) && <Button asChild><a href={report.url} target="_blank" rel="noopener">Open page</a></Button>}
-            {match && <RowActions event={match.event} site={match} />}
-          </div>,
+          actions: match && <RowActions event={match.event} site={match} />,
         };
       }}
     />
