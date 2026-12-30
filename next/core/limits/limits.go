@@ -33,6 +33,7 @@ var (
 	// resists guessing; ReviewTries slows each single address.
 	ReviewFails   = Limit{"review_fails", 5000, 15 * time.Minute, "Too many sign-in tries. Wait 15 minutes."}
 	PasscodeTries = Limit{"passcode_tries", 5, 15 * time.Minute, "Too many wrong passcodes. Wait 15 minutes and try again."}
+	CheckedWrites = Limit{"checked_writes", 60, time.Minute, "Pass the spam check again."}
 	Reports       = Limit{"reports", 10, time.Hour, "You sent a few reports already. The operator will read them; wait an hour to send more."}
 	AccessAsks    = Limit{"access_asks", 3, time.Hour, "You asked for access a few times already. The owner has been told; wait for them."}
 	SiteBytes     = Limit{"site_size", 100 << 20, 0, "A site can hold 100 MB of published files. Remove or shrink some files."}

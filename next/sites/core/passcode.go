@@ -15,11 +15,12 @@ import (
 	"strings"
 	"time"
 
+	access "simplehost/access/core"
 	"simplehost/core/web"
 )
 
 // passcodeKeys are derived from PASSCODE_ENC_KEY: the cipher that seals
-// passcodes and the unlock-cookie MAC key. Copied from the old
+// passcodes and the site cookie MAC key. Copied from the old
 // host/access/passcode_keys.go so stored passcodes and remembered unlocks
 // keep working.
 type passcodeKeys struct {
@@ -94,51 +95,66 @@ func (s *Sites) open(label, sealed []byte) (string, error) {
 	return string(pt), err
 }
 
-const unlockLife = 400 * 24 * time.Hour
-
-// unlockCookie is the per-site cookie name. Over HTTPS only the __Host- form
-// is read: a sibling host can plant a plain cookie, never a __Host- one.
-func unlockCookie(r *http.Request, siteID string) string {
-	sum := sha256.Sum256([]byte(siteID))
-	name := "sh_pass_" + hex.EncodeToString(sum[:8])
-	if web.HTTPS(r) {
-		return "__Host-" + name
-	}
-	return name
-}
-
-func (s *Sites) unlockMAC(siteID, host string, exp int64, gen int) string {
-	m := hmac.New(sha256.New, s.keys.MACKey)
-	fmt.Fprintf(m, "v1|%s|%s|%d|%d", siteID, strings.ToLower(host), exp, gen)
-	return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
-}
-
 // SetUnlocked remembers in this browser, on this host, that the right
 // passcode was given. It ends when the passcode or its generation changes.
 func (s *Sites) SetUnlocked(w http.ResponseWriter, r *http.Request, site *Site) {
-	exp := time.Now().Add(unlockLife).Unix()
-	value := "v1." + strconv.FormatInt(exp, 10) + "." + strconv.Itoa(site.PasscodeGen) + "." + s.unlockMAC(site.ID, web.Host(r), exp, site.PasscodeGen)
-	http.SetCookie(w, &http.Cookie{Name: unlockCookie(r, site.ID), Value: value, Path: "/", MaxAge: int(unlockLife.Seconds()),
-		HttpOnly: true, Secure: web.HTTPS(r), SameSite: http.SameSiteLaxMode})
+	s.setSiteCookie(w, r, "pass", site.ID, site.PasscodeGen, 400*24*time.Hour)
 }
 
 // Unlocked reports whether this browser gave the site's current passcode.
 func (s *Sites) Unlocked(r *http.Request, site *Site) bool {
+	return s.hasSiteCookie(r, "pass", site.ID, site.PasscodeGen)
+}
+
+// SetSpamChecked remembers a passed spam check on this site and host for a day.
+func (s *Sites) SetSpamChecked(w http.ResponseWriter, r *http.Request, site *Site) {
+	s.setSiteCookie(w, r, "check", site.ID, 0, 24*time.Hour)
+}
+
+// SpamChecked is the check this browser passed on the site, or "".
+func (s *Sites) SpamChecked(r *http.Request, site *Site) string {
+	if !s.hasSiteCookie(r, "check", site.ID, 0) {
+		return ""
+	}
+	return access.Cookie(r, siteCookieName("check", site.ID))
+}
+
+func siteCookieName(kind, siteID string) string {
+	sum := sha256.Sum256([]byte(siteID))
+	return "sh_" + kind + "_" + hex.EncodeToString(sum[:8])
+}
+
+func (s *Sites) siteCookieValue(kind, siteID, host string, exp int64, gen int) string {
+	m := hmac.New(sha256.New, s.keys.MACKey)
+	if kind != "pass" { // Keep existing passcode cookies valid.
+		fmt.Fprintf(m, "%s|", kind)
+	}
+	fmt.Fprintf(m, "v1|%s|%s|%d|%d", siteID, host, exp, gen)
+	return fmt.Sprintf("v1.%d.%d.%s", exp, gen, base64.RawURLEncoding.EncodeToString(m.Sum(nil)))
+}
+
+func (s *Sites) setSiteCookie(w http.ResponseWriter, r *http.Request, kind, siteID string, gen int, life time.Duration) {
+	if s.keys.MACKey == nil {
+		return
+	}
+	exp := time.Now().Add(life).Unix()
+	value := s.siteCookieValue(kind, siteID, web.Host(r), exp, gen)
+	access.SetCookie(w, r, siteCookieName(kind, siteID), value, life)
+}
+
+func (s *Sites) hasSiteCookie(r *http.Request, kind, siteID string, gen int) bool {
 	if s.keys.MACKey == nil {
 		return false
 	}
-	c, err := r.Cookie(unlockCookie(r, site.ID))
-	if err != nil {
+	value := access.Cookie(r, siteCookieName(kind, siteID))
+	parts := strings.Split(value, ".")
+	if len(parts) != 4 {
 		return false
 	}
-	parts := strings.Split(c.Value, ".")
-	if len(parts) != 4 || parts[0] != "v1" {
+	exp, err := strconv.ParseInt(parts[1], 10, 64)
+	if err != nil || exp <= time.Now().Unix() {
 		return false
 	}
-	exp, err1 := strconv.ParseInt(parts[1], 10, 64)
-	gen, err2 := strconv.Atoi(parts[2])
-	if err1 != nil || err2 != nil || gen != site.PasscodeGen || exp < time.Now().Unix() {
-		return false
-	}
-	return hmac.Equal([]byte(parts[3]), []byte(s.unlockMAC(site.ID, web.Host(r), exp, gen)))
+	want := s.siteCookieValue(kind, siteID, web.Host(r), exp, gen)
+	return hmac.Equal([]byte(value), []byte(want))
 }

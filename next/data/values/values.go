@@ -46,7 +46,7 @@ func item(q *data.Req, row []any) map[string]any {
 }
 
 func (h *handler) list(w http.ResponseWriter, r *http.Request) error {
-	q, err := h.a.Data.Begin(r, h.a.Sites, false)
+	q, err := h.a.Data.Begin(w, r, h.a.Sites)
 	if err != nil {
 		return err
 	}
@@ -75,7 +75,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) get(w http.ResponseWriter, r *http.Request) error {
-	q, err := h.a.Data.Begin(r, h.a.Sites, false)
+	q, err := h.a.Data.Begin(w, r, h.a.Sites)
 	if err != nil {
 		return err
 	}
@@ -98,7 +98,7 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) error {
 // put sets a value: a change where the key exists, else an add, each under
 // its rules, and the written row must pass the check.
 func (h *handler) put(w http.ResponseWriter, r *http.Request) error {
-	q, err := h.a.Data.Begin(r, h.a.Sites, true)
+	q, err := h.a.Data.Begin(w, r, h.a.Sites)
 	if err != nil {
 		return err
 	}
@@ -169,7 +169,7 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) remove(w http.ResponseWriter, r *http.Request) error {
-	q, err := h.a.Data.Begin(r, h.a.Sites, true)
+	q, err := h.a.Data.Begin(w, r, h.a.Sites)
 	if err != nil {
 		return err
 	}

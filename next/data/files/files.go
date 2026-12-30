@@ -32,7 +32,7 @@ func Mount(a *app.App) {
 const table = "_files"
 
 func (h *handler) list(w http.ResponseWriter, r *http.Request) error {
-	q, err := h.a.Data.Begin(r, h.a.Sites, false)
+	q, err := h.a.Data.Begin(w, r, h.a.Sites)
 	if err != nil {
 		return err
 	}
@@ -69,7 +69,7 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) get(w http.ResponseWriter, r *http.Request) error {
-	q, err := h.a.Data.Begin(r, h.a.Sites, false)
+	q, err := h.a.Data.Begin(w, r, h.a.Sites)
 	if err != nil {
 		return err
 	}
@@ -113,7 +113,7 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) error {
 // let to add (or, for an existing file, to change it), and the file as it
 // would be recorded must pass the check, before any byte is kept.
 func (h *handler) put(w http.ResponseWriter, r *http.Request) error {
-	q, err := h.a.Data.Begin(r, h.a.Sites, true)
+	q, err := h.a.Data.Begin(w, r, h.a.Sites)
 	if err != nil {
 		return err
 	}
@@ -176,7 +176,7 @@ func (h *handler) put(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) remove(w http.ResponseWriter, r *http.Request) error {
-	q, err := h.a.Data.Begin(r, h.a.Sites, true)
+	q, err := h.a.Data.Begin(w, r, h.a.Sites)
 	if err != nil {
 		return err
 	}

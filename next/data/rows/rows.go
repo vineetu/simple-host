@@ -47,8 +47,8 @@ type table struct {
 	cols map[string]bool
 }
 
-func (h *handler) open(r *http.Request, write bool) (*table, error) {
-	q, err := h.a.Data.Begin(r, h.a.Sites, write)
+func (h *handler) open(w http.ResponseWriter, r *http.Request) (*table, error) {
+	q, err := h.a.Data.Begin(w, r, h.a.Sites)
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +92,7 @@ func (t *table) shape(res data.Rows) ([]string, [][]any, []bool) {
 }
 
 func (h *handler) list(w http.ResponseWriter, r *http.Request) error {
-	t, err := h.open(r, false)
+	t, err := h.open(w, r)
 	if err != nil {
 		return err
 	}
@@ -173,7 +173,7 @@ func rowID(r *http.Request) (int64, error) {
 }
 
 func (h *handler) get(w http.ResponseWriter, r *http.Request) error {
-	t, err := h.open(r, false)
+	t, err := h.open(w, r)
 	if err != nil {
 		return err
 	}
@@ -252,7 +252,7 @@ func (t *table) passes(ctx context.Context, id int64, cond string, args []any) (
 }
 
 func (h *handler) add(w http.ResponseWriter, r *http.Request) error {
-	t, err := h.open(r, true)
+	t, err := h.open(w, r)
 	if err != nil {
 		return err
 	}
@@ -296,7 +296,7 @@ func (h *handler) add(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) edit(w http.ResponseWriter, r *http.Request) error {
-	t, err := h.open(r, true)
+	t, err := h.open(w, r)
 	if err != nil {
 		return err
 	}
@@ -347,7 +347,7 @@ func (h *handler) edit(w http.ResponseWriter, r *http.Request) error {
 }
 
 func (h *handler) remove(w http.ResponseWriter, r *http.Request) error {
-	t, err := h.open(r, true)
+	t, err := h.open(w, r)
 	if err != nil {
 		return err
 	}

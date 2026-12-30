@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"simplehost/core/limits"
 	"simplehost/core/web"
 	"simplehost/data/core/rules"
 	sites "simplehost/sites/core"
@@ -17,16 +18,18 @@ type Req struct {
 	r *http.Request
 	// Owner: the site's owner, a member of the owning team, or the operator.
 	Owner bool
-	// Checked: the request carried a spam check that passed.
+	// Checked: a token or a remembered check passed for this request.
 	Checked bool
+	// passed is the remembered check, not yet counted ("" for none).
+	passed string
 }
 
 // Begin opens the namespace a data route names ({ns}) on the request's
 // site. The owner passes; anyone else first passes the visit decision. A
-// write runs the spam check when it carries X-SH-Turnstile (a forged write
-// never gets here: access.Caller refuses it). Close it.
-func (d *Data) Begin(r *http.Request, s *sites.Sites, write bool) (*Req, error) {
-	site, err := s.Of(r)
+// write can carry a new spam check or reuse one from this site. Close the request when done.
+func (d *Data) Begin(w http.ResponseWriter, r *http.Request, s *sites.Sites) (*Req, error) {
+	write := r.Method != http.MethodGet && r.Method != http.MethodHead
+	site, err := s.ForOperation(r, write)
 	if err != nil {
 		return nil, err
 	}
@@ -48,12 +51,18 @@ func (d *Data) Begin(r *http.Request, s *sites.Sites, write bool) (*Req, error) 
 		return nil, err
 	}
 	q := &Req{NS: ns, r: r, Owner: owner}
-	if tok := r.Header.Get("X-SH-Turnstile"); write && tok != "" && ns.SpamCheck {
+	if !write || !ns.SpamCheck {
+		return q, nil
+	}
+	if tok := r.Header.Get("X-SH-Turnstile"); tok != "" {
 		if err := d.Turnstile(r, tok); err != nil {
 			ns.Close()
 			return nil, err
 		}
+		s.SetSpamChecked(w, r, site)
 		q.Checked = true
+	} else if r.Header.Get("X-SH-CSRF") != "" && web.FromOwnPage(r) {
+		q.passed = s.SpamChecked(r, site)
 	}
 	return q, nil
 }
@@ -77,6 +86,10 @@ func (q *Req) Rule(ctx context.Context, table string, op rules.Op, check bool) (
 	}
 	if plan == nil {
 		return "", nil, q.refusal(nil, op)
+	}
+	// Each passed check is good for so many adds a minute, whoever carries it.
+	if q.passed != "" && op == rules.OpAdd && plan.ReferencesBinding(op, "auth.checked") {
+		q.Checked = limits.Allow(q.r, limits.CheckedWrites, q.Site.ID+"|"+q.passed) == nil
 	}
 	b := Bindings(q.r, false, q.Checked)
 	var p rules.Predicate
